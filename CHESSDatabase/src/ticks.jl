@@ -31,6 +31,7 @@ const _TICK_TABLES = (
     ("ObservedParents",       :observation, false, "'parent of '||Child"),
     ("ObservedLocks",         :observation, false, "'lock '||LocationID"),
     ("ObservedActivity",      :observation, false, "'activity '||LocationID"),
+    ("ObservedSterility",     :observation, false, "'sterile '||LocationID"),
     ("ObservedLots",          :observation, false, "'lot '||LocationID"),
 )
 
@@ -155,13 +156,15 @@ end
 
 # ---------------------------------------------------------------------------------------- writing a tick
 
-# one operation of a tick: a tuple `(fun, args...)`
+# one operation of a tick: a tuple `(fun, args...)`, optionally ending in a `NamedTuple` of keywords for the operation
 function _run_tick_operations!(ops,ledger_id::Integer,time::DateTime,instrument,instrument_id,instrument_time)
     for op in ops
         fun = first(op)
         args = Base.tail(op)
-        fun(args...;instrument=instrument)
-        upload_operation(fun)(args...;ledger_id=ledger_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time)
+        kw = !isempty(args) && last(args) isa NamedTuple ? last(args) : NamedTuple() # (transfer!, a, b, q, (aseptic=false,))
+        isempty(kw) || (args = args[1:end-1])
+        fun(args...;instrument=instrument,kw...)
+        upload_operation(fun)(args...;ledger_id=ledger_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time,kw...)
     end
 end
 
@@ -170,7 +173,7 @@ function _check_tick_operations(ops)
     for op in ops
         (op isa Tuple && !isempty(op) && first(op) isa Function) ||
             throw(ArgumentError("each operation of a tick is a tuple (operation, arguments...), for example (transfer!, a, b, 1u\"mL\"); got $(repr(op))"))
-        CHESSCore.assert_all_committed(Base.tail(op)...)
+        CHESSCore.assert_all_committed(filter(!(a -> a isa NamedTuple),Base.tail(op))...)
     end
 end
 

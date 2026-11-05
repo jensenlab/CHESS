@@ -35,6 +35,7 @@ const CHESS_INDEXES = Tuple{String,Vector{String}}[
     ("ObservedAttributes",["LocationID","Attribute","LedgerID"]),
     ("ObservedLocks",["LocationID","LedgerID"]),
     ("ObservedActivity",["LocationID","LedgerID"]),
+    ("ObservedSterility",["LocationID","LedgerID"]),
     ("ObservedComponents",["LocationID","LedgerID"]),
     ("ObservedLots",["ProductID","Lot"]),
     ("ObservedLots",["LocationID","LedgerID"]),

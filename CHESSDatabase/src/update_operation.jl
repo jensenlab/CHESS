@@ -13,7 +13,7 @@ macro update(expr,ledger_id=append_ledger(),time=Dates.now())
 end 
 
 """
-    update(fun::Function, args...; replace=nothing, insert=nothing, time=Dates.now(), instrument=nothing, instrument_time=nothing) -> Integer
+    update(fun::Function, args...; replace=nothing, insert=nothing, time=Dates.now(), instrument=nothing, instrument_time=nothing, aseptic=nothing) -> Integer
 
 Run an operation and record it at a chosen point in the ledger, then validate the result and repair
 any caches it invalidates. Returns the ledger ID the operation was written to.
@@ -46,10 +46,11 @@ update(transfer!, well_a, well_b, 1u"g"; replace=54)
 """
 function update(fun::Function,args...;replace::Union{Integer,Nothing}=nothing,insert::Union{Integer,Nothing}=nothing,
         ledger_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now(),
-        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing)
+        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Union{Bool,Nothing}=nothing)
     count(!isnothing,(replace,insert,ledger_id)) <= 1 || throw(ArgumentError("pass at most one of replace, insert, and ledger_id"))
     instrument_id = isnothing(instrument) ? nothing : location_id(instrument)
     up_fun=upload_operation(fun)
+    op_kwargs=_operation_kwargs(aseptic)
     function update_transaction()
         # allocate the ledger row inside the transaction, so a failure below rolls it back (and, for
         # insert, the renumbering of later entries) instead of leaving an empty revision behind
@@ -57,8 +58,8 @@ function update(fun::Function,args...;replace::Union{Integer,Nothing}=nothing,in
         l_id = !isnothing(replace) ? replace_ledger(replace) :
                !isnothing(insert) ? insert_ledger(insert) :
                isnothing(ledger_id) ? append_ledger() : ledger_id
-        fun(args...;instrument=instrument)
-        up_fun(args...;ledger_id=l_id, time=time, instrument_id=instrument_id, instrument_time=instrument_time)
+        fun(args...;instrument=instrument,op_kwargs...)
+        up_fun(args...;ledger_id=l_id, time=time, instrument_id=instrument_id, instrument_time=instrument_time, op_kwargs...)
         check_tick(l_id)
         process_update(l_id)
         return l_id

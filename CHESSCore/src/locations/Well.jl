@@ -20,14 +20,15 @@ mutable struct Well <: Location
     attributes::AttributeDict
     reads::Vector{Read}
     is_active::Bool
+    sterile::Bool
     function Well(location_id::Union{Integer,Nothing},name::String,kind::LocationKind;
             parent::Union{Labware,Nothing}=nothing,stock::Stock=Empty(),
-            attributes::AttributeDict=AttributeDict(),reads::Vector{Read}=Read[],is_active::Bool=true)
+            attributes::AttributeDict=AttributeDict(),reads::Vector{Read}=Read[],is_active::Bool=true,sterile::Bool=false)
         cap=wellcapacity(kind)
         if !isnothing(cap)
             (CHESSCore.volume_estimate(stock) <= cap) || throw(WellCapacityError(CHESSCore.volume_estimate(stock),cap))
         end
-        new(location_id,name,kind,parent,stock,attributes,reads,is_active)
+        new(location_id,name,kind,parent,stock,attributes,reads,is_active,sterile)
     end
 end
 
@@ -75,6 +76,16 @@ stock(x::Well)=x.stock
 # all wells are always locked
 is_locked(::Well)=true
 
+
+"""
+    is_sterile(well::Well)
+
+Whether `well` is sterile. A new well is not. A well holding any [`Organism`](@ref) is not sterile,
+whatever its sterile flag says. The flag is set by `observe!(well, :sterile, true)` and carried by
+[`transfer!`](@ref) and [`discard!`](@ref) (see their `aseptic` keyword). It is separate from
+[`sterilize!`](@ref), which removes organisms from the stock.
+"""
+is_sterile(w::Well)=w.sterile && isempty(organisms(stock(w)))
 
 occupancy(::Well) = 1//1
 

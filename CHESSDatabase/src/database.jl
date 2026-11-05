@@ -219,6 +219,7 @@ function create_db(path)
         StockID INTEGER, 
         LedgerID INTEGER,
         Time INTEGER,
+        IsSterile INTEGER DEFAULT 0,
         FOREIGN KEY(LocationID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(StockID) REFERENCES CachedStocks(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -313,6 +314,7 @@ function create_db(path)
         Time Integer,
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
+        Aseptic INTEGER DEFAULT 1,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Destination) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID)ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -547,6 +549,7 @@ function create_db(path)
         EncumbranceID INTEGER,
         LocationID INTEGER,
         StockID INTEGER,
+        IsSterile INTEGER DEFAULT 0,
         FOREIGN KEY(EncumbranceID) REFERENCES Encumbrances(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LocationID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(StockID) REFERENCES CachedStocks(ID) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -610,6 +613,7 @@ function create_db(path)
         Quantity REAL,
         Unit TEXT,
         Configuration TEXT,
+        Aseptic INTEGER DEFAULT 1,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Destination) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(EncumbranceID) REFERENCES Encumbrances(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -694,6 +698,7 @@ function create_db(path)
     DBInterface.execute(db,create_ObservedParents)
     DBInterface.execute(db,create_ObservedLocks)
     DBInterface.execute(db,create_ObservedActivity)
+    _create_sterility_table!(db)
     _create_lot_tables!(db)
     _create_containment_table!(db)
     _create_discard_table!(db)

@@ -34,7 +34,9 @@ const EQV_REDUCE_TRIALS = parse(Int,get(ENV,"CHESS_EQUIV_REDUCE_TRIALS","120"))
 # ---------------------------------------------------------------------------------------------- comparison
 
 # a hashable, order-insensitive picture of a result
-eqv_canon(x::DataFrame) = (names(x),sort!([join(string.(Tuple(r)),"\u1f") for r in eachrow(x)]))
+# the frozen legacy queries predate the `Aseptic` column of the transfer rows, so it is left out of the comparison
+eqv_canon(x::DataFrame) = eqv_canon_frame("Aseptic" in names(x) ? select(x,Not("Aseptic")) : x)
+eqv_canon_frame(x::DataFrame) = (names(x),sort!([join(string.(Tuple(r)),"\u1f") for r in eachrow(x)]))
 eqv_canon(x::AbstractVector) = [eqv_canon(v) for v in x]
 eqv_canon(x) = string(x)
 

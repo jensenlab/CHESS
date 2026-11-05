@@ -40,7 +40,7 @@ function _commit_tree!(loc::Well,new_locs::Vector{Location})
     is_committed(loc) && return loc
     real_id = upload_new_location(name(loc),kind(loc))
     real = Well(real_id,name(loc),kind(loc);stock=stock(loc),attributes=attributes(loc),
-        is_active=is_active(loc))
+        is_active=is_active(loc),sterile=loc.sterile)
     push!(new_locs,real)
     return real
 end
@@ -91,7 +91,7 @@ See also: [`commit_location!`](@ref), [`reconstruct_location`](@ref), [`build_lo
 """
 function release_location(loc::Well)
     return Well(nothing,name(loc),kind(loc);stock=stock(loc),attributes=attributes(loc),
-        is_active=is_active(loc))
+        is_active=is_active(loc),sterile=loc.sterile)
 end
 
 function release_location(loc::Labware)

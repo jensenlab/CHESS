@@ -35,7 +35,7 @@ tc_seq(l) = get_sequence_id(l)
     now_ = Dates.now()
     last_ = get_last_sequence_id()
     rows = CHESSDatabase.get_transfer_ancestors([tc_id(tc_C)],0,last_,now_)
-    @test names(rows) == ["LedgerID","Source","Destination","Quantity","Unit","Core","SequenceID"]
+    @test names(rows) == ["LedgerID","Source","Destination","Quantity","Unit","Core","SequenceID","Aseptic"]
     # T5: one row per ledger entry, oldest first
     @test allunique(rows.LedgerID)
     @test issorted(rows.SequenceID)

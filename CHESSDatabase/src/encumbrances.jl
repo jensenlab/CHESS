@@ -24,14 +24,16 @@ end
 Reserve a planned operation under protocol `protocol_id` without writing it to the ledger. `fun` is
 applied to `args` in memory immediately, and the reservation is recorded in the matching
 `Encumbered*` table. Returns the new encumbrance's ID. Nothing marks the encumbrance complete when
-the real operation later happens; see [`upload_encumbrance_completion`](@ref).
+the real operation later happens; see [`upload_encumbrance_completion`](@ref). `aseptic` (for `transfer!`) is
+recorded with the planned transfer.
 """
-function encumber(protocol_id::Integer,fun::Function,args...)
+function encumber(protocol_id::Integer,fun::Function,args...;aseptic::Union{Bool,Nothing}=nothing)
     encumber_op=encumber_operation(fun) 
+    op_kwargs=_operation_kwargs(aseptic)
     function encumber_transaction()
-    fun(args...)
+    fun(args...;op_kwargs...)
     e_id=upload_encumbrance(protocol_id)
-    encumber_op(e_id,args...)
+    encumber_op(e_id,args...;op_kwargs...)
     end 
     sql_transaction(encumber_transaction)
     return get_last_encumbrance_id(protocol_id)
@@ -163,10 +165,10 @@ function upload_encumbrance_completion(encumbrance_id::Integer,ledger_id::Intege
 end
 
 
-function encumber_transfer(encumberid::Integer, source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="")
+function encumber_transfer(encumberid::Integer, source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="";aseptic::Bool=true)
     execute_db("""
-    INSERT INTO EncumberedTransfers(EncumbranceID,Source,Destination,Quantity,Unit,Configuration) Values(?,?,?,?,?,?)""",
-        (encumberid,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),configuration))
+    INSERT INTO EncumberedTransfers(EncumbranceID,Source,Destination,Quantity,Unit,Configuration,Aseptic) Values(?,?,?,?,?,?,?)""",
+        (encumberid,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),configuration,Int(aseptic)))
     return nothing
 end
 
@@ -227,8 +229,8 @@ end
 
 function encumber_cache_contents(encumberid::Integer,loc::Well)
     stock_id=cache(stock(loc))
-    execute_db("INSERT INTO EncumberedCachedContents(EncumbranceID,LocationID,StockID) Values(?,?,?)",
-        (encumberid,location_id(loc),stock_id))
+    execute_db("INSERT INTO EncumberedCachedContents(EncumbranceID,LocationID,StockID,IsSterile) Values(?,?,?,?)",
+        (encumberid,location_id(loc),stock_id,Int(loc.sterile)))
     return nothing
 end
 

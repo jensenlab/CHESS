@@ -29,6 +29,7 @@ include("./instrument_settings.jl")
 include("./chess_experiments_interface.jl")
 
 include("./encumbered_observations.jl")
+include("./sterility.jl")
 include("./encumbrances.jl")
 
 # reconstruction
@@ -42,6 +43,7 @@ include("./reconstruction/reconstruct_attributes.jl")
 include("./reconstruction/reconstruct_environment.jl")
 include("./reconstruction/reconstruct_lock.jl")
 include("./reconstruction/reconstruct_activity.jl")
+include("./reconstruction/reconstruct_sterility.jl")
 include("./reconstruction/reconstruct_reads.jl")
 include("./reconstruction/reconstruct_location.jl")
 include("./reconstruction/reconstruct_history.jl")

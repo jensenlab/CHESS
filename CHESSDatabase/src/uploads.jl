@@ -45,10 +45,16 @@ function upload_operation(fun::Function)
 end
 
 
+# the keywords `upload`, `update` and `encumber` pass on to the operation and its writer
+_operation_kwargs(aseptic::Nothing)=NamedTuple()
+_operation_kwargs(aseptic::Bool)=(aseptic=aseptic,)
+
 """
-    upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing)
+    upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing,aseptic=nothing)
 
 Execute and upload a CHESS operation to a CHESS Database. If an error occurs in either execution or uploading, [`upload`](@ref) will return an error and rollback any changes to the database
+
+`aseptic` (`transfer!` and `discard!` only) is passed to the operation and recorded with it; left out, the operation's own default (`true`) applies.
 
 See [`upload_operation`](@ref) for the list of supported operations. If `instrument` is given, it's
 passed to `fun` itself (which gates capability, e.g. via `CHESSCore._check_capability`, for the four
@@ -65,7 +71,8 @@ julia> upload(set_attribute!,locA,Temperature(10u"°C"))
 ```
 """
 function upload(fun::Function,args...;ledger_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now(),
-        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing)
+        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Union{Bool,Nothing}=nothing)
+    op_kwargs=_operation_kwargs(aseptic)
     CHESSCore.assert_all_committed(args...)
     instrument_id = isnothing(instrument) ? nothing : location_id(instrument)
     up_fun=upload_operation(fun)
@@ -73,8 +80,8 @@ function upload(fun::Function,args...;ledger_id::Union{Integer,Nothing}=nothing,
         # the ledger slot is allocated inside the transaction (and first in it), so a failure rolls it back
         # and two writers cannot both take the same sequence ID
         l_id = isnothing(ledger_id) ? append_ledger() : ledger_id
-        fun(args...;instrument=instrument)
-        up_fun(args...;ledger_id=l_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time)
+        fun(args...;instrument=instrument,op_kwargs...)
+        up_fun(args...;ledger_id=l_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time,op_kwargs...)
         check_tick(l_id)
         return l_id
     end
@@ -277,14 +284,14 @@ end
 """
     upload_transfer(source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="";ledger_id,time,instrument_id,instrument_time)
 
-Commit a transfer of `quant` from `source` to `destination`.
+Commit a transfer of `quant` from `source` to `destination`. `aseptic` is recorded with it (see [`transfer!`](@ref)).
 """
 function upload_transfer(source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="";ledger_id::Integer=append_ledger(),time::DateTime=now(),
-        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing)
+        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Bool=true)
     upload_time=db_time(time)
     instrument_upload_time = isnothing(instrument_time) ? nothing : db_time(instrument_time)
-    execute_db("""INSERT INTO Transfers(LedgerID,Source,Destination,Quantity,Unit,Time,InstrumentID,InstrumentTime) Values(?,?,?,?,?,?,?,?)""",
-        (ledger_id,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),upload_time,instrument_id,instrument_upload_time))
+    execute_db("""INSERT INTO Transfers(LedgerID,Source,Destination,Quantity,Unit,Time,InstrumentID,InstrumentTime,Aseptic) Values(?,?,?,?,?,?,?,?,?)""",
+        (ledger_id,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),upload_time,instrument_id,instrument_upload_time,Int(aseptic)))
     return nothing
 end
 

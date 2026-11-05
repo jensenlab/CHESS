@@ -55,6 +55,7 @@ makedocs(
                 "The Ledger" => "manual/ledger.md",
                 "Committing & Uploading" => "manual/committing-uploading.md",
                 "Observations" => "manual/observations.md",
+                "Sterility" => "manual/sterility.md",
                 "Reconstruction" => "manual/reconstruction.md",
                 "Caching & Repair" => "manual/caching-repair.md",
                 "Encumbrances" => "manual/encumbrances.md",

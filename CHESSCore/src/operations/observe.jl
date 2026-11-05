@@ -53,7 +53,10 @@ state is.
 - **Lot:** `labware` was received as `lot` (see [`Lot`](@ref)): its product, lot number, purchased
   quantity, cost and arrival date. Only a [`Labware`](@ref), such as a reagent bottle, has a lot.
   Observing a new lot replaces the earlier one.
-- **Scalar facets:** `facet` is one of `:locked` or `:active`.
+- **Scalar facets:** `facet` is one of `:locked`, `:active` or `:sterile`. `:sterile` is the sterile flag
+  of a [`Well`](@ref) (see [`is_sterile`](@ref)); on a [`Labware`](@ref) it sets the flag of every well the
+  labware holds. Observing a well sterile does not remove its organisms: while it holds any, it reads as not
+  sterile.
 
 See [`_check_capability`](@ref) for `instrument`.
 """
@@ -98,12 +101,24 @@ observe!(loc::Location,::Lot;kwargs...) = throw(ArgumentError(
 
 function observe!(loc::Location,facet::Symbol,value;instrument::Union{Location,Nothing}=nothing)
     _check_capability(instrument,observe!)
-    if facet === :locked
+    if facet === :sterile
+        _set_sterile!(loc,Bool(value))
+    elseif facet === :locked
         loc.is_locked=value
     elseif facet === :active
         loc.is_active=value
     else
-        throw(ArgumentError("unknown observable facet :$facet; expected :locked or :active"))
+        throw(ArgumentError("unknown observable facet :$facet; expected :locked, :active or :sterile"))
     end
     return nothing
 end
+
+
+_set_sterile!(w::Well,value::Bool)=(w.sterile=value; nothing)
+function _set_sterile!(l::Labware,value::Bool)
+    for w in get_all_within(l,Well)
+        w.sterile=value
+    end
+    return nothing
+end
+_set_sterile!(loc::Location,::Bool)=throw(ArgumentError("only a Well or a Labware can be observed sterile, and $(name(loc)) is a $(nameof(typeof(loc)))"))

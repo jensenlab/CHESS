@@ -176,6 +176,7 @@ end
 
 function _location_to_dict!(d::Dict, x::Well; reagent_context=CHESSCore, org_context=CHESSCore, kwargs...)
     d["stock"] = stock_to_dict(stock(x); reagent_context, org_context)
+    d["sterile"] = x.sterile
     return nothing
 end
 
@@ -249,7 +250,7 @@ function _build(::Type{GenericLocation}, k::LocationKind, d::Dict; kwargs...)
 end
 
 function _build(::Type{Well}, k::LocationKind, d::Dict; kwargs...)
-    w = Well(nothing, d["name"], k; stock=dict_to_stock(d["stock"]; kwargs...))
+    w = Well(nothing, d["name"], k; stock=dict_to_stock(d["stock"]; kwargs...), sterile=get(d, "sterile", false))
     _apply_common!(w, d)
     return w
 end

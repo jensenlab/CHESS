@@ -1569,3 +1569,41 @@ end
     @test err isa ErrorException
     @test occursin("empty well",err.msg)
 end
+
+@testset "Sterility flag and rule" begin
+    sw()=Well(nothing,"w",Well1000000;stock=100u"mL"*rgt"water")
+    @test !is_sterile(Well(nothing,"new",Well1000000)) # a new well is not sterile
+    S=sw(); W=Well(nothing,"W",Well1000000)
+    observe!(S,:sterile,true); observe!(W,:sterile,true)
+    @test is_sterile(S) && is_sterile(W)
+    transfer!(S,W,10u"mL") # aseptic by default: sterile into sterile
+    @test is_sterile(W) && is_sterile(S)
+    P=Well(nothing,"P",Well50000;stock=5u"g"*rgt"paba")
+    transfer!(P,W,5u"g";aseptic=false) # a non-aseptic transfer taints both ends
+    @test !is_sterile(W) && !is_sterile(P)
+    observe!(W,:sterile,true) # an observation sets it again
+    @test is_sterile(W)
+    C=Well(nothing,"C",Well1000000)
+    transfer!(S,C,5u"mL";aseptic=false) # open source from a sterile bottle
+    @test !is_sterile(S) && !is_sterile(C)
+    # aseptic into a non-sterile destination, and from a non-sterile source, stays non-sterile
+    observe!(S,:sterile,true)
+    transfer!(S,C,1u"mL"); @test !is_sterile(C) && is_sterile(S)
+    # organisms win on read
+    cult=Well(nothing,"cult",Well1000000;stock=(2u"OD*mL"*org"SMU_UA159")+100u"mL"*rgt"water")
+    observe!(cult,:sterile,true)
+    @test cult.sterile && !is_sterile(cult)
+    observe!(W,:sterile,true); observe!(cult,:sterile,true)
+    transfer!(cult,W,1u"mL")
+    @test !is_sterile(W)
+    # discard
+    D=sw(); observe!(D,:sterile,true)
+    discard!(D,1u"mL"); @test is_sterile(D)
+    discard!(D,1u"mL";aseptic=false); @test !is_sterile(D)
+    # labware observation sets every well
+    plate=build_location(WP96)
+    observe!(plate,:sterile,true)
+    @test all(is_sterile,get_all_within(plate,Well))
+    @test_throws ArgumentError observe!(Well(nothing,"x",Well200),:bogus,true)
+    @test_throws ArgumentError observe!(GenericLocation(nothing,"g",Main.Lab),:sterile,true)
+end
