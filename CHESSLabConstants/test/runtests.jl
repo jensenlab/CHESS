@@ -739,3 +739,11 @@ end
     @test all(isapprox.(abs.(diff(masses)),1.008;atol=0.001)) # by exactly one proton
     @test CHESSCore.formula(CHESSLabConstants.Citrate³⁻) == Dict(:C=>6,:H=>5,:O=>7)
 end
+
+@testset "lab-structure.md can be seeded" begin
+    include(joinpath(@__DIR__,"..","tools","seed_lab_structure.jl"))
+    rows = read_lab_structure(joinpath(@__DIR__,"..","src","locations","lab-structure.md"))
+    @test length(rows) > 40
+    @test isempty(check_lab_structure(rows))
+    @test !isempty(check_lab_structure([(kind="Nope",name="x",parent="",notes="")]))
+end
