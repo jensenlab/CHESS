@@ -376,6 +376,9 @@ function _register_acid_base_systems!()
     set_acid_base_system!(threonine,AcidBaseSystem([ThreonineCation,_identity(threonine),ThreonineAnion],[2.09,9.10]))
     set_acid_base_system!(methionine,AcidBaseSystem([MethionineCation,_identity(methionine),MethionineAnion],[2.28,9.21]))
     set_acid_base_system!(phenylalanine,AcidBaseSystem([PhenylalanineCation,_identity(phenylalanine),PhenylalanineAnion],[1.83,9.13]))
+    # d_phenylalanine: same pKa as the L form (stereochemistry doesn't affect pKa); reuses the
+    # Phenylalanine cation/anion species, as d_alanine does for alanine.
+    set_acid_base_system!(d_phenylalanine,AcidBaseSystem([PhenylalanineCation,_identity(d_phenylalanine),PhenylalanineAnion],[1.83,9.13]))
     set_acid_base_system!(tryptophan,AcidBaseSystem([TryptophanCation,_identity(tryptophan),TryptophanAnion],[2.38,9.39]))
     set_acid_base_system!(asparagine,AcidBaseSystem([AsparagineCation,_identity(asparagine),AsparagineAnion],[2.02,8.80]))
     set_acid_base_system!(glutamine,AcidBaseSystem([GlutamineCation,_identity(glutamine),GlutamineAnion],[2.17,9.13]))

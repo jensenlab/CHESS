@@ -192,6 +192,9 @@
 @reagent d_glucuronate "D-Glucuronic Acid" Solid "C6H10O7" missing 94715
 @reagent_product d_glucuronate "Fisher Scientific" catalog_number="AC309880100" notes="Manufacturer: Thermo Scientific"
 @reagent d_malic_acid "D-Malic Acid" Solid "C4H6O5" missing 92824
+@reagent d_phenylalanine "D-phenylalanine" Solid "C9H11NO2" missing 71567
+# ^ distinct from phenylalanine (L, CID 6140). No density: none cited for this CID.
+@reagent_product d_phenylalanine "Sigma-Aldrich" catalog_number="P1751" product_name="D-Phenylalanine" grade=">=98% (HPLC)" notes="25 g; CAS 673-06-3"
 @reagent d_psicose "D-Psicose" Solid "C6H12O6" missing 441036
 @reagent d_ribose "D-Ribose" Solid "C5H10O5" missing 10975657
 @reagent_product d_ribose "Fisher Scientific" catalog_number="AC132360050" notes="Manufacturer: Thermo Scientific"
