@@ -4,3 +4,4 @@
 
 @read Absorbance u"OD" # BioTek plate readers (Epoch2/Cytation5/Cytation10/SynergyH1)
 @read Fluorescence u"RFU" # same plate readers
+@read pH # pH meter (dimensionless)

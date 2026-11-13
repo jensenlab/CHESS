@@ -79,12 +79,28 @@ end
     @test CHESSLabConstants.PlateCrane.performable_operations == Set([CHESSCore.move_into!])
     @test CHESSCore.transfer! ∉ CHESSLabConstants.PlateCrane.performable_operations
 
-    @test !CHESSLabConstants.LC3.is_instrument
-    @test CHESSCore.concretetype(CHESSLabConstants.LC3) == CHESSCore.Labware
+    @test CHESSLabConstants.Mantis.shape == (24,1)
+    @test CHESSLabConstants.Mantis.vendor == "Formulatrix"
+    @test !haskey(CHESSCore.location_kinds,:LC3)
 
-    @test CHESSLabConstants.Panopticon.is_instrument
-    @test :Incubator in CHESSLabConstants.Panopticon.categories
-    @test CHESSLabConstants.Panopticon.performable_operations == Set([CHESSCore.set_attribute!])
+    @test !haskey(CHESSCore.location_kinds,:Panopticon)
+    @test CHESSLabConstants.AnaerobicChamber.is_instrument
+    @test :Incubator in CHESSLabConstants.AnaerobicChamber.categories
+    @test CHESSLabConstants.AnaerobicChamber.performable_operations == Set([CHESSCore.set_attribute!])
+
+    @test !haskey(CHESSCore.location_kinds,:Gilson) && !haskey(CHESSCore.location_kinds,:GilsonSlot)
+    @test CHESSLabConstants.PlateMaster.shape == (2,2)
+    @test CHESSLabConstants.PlateMaster.socket == :PlateMasterSlot
+    @test CHESSLabConstants.PlateCarousel.shape == (15,10)
+    @test CHESSLabConstants.PlateStack.shape == (15,2)
+    @test !haskey(CHESSCore.location_kinds,:CarouselBase) && !haskey(CHESSCore.location_kinds,:StackBase)
+
+    @test CHESSLabConstants.Balance.readable_types == Set([:GrossMass])
+    @test CHESSLabConstants.pHMeter.readable_types == Set([:pH])
+    @test CHESSLabConstants.CO2Incubator.actuatable_attributes == Set([:Temperature,:Humidity,:CO2])
+    @test CHESSLabConstants.HeatStirPlate.actuatable_attributes == Set([:Temperature])
+    @test all(k->k.is_instrument,[CHESSLabConstants.Microwave,CHESSLabConstants.StirPlate,CHESSLabConstants.MilliQStation])
+    @test !CHESSLabConstants.BiosafetyCabinet.is_instrument && !CHESSLabConstants.FumeHood.is_instrument
 end
 
 @testset "Standard stocks compile and compose" begin
