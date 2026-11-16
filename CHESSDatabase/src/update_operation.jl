@@ -51,6 +51,7 @@ function update(fun::Function,args...;replace::Union{Integer,Nothing}=nothing,in
     instrument_id = isnothing(instrument) ? nothing : location_id(instrument)
     up_fun=upload_operation(fun)
     op_kwargs=_operation_kwargs(aseptic)
+    _note_touched(args...,instrument)
     function update_transaction()
         # allocate the ledger row inside the transaction, so a failure below rolls it back (and, for
         # insert, the renumbering of later entries) instead of leaving an empty revision behind

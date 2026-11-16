@@ -76,6 +76,7 @@ function upload(fun::Function,args...;ledger_id::Union{Integer,Nothing}=nothing,
     CHESSCore.assert_all_committed(args...)
     instrument_id = isnothing(instrument) ? nothing : location_id(instrument)
     up_fun=upload_operation(fun)
+    _note_touched(args...,instrument)
     function upload_transaction()
         # the ledger slot is allocated inside the transaction (and first in it), so a failure rolls it back
         # and two writers cannot both take the same sequence ID
@@ -425,3 +426,55 @@ end
 
 
 
+
+# The locations touched by each `upload_group` currently running, innermost last. `upload` and `update`
+# add the locations among their arguments (and the instrument) to the innermost set.
+const _group_touched = Vector{Set{Location}}()
+
+_note_touched(args...) = isempty(_group_touched) || foreach(a->a isa Location && push!(_group_touched[end],a),args)
+
+"""
+    upload_group(f::Function) -> Any
+
+Run `f()`, which calls [`upload`](@ref) and [`update`](@ref) several times, as one atomic unit: either
+every operation in it is recorded or none is. Returns `f()`'s value.
+
+All of `f`'s database work runs in one outer [`sql_transaction`](@ref); the transactions of the
+individual operations nest inside it as savepoints. If anything in `f` throws, the ledger and every table
+are rolled back to how they were before the group, every [`Location`](@ref) passed to an operation inside
+the group (and every `instrument`) is reconstructed from the database so that no object keeps a change
+the database does not have, and the error is rethrown. Locations that `f` changes without passing them to
+`upload` or `update` are not reloaded.
+
+Groups nest: an inner group that fails and is caught by `f` rolls back only its own operations, and an
+inner group that succeeds commits or rolls back together with the outer one.
+
+```julia
+upload_group() do
+    upload(transfer!,stock_well,plate[1,1],1u"mL")
+    upload(transfer!,stock_well,plate[1,2],1u"mL") # if this throws, the first transfer is undone too
+end
+```
+"""
+function upload_group(f::Function)
+    touched = Set{Location}()
+    push!(_group_touched,touched)
+    try
+        result = sql_transaction(f)
+        # a surviving inner group is only as final as the group around it
+        length(_group_touched) > 1 && union!(_group_touched[end-1],touched)
+        return result
+    catch
+        # undo the in-memory changes of the failed operations from the (rolled back) database
+        for loc in touched
+            try
+                reconstruct_location!(loc)
+            catch err
+                @warn "could not reload a location after a failed upload_group" location=loc exception=err
+            end
+        end
+        rethrow()
+    finally
+        pop!(_group_touched)
+    end
+end

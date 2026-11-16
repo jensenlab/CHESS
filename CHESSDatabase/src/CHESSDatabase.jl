@@ -93,6 +93,7 @@ export append_ledger,insert_ledger,update_ledger,replace_ledger
 #db_utils
 export connect_SQLite, execute_db, query_db,sql_transaction,sql_commit,sql_rollback,julia_time,db_time, get_all_attributes
 #uploads
+export upload_group
 export  update,upload, upload_barcode, update_barcode , process_update,upload_read
 export upload_instrument_setting, get_instrument_settings, get_reads, reconstruct_reads, reconstruct_reads!
 #queries
