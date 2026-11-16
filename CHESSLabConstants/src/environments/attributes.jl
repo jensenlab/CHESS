@@ -3,7 +3,7 @@
 # instruments' actuatable_attributes is separate, later work.
 
 @attribute Temperature u"°C" # every incubator/thermal cycler
-@attribute Humidity u"percent" # cell-culture incubators (Incubator/BioSpa/Panopticon)
+@attribute Humidity u"percent" # cell-culture incubators (Incubator/BioSpa/AnaerobicChamber)
 @attribute CO2 u"percent" # cell-culture incubators, same group
 @attribute Pressure u"atm" # Autoclave (steam sterilization)
 @attribute LinearShaking u"Hz" # BioSpa's shaking-incubation function

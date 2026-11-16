@@ -26,9 +26,9 @@
 
 
 
-# gilson
-@location_kind GilsonSlot [:Slot] nothing nothing nothing nothing nothing
-@location_kind Gilson [:LiquidHandler,:Instrument] (2,2) :GilsonSlot nothing "Gilson" "PlateMaster" 0//1 0//1 Set{Symbol}() Set{Function}([transfer!]) Set{Symbol}() true
+# plate master (formerly Gilson)
+@location_kind PlateMasterSlot [:Slot] nothing nothing nothing nothing nothing
+@location_kind PlateMaster [:LiquidHandler,:Instrument] (2,2) :PlateMasterSlot nothing "Gilson" "PlateMaster" 0//1 0//1 Set{Symbol}() Set{Function}([transfer!]) Set{Symbol}() true
 
 
 #incubator
@@ -37,11 +37,10 @@
 
 # mantis
 @location_kind LC3Slot [:Slot] nothing nothing nothing nothing nothing
-@location_kind LC3 Symbol[] (24,1) :LC3Slot nothing "Formulatrix" "Mantis"
 @location_kind MantisConicalSlot [:Slot] nothing nothing nothing nothing nothing
 @location_kind MantisConicalHolder [:Deck] (4,1) :MantisConicalSlot nothing "Formulatrix" "Mantis"
 @location_kind MantisSlot [:Slot] nothing nothing nothing nothing nothing
-@location_kind Mantis [:LiquidHandler,:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}([transfer!]) Set{Symbol}() true
+@location_kind Mantis [:LiquidHandler,:Instrument] (24,1) :LC3Slot nothing "Formulatrix" "Mantis" 0//1 0//1 Set{Symbol}() Set{Function}([transfer!]) Set{Symbol}() true
 
 #nimbus
 
@@ -73,11 +72,24 @@
 @location_kind Tempest [:LiquidHandler,:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}([transfer!]) Set{Symbol}() true
 
 
-# panopticon
-@location_kind Panopticon [:Incubator] nothing nothing nothing nothing nothing 0//1 0//1 Set([:Temperature,:Humidity,:CO2]) Set{Function}([set_attribute!]) Set{Symbol}() true
-
-@location_kind HudsonStack [:Rack] (15,1) :MicroPlateSlot nothing "Hudson" "Random Access Stack"
-@location_kind CarouselBase [:Instrument] (1,10) :HudsonStack nothing "Hudson" "Carousel Base" 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
-@location_kind StackBase [:Instrument] (1,2) :HudsonStack nothing "Hudson" "Stack Base" 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+# anaerobic chamber (the Panopticon enclosure) and the Hudson plate hardware inside it
+@location_kind AnaerobicChamber [:Incubator,:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set([:Temperature,:Humidity,:CO2]) Set{Function}([set_attribute!]) Set{Symbol}() true
+@location_kind PlateCarousel [:Instrument] (15,10) :MicroPlateSlot nothing "Hudson" "Carousel Base" 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+@location_kind PlateStack [:Instrument] (15,2) :MicroPlateSlot nothing "Hudson" "Stack Base" 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
 @location_kind PlateCrane [:Instrument] (1,1) :MicroPlateSlot nothing "Hudson" "PlateCrane" 0//1 0//1 Set{Symbol}() Set{Function}([move_into!]) Set{Symbol}() true
 
+
+# balance (formerly Scale); GrossMass is read kind registered by CHESSInventoryConstants
+@location_kind Balance [:Instrument] nothing nothing nothing "Generic" "balance" 0//1 0//1 Set{Symbol}() Set{Function}([record_read!]) Set{Symbol}([:GrossMass]) true
+
+# bench instruments
+@location_kind CO2Incubator [:Incubator,:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set([:Temperature,:Humidity,:CO2]) Set{Function}([set_attribute!]) Set{Symbol}() true
+@location_kind Microwave [:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+@location_kind HeatStirPlate [:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set([:Temperature]) Set{Function}([set_attribute!]) Set{Symbol}() true
+@location_kind StirPlate [:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+@location_kind pHMeter [:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}([record_read!]) Set([:pH]) true
+@location_kind MilliQStation [:Instrument] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+
+# places that are not instruments
+@location_kind BiosafetyCabinet Symbol[] nothing nothing nothing nothing nothing
+@location_kind FumeHood Symbol[] nothing nothing nothing nothing nothing
