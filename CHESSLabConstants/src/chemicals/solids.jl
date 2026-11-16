@@ -305,6 +305,10 @@
 @reagent maltodextrin "maltodextrin" Solid opaque missing missing
 @reagent_product maltodextrin "Sigma-Aldrich" catalog_number="419672" product_name="MALTODEXTRIN, DEXTROSE EQUIVALENT 4.0-7" notes="Product name is cut off in the stocklist"
 @reagent maltose "Maltose" Solid "C12H22O11" missing 439186
+@species Maltose "Maltose" 0 "C12H22O11" 439186
+@reagent maltose_monohydrate "D-(+)-maltose monohydrate" Solid (Maltose+H2O) missing missing
+# ^ the lab bought the monohydrate (360.32 g/mol); the anhydrous `maltose` above is kept for older scripts.
+@reagent_product maltose_monohydrate "Fisher Scientific" catalog_number="A16266.22" product_name="Thermo Scientific Chemicals D-(+)-Maltose monohydrate, 95%" notes="100 g; CAS 6363-53-7"
 @reagent manganese_chloride_tetrahydrate "Manganese (II) Chloride Tetrahydrate" Solid (Mn²⁺+2*Cl⁻+4*H2O) 2.01u"g/mL" missing  # tetrahydrate
 @reagent_product manganese_chloride_tetrahydrate "Sigma-Aldrich" catalog_number="M3634" product_name="MANGANESE(II) CHLORIDE TETRAHYDRATE"
 @reagent manganese_sulfate_monohydrate "manganese sulfate monohydrate" Solid (Mn²⁺+SO4²⁻+H2O) 2.95u"g/mL" missing  # monohydrate
