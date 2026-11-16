@@ -326,29 +326,40 @@ end
 
 
 """
-    upload_barcode(bc::Barcode)
+    upload_barcode(bc::Barcode; ledger_id=nothing, time=Dates.now())
 
-Record a barcode in the database, with its current location if it has one. A barcode already
-recorded is left unchanged.
+Record a barcode in the database, with its current location if it has one, in which case the attachment
+is also recorded as an event (see [`barcode_history`](@ref)). A barcode already recorded is left unchanged.
 """
-function upload_barcode(bc::Barcode)
+function upload_barcode(bc::Barcode;ledger_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now())
     loc_id=location_id(bc)
-    n=name(bc)
-    execute_db("INSERT OR IGNORE INTO Barcodes(Barcode,LocationID,Name) Values(?,?,?)",(string(barcode(bc)),loc_id,n))
+    sql_transaction() do
+        isnothing(_attached_location(barcode(bc))) || return nothing
+        execute_db("INSERT INTO Barcodes(Barcode,LocationID,Name) Values(?,NULL,?)",(string(barcode(bc)),name(bc)))
+        ismissing(loc_id) || _attach_barcode!(barcode(bc),loc_id,isnothing(ledger_id) ? append_ledger() : ledger_id,time)
+    end
+    return nothing
 end
 
 """
-    update_barcode(bc::Barcode, loc::Location; kwargs...)
+    update_barcode(bc::Barcode, loc::Location; ledger_id, time, kwargs...)
 
-Record in the database that `bc` is attached to `loc`. This is the database write for
-`assign_barcode!` (see [`upload_operation`](@ref CHESSDatabase.upload_operation)).
+Record in the database that `bc` is attached to `loc`: an attach event at `ledger_id`, and the current
+location in the `Barcodes` table. An unrecorded barcode is recorded first. This is the database write for
+`assign_barcode!` (see [`upload_operation`](@ref CHESSDatabase.upload_operation)). Throws an error if the database
+has the barcode attached to a different location; attaching it to the location it already has writes nothing.
 """
-function update_barcode(bc::Barcode,loc::Location;kwargs...)
+function update_barcode(bc::Barcode,loc::Location;ledger_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now(),kwargs...)
     loc_id=location_id(bc)
     if !ismissing(loc_id) && loc_id != location_id(loc)
         error("barcode location id does not match the supplied location")
     end
-    execute_db("UPDATE Barcodes SET LocationID = ? WHERE Barcode = ?",(loc_id,string(barcode(bc))))
+    new_id=_barcode_loc_id(loc)
+    sql_transaction() do
+        isnothing(_attached_location(barcode(bc))) &&
+            execute_db("INSERT INTO Barcodes(Barcode,LocationID,Name) Values(?,NULL,?)",(string(barcode(bc)),name(bc)))
+        _attach_barcode!(barcode(bc),new_id,isnothing(ledger_id) ? append_ledger() : ledger_id,time)
+    end
     return nothing
 end
 

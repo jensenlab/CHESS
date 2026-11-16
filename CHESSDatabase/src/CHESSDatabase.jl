@@ -24,6 +24,7 @@ include("./generate_location.jl")
 include("./commit_location.jl")
 
 include("./barcode_queries.jl")
+include("./barcode_events.jl")
 include("./experiment_run_queries.jl")
 include("./instrument_settings.jl")
 include("./chess_experiments_interface.jl")
@@ -127,6 +128,8 @@ export reconstruct_activity,reconstruct_activity!
 export Barcode, assign_barcode!,assign_barcode,barcode
 #barcode queries
 export get_barcode
+#barcode events
+export detach_barcode!, reassign_barcode!, barcode_history
 export upload_protocol,upload_experiment, encumber, upload_encumbrance,encumber_cache, upload_run
 # run queries
 export get_run, get_all_runs

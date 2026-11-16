@@ -702,6 +702,7 @@ function create_db(path)
     _create_lot_tables!(db)
     _create_containment_table!(db)
     _create_discard_table!(db)
+    _create_barcode_event_table!(db)
     for tbl in ("ObservedComponents","ObservedAttributes","ObservedParents","ObservedLocks","ObservedActivity")
         DBInterface.execute(db,"CREATE INDEX idx_$(lowercase(tbl))_ledger ON $tbl(LedgerID);")
     end
