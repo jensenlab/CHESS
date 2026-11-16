@@ -109,7 +109,7 @@ This raises an `InfeasibleSolveError` with the message:
 
 ```text
 the problem is infeasible at priority level 0. The following constraints cannot be satisfied together:
-  - physical minimum-shot constraint: config "Gilson" dispensing onto labware "min_shot_target" requires each dispense to be 0 or at least 1 µL
+  - physical minimum-shot constraint: config "PlateMaster" dispensing onto labware "min_shot_target" requires each dispense to be 0 or at least 1 µL
   - mass/volume balance constraint linking source composition to well F11 of labware "min_shot_target" for chemical "NaOH"
   - priority-0 exact-match constraint requires 0 slack for chemical "NaOH" across all targets
   - flow-routing constraint requires transfers from well A1 of labware "..." to well F11 of labware "min_shot_target" to be carried entirely by available instrument flows
@@ -118,7 +118,7 @@ This usually means a required dose falls below every available configuration's m
 
 The four causes read together:
 
-- `:minimum_shot`: the "Gilson" configuration of `plate_master` can dispense only 0 or at least 1µL onto this plate.
+- `:minimum_shot`: the "PlateMaster" configuration of `plate_master` can dispense only 0 or at least 1µL onto this plate.
 - `:mass_balance`: the plan needs exactly 0.1µL of NaOH delivered to well F11 to reach the target.
 - `:priority0`: NaOH is priority 0, so the 0.1µL must be delivered exactly, with zero slack.
 - `:flow_connection`: the only route for that NaOH is through the same physically constrained instrument flow.

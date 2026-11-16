@@ -72,7 +72,7 @@ write_read_json_roundtrip(pc1)
     @test configurations["mantis"].kind === CHESSCore.location_kinds[:Mantis]
     @test configurations["tempest"].kind === CHESSCore.location_kinds[:Tempest]
     @test configurations["cobra"].kind === CHESSCore.location_kinds[:Cobra]
-    @test configurations["plate_master"].kind === CHESSCore.location_kinds[:Gilson] # Gilson's catalog is "PlateMaster"
+    @test configurations["plate_master"].kind === CHESSCore.location_kinds[:PlateMaster]
     @test isnothing(configurations["single_channel"].kind) # handheld pipette -- no physical LocationKind
     @test CHESSCore.name(configurations["nimbus"]) == "Nimbus"
     @test CHESSCore.name(configurations["single_channel"]) == string(SingleChannel)
