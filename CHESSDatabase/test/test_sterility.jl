@@ -141,3 +141,17 @@ end
         end
     end
 end
+
+@testset "sterility: reconstruct_location sets the sterile field, with and without a cache" begin
+    w = st_well("st loc")
+    observe(w,rgt"water",50u"mL"); observe(w,:sterile,true)
+    for cached in (false,true)
+        cached && cache(w)
+        r = reconstruct_location(location_id(w))
+        @test is_sterile(r) && r.sterile
+        @test r.sterile == is_sterile(reconstruct_contents(location_id(w)))
+    end
+    upload(transfer!,w,st_well("st loc dest"),1u"mL";aseptic=false)
+    r = reconstruct_location(location_id(w))
+    @test !r.sterile && !is_sterile(r)
+end
