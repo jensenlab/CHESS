@@ -1607,3 +1607,14 @@ end
     @test_throws ArgumentError observe!(Well(nothing,"x",Well200),:bogus,true)
     @test_throws ArgumentError observe!(GenericLocation(nothing,"g",Main.Lab),:sterile,true)
 end
+
+@testset "volume_estimate warns once per reagent" begin
+    a = Solid("warn-once solid a",100.0u"g/mol",missing)
+    b = Solid("warn-once solid b",100.0u"g/mol",missing)
+    ma, mb = 1u"g"*a, 1u"g"*b
+    @test_logs (:warn,r"warn-once solid a") volume_estimate(ma)
+    @test_logs volume_estimate(ma)
+    @test volume_estimate(ma) == 0u"mL" # the estimate is unchanged
+    @test_logs (:warn,r"warn-once solid b") volume_estimate(mb)
+    @test_logs volume_estimate(mb)
+end
