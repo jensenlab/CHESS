@@ -78,6 +78,7 @@ writes that operation to the database:
 | `record_read!` | `upload_read` |
 | `lock!`, `unlock!`, `toggle_lock!` | `upload_lock` |
 | `activate!`, `deactivate!`, `toggle_activity!` | `upload_activity` |
+| `rename!` | `upload_rename` |
 | `assign_barcode!` | `update_barcode` |
 | `observe!` | `upload_observation` |
 

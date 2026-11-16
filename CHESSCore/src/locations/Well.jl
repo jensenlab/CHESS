@@ -13,7 +13,7 @@ labware — they are physically fused to it.
 """
 mutable struct Well <: Location
     const location_id::Union{Integer,Nothing}
-    const name::String
+    name::String
     const kind::LocationKind
     parent::Union{Labware,Nothing}
     stock::Stock

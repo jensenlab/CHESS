@@ -13,6 +13,7 @@ function _validator(class::Symbol)
     class === :attribute && return validate_environment_attribute
     class === :lock && return validate_lock
     class === :activity && return validate_activity
+    class === :rename && return (ledger_id;encumbrances=false) -> nothing # a name is a last-value lookup: nothing to replay
     class === :observation && return validate_observation
     return (ledger_id;encumbrances=false) -> nothing # :read, :setting
 end

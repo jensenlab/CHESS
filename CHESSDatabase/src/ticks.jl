@@ -23,6 +23,7 @@ const _TICK_TABLES = (
     ("Movements",             :movement,    true,  nothing),
     ("Locks",                 :lock,        true,  nothing),
     ("Activity",              :activity,    true,  nothing),
+    ("Names",                 :rename,      false, "'name '||LocationID"),
     ("EnvironmentAttributes", :attribute,   false, "'attribute '||LocationID||' '||Attribute"),
     ("Reads",                 :read,        false, nothing),
     ("InstrumentSettings",    :setting,     false, "'setting '||InstrumentID||' '||Setting"),
@@ -36,7 +37,7 @@ const _TICK_TABLES = (
 )
 
 # order of the classes when an entry holds several: the order validation and repair run in
-const _CLASS_ORDER = (:transfer,:discard,:movement,:attribute,:lock,:activity,:observation,:read,:setting)
+const _CLASS_ORDER = (:transfer,:discard,:movement,:attribute,:lock,:activity,:rename,:observation,:read,:setting)
 
 """
     tick_rule_enforced
@@ -146,7 +147,7 @@ end
     operation_classes(ledger_id::Integer) -> Vector{Symbol}
 
 The kinds of operation recorded under ledger entry `ledger_id`, from `:transfer`, `:discard`, `:movement`,
-`:attribute`, `:lock`, `:activity`, `:observation`, `:read` and `:setting`, in the order validation and cache
+`:attribute`, `:lock`, `:activity`, `:rename`, `:observation`, `:read` and `:setting`, in the order validation and cache
 repair handle them.
 """
 function operation_classes(ledger_id::Integer)

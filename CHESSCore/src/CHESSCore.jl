@@ -12,6 +12,7 @@ using
 import PeriodicTable # atomic masses for elemental formulas; used qualified so its `elements` and `Element` names stay out of this module
 import Base: +,-,*,/,convert, show ,sort , promote_rule,round , in, ==,empty!, hash, isapprox # all overloaded by this package
 import AbstractTrees: children,parent,nodevalue
+import DataFrames: rename! # extended for Location, so one `rename!` serves DataFrames and locations when both packages are loaded
 
 
 include("./Units/JensenLabUnits.jl")
@@ -124,7 +125,7 @@ export AnalyticalSpecies, OpenSystemSpecies, AbstractAnalyticalSpecies, Speciati
 export ion_parameters, set_ion_parameters!
 export set_default_water_correction!, default_water_correction
 # locations
-export location_id, name, is_locked, unlock!,lock!,toggle_lock!, ancestors, get_all_within, environment,attributes , is_active, activate!, deactivate!, toggle_activity!
+export location_id, name, is_locked, unlock!,lock!,toggle_lock!, ancestors, get_all_within, environment,attributes , is_active, activate!, deactivate!, toggle_activity!, rename!
 export parent_cost, child_cost, occupancy, occupancy_cost , children, children_named
 # `parent` is deliberately not exported here -- Base.parent (extended for Location in Location.jl)
 # is already visible everywhere by default; exporting it too collides with Base's own unrelated

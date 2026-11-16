@@ -17,13 +17,17 @@ const _location_state_cte = """
         FROM (SELECT LedgerID,LocationID,IsActive FROM Activity UNION ALL
               SELECT LedgerID,LocationID,IsActive FROM ObservedActivity) a
         INNER JOIN ledger_subset l ON a.LedgerID = l.ID GROUP BY a.LocationID),
+    last_name (LocationID,Name,SequenceID) AS (
+        SELECT n.LocationID, n.Name, Max(l.SequenceID)
+        FROM Names n INNER JOIN ledger_subset l ON n.LedgerID = l.ID GROUP BY n.LocationID),
     state (ID,Name,Kind,ParentID,IsActive) AS (
-        SELECT loc.ID, loc.Name, loc.Type,
+        SELECT loc.ID, COALESCE(ln.Name,loc.Name), loc.Type,
                CASE WHEN lm.Child IS NOT NULL THEN lm.Parent ELSE c.ContainerID END,
                COALESCE(la.IsActive,1)
         FROM Locations loc
         LEFT JOIN last_move lm ON lm.Child = loc.ID
         LEFT JOIN last_activity la ON la.LocationID = loc.ID
+        LEFT JOIN last_name ln ON ln.LocationID = loc.ID
         LEFT JOIN Containment c ON c.WellID = loc.ID)
 """
 
@@ -46,7 +50,7 @@ Find locations that match every filter given, ordered by ID, with columns `ID`, 
 - `active`: `true` or `false`.
 - `limit` and `offset` page through the result.
 
-The parent and activity are the ones in force at `sequence_id`. A well's parent is its labware. A
+The name (see [`rename!`](@ref)), parent and activity are the ones in force at `sequence_id`. A well's parent is its labware. A
 location that has never moved has no parent, and one whose activity was never stated is active.
 """
 function find_locations(;kind=nothing,name=nothing,parent=missing,barcode=nothing,active=nothing,ignorecase::Bool=false,
@@ -139,7 +143,8 @@ function _location_candidates(kind,name,parent,barcode,ignorecase)
         length(ids) <= limit && return ids
     end
     if !isnothing(name) && !ignorecase
-        ids = Int.(query_db("SELECT ID FROM Locations WHERE Name = ?",(String(name),)).ID)
+        # the name it was created with, or one it was renamed to; the name in force is checked on the candidates
+        ids = Int.(query_db("SELECT ID FROM Locations WHERE Name = ? UNION SELECT LocationID FROM Names WHERE Name = ?",(String(name),String(name))).ID)
         length(ids) <= limit && return ids
     end
     if !(parent === nothing || ismissing(parent))
@@ -167,7 +172,9 @@ function _location_states(ids::AbstractVector{<:Integer},sequence_id::Integer,ti
                 _event_value(_MOVEMENT_TABLES,"Parent","Child")(mv.source,id,mv.ledger_id)
             ac = latest_visible_event(_activity_sources(id),0,sequence_id,time)
             active = ac === nothing ? true : Bool(_event_value(_ACTIVITY_TABLES,"IsActive","LocationID")(ac.source,id,ac.ledger_id))
-            push!(out,(ID=id,Name=String(r.Name),Kind=String(r.Type),ParentID=parent,IsActive=active))
+            nm = String(r.Name)
+            nrow(query_db("SELECT 1 FROM Names WHERE LocationID = ? LIMIT 1",(id,))) > 0 && (nm = location_name(id,sequence_id,time))
+            push!(out,(ID=id,Name=nm,Kind=String(r.Type),ParentID=parent,IsActive=active))
         end
     end
     return out

@@ -142,6 +142,13 @@ current parent. Children of a locked location can still be moved. [`is_active`](
 on/off flag. `lock!`, `unlock!`, and `toggle_lock!` change the lock, and `activate!`,
 `deactivate!`, and `toggle_activity!` change the active flag.
 
+**Names.** `rename!(location, new_name)` changes [`name`](@ref). The new name may equal a sibling's
+name, because names need not be unique, but it cannot be empty, and a well cannot be renamed (its name
+is its position in its labware). Run through `upload(rename!, location, new_name)` the rename is a ledger
+entry: a reconstruction as of an earlier sequence returns the earlier name, and `find_locations` matches
+the name in force at the sequence it is asked about. `update(rename!, location, new_name; replace=s)`
+amends an earlier rename.
+
 ```jldoctest movement
 julia> lock!(plate);
 

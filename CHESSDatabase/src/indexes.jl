@@ -71,6 +71,7 @@ const CHESS_INDEXES = Tuple{String,Vector{String}}[
     ("EncumberedCachedEnvironments",["EncumbranceID"]),
     ("EncumberedCachedLockActivity",["EncumbranceID"]),
 
+    ("Names",["LocationID","LedgerID"]),
     ("Locations",["Name"]),
     ("Locations",["Type"]),
     ("Barcodes",["LocationID"]),

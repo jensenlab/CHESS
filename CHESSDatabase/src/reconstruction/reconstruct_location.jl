@@ -125,6 +125,7 @@ function reconstruct_location!(loc::Location,sequence_id::Integer=get_last_seque
     else
         rep = _reconstruct_to_depth!(loc,sequence_id,time,max_cache,encumbrances,_check_depth(depth),max_closure,children_limit,reads_limit)
     end
+    _apply_names!(loc,sequence_id,time) # the names of the location, its ancestors and its children as of `sequence_id`
     return report ? rep : nothing
 end
 
@@ -174,7 +175,7 @@ function reconstruct_location(location_id::Integer,sequence_id::Integer=get_last
         encumbrances=false,depth::Union{Integer,Symbol}=:legacy,report::Bool=false,
         max_closure::Union{Integer,Nothing}=nothing,children_limit::Union{Integer,Nothing}=nothing,reads_limit::Union{Integer,Nothing}=nothing)
 
-    n,t=get_location_info(location_id)
+    n,t=get_location_info(location_id;sequence_id=sequence_id,time=time)
 
     loc=t(location_id,n)
 

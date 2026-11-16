@@ -1294,6 +1294,26 @@ end
     toggle_activity!(standalone)
     @test is_active(standalone)
 
+    # rename!: any location but a well, to any non-empty name (a sibling's name included)
+    rn_parent = build_location(Room,"rename parent")
+    rn_child = build_location(Room,"rename child")
+    rn_sibling = build_location(Room,"rename sibling")
+    move_into!(rn_parent,rn_child)
+    move_into!(rn_parent,rn_sibling)
+    rename!(rn_child,"renamed child")
+    @test name(rn_child) == "renamed child"
+    @test length(children_named(rn_parent,"renamed child")) == 1
+    rename!(rn_child,"rename sibling")
+    @test name(rn_child) == name(rn_sibling)
+    @test length(children_named(rn_parent,"rename sibling")) == 2
+    @test_throws ArgumentError rename!(rn_child,"")
+    @test_throws ArgumentError rename!(rn_child,"   ")
+    @test name(rn_child) == "rename sibling"
+    rn_plate = build_location(WP96,"rename plate")
+    rename!(rn_plate,"renamed plate")
+    @test name(rn_plate) == "renamed plate"
+    @test_throws ArgumentError rename!(children(rn_plate)[1,1],"Z9")
+
     # re-parenting: move_into! removes the child from its OLD parent, not just adds it to the new one
     parentA = build_location(Room,"parent A")
     parentB = build_location(Room,"parent B")

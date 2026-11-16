@@ -12,7 +12,7 @@ function reconstruct_parent(location_ids::Vector{<:Integer},sequence_id::Integer
     all_locs=Dict{Integer,Location}() # constant defined in reconstruction_utils.jl Columns are location id, sequence id, location
     cache_feet=[]
     for loc_id in location_ids
-        n,t=get_location_info(loc_id) 
+        n,t=get_location_info(loc_id;sequence_id=sequence_id,time=time)
         loc=t(loc_id,n) 
         prt,cache_foot = fetch_parent_cache(loc_id,0,max_cache,time;encumbrances=encumbrances)
         #=
@@ -38,12 +38,15 @@ function reconstruct_parent(location_ids::Vector{<:Integer},sequence_id::Integer
         if ismissing(row.Parent)
             move_into!(nothing,all_locs[loc_id])
         else
-            n,t=get_location_info(row.Parent)
+            n,t=get_location_info(row.Parent;sequence_id=sequence_id,time=time)
             prt = t(row.Parent,n)
             move_into!(prt,all_locs[loc_id])
         end 
     end
 
+    for loc_id in location_ids
+        _apply_names!(all_locs[loc_id],sequence_id,time) # names as of `sequence_id`, for a parent read from a cache too
+    end
     return map(x->all_locs[x],location_ids)
 
 end 
