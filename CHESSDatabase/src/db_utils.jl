@@ -7,7 +7,7 @@ function _require_db()
 end
 
 """
-    connect_SQLite(path)
+    connect_SQLite(path; readonly=false)
 
 Open the SQLite database at `path` and make it the database that every `CHESSDatabase` function
 reads and writes. SQLite creates the file if it does not exist; use [`create_db`](@ref) to set up
@@ -17,11 +17,17 @@ A database created before the `Chemicals` and `CompositionRules` tables became t
 `Dissolutions` tables is still readable only
 after [`migrate_chemistry!`](@ref) is run on it; `connect_SQLite` warns when it finds one.
 
-It also adds the indexes reconstruction relies on (see [`create_indexes!`](@ref)) if they are missing, at
-any size of database, and warns that it did. Building them is a one-time cost.
+It also adds the tables and columns that later versions introduced, and the indexes reconstruction
+relies on (see [`create_indexes!`](@ref)), if they are missing, at any size of database. The indexes are a
+one-time cost, and a warning says when they were built.
+
+With `readonly=true` the file is opened read-only, which must exist, and nothing is written to it: the tables,
+columns and indexes above are not added, so reading a database made by an older version works but may be slower, and a write
+(`upload`, `execute_db` with a statement that changes data, ...) throws. A single warning names the schema
+pieces that are missing, if any. Use it to inspect a database that another process is writing to, or one on read-only storage.
 """
-function connect_SQLite(path)
-    db = SQLite.DB(path)
+function connect_SQLite(path;readonly::Bool=false)
+    db = readonly ? SQLite.DB(_readonly_uri(path)) : SQLite.DB(path)
     # wait for another writer instead of failing at once with "database is locked"
     SQLite.busy_timeout(db,10_000)
     # a connection opens with foreign keys off; it is a setting of the connection, so once is enough
@@ -29,12 +35,45 @@ function connect_SQLite(path)
     DBInterface.execute(db, "PRAGMA foreign_keys = ON;")
     _current_db[] = db
     _warn_if_unmigrated()
+    if readonly
+        _warn_if_schema_missing()
+        return nothing
+    end
     _ensure_lot_tables!()
     _ensure_containment_table!()
     _ensure_discard_table!()
     _ensure_encumbered_observation_table!()
     _ensure_sterility_schema!()
     _ensure_indexes!() # last, so the tables above are indexed too
+    return nothing
+end
+
+# a SQLite URI that opens `path` read-only; `%`, `?` and `#` are the characters a URI path cannot hold
+function _readonly_uri(path)
+    isfile(path) || throw(ArgumentError("cannot open $path read-only: no such file"))
+    escaped = replace(abspath(path),"%"=>"%25","?"=>"%3f","#"=>"%23")
+    return "file:$escaped?mode=ro"
+end
+
+# the pieces of schema that the writing steps of `connect_SQLite` would have added
+function _missing_schema_pieces()
+    missing_pieces = String[]
+    _table_exists("Locations") || return missing_pieces # not a CHESS database
+    for t in ("ObservedLots","Containment","Discards","ObservedSterility")
+        _table_exists(t) || push!(missing_pieces,t)
+    end
+    _table_exists("Encumbrances") && !_table_exists("EncumberedObservations") && push!(missing_pieces,"EncumberedObservations")
+    _table_exists("ObservedLots") && !_column_exists("ObservedLots","Cost") && push!(missing_pieces,"ObservedLots.Cost")
+    for (table,column,_) in _sterility_columns
+        _table_exists(table) && !_column_exists(table,column) && push!(missing_pieces,"$table.$column")
+    end
+    isempty(_missing_indexes(_require_db())) || push!(missing_pieces,"indexes")
+    return missing_pieces
+end
+
+function _warn_if_schema_missing()
+    pieces = _missing_schema_pieces()
+    isempty(pieces) || @warn "This database is opened read-only and is missing parts of the current schema ($(join(pieces,", "))), which are not added. Reads may be slower or fail; connect without readonly=true once to upgrade it."
     return nothing
 end
 
