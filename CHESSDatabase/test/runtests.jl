@@ -722,7 +722,6 @@ include("test_observations.jl")
 include("test_forward_tracing.jl")
 include("test_discard.jl")
 include("test_upload_group.jl")
-include("test_void.jl")
 include("test_location_queries.jl")
 include("test_rename.jl")
 
@@ -744,6 +743,7 @@ include("test_sterility.jl")
 include("test_readonly.jl")
 include("test_barcode_events.jl")
 include("test_batched_content_cache.jl")
+include("test_void.jl")
 # defines a recording query_db for the rest of the run, so it is the last file; it runs on the shared database, before it is removed
 include("test_deep_chain_routing.jl")
 
