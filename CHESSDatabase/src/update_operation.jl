@@ -21,12 +21,15 @@ any caches it invalidates. Returns the ledger ID the operation was written to.
 `update` works like [`upload`](@ref), but is meant for amending history:
 
 - `replace=s` records a new revision of the entry at sequence ID `s` (see [`replace_ledger`](@ref)).
-  The replacement must be the same kind of operation as the entry it replaces, otherwise an error is
-  thrown. A slot that holds several operations (see [`upload_tick`](@ref)) is refused: a replacement
-  of one operation would drop the others, so use [`update_tick`](@ref) with the complete set.
+  The replacement must be the same kind of operation as the entry it replaces (or, for a voided entry,
+  the one it voided), otherwise an error is thrown. A slot that holds several operations (see
+  [`upload_tick`](@ref)) is refused: a replacement of one operation would drop the others, so use [`update_tick`](@ref) with the complete set.
 - `insert=s` adds a new entry at sequence ID `s`, moving later entries back by one (see
   [`insert_ledger`](@ref)).
 - With neither, the operation is appended at the end of the ledger.
+- `update(void!; replace=s)` voids the operation at sequence ID `s`: reconstructions skip it from then on, while
+  views taken before the void still contain it (see [`upload_void`](@ref)). Voiding is refused if later
+  entries depend on the operation. A voided slot is restored by replacing it with an operation of the same kind.
 
 The ledger row, the operation, validation, and cache repair all happen in one SQL transaction, so if
 any step fails the database is left exactly as it was. `fun` is also applied to the in-memory
@@ -54,7 +57,7 @@ function update(fun::Function,args...;replace::Union{Integer,Nothing}=nothing,in
     function update_transaction()
         # allocate the ledger row inside the transaction, so a failure below rolls it back (and, for
         # insert, the renumbering of later entries) instead of leaving an empty revision behind
-        isnothing(replace) || _refuse_multi_operation_slot(replace)
+        isnothing(replace) || fun === void! || _refuse_multi_operation_slot(replace)
         l_id = !isnothing(replace) ? replace_ledger(replace) :
                !isnothing(insert) ? insert_ledger(insert) :
                isnothing(ledger_id) ? append_ledger() : ledger_id
@@ -78,7 +81,8 @@ caches the amendment made stale (`cache_repair`).
 function process_update(ledger_id::Integer)
         ids=get_all_ledger_ids(get_sequence_id(ledger_id))
         if length(ids) > 1 
-            operation_classes(ids[end])==operation_classes(ids[end-1]) || error("the new operation is not the same type of operation as the previous one")
+            # a void stands for the operation it voids, so voiding a slot, and restoring it, keep its kind
+            _live_classes(ids[end])==_live_classes(ids[end-1]) || error("the new operation is not the same type of operation as the previous one")
         end
 
         validate(ledger_id)
@@ -88,3 +92,6 @@ end
     
 
 
+
+# the kinds of operation a revision stands for: those of the revision itself, or of the one it voids
+_live_classes(ledger_id::Integer) = operation_classes(_operation_ledger_id(ledger_id))

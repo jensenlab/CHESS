@@ -21,6 +21,7 @@ The database-writing function that [`upload`](@ref) and [`update`](@ref) call to
 | `activate!`, `deactivate!`, `toggle_activity!` | [`upload_activity`](@ref) |
 | `assign_barcode!` | `update_barcode` |
 | `observe!` | [`upload_observation`](@ref) |
+| `void!` | [`upload_void`](@ref) |
 
 Throws a `KeyError` for any other function.
 """
@@ -39,7 +40,8 @@ function upload_operation(fun::Function)
         set_attribute! => upload_environment_attribute,
         record_read! => upload_read,
         assign_barcode! => update_barcode,
-        observe! => upload_observation
+        observe! => upload_observation,
+        void! => upload_void
     )
     return opfun_dict[fun]
 end
