@@ -1,5 +1,5 @@
 function repair_operation_types(ledger_id::Integer)
-    classes=operation_classes(ledger_id)
+    classes=_live_classes(ledger_id) # a void repairs the caches of the operation it voids
     isempty(classes) && error("cache repair operation not supported")
     return [_repairer(c) for c in classes]
 end
@@ -28,7 +28,7 @@ The old cache will still be utilized for reconstrutions triggered at a time befo
 function cache_repair(ledger_id::Integer)
 
     for repair in repair_operation_types(ledger_id)
-        repair(ledger_id)
+        repair(_operation_ledger_id(ledger_id))
     end
     return nothing
 

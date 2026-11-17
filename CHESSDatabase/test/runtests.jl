@@ -721,6 +721,7 @@ include("test_observations.jl")
 include("test_forward_tracing.jl")
 include("test_discard.jl")
 include("test_upload_group.jl")
+include("test_void.jl")
 include("test_location_queries.jl")
 include("test_rename.jl")
 

@@ -240,7 +240,7 @@ end
 function _refuse_multi_operation_slot(slot::Integer)
     current = visible_ledger_id(slot)
     ismissing(current) && return nothing
-    n = nrow(tick_operations(current))
+    n = nrow(tick_operations(_operation_ledger_id(current))) # a voided slot is restored with the operations it held
     n > 1 && throw(ArgumentError("slot $slot holds $n operations (ledger entry $current); a replacement of one operation would drop the others. Use update_tick to replace the complete set"))
     return nothing
 end

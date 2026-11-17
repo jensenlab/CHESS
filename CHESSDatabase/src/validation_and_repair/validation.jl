@@ -1,7 +1,7 @@
 # The validation of each kind of operation an entry can hold (see `operation_classes`). Reads and instrument
 # settings change nothing that is replayed, so they have none.
 function validate_operation_types(ledger_id::Integer)
-    classes=operation_classes(ledger_id)
+    classes=_live_classes(ledger_id) # a void is validated as the operation it voids: the replay without it must still hold
     isempty(classes) && error("validate operation not supported")
     return [_validator(c) for c in classes]
 end
@@ -20,7 +20,7 @@ end
 
 function validate(ledger_id::Integer;encumbrances=false)
     for validation in validate_operation_types(ledger_id)
-        validation(ledger_id;encumbrances=encumbrances)
+        validation(_operation_ledger_id(ledger_id);encumbrances=encumbrances)
     end
     return nothing
 end

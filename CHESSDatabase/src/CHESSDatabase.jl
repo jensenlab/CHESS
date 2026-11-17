@@ -74,6 +74,7 @@ include("./forward_tracing.jl")
 include("./containment.jl")
 include("./discards.jl")
 include("./names.jl")
+include("./voids.jl")
 
 #database
 export create_db, migrate_chemistry!
@@ -85,6 +86,9 @@ export find_locations, descendants, reconstruct_locations
 export upload_discard, upload_remove_from_parent
 #names.jl
 export upload_rename, location_name
+
+#voids.jl
+export void!, upload_void, isa_void, voided_ledger_id, voided_slots
 #containment.jl
 export well_container, well_containers, container_wells, rebuild_containment!
 #forward_tracing.jl
