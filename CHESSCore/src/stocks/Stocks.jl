@@ -353,11 +353,14 @@ Return the estimated volume of a Stock `s`
 - *Empty* returns a value of `0u"mL"`
 - *Mixture* approximates the volume based on the density of each reagent. Reagents with a missing
   density are excluded from the sum (rather than propagating `missing` and zeroing out the whole
-  estimate) -- the result is therefore a lower bound, and a warning is emitted when this happens.
+  estimate) -- the result is therefore a lower bound, and a warning is emitted the first time each such reagent is seen.
 - *Solution* returns `quantity(s)`
 """
 volume_estimate(s::Stock) = quantity(s)
 volume_estimate(s::Empty)=0u"mL"
+
+# reagents whose missing density has already been warned about; `volume_estimate` warns once per reagent
+const _density_warned=Set{Any}()
 
 function volume_estimate(m::Mixture)
     vol=0u"mL"
@@ -371,7 +374,11 @@ function volume_estimate(m::Mixture)
             vol+=sols[sol]/d
         end
     end
-    isempty(unknown) || @warn "volume_estimate: density unknown for $(join(name.(unknown),", ")); excluded from the estimate (result is a lower bound)"
+    fresh=filter(r->!(r in _density_warned),unknown)
+    if !isempty(fresh)
+        union!(_density_warned,fresh)
+        @warn "volume_estimate: density unknown for $(join(name.(fresh),", ")); excluded from the estimate (result is a lower bound; warned once per reagent)"
+    end
     return vol
 end
 
