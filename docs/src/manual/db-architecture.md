@@ -28,7 +28,11 @@ Each table below is listed as `Name(column, column, ...)`.
   table refers to it. See [The Ledger](ledger.md).
 - `LocationTypes(Name)` and `Locations(ID, Name, Type)` hold one row for every committed
   `Location`, whatever its Julia type.
-- `Barcodes(Barcode, LocationID, Name)` maps a physical barcode string to a `Location`.
+- `Barcodes(Barcode, LocationID, Name)` maps a physical barcode string to the `Location` it is attached to now,
+  and `LocationID` is null while it is detached.
+- `BarcodeEvents(ID, LedgerID, Barcode, LocationID, Kind, Time)` has a row for every attach or detach of a
+  barcode (`Kind` is `attach` or `detach`). Databases made before the table existed gain it, with an attach
+  event for each barcode already attached (no ledger entry or time), when they are connected to.
 - `Containment(WellID, ContainerID, RowIdx, ColIdx)` records which labware each well belongs to, and the
   well's position in it. A well never leaves its labware, so a row is written once when the well is
   created and is never repaired or changed by amending the ledger. It is not a cache. Databases made

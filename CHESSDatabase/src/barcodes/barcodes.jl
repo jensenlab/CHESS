@@ -27,10 +27,17 @@ name(x::Barcode)=x.name
     assign_barcode!(barcode::Barcode, location::Location; instrument=nothing)
 
 Attach `barcode` to `location` in memory. Throws an error if the barcode is already attached to a
-different location. [`update_barcode`](@ref) records the assignment in the database.
+different location, whether the `Barcode` object says so or, when a database is connected, the database
+does. [`update_barcode`](@ref) records the assignment in the database. To move a barcode, use
+[`reassign_barcode!`](@ref).
 """
 function assign_barcode!(barcode::Barcode,location::Location;instrument::Union{Location,Nothing}=nothing)
         loc_id=location_id(barcode)
+        if _current_db[] !== nothing && !ismissing(location_id(location))
+            held=_attached_location(CHESSDatabase.barcode(barcode))
+            !isnothing(held) && !ismissing(held) && held != location_id(location) &&
+                error("barcode already attached to another location")
+        end
         if !ismissing(loc_id) && loc_id !== location_id(location)
             error("barcode already assigned to another location")
         else

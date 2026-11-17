@@ -119,11 +119,17 @@ Reconstructing from it, as above, gives the amended state.
 A [`Barcode`](@ref) is a physical barcode string with an optional name and the ID of the location
 that it is attached to, which is `missing` until it is assigned. [`assign_barcode!`](@ref) attaches a
 barcode to a location in memory and raises an error if it is already attached to a different
-location. `upload` records the assignment in the database. [`get_barcode`](@ref) looks up a recorded
+location, whether the `Barcode` object or the database says so. `upload` records the assignment in the
+database; a barcode that is not recorded yet is recorded then. [`get_barcode`](@ref) looks up a recorded
 barcode and raises an error if there is none. [`upload_barcode`](@ref) records a barcode, and a barcode that is
-already recorded is left unchanged. A barcode must be recorded before it is assigned, because the
-assignment of an unrecorded barcode writes nothing. [`barcode`](@ref) returns the string of a
-`Barcode`:
+already recorded is left unchanged. [`barcode`](@ref) returns the string of a
+`Barcode`.
+
+Every attach and detach is an event with its own ledger entry, in the `BarcodeEvents` table; `Barcodes`
+holds where each barcode is now and changes in the same transaction as the event.
+[`detach_barcode!`](@ref) detaches a barcode from its location. [`reassign_barcode!`](@ref) moves it to another
+location in one transaction, so a failed attach leaves it where it was. [`barcode_history`](@ref) returns the
+events of one barcode, oldest first:
 
 ```jldoctest committing
 julia> bc = Barcode("PLATE-0001", "Growth plate");
@@ -139,6 +145,10 @@ julia> barcode(found)
 
 julia> found.location_id == CHESSCore.location_id(plate)
 true
+
+julia> barcode_history("PLATE-0001").Kind
+1-element Vector{String}:
+ "attach"
 ```
 
 [Observations](observations.md) describes recording what the state of a location is.
