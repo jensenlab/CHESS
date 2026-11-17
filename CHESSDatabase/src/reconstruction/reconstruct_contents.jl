@@ -658,6 +658,7 @@ function reconstruct_contents!(locations::Vector{<:Location},sequence_id::Intege
     for i in eachindex(locations)
         if locations[i] isa CHESSCore.Well
             locations[i].stock=CHESSCore.stock(parallel_locs[i])
+            locations[i].sterile=parallel_locs[i].sterile
         else
             continue 
         end 
@@ -669,6 +670,7 @@ function reconstruct_contents!(location::Location,sequence_id::Integer=get_last_
     parallel_loc=reconstruct_contents(location_id(location),sequence_id,time,max_cache,loc_index,encumbrances=encumbrances)
     if location isa CHESSCore.Well
         location.stock=CHESSCore.stock(parallel_loc)
+        location.sterile=parallel_loc.sterile
     end 
     return nothing 
 end 
