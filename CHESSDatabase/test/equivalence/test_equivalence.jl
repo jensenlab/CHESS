@@ -256,6 +256,8 @@ function Legacy.push_location!(index::Dict{<:Integer,<:Vector},location_id::Inte
 end
 
 Base.include(Legacy,joinpath(@__DIR__,"legacy_contents_fix.jl"))
+Base.include(Legacy,joinpath(@__DIR__,"legacy_enforcement_fix.jl"))
+Base.include(Legacy,joinpath(@__DIR__,"legacy_cache_time_fix.jl"))
 
 function Legacy.get_reads(location_id::Int,sequence_id::Int,time::DateTime)
     lt = db_time(time)
@@ -702,7 +704,7 @@ end
                 end
                 hist = eqv_check_history(Xoshiro(20_000 + seed),w)
                 if !isempty(hist)
-                    @error "history differs from the reconstruction" seed clock nops=EQV_OPS count=length(hist) first_mismatches=hist[1:min(5,end)]
+                    @error "history differs from the reconstruction" seed clock nops=EQV_OPS count=length(hist) first_mismatches=join(string.(hist[1:min(5,end)]),"\n")
                 end
                 @test isempty(hist)
                 if EQV_HISTORY_ENC

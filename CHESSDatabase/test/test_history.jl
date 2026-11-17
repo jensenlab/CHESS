@@ -211,7 +211,7 @@ end
 
 @testset "history: the queries read through indexes" begin
     for facet in (:parent,:locked,:active,:lot), loc in (hx_id(hx_plate),)
-        sources = CHESSDatabase._history_sources(facet,"",loc)
+        sources = CHESSDatabase._history_sources(facet,"",loc,Dates.now())
         for src in sources, walk in (true,false)
             sql,params = CHESSDatabase._window_query(src,0,10^6,Dates.now(),walk)
             plan = hx_plan(sql,params)
@@ -221,7 +221,7 @@ end
         end
     end
     for (facet,name) in ((:attribute,"Temperature"),(:setting,"Gain"))
-        for src in CHESSDatabase._history_sources(facet,name,hx_id(hx_plate)), walk in (true,false)
+        for src in CHESSDatabase._history_sources(facet,name,hx_id(hx_plate),Dates.now()), walk in (true,false)
             sql,params = CHESSDatabase._window_query(src,0,10^6,Dates.now(),walk)
             plan = hx_plan(sql,params)
             @test !any(l -> startswith(l,"SCAN") && !occursin("INDEX",l),plan)
@@ -229,7 +229,7 @@ end
         end
     end
     # the walk is bounded by the window: a range of Ledger.SequenceID, not a scan
-    src = CHESSDatabase._history_sources(:attribute,"Temperature",hx_id(hx_plate))[1]
+    src = CHESSDatabase._history_sources(:attribute,"Temperature",hx_id(hx_plate),Dates.now())[1]
     sql,params = CHESSDatabase._window_query(src,5,50,Dates.now(),true)
     @test any(l -> occursin(r"SEARCH vl USING (COVERING )?INDEX idx_chess_ledger_sequenceid_id \(SequenceID>\? AND SequenceID<\?\)",l) || occursin("SequenceID>? AND SequenceID<?",l),hx_plan(sql,params))
 end

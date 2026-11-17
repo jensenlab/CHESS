@@ -332,16 +332,25 @@ end
     eqv_synthetic_clock!(; back_after=nothing, back_by=0)
 
 Rewrite `Ledger.Time` to `EQV_CLOCK_ORIGIN + ID` seconds (so time order equals write order), and give every
-cache row the time of its ledger row. With `back_after=k` and `back_by=d`, every row after ID `k` is
-written `d` seconds earlier than that, a clock that stepped backward.
+cache row the time of the last ledger row written before it (a repaired cache is written after the amendment that
+caused the repair, not with the ledger row it caches). With `back_after=k` and `back_by=d`, every row after ID `k`
+is written `d` seconds earlier than that, a clock that stepped backward.
 """
 function eqv_synthetic_clock!(;back_after::Union{Nothing,Integer}=nothing,back_by::Real=0)
+    tables = ("CachedContents","CachedAncestors","CachedDescendants","CachedEnvironments","CachedLockActivity")
+    # the cache rows still have the wall-clock time they were written at, as the ledger rows do: place each between them
+    for tbl in tables
+        execute_db("UPDATE $tbl SET Time = COALESCE((SELECT Max(ID) FROM Ledger WHERE Ledger.Time <= $tbl.Time),$tbl.LedgerID)")
+    end
     execute_db("UPDATE Ledger SET Time = ? + ID",(EQV_CLOCK_ORIGIN,))
+    for tbl in tables
+        execute_db("UPDATE $tbl SET Time = Max(Time,LedgerID) + ?",(EQV_CLOCK_ORIGIN,))
+    end
     if !isnothing(back_after)
         execute_db("UPDATE Ledger SET Time = Time - ? WHERE ID > ?",(Float64(back_by),back_after))
-    end
-    for tbl in ("CachedContents","CachedAncestors","CachedDescendants","CachedEnvironments","CachedLockActivity")
-        execute_db("UPDATE $tbl SET Time = (SELECT Time FROM Ledger WHERE Ledger.ID = $tbl.LedgerID)")
+        for tbl in tables
+            execute_db("UPDATE $tbl SET Time = Time - ? WHERE Time > ?",(Float64(back_by),EQV_CLOCK_ORIGIN + back_after))
+        end
     end
     return nothing
 end

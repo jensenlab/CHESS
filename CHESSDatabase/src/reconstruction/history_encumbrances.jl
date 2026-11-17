@@ -132,7 +132,7 @@ function _planned_timeline(facet::Symbol,name::String,loc::Integer,lo::Integer,h
     realpos = [max(r.slot,lo) for r in real]
     enf = _enforcement_rows(protocols)
     points = Set{Int}([lo])
-    for src in _history_sources(facet,name,loc)
+    for src in _history_sources(facet,name,loc,time)
         for r in _window_rows(src,lo + 1,hi,time,loc)
             push!(points,r.slot)
         end
@@ -281,7 +281,7 @@ function _effective_planned(name::String,loc::Integer,lo::Integer,hi::Integer,ti
         lo < s <= hi && push!(points,s)
     end
     for m in members, (facet,nm) in ((:attribute,name),(:parent,""))
-        for src in _history_sources(facet,nm,m)
+        for src in _history_sources(facet,nm,m,time)
             for r in _window_rows(src,lo + 1,hi,time,m)
                 push!(points,r.slot)
             end

@@ -49,12 +49,12 @@ end
 
 function get_parent_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_parent_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedAncestors","ParentID",location_id,starting,ending,time)
+    return _local_cache_rows("CachedAncestors","ParentID",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_child_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_child_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedDescendants","ChildSetID",location_id,starting,ending,time)
+    return _local_cache_rows("CachedDescendants","ChildSetID",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_content_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
@@ -65,17 +65,17 @@ end
 
 function get_attribute_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_attribute_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedEnvironments","AttributeSetID",location_id,starting,ending,time)
+    return _local_cache_rows("CachedEnvironments","AttributeSetID",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_lock_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_lock_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedLockActivity","IsLocked",location_id,starting,ending,time)
+    return _local_cache_rows("CachedLockActivity","IsLocked",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_activity_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_activity_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedLockActivity","IsActive",location_id,starting,ending,time)
+    return _local_cache_rows("CachedLockActivity","IsActive",location_id,starting,ending,time;cache_time=true)
 end
 
 # ------------------------------------------------------------------------------- last write wins per key
