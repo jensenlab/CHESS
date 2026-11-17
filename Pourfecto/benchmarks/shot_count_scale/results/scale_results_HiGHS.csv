@@ -1,0 +1,36 @@
+instance,family,size,solver,objective,status,plan_status,plan_s,sched_s,total_s,gap,probe_shots,build_s,n_vars,A,D,routes_valid,sched_routes,sched_aspirations,asp_load_bound,shots_piston,shots_compiler,compiled_aspirate,compiled_dispense,compiled_table_rows,compile_s,compile_error,plan_error
+lv8,large_vessel,8,HiGHS,min_cost_flow,OPTIMAL,TIME_LIMIT,532.91,1.34,549.07,2.031e-16,,2.82,89,3,8,24,16,2,19,28,28,20,28,0,10.67,,-0.4029
+lv8,large_vessel,8,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv8,large_vessel,8,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv8,large_vessel,8,HiGHS,probe_weighted,OPTIMAL,TIME_LIMIT,120.01,0.08,124.53,1.56e-16,,0.02,89,3,8,24,16,2,19,28,28,20,28,0,4.4,,-0.4029
+lv8,large_vessel,8,HiGHS,probe_int_shots,OPTIMAL,TIME_LIMIT,120.0,0.22,124.76,0.0,28.0,0.01,89,3,8,24,16,3,20,28,28,20,28,0,4.5,,-0.4029
+lv50,large_vessel,50,HiGHS,min_cost_flow,skipped: smaller size (8) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv50,large_vessel,50,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv50,large_vessel,50,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv50,large_vessel,50,HiGHS,probe_weighted,skipped: smaller size (8) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv50,large_vessel,50,HiGHS,probe_int_shots,skipped: smaller size (8) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv200,large_vessel,200,HiGHS,min_cost_flow,skipped: smaller size (8) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv200,large_vessel,200,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv200,large_vessel,200,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv200,large_vessel,200,HiGHS,probe_weighted,skipped: smaller size (8) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+lv200,large_vessel,200,HiGHS,probe_int_shots,skipped: smaller size (8) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm96,tempest,96,HiGHS,min_cost_flow,OPTIMAL,OPTIMAL,51.17,0.18,60.94,5.924e-16,,5.57,81912,168,384,8064,2016,168,168,2016,2016,4,2016,0,3.02,,-0.0004
+tm96,tempest,96,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm96,tempest,96,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm96,tempest,96,HiGHS,probe_weighted,OPTIMAL,OPTIMAL,56.56,0.19,65.45,1.805e-15,,5.44,81912,168,384,8064,2016,168,168,2016,2016,4,2016,0,2.44,,-0.0004
+tm96,tempest,96,HiGHS,probe_int_shots,OPTIMAL,OPTIMAL,55.75,1.83,65.13,0.0,2016.0,5.09,81912,168,384,8064,2016,168,168,2016,2016,4,2016,0,1.62,,-0.0004
+tm384,tempest,384,HiGHS,min_cost_flow,OPTIMAL,TIME_LIMIT,185.6,0.17,193.55,2.152e-15,,5.5,81912,168,384,8064,8063,168,168,8063,8063,4,8063,0,1.43,,-0.8694
+tm384,tempest,384,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm384,tempest,384,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm384,tempest,384,HiGHS,probe_weighted,OPTIMAL,TIME_LIMIT,185.07,0.18,192.82,2.671e-16,,5.38,81912,168,384,8064,8063,168,168,8063,8063,4,8063,0,1.37,,-0.8697
+tm384,tempest,384,HiGHS,probe_int_shots,OPTIMAL,TIME_LIMIT,185.42,1.82,194.83,0.0,7680.0,5.32,81912,168,384,8064,7680,160,160,7680,7680,4,7680,0,1.45,,-0.8673
+tm1000,tempest,1000,HiGHS,min_cost_flow,skipped: smaller size (384) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm1000,tempest,1000,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm1000,tempest,1000,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm1000,tempest,1000,HiGHS,probe_weighted,skipped: smaller size (384) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm1000,tempest,1000,HiGHS,probe_int_shots,skipped: smaller size (384) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm4000,tempest,4000,HiGHS,min_cost_flow,skipped: smaller size (384) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm4000,tempest,4000,HiGHS,min_active_flow,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm4000,tempest,4000,HiGHS,min_aspirations,skipped: HiGHS has no indicator constraints,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm4000,tempest,4000,HiGHS,probe_weighted,skipped: smaller size (384) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN
+tm4000,tempest,4000,HiGHS,probe_int_shots,skipped: smaller size (384) timed out or failed,,NaN,NaN,NaN,NaN,,NaN,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,NaN,,NaN

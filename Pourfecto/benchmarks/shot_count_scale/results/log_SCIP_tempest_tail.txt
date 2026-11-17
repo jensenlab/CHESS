@@ -1,0 +1,108 @@
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm1000 SCIP min_cost_flow: no plan: the solver was unable to find a feasible solution for level 1 in the 300.0s time limit. plan=NO_SOLUTION build=17.77s plan=480.54s sched=NaNs gap=NaN routes=-1 shots=-1
+Optimal Solution Found For Level 1
+tm4000 SCIP min_active_flow: TIME_LIMIT plan=OPTIMAL build=61.67s plan=98.32s sched=789.28s gap=1.0e20 routes=84000 shots=84000
+Optimal Solution Found For Level 1
+tm4000 SCIP min_aspirations: TIME_LIMIT plan=OPTIMAL build=68.49s plan=108.93s sched=1011.56s gap=1.0e20 routes=84000 shots=84000
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 SCIP probe_weighted: OPTIMAL plan=OPTIMAL build=64.86s plan=113.56s sched=15.49s gap=0.0 routes=84000 shots=84000
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 SCIP probe_int_shots: OPTIMAL plan=OPTIMAL build=54.41s plan=95.05s sched=17.56s gap=0.0 routes=84000 shots=84000
+┌ Warning: reagent dyeA not registered. parsing dyeA assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent dyeB not registered. parsing dyeB assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R1 not registered. parsing R1 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R2 not registered. parsing R2 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R3 not registered. parsing R3 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R4 not registered. parsing R4 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R5 not registered. parsing R5 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R6 not registered. parsing R6 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R7 not registered. parsing R7 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R8 not registered. parsing R8 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R9 not registered. parsing R9 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R10 not registered. parsing R10 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R11 not registered. parsing R11 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R12 not registered. parsing R12 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R13 not registered. parsing R13 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R14 not registered. parsing R14 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R15 not registered. parsing R15 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R16 not registered. parsing R16 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R17 not registered. parsing R17 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R18 not registered. parsing R18 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R19 not registered. parsing R19 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R20 not registered. parsing R20 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R1 not registered. parsing R1 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R2 not registered. parsing R2 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R3 not registered. parsing R3 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R4 not registered. parsing R4 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R5 not registered. parsing R5 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R6 not registered. parsing R6 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R7 not registered. parsing R7 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R8 not registered. parsing R8 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R9 not registered. parsing R9 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R10 not registered. parsing R10 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R11 not registered. parsing R11 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R12 not registered. parsing R12 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R13 not registered. parsing R13 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R14 not registered. parsing R14 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R15 not registered. parsing R15 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R16 not registered. parsing R16 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R17 not registered. parsing R17 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R18 not registered. parsing R18 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R19 not registered. parsing R19 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R20 not registered. parsing R20 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: a solution was found for level scheduling, but it may be sub-optimal because the solver stopped due to reaching its 300.0s time limit.
+└ @ Pourfecto ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/Pourfecto/src/diagnostics.jl:105
+┌ Warning: a solution was found for level scheduling, but it may be sub-optimal because the solver stopped due to reaching its 300.0s time limit.
+└ @ Pourfecto ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/Pourfecto/src/diagnostics.jl:105
+wrote /Users/BDavid/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/Pourfecto/benchmarks/shot_count_scale/results/scale_results_SCIP_tempest.csv
