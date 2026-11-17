@@ -86,7 +86,7 @@ ledger position. Observing a new lot replaces the earlier one. Only a labware ha
 ### Tracing contents to lots
 
 [`trace_contents`](@ref) finds which lots the material in a well came from. It returns a `DataFrame` with
-one row for each component and lot, and a row with a `missing` lot for material that no lot accounts
+one row for each component and lot, and a row for [`untraced_lot`](@ref) for material that no lot accounts
 for, such as water from a tap. The trace is computed from the ledger when it is asked for and is not
 stored. It follows the transfers into the well and the observations of the wells that fed it: a
 transfer takes the same fraction of every lot's share of a component as it takes of the component,

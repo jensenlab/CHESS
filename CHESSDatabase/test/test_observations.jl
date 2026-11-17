@@ -276,12 +276,12 @@ end
     @test nrow(t) == 3
     @test share(t,rgt"water",water_lot) ≈ 100u"mL"
     @test share(t,rgt"paba",paba_lot) ≈ 2u"g"
-    @test share(t,rgt"water",missing) ≈ 50u"mL" # from the bottle with no lot
+    @test share(t,rgt"water",untraced_lot) ≈ 50u"mL" # from the bottle with no lot
 
     # cost: 100 mL of a 1 L lot costing 10, plus 2 g of a 25 g lot costing 5
     @test reconstruct_cost(id) ≈ 1.0 + 0.4
     @test ismissing(reconstruct_cost(id;strict=true)) # the unlabelled water has no cost
-    @test ismissing(only(filter(r->ismissing(r.Lot),eachrow(trace_cost(id)))).Cost)
+    @test ismissing(only(filter(r->is_untraced(r.Lot),eachrow(trace_cost(id)))).Cost)
 
     # a transfer out takes the same fraction of every share
     out = generate_location(Bottle1L,"ob trace out")[1,1]
@@ -289,7 +289,7 @@ end
     t_out = trace_contents(location_id(out))
     @test share(t_out,rgt"water",water_lot) ≈ 50u"mL"
     @test share(t_out,rgt"paba",paba_lot) ≈ 1u"g"
-    @test share(t_out,rgt"water",missing) ≈ 25u"mL"
+    @test share(t_out,rgt"water",untraced_lot) ≈ 25u"mL"
     @test reconstruct_cost(location_id(out)) ≈ 0.5 + 0.2
     @test reconstruct_cost(id) ≈ 0.7 # and the well that sent it keeps the other half
 

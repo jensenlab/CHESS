@@ -11,13 +11,13 @@ lx_share(t,component,lot) = only(filter(r->r.Component==component && isequal(r.L
     @test reconstruct_lot(id).expires == Date(2027,10,1)
     @test CHESSCore.lot(reconstruct_location(id)).expires == Date(2027,10,1)
 
-    # a lot with no expiry reads back as missing, and is a different value from the same lot with one
+    # a lot with no expiry reads back as missing, and is still the same lot as one with an expiry
     plain = Lot("Lx Supplier","LX-1","LXLOT1";quantity=1u"L",received=Date(2026,10,1))
     other = generate_location(Bottle1L,"lx plain bottle")
     observe(other,plain)
     @test ismissing(reconstruct_lot(location_id(other)).expires)
     @test reconstruct_lot(location_id(other)) == plain
-    @test plain != lot
+    @test plain == lot && isequal(reconstruct_lot(id).expires,Date(2027,10,1)) && !isequal(plain.expires,lot.expires)
 
     # trace_forward finds a lot by product and lot number, whatever its expiry
     observe(bottle[1,1],rgt"water",500u"mL")
@@ -107,6 +107,37 @@ end
     @test only(trace_contents(location_id(bottle[1,1]))).Lot == lot # the bottle's lot, as before
     bare = generate_location(Bottle1L,"lx bare bottle")
     observe(bare[1,1],rgt"water",1u"L")
-    @test ismissing(only(trace_contents(location_id(bare[1,1]))).Lot) # no lot to credit
-    @test is_untraced(lot) == false
+    @test is_untraced(only(trace_contents(location_id(bare[1,1]))).Lot) # no lot to credit, so untraced
+    @test !is_untraced(lot)
+end
+
+@testset "the untraced material of a well is one row" begin
+    well = generate_location(Bottle1L,"lx one row bare")[1,1]
+    observe(well,rgt"water",100u"mL")
+    observe(well,rgt"water",130u"mL") # a surplus on top of material that never had a lot
+    t = trace_contents(location_id(well))
+    @test nrow(t) == 1 && is_untraced(only(t).Lot) && only(t).Quantity ≈ 130u"mL"
+    @test !any(ismissing,t.Lot)
+end
+
+@testset "the expiry of a lot seen with different expiries" begin
+    function mk(name,expires)
+        bottle = generate_location(Bottle1L,name)
+        observe(bottle,Lot("Lx Supplier","LX-5","LXLOT5";expires))
+        observe(bottle[1,1],rgt"water",100u"mL")
+        return bottle[1,1]
+    end
+    a = mk("lx exp a",missing)
+    b = mk("lx exp b",Date(2027,6,1))
+    c = mk("lx exp c",Date(2027,3,1))
+    dest = generate_location(Bottle1L,"lx exp dest")[1,1]
+    upload(transfer!,a,dest,50u"mL")
+    @test ismissing(only(trace_contents(location_id(dest))).Lot.expires)
+    upload(transfer!,b,dest,50u"mL")
+    t = trace_contents(location_id(dest))
+    @test nrow(t) == 1 && only(t).Quantity ≈ 100u"mL" # one lot, not split by expiry
+    @test only(t).Lot.expires == Date(2027,6,1) # a given expiry stands over a missing one
+    upload(transfer!,c,dest,50u"mL")
+    t = trace_contents(location_id(dest))
+    @test nrow(t) == 1 && only(t).Lot.expires == Date(2027,3,1) # conflicting expiries: the earlier
 end

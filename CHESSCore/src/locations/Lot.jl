@@ -11,8 +11,8 @@ The product is named by its `supplier` and `catalog_number`, matching a [`Reagen
 from the barcode, `quantity` is the nominal amount purchased (a mass, volume, or amount), `cost` is what
 the whole quantity cost, `received` is the date it arrived, `expires` is the date after which the lot
 should not be used, and `notes` is free text. The cost is a plain number in whatever currency the lab
-uses. A lot's expiry is part of the lot as it was observed, and a lot observed again with a different
-expiry is a different `Lot` value. The cost of material made from the lot is the cost of the
+uses. The expiry is a property of the lot rather than of its identity: `==` and `hash` ignore it, so a lot
+observed again with an expiry, or with another one, is still the same lot. The cost of material made from the lot is the cost of the
 quantity of it that went in, found by tracing the material back to the lot.
 
 ```julia
@@ -77,8 +77,10 @@ Whether `lot` is the reserved [`untraced_lot`](@ref). A missing lot or `nothing`
 """
 is_untraced(lot) = lot isa Lot && lot.supplier == _untraced_supplier
 
-Base.:(==)(a::Lot,b::Lot) = all(f->isequal(getfield(a,f),getfield(b,f)),fieldnames(Lot))
-Base.hash(a::Lot,h::UInt) = foldl((acc,f)->hash(getfield(a,f),acc),fieldnames(Lot);init=hash(:Lot,h))
+# the expiry is not part of a lot's identity
+const _lot_identity_fields = filter(!=(:expires),collect(fieldnames(Lot)))
+Base.:(==)(a::Lot,b::Lot) = all(f->isequal(getfield(a,f),getfield(b,f)),_lot_identity_fields)
+Base.hash(a::Lot,h::UInt) = foldl((acc,f)->hash(getfield(a,f),acc),_lot_identity_fields;init=hash(:Lot,h))
 
 function Base.show(io::IO,l::Lot)
     print(io,l.supplier," ",l.catalog_number," lot ",l.lot)

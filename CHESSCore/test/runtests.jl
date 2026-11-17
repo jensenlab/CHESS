@@ -1569,7 +1569,9 @@ end
     expiring = Lot(product,"MKCS9055";expires=Date(2027,3,1))
     @test expiring.expires == Date(2027,3,1)
     @test ismissing(Lot(product,"MKCS9055").expires)
-    @test expiring != Lot(product,"MKCS9055") # the expiry is part of the lot as observed
+    @test expiring == Lot(product,"MKCS9055") # the expiry is not part of a lot's identity
+    @test expiring == Lot(product,"MKCS9055";expires=Date(2027,4,1))
+    @test hash(expiring) == hash(Lot(product,"MKCS9055"))
     @test hash(expiring) == hash(Lot(product,"MKCS9055";expires=Date(2027,3,1)))
     @test dict_to_lot(lot_to_dict(expiring)) == expiring
     @test !haskey(lot_to_dict(Lot(product,"MKCS9055")),"expires") # older records have none
