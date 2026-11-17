@@ -444,53 +444,48 @@ function _fetch_content_cache(location_id::Integer,starting::Integer,ending::Int
     return stock, foot, sterile
 end
 
-# ids written into one statement of the encumbered cache query
+# ids written into one statement of the planned cache query
 const _global_id_chunk = Ref(5000)
 
 # The cache rows of `ids` in `starting..ending`, ordered by location and then as `get_content_caches` orders one location's
 # rows (the last row of a location is the one `_fetch_content_cache` uses). Besides the columns of `get_content_caches` the
-# rows carry the `IsSterile` flag of the row's own table. The ledger, enforcement and encumbrance subsets of the encumbered
-# query are built once per chunk of ids instead of once per well.
+# rows carry the `IsSterile` flag of the row's own table.
+#
+# The recorded caches are read key first, as `get_content_caches` does without encumbrances; the visibility rule is the
+# membership in `ledger_subset` of the whole-ledger query (visibility.jl). With `encumbrances=true` the planned caches of the
+# enforced protocols are added, which that query takes from `encumbrance_subset`: the enforcement entries are read once for
+# all of `ids` instead of once per well, and a planned cache sorts after the recorded ones.
 function _content_cache_rows(ids::Vector{Int},starting::Integer,ending::Integer,time::DateTime;encumbrances::Bool=false)
     t=db_time(time)
     frames=DataFrame[]
+    pred=_visible_predicate("vl","?","?","?")
+    for chunk in Iterators.partition(ids,_id_chunk)
+        push!(frames,query_db("""
+            SELECT Max(c.ID) AS ID, c.LedgerID AS LedgerID, vl.SequenceID AS SequenceID, 0 AS EncumbranceID, c.LocationID AS LocationID, c.StockID AS StockID, c.IsSterile AS IsSterile
+            FROM CachedContents c INNER JOIN Ledger vl ON vl.ID = c.LedgerID AND $pred
+            WHERE c.LocationID IN $(_marks(length(chunk))) AND c.Time <= ?
+            GROUP BY c.LocationID, c.LedgerID""",(starting,ending,t,t,chunk...,t)))
+    end
     if encumbrances
         enforced_through=ending
         # the ids are written into the statement, so the chunk is limited by statement length and not by the variable limit
         for chunk in Iterators.partition(ids,_global_id_chunk[])
             entry=query_join_vector(collect(chunk))
             push!(frames,query_db("
-            WITH ledger_subset (ID,SequenceID,Time)
-            AS(
-                SELECT Max(ID),SequenceID,Time FROM Ledger WHERE Time <= $t AND SequenceID BETWEEN $starting AND $ending GROUP BY SequenceID
-                ),
-            enforcement_subset (ID,SequenceID)
+            WITH enforcement_subset (ID,SequenceID)
             AS(SELECT Max(ID),SequenceID FROM Ledger WHERE Time <= $t AND SequenceID <= $enforced_through GROUP BY SequenceID),
 
             encumbrance_subset (EncumbranceID)
             AS(SELECT e.ID
                 FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
-            ),
-
-            y (ID,LedgerID,SequenceID,EncumbranceID,LocationID,StockID,IsSterile)
-            AS(SELECT e.EncumbranceID,0,0,e.EncumbranceID,v.LocationID,v.StockID,v.IsSterile
-                FROM encumbrance_subset e INNER JOIN EncumberedCachedContents v ON e.EncumbranceID = v.EncumbranceID WHERE v.LocationID IN $entry
-            UNION ALL
-                SELECT Max(c.ID),c.LedgerID,l.SequenceID,0,c.LocationID,c.StockID,c.IsSterile
-                FROM CachedContents c INNER JOIN ledger_subset l ON c.LedgerID = l.ID WHERE c.LocationID IN $entry AND c.Time <= $t GROUP BY c.LocationID, l.SequenceID)
-            SELECT * FROM y ORDER BY LocationID,EncumbranceID,SequenceID"))
-        end
-    else
-        pred=_visible_predicate("vl","?","?","?")
-        for chunk in Iterators.partition(ids,_id_chunk)
-            push!(frames,query_db("""
-                SELECT Max(c.ID) AS ID, c.LedgerID AS LedgerID, vl.SequenceID AS SequenceID, 0 AS EncumbranceID, c.LocationID AS LocationID, c.StockID AS StockID, c.IsSterile AS IsSterile
-                FROM CachedContents c INNER JOIN Ledger vl ON vl.ID = c.LedgerID AND $pred
-                WHERE c.LocationID IN $(_marks(length(chunk))) AND c.Time <= ?
-                GROUP BY c.LocationID, c.LedgerID ORDER BY c.LocationID, vl.SequenceID""",(starting,ending,t,t,chunk...,t)))
+            )
+            SELECT e.EncumbranceID AS ID,0 AS LedgerID,0 AS SequenceID,e.EncumbranceID AS EncumbranceID,v.LocationID AS LocationID,v.StockID AS StockID,v.IsSterile AS IsSterile
+                FROM encumbrance_subset e INNER JOIN EncumberedCachedContents v ON e.EncumbranceID = v.EncumbranceID WHERE v.LocationID IN $entry"))
         end
     end
-    return reduce(vcat,frames;cols=:union)
+    rows=reduce(vcat,frames;cols=:union)
+    # the stable sort keeps the order of the planned rows of one encumbrance and slot as the queries returned them
+    return sort!(rows,[:LocationID,:EncumbranceID,:SequenceID];alg=MergeSort)
 end
 
 # The stocks stored under `stock_ids`, read in a few queries. Components are reconstructed once each.
