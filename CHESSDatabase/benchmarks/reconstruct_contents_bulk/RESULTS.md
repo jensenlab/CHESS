@@ -86,3 +86,53 @@ Whether a library change is needed depends on the request sizes that matter:
   N grows; a spread over all 10000 wells was not run.
 - The "about 2 s after batching" figure is an estimate; no library change was tried.
 - Per-stage times in `breakdown.txt` come from separate, single runs, so they do not add up exactly to the whole call.
+
+## After batching the cache fetch
+
+Run on 2026-11-17 on the same machine, Julia 1.12.4, single thread, with the grid cut to E = 0 and E = 1000 (BENCH_ES=0,1000),
+minimum of up to 3 calls per cell. The harness is the one above (commit a67d959, cherry-picked onto this branch). Before: the
+code of `main` at 9dcad41 (per-well `_fetch_content_cache` loop); after: `_fetch_content_caches` in
+[reconstruct_contents.jl](../../src/reconstruction/reconstruct_contents.jl). Both ran back to back, with other sessions
+active on the machine, so expect noise of 10-20%. Raw data: [before](results/bulk_contents_before_batching.csv),
+[after](results/bulk_contents_after_batching.csv), [breakdown](results/breakdown_after_batching.txt).
+
+Wall time, seconds (flag off / flag on):
+
+| N | E | before off | before on | after off | after on |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 0 | 0.150 | 0.168 | 0.143 | 0.151 |
+| 100 | 0 | 0.310 | 0.437 | 0.298 | 0.286 |
+| 1000 | 0 | 0.436 | 1.737 | 0.369 | 0.381 |
+| 10000 | 0 | 1.816 | 14.440 | 1.183 | 1.204 |
+| 10 | 1000 | 0.148 | 0.199 | 0.142 | 0.158 |
+| 100 | 1000 | 0.306 | 0.462 | 0.291 | 0.303 |
+| 1000 | 1000 | 0.458 | 1.766 | 0.355 | 0.397 |
+| 10000 | 1000 | 1.892 | 14.694 | 1.209 | 1.152 |
+
+At N = 10000 the flag-on call went from 14.4-14.7 s to 1.15-1.20 s (about 12x), within 5% of the flag-off call, which itself
+went from 1.8-1.9 s to 1.2 s. Allocation at N = 10000 fell from 794 to 695 MiB (flag off) and from 784-806 to 675-697 MiB
+(flag on).
+
+Stage timing at N = 10000, E = 1000 ([breakdown](results/breakdown_after_batching.txt), single runs, flag off / flag on):
+
+| stage | before off | before on | after off | after on |
+|---|---:|---:|---:|---:|
+| fetching the content caches of all 10000 wells | 0.54-0.95 s | 13-16 s | 0.050 s | 0.064 s |
+
+The "after" figures time `_fetch_content_caches` once for all wells. The breakdown also still times the unchanged
+one-well `_fetch_content_cache` in a loop (0.53 s off, 13.0 s on); it is no longer called by the bulk path.
+
+How the batched query is built: a first batched version that kept the whole-ledger query of the one-well encumbered path
+and only added `LocationID IN (...)` took 14 s for the same request, as long as the loop it replaced, because that query
+builds `ledger_subset` over the whole ledger and joins the caches to it. The final version reads the recorded caches key
+first through the index with the visibility predicate of visibility.jl (the same rule as `ledger_subset`) and reads the
+planned caches of the enforced protocols in a separate query, so the enforcement entries are read once per chunk of wells.
+
+### Not verified (after batching)
+
+- One machine, one run per cell, other sessions running; differences under about 15% between cells are noise.
+- Same fixture as above: every requested well has one cache (the one written when it was created) and one recorded
+  transfer. Wells with long cache histories, many planned caches per well, and a ledger much larger than 10128 rows were
+  not benchmarked. The chunk size of the planned query (5000 wells per statement) was exercised in tests with a chunk of 7,
+  not at 5000+ wells.
+- E = 100 and E = 10000 were not re-run; E had little effect before.

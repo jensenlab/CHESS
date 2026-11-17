@@ -135,14 +135,17 @@ function breakdown(ids, N, E)
             t_cache = @elapsed for id in req
                 CHESSDatabase._fetch_content_cache(id, 0, last, now; encumbrances=enc)
             end
+            CHESSDatabase._fetch_content_caches(req[1:10], 0, last, now; encumbrances=enc)   # warm
+            t_batch = @elapsed CHESSDatabase._fetch_content_caches(req, 0, last, now; encumbrances=enc)
             t_all = @elapsed reconstruct_contents(req; encumbrances=enc)
             println(io, "N=$N E=$E encumbrances=$enc")
             @printf(io, "  get_transfer_ancestors (one query for all %d wells): %8.3fs  (%d rows)\n", N, t_anc, nrow(anc))
             @printf(io, "  get_content_observations:                           %8.3fs\n", t_obs)
             @printf(io, "  get_sterility_observations:                         %8.3fs\n", t_ster)
             @printf(io, "  _fetch_content_cache, one call per requested well:  %8.3fs\n", t_cache)
+            @printf(io, "  _fetch_content_caches, one batched call:            %8.3fs\n", t_batch)
             @printf(io, "  whole reconstruct_contents call:                    %8.3fs\n", t_all)
-            @printf(io, "  remainder (replay, bootstrap, bookkeeping):         %8.3fs\n\n", t_all - t_anc - t_obs - t_ster - t_cache)
+            @printf(io, "  remainder (replay, bootstrap, bookkeeping):         %8.3fs\n\n", t_all - t_anc - t_obs - t_ster - t_batch)
         end
     end
     print(read(joinpath(RESULTS_DIR, "breakdown.txt"), String))
