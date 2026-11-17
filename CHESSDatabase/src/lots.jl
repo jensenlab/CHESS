@@ -30,6 +30,7 @@ const _lot_table_statements = (
         Unit TEXT,
         Cost REAL,
         Received TEXT,
+        Expires TEXT,
         Notes TEXT,
         Time INTEGER,
         InstrumentID INTEGER,
@@ -52,6 +53,13 @@ _create_lot_tables!(db) = foreach(s->DBInterface.execute(db,s),_lot_table_statem
 function _ensure_lot_tables!()
     _table_exists("Locations") && !_table_exists("ObservedLots") && foreach(execute_db,_lot_table_statements)
     _table_exists("ObservedLots") && !_column_exists("ObservedLots","Cost") && execute_db("ALTER TABLE ObservedLots ADD COLUMN Cost REAL")
+    return nothing
+end
+
+# a database made before lots could expire gains the column when it is connected to; the lots already recorded
+# have no expiry
+function _ensure_lot_expiry_column!()
+    _table_exists("ObservedLots") && !_column_exists("ObservedLots","Expires") && execute_db("ALTER TABLE ObservedLots ADD COLUMN Expires TEXT")
     return nothing
 end
 
@@ -85,11 +93,13 @@ function _registered_product(lot::Lot)
 end
 
 function upload_observation(labware::Labware,lot::Lot;ledger_id::Integer=append_ledger(),kwargs...)
+    is_untraced(lot) && throw(ArgumentError("the untraced lot is not a lot a labware is received as"))
     product_id=get_product_id(lot)
     quantity = ismissing(lot.quantity) ? (missing,missing) : (Float64(ustrip(lot.quantity)),string(unit(lot.quantity)))
     received = ismissing(lot.received) ? missing : string(lot.received)
-    _insert_observation("ObservedLots",["LocationID","ProductID","Lot","GTIN","Quantity","Unit","Cost","Received","Notes"],
-        (location_id(labware),product_id,lot.lot,lot.gtin,quantity...,lot.cost,received,lot.notes);ledger_id=ledger_id,kwargs...)
+    expires = ismissing(lot.expires) ? missing : string(lot.expires)
+    _insert_observation("ObservedLots",["LocationID","ProductID","Lot","GTIN","Quantity","Unit","Cost","Received","Expires","Notes"],
+        (location_id(labware),product_id,lot.lot,lot.gtin,quantity...,lot.cost,received,expires,lot.notes);ledger_id=ledger_id,kwargs...)
 end
 
 """
@@ -106,7 +116,7 @@ function reconstruct_lot(location_id::Integer,sequence_id::Integer=get_last_sequ
     else
         # the location's own observations first, then the visibility rule on those rows
         query_db("""
-            SELECT p.Supplier, p.CatalogNumber, o.Lot, o.GTIN, o.Quantity, o.Unit, o.Cost, o.Received, o.Notes
+            SELECT p.Supplier, p.CatalogNumber, o.Lot, o.GTIN, o.Quantity, o.Unit, o.Cost, o.Received, o.Expires, o.Notes
             FROM ObservedLots o CROSS JOIN Ledger vl ON vl.ID = o.LedgerID AND $(_visible_predicate("vl","?","?","?"))
             INNER JOIN Products p ON o.ProductID = p.ID
             WHERE o.LocationID = ? ORDER BY vl.SequenceID DESC, o.ID DESC LIMIT 1
@@ -116,14 +126,15 @@ function reconstruct_lot(location_id::Integer,sequence_id::Integer=get_last_sequ
     r=rows[1,:]
     quantity = ismissing(r.Quantity) ? missing : r.Quantity*_parse_unit(r.Unit)
     received = ismissing(r.Received) ? missing : Date(r.Received)
-    return Lot(r.Supplier,r.CatalogNumber,r.Lot;gtin=r.GTIN,quantity,cost=r.Cost,received,notes=r.Notes)
+    expires = ismissing(r.Expires) ? missing : Date(r.Expires)
+    return Lot(r.Supplier,r.CatalogNumber,r.Lot;gtin=r.GTIN,quantity,cost=r.Cost,received,expires,notes=r.Notes)
 end
 
 function _reconstruct_lot_rows_global(location_id::Integer,sequence_id::Integer,time::DateTime)
     return query_db("""
         WITH ledger_subset (ID,SequenceID) AS (
             SELECT Max(ID), SequenceID FROM Ledger WHERE Time <= ? AND SequenceID <= ? GROUP BY SequenceID)
-        SELECT p.Supplier, p.CatalogNumber, o.Lot, o.GTIN, o.Quantity, o.Unit, o.Cost, o.Received, o.Notes
+        SELECT p.Supplier, p.CatalogNumber, o.Lot, o.GTIN, o.Quantity, o.Unit, o.Cost, o.Received, o.Expires, o.Notes
         FROM ObservedLots o INNER JOIN ledger_subset l ON o.LedgerID = l.ID INNER JOIN Products p ON o.ProductID = p.ID
         WHERE o.LocationID = ? ORDER BY l.SequenceID DESC, o.ID DESC LIMIT 1
         """,(db_time(time),sequence_id,location_id))

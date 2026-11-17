@@ -113,11 +113,13 @@ end
     @test eo_liquid(w,rgt"water";encumbrances=true) ≈ 150u"mL"
     # a planned observation is not in the ledger, so the trace does not see it
     @test trace_contents(location_id(w)) == before
-    # recording the observation later is a real observed increase (CHESS request 16): the existing share is scaled, so
-    # all 150 mL are credited to the bottle's lot
+    # recording the observation later is a real observed increase (CHESS request 16): the lot keeps the 100 mL it
+    # supplied and the 50 mL more are credited to the untraced lot
     observe(w,rgt"water",150u"mL")
     after = trace_contents(location_id(w))
-    @test nrow(after) == 1 && only(after).Lot == lot && only(after).Quantity ≈ 150u"mL"
+    @test nrow(after) == 2
+    @test only(filter(r->r.Lot==lot,eachrow(after))).Quantity ≈ 100u"mL"
+    @test only(filter(r->is_untraced(r.Lot),eachrow(after))).Quantity ≈ 50u"mL"
 end
 
 @testset "the cache does not hide a planned observation" begin

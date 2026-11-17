@@ -37,6 +37,20 @@ const EQV_REDUCE_TRIALS = parse(Int,get(ENV,"CHESS_EQUIV_REDUCE_TRIALS","120"))
 # the frozen legacy queries predate the `Aseptic` column of the transfer rows, so it is left out of the comparison
 eqv_canon(x::DataFrame) = eqv_canon_frame("Aseptic" in names(x) ? select(x,Not("Aseptic")) : x)
 eqv_canon_frame(x::DataFrame) = (names(x),sort!([join(string.(Tuple(r)),"\u1f") for r in eachrow(x)]))
+# `trace_contents` is compared by what the frozen oracle still defines: which events the replay counts, as the total
+# of each component and the purchased lots it is traced to. How an observed increase or a lot-less material is
+# attributed (the untraced lot) differs from the oracle by design and is tested on its own.
+function eqv_canon_trace(x::DataFrame)
+    totals = Dict{String,Float64}()
+    lots = Set{Tuple{String,String}}()
+    for r in eachrow(x)
+        key = string(r.Component)
+        totals[key] = get(totals,key,0.0) + Unitful.ustrip(Unitful.upreferred(r.Quantity))
+        (ismissing(r.Lot) || is_untraced(r.Lot)) || push!(lots,(key,string(r.Lot.supplier,"|",r.Lot.catalog_number,"|",r.Lot.lot)))
+    end
+    return (sort!([(k,round(v;sigdigits=9)) for (k,v) in totals]),sort!(collect(lots)))
+end
+
 eqv_canon(x::AbstractVector) = [eqv_canon(v) for v in x]
 eqv_canon(x) = string(x)
 
@@ -324,7 +338,7 @@ const EQV_FUNCTION_CHECKS = Tuple{String,Function,Function}[
     ("reconstruct_lot",eqv_canon,(M,p)->M.reconstruct_lot(p.loc,p.seq,eqv_time(p))),
     ("trace_forward(well)",eqv_canon,(M,p)->M.trace_forward(p.loc,p.seq,eqv_time(p))),
     ("trace_forward(lot)",eqv_canon,(M,p)->M.trace_forward(Lot("EQV Supplier","EQV-$(p.loc % 2)","LOT$(p.loc2 % 4)"),p.seq,eqv_time(p))),
-    ("trace_contents",eqv_canon,(M,p)->M.trace_contents(p.loc,p.seq,eqv_time(p))),
+    ("trace_contents",eqv_canon_trace,(M,p)->M.trace_contents(p.loc,p.seq,eqv_time(p))),
     ("reconstruct_cost",eqv_canon,(M,p)->M.reconstruct_cost(p.loc,p.seq,eqv_time(p))),
     ("find_locations()",eqv_canon,(M,p)->M.find_locations(;sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(parent)",eqv_canon,(M,p)->M.find_locations(;parent=p.loc,sequence_id=p.seq,time=eqv_time(p))),

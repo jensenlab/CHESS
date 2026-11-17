@@ -107,7 +107,7 @@ export charge, Dissolution, dissolution, set_dissolution!, dissolutions, by_mass
 export Organism # Organism type
 export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipes # Stock types
 export Location, GenericLocation, Labware, Well #location types
-export Lot, lot # where a received piece of labware came from
+export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
 export @species, @reagent, @organism , @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export set_occupancy_cost!, occupancy_rules, kind, is_committed, build_location, plate_namer, childtype

@@ -43,7 +43,7 @@ function ReagentProduct(supplier::AbstractString;catalog_number=missing,product_
 end
 
 """
-    Lot(product::ReagentProduct,lot::AbstractString;gtin,quantity,received,notes)
+    Lot(product::ReagentProduct,lot::AbstractString;gtin,quantity,cost,received,expires,notes)
 
 The [`Lot`](@ref) of a registered `product`. The product needs a catalog number to be identified by.
 """

@@ -40,6 +40,7 @@ function connect_SQLite(path;readonly::Bool=false)
         return nothing
     end
     _ensure_lot_tables!()
+    _ensure_lot_expiry_column!()
     _ensure_containment_table!()
     _ensure_discard_table!()
     _ensure_name_table!()
@@ -67,6 +68,7 @@ function _missing_schema_pieces()
     end
     _table_exists("Encumbrances") && !_table_exists("EncumberedObservations") && push!(missing_pieces,"EncumberedObservations")
     _table_exists("ObservedLots") && !_column_exists("ObservedLots","Cost") && push!(missing_pieces,"ObservedLots.Cost")
+    _table_exists("ObservedLots") && !_column_exists("ObservedLots","Expires") && push!(missing_pieces,"ObservedLots.Expires")
     for (table,column,_) in _sterility_columns
         _table_exists(table) && !_column_exists(table,column) && push!(missing_pieces,"$table.$column")
     end
