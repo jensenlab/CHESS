@@ -444,6 +444,115 @@ function _fetch_content_cache(location_id::Integer,starting::Integer,ending::Int
     return stock, foot, sterile
 end
 
+# ids written into one statement of the planned cache query
+const _global_id_chunk = Ref(5000)
+
+# The cache rows of `ids` in `starting..ending`, ordered by location and then as `get_content_caches` orders one location's
+# rows (the last row of a location is the one `_fetch_content_cache` uses). Besides the columns of `get_content_caches` the
+# rows carry the `IsSterile` flag of the row's own table.
+#
+# The recorded caches are read key first, as `get_content_caches` does without encumbrances; the visibility rule is the
+# membership in `ledger_subset` of the whole-ledger query (visibility.jl). With `encumbrances=true` the planned caches of the
+# enforced protocols are added, which that query takes from `encumbrance_subset`: the enforcement entries are read once for
+# all of `ids` instead of once per well, and a planned cache sorts after the recorded ones.
+function _content_cache_rows(ids::Vector{Int},starting::Integer,ending::Integer,time::DateTime;encumbrances::Bool=false)
+    t=db_time(time)
+    frames=DataFrame[]
+    pred=_visible_predicate("vl","?","?","?")
+    for chunk in Iterators.partition(ids,_id_chunk)
+        push!(frames,query_db("""
+            SELECT Max(c.ID) AS ID, c.LedgerID AS LedgerID, vl.SequenceID AS SequenceID, 0 AS EncumbranceID, c.LocationID AS LocationID, c.StockID AS StockID, c.IsSterile AS IsSterile
+            FROM CachedContents c INNER JOIN Ledger vl ON vl.ID = c.LedgerID AND $pred
+            WHERE c.LocationID IN $(_marks(length(chunk))) AND c.Time <= ?
+            GROUP BY c.LocationID, c.LedgerID""",(starting,ending,t,t,chunk...,t)))
+    end
+    if encumbrances
+        enforced_through=ending
+        # the ids are written into the statement, so the chunk is limited by statement length and not by the variable limit
+        for chunk in Iterators.partition(ids,_global_id_chunk[])
+            entry=query_join_vector(collect(chunk))
+            push!(frames,query_db("
+            WITH enforcement_subset (ID,SequenceID)
+            AS(SELECT Max(ID),SequenceID FROM Ledger WHERE Time <= $t AND SequenceID <= $enforced_through GROUP BY SequenceID),
+
+            encumbrance_subset (EncumbranceID)
+            AS(SELECT e.ID
+                FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            )
+            SELECT e.EncumbranceID AS ID,0 AS LedgerID,0 AS SequenceID,e.EncumbranceID AS EncumbranceID,v.LocationID AS LocationID,v.StockID AS StockID,v.IsSterile AS IsSterile
+                FROM encumbrance_subset e INNER JOIN EncumberedCachedContents v ON e.EncumbranceID = v.EncumbranceID WHERE v.LocationID IN $entry"))
+        end
+    end
+    rows=reduce(vcat,frames;cols=:union)
+    # the stable sort keeps the order of the planned rows of one encumbrance and slot as the queries returned them
+    return sort!(rows,[:LocationID,:EncumbranceID,:SequenceID];alg=MergeSort)
+end
+
+# The stocks stored under `stock_ids`, read in a few queries. Components are reconstructed once each.
+function _get_stocks(stock_ids::Vector{Int})
+    entries=Dict{Int,Vector{Any}}(id => Any[] for id in stock_ids)
+    for chunk in Iterators.partition(stock_ids,_id_chunk)
+        rows=query_db("SELECT StockID, ComponentID, Quantity, Unit FROM CachedComponents WHERE StockID IN $(_marks(length(chunk))) ORDER BY StockID, ID",Tuple(chunk))
+        for r in eachrow(rows)
+            push!(entries[r.StockID],(r.ComponentID,r.Quantity,r.Unit))
+        end
+    end
+    components=Dict{Int,Any}()
+    stocks=Dict{Int,Any}()
+    for (id,rows) in entries
+        stock=Empty()
+        for (component_id,quantity,unit) in rows
+            component=get!(() -> get_component(component_id),components,component_id)
+            stock += ismissing(quantity) ? component : (quantity * _parse_unit(unit)) * component
+        end
+        stocks[id]=stock
+    end
+    return stocks
+end
+
+# `_fetch_content_cache` for several locations at once: a `Dict` from each location id to `(stock, foot, sterile)`, chosen
+# and returned exactly as the one-location function does (`nothing` stock, foot 0 and `false` when there is no cache).
+# The cache rows, their sterile flags and their stocks are read in a few queries for all of `location_ids`.
+function _fetch_content_caches(location_ids::AbstractVector{<:Integer},starting::Integer,ending::Integer,time::DateTime=Dates.now();encumbrances=false)
+    ids=unique(Int.(location_ids))
+    out=Dict{Int,Tuple{Any,Int,Bool}}()
+    isempty(ids) && return out
+    if !encumbrances && reconstruction_mode[] === :legacy
+        for id in ids
+            out[id]=_fetch_content_cache(id,starting,ending,time;encumbrances=false)
+        end
+        return out
+    end
+    rows=_content_cache_rows(ids,starting,ending,time;encumbrances=encumbrances)
+    chosen=Dict{Int,Int}()
+    for (i,loc) in enumerate(rows.LocationID)
+        chosen[loc]=i
+    end
+    stock_ids=Int[]
+    for i in values(chosen)
+        ismissing(rows.StockID[i]) || push!(stock_ids,rows.StockID[i])
+    end
+    stocks=_get_stocks(unique!(stock_ids))
+    given=Set{Int}()
+    for id in ids
+        i=get(chosen,id,0)
+        if i == 0
+            out[id]=(nothing,0,false)
+            continue
+        end
+        stock_id=rows.StockID[i]
+        stock=Empty()
+        if !ismissing(stock_id)
+            # a stock shared by several wells is copied for the later ones, so no two wells hold the same object
+            stock=stock_id in given ? deepcopy(stocks[stock_id]) : stocks[stock_id]
+            push!(given,stock_id)
+        end
+        flag=rows.IsSterile[i]
+        out[id]=(stock,Int(rows.SequenceID[i]),!ismissing(flag) && flag == 1)
+    end
+    return out
+end
+
 """
     reconstruct_contents(location_id::Integer, sequence_id=get_last_sequence_id(), time=Dates.now(), max_cache=sequence_id; encumbrances=false) -> Location
     reconstruct_contents(location_ids::Vector{<:Integer}, sequence_id=get_last_sequence_id(), time=Dates.now(), max_cache=sequence_id; encumbrances=false) -> Vector{<:Location}
@@ -470,14 +579,15 @@ end
 function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};encumbrances=false,trace=nothing,enforced_through::Integer=sequence_id)
     all_locs=deepcopy(loc_index)
     cache_feet=[]
-    for loc_id in location_ids
-        n,t=get_location_info(loc_id)
-        loc=t(loc_id,n)
+    infos=[get_location_info(loc_id) for loc_id in location_ids]
+    locs=[t(loc_id,n) for (loc_id,(n,t)) in zip(location_ids,infos)]
+    caches=_fetch_content_caches([loc_id for (loc_id,loc) in zip(location_ids,locs) if loc isa CHESSCore.Well],0,max_cache,time;encumbrances=encumbrances)
+    for (loc_id,loc) in zip(location_ids,locs)
         if !(loc isa CHESSCore.Well)
             push_location!(all_locs,loc_id,0,loc)
             continue
         end
-        stock,cache_foot,cache_sterile = _fetch_content_cache(loc_id,0,max_cache,time;encumbrances=encumbrances)
+        stock,cache_foot,cache_sterile = caches[loc_id]
         if !isnothing(stock)
             deposit!(loc,stock)
             loc.sterile=cache_sterile
