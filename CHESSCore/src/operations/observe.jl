@@ -92,6 +92,7 @@ end
 
 function observe!(labware::Labware,lot::Lot;instrument::Union{Location,Nothing}=nothing)
     _check_capability(instrument,observe!)
+    is_untraced(lot) && throw(ArgumentError("the untraced lot is not a lot a labware is received as"))
     labware.lot=lot
     return nothing
 end

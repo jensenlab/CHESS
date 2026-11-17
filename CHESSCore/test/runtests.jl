@@ -1566,6 +1566,20 @@ end
     @test_throws DomainError Lot("Sigma-Aldrich","258148","X";cost=-1)
     @test_throws ArgumentError Lot(ReagentProduct("in-house"),"X")
 
+    expiring = Lot(product,"MKCS9055";expires=Date(2027,3,1))
+    @test expiring.expires == Date(2027,3,1)
+    @test ismissing(Lot(product,"MKCS9055").expires)
+    @test expiring != Lot(product,"MKCS9055") # the expiry is part of the lot as observed
+    @test hash(expiring) == hash(Lot(product,"MKCS9055";expires=Date(2027,3,1)))
+    @test dict_to_lot(lot_to_dict(expiring)) == expiring
+    @test !haskey(lot_to_dict(Lot(product,"MKCS9055")),"expires") # older records have none
+
+    @test is_untraced(untraced_lot)
+    @test !is_untraced(l) && !is_untraced(nothing) && !is_untraced(missing)
+    @test_throws ArgumentError Lot("<untraced>","untraced","untraced")
+    @test dict_to_lot(lot_to_dict(untraced_lot)) === untraced_lot
+    @test_throws ArgumentError observe!(build_location(Bottle1L,"untraced bottle"),untraced_lot)
+
     bottle = build_location(Bottle1L,"HCl bottle")
     @test isnothing(lot(bottle))
     @test isnothing(observe!(bottle,l))

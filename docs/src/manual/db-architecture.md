@@ -45,7 +45,7 @@ Each table below is listed as `Name(column, column, ...)`.
 - `Products(ID, Supplier, CatalogNumber, ProductName, ManufacturerNumber, Grade, Notes,
   ReagentComponentID)` holds each supplier product that a lot refers to, once. `ReagentComponentID` is
   the reagent that the product is registered under, or `NULL`.
-- `ObservedLots(ID, LedgerID, LocationID, ProductID, Lot, GTIN, Quantity, Unit, Cost, Received, Notes, ...)`
+- `ObservedLots(ID, LedgerID, LocationID, ProductID, Lot, GTIN, Quantity, Unit, Cost, Received, Expires, Notes, ...)`
   holds the lot that a labware was received as. See [Observations](observations.md).
 
 ## Components and chemistry

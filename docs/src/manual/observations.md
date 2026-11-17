@@ -75,7 +75,7 @@ assign_barcode!(Barcode("010406183773616210MKCS9055240258148-2.5L422null"), bott
 observe(bottle[1, 1], rgt"HCl", 2.5u"L")
 observe(bottle, Lot("Sigma-Aldrich", "258148", "MKCS9055";
                     gtin = "04061837736162", quantity = 2.5u"L", cost = 61.5,
-                    received = Date(2026, 10, 14)))
+                    received = Date(2026, 10, 14), expires = Date(2028, 10, 14)))
 ```
 
 A lot is provenance. The quantity is the amount purchased and does not change, while the contents of
@@ -93,6 +93,12 @@ transfer takes the same fraction of every lot's share of a component as it takes
 and a component observed in an empty well comes from the lot of the well's labware. The lot of the
 labware is the one recorded as of the ledger position being traced, so it does not matter whether the
 contents or the lot of a new bottle was observed first.
+
+When a well that already holds a component is observed to hold more of it, the increase is credited to
+[`untraced_lot`](@ref), a reserved lot that stands for material no purchased lot accounts for, and the
+existing shares are kept. An observation of less takes the same fraction of every share. The untraced lot
+has no cost, so its share does not add to [`reconstruct_cost`](@ref). Test for it with
+[`is_untraced`](@ref).
 
 [`trace_cost`](@ref) adds the cost of each share, which is the lot's `cost` times the share's fraction of
 the lot's `quantity`. The cost of a solution is therefore a property of the lots that went into it.

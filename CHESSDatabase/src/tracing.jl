@@ -34,9 +34,10 @@ function _deposit_traced!(w::_TracedWell,stock::Stock,shares)
     return nothing
 end
 
-# State that `component` is present in the well at exactly `quant`. Material already there keeps its
-# proportions among lots and untraced material. A component appearing in an empty well is traced to the
-# lot of the well's labware, when it has one.
+# State that `component` is present in the well at exactly `quant`. A component appearing in an empty well is
+# traced to the lot of the well's labware, when it has one. In a well that already held some, an amount below
+# the old one takes the same fraction of every share, and an amount above it keeps the shares and credits the
+# surplus to the untraced lot, since no traced material accounts for it.
 function _observe_traced!(w::_TracedWell,component::StockComponent,quant,bottle_lot::Union{Lot,Nothing})
     old = _component_quantity(w.stock,component)
     w.stock = set_component(w.stock,component,quant)
@@ -45,6 +46,12 @@ function _observe_traced!(w::_TracedWell,component::StockComponent,quant,bottle_
             delete!(w.shares,k)
         end
         isnothing(bottle_lot) || iszero(quant) || (w.shares[(component,bottle_lot)] = quant)
+    elseif quant > old
+        surplus = quant - old
+        if Unitful.ustrip(surplus) > 1e-9*Unitful.ustrip(quant) # not rounding noise from unit conversion
+            key = (component,untraced_lot)
+            w.shares[key] = haskey(w.shares,key) ? w.shares[key] + surplus : surplus
+        end
     else
         factor = Unitful.uconvert(Unitful.NoUnits,quant/old)
         for k in keys(w.shares)
@@ -65,7 +72,10 @@ The trace follows the transfers into the well and the observations of its ancest
 taking the same fraction of every lot's share of a component as of the component itself. A component
 observed in a well that held none of it comes from the [`Lot`](@ref) of the well's labware as of
 `sequence_id`, which is how a bottle's contents are attributed to the bottle's lot. A component observed
-in a well that already held some keeps its proportions among lots.
+in a well that already held some keeps its proportions among lots when the amount goes down. When the amount
+goes up, the increase is credited to [`untraced_lot`](@ref), a reserved lot that stands for material no
+purchased lot accounts for. Material that was never tied to any lot, such as water from a tap, still appears
+as a row with a `missing` `Lot`.
 
 The trace is computed from the ledger each time and is not stored. See also [`trace_cost`](@ref).
 """

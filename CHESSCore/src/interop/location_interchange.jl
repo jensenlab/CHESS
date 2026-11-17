@@ -204,6 +204,7 @@ function lot_to_dict(l::Lot)
     ismissing(l.quantity) || (d["quantity"] = ustrip(l.quantity); d["unit"] = unit_to_string(unit(l.quantity)))
     ismissing(l.cost) || (d["cost"] = l.cost)
     ismissing(l.received) || (d["received"] = string(l.received))
+    ismissing(l.expires) || (d["expires"] = string(l.expires))
     ismissing(l.notes) || (d["notes"] = l.notes)
     return d
 end
@@ -214,10 +215,12 @@ end
 Inverse of [`lot_to_dict`](@ref).
 """
 function dict_to_lot(d::Dict)
+    d["supplier"] == CHESSCore._untraced_supplier && return untraced_lot
     quantity = haskey(d, "quantity") ? d["quantity"] * string_to_unit(d["unit"]) : missing
     received = haskey(d, "received") ? Date(d["received"]) : missing
+    expires = haskey(d, "expires") ? Date(d["expires"]) : missing
     return Lot(d["supplier"], d["catalog_number"], d["lot"];
-        gtin = get(d, "gtin", missing), quantity, cost = get(d, "cost", missing), received, notes = get(d, "notes", missing))
+        gtin = get(d, "gtin", missing), quantity, cost = get(d, "cost", missing), received, expires, notes = get(d, "notes", missing))
 end
 
 function _apply_common!(loc::Location, d::Dict)

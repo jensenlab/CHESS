@@ -41,6 +41,7 @@ include("test_phase0_fixes.jl")
 
 include("test_ledger_indexes.jl")
 include("test_reagent_type_string.jl")
+include("test_lot_expiry_untraced.jl")
 
 # Fixtures used by testsets below that originally relied on core_runtests.jl's script-level bindings
 # (b = a Mixture stock; Cl⁻ = a test-local dissociation Species) -- now that CHESSCore and
