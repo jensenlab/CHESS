@@ -12,7 +12,7 @@ throw [`FixedMembershipError`](@ref). Every distinct model (`:WP96`, `:AltemisBo
 """
 mutable struct Labware <: Location
     const location_id::Union{Integer,Nothing}
-    const name::String
+    name::String
     const kind::LocationKind
     parent::Union{Location,Nothing}
     children::Matrix{Location}

@@ -261,6 +261,24 @@ function toggle_activity!(x::Location;instrument::Union{Location,Nothing}=nothin
 end
 
 """
+    rename!(x::Location,new_name::AbstractString;instrument::Union{Location,Nothing}=nothing)
+
+Set the [`name`](@ref) of [`Location`](@ref) `x` to `new_name`. The new name may equal the name of a
+sibling: names need not be unique. Throws an `ArgumentError` for an empty (or all-whitespace) name and
+for a [`Well`](@ref), whose name is its position in its labware.
+
+Through CHESSDatabase's `upload(rename!, x, new_name)` the rename is a ledgered operation: a
+reconstruction as of an earlier sequence returns the earlier name. To preview this without mutating `x`,
+see [`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+"""
+function rename!(x::Location,new_name::AbstractString;instrument::Union{Location,Nothing}=nothing)
+    x isa Well && throw(ArgumentError("a well cannot be renamed: its name is its position in its labware"))
+    isempty(strip(new_name)) && throw(ArgumentError("a location cannot be renamed to an empty name"))
+    x.name=String(new_name)
+    return x
+end
+
+"""
     mutable struct GenericLocation <: Location
 
 The concrete [`Location`](@ref) subtype for locations with mutable, heterogeneous membership over
@@ -270,7 +288,7 @@ carried in `kind`, not a distinct Julia type.
 """
 mutable struct GenericLocation <: Location
     const location_id::Union{Integer,Nothing}
-    const name::String
+    name::String
     const kind::LocationKind
     parent::Union{Location,Nothing}
     children::Vector{Location}

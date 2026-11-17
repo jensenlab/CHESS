@@ -19,6 +19,7 @@ The database-writing function that [`upload`](@ref) and [`update`](@ref) call to
 | `record_read!` | [`upload_read`](@ref) |
 | `lock!`, `unlock!`, `toggle_lock!` | `upload_lock` |
 | `activate!`, `deactivate!`, `toggle_activity!` | [`upload_activity`](@ref) |
+| `rename!` | [`upload_rename`](@ref) |
 | `assign_barcode!` | `update_barcode` |
 | `observe!` | [`upload_observation`](@ref) |
 
@@ -38,6 +39,7 @@ function upload_operation(fun::Function)
         remove_from_parent! => upload_remove_from_parent,
         set_attribute! => upload_environment_attribute,
         record_read! => upload_read,
+        rename! => upload_rename,
         assign_barcode! => update_barcode,
         observe! => upload_observation
     )

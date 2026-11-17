@@ -32,7 +32,7 @@ function reconstruct_children(location_ids::Vector{<:Integer},sequence_id::Integ
     for row in eachrow(mvmts) 
         if row.Parent in location_ids 
             if !in(row.Child,keys(all_locs))
-                n,t=get_location_info(row.Child)
+                n,t=get_location_info(row.Child;sequence_id=sequence_id,time=time)
                 all_locs[row.Child]=t(row.Child,n)
             end
             # the cache this started from may already hold the child: a movement or observation on
@@ -45,7 +45,9 @@ function reconstruct_children(location_ids::Vector{<:Integer},sequence_id::Integ
         end
     end
 
-
+    for loc_id in location_ids
+        _apply_names!(all_locs[loc_id],sequence_id,time) # names as of `sequence_id`, for the children read from caches too
+    end
     return map(x->all_locs[x],location_ids)
 
 end 

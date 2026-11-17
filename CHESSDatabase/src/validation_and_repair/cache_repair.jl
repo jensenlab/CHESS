@@ -11,6 +11,7 @@ function _repairer(class::Symbol)
     class === :attribute && return repair_environment_attribute_caches
     class === :lock && return repair_lock_caches
     class === :activity && return repair_activity_caches
+    class === :rename && return ledger_id -> nothing # no cache holds a name
     class === :observation && return repair_observation_caches
     return ledger_id -> nothing # :read, :setting: nothing is cached from them
 end
