@@ -492,10 +492,19 @@ compiler_reserve(::Type{<:InstrumentModel}) = 0.0
     effective_capacity(node::Union{AspNode,DispNode})
 
 The largest volume (mass for a mass piston) the compiler puts into one shot of `node`: [`maximum_shot`](@ref)
-less the instrument's [`compiler_reserve`](@ref). A planned operation above this is compiled as more than one
+less the instrument's [`compiler_reserve`](@ref), and no more than its [`compiler_shot_limit`](@ref). A planned operation above this is compiled as more than one
 shot. The `min_shots` objective counts shots against it.
 """
-effective_capacity(node::Union{AspNode,DispNode}) = maximum_shot(node) - compiler_reserve(get_config_type(node.configuration))
+effective_capacity(node::Union{AspNode,DispNode}) =
+    min(maximum_shot(node) - compiler_reserve(get_config_type(node.configuration)), compiler_shot_limit(node.configuration))
+
+"""
+    compiler_shot_limit(config::Configuration) -> Real
+
+A per-shot volume limit the instrument's compiler applies on top of the piston, from the configuration's settings.
+`Inf` unless an instrument defines a method.
+"""
+compiler_shot_limit(::Configuration) = Inf
 
 
 function padding_factor(a::AspNode,d::DispNode)

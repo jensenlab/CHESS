@@ -32,6 +32,9 @@ piston_cobra = Piston{ContinuousActuator,MultiRepeater}(
 )
 
 
+# The Cobra compiler splits every dispense at the `maxShot` setting, well below the piston's 800 µL.
+compiler_shot_limit(config::Configuration{Cobra}) = settings(config)["maxShot"]
+
 cobra_head_mask = falses(4,4) 
 for i in 1:4 
     cobra_head_mask[i,i] = true 
