@@ -265,28 +265,30 @@ end
     @test vf_share(trace_contents(location_id(far)),rgt"water",lot) ≈ 40u"mL"
 end
 
-@testset "encumbrance completion: a completed encumbrance whose operation was voided (documents current behaviour)" begin
-    # Completion is a row pairing an encumbrance with a ledger entry, and nothing reads visibility. An
-    # encumbrance completed by an operation that was later voided is still reported complete. This test
-    # records that behaviour; it does not assert that it is the intended one.
+@testset "encumbrance completion: voiding the completing operation reopens the encumbrance" begin
     src = generate_location(Bottle1L,"vf enc src")[1,1]
     dst = generate_location(Bottle1L,"vf enc dst")[1,1]
     observe(src,rgt"water",500u"mL")
     exp_id = upload_experiment("vf experiment","Vf")
     p_id = upload_protocol(exp_id,"vf protocol")
     e_id = encumber(p_id,transfer!,src,dst,10u"mL")
-    done = CHESSDatabase.get_encumbrance_completion([e_id])
-    @test !done.IsComplete[1]
+    other = encumber(p_id,transfer!,src,dst,5u"mL")
+    @test !CHESSDatabase.get_encumbrance_completion([e_id]).IsComplete[1]
 
     t = upload(transfer!,src,dst,10u"mL")
     CHESSDatabase.upload_encumbrance_completion(e_id,t)
     @test CHESSDatabase.get_encumbrance_completion([e_id]).IsComplete[1]
+    @test CHESSDatabase.get_protocol_status([p_id]).Complete == [1]
 
     update(void!;replace=get_sequence_id(t))
-    @test get_sequence_id(t) in voided_slots()
-    done = CHESSDatabase.get_encumbrance_completion([e_id])
-    @test done.IsComplete[1]
-    @test done.LedgerID[1] == t # the superseded revision, not the void
-    @test CHESSDatabase.get_encumbrance_status(p_id).IsComplete == [true]
+    done = CHESSDatabase.get_encumbrance_completion([e_id,other])
+    @test done.IsComplete == [false,false]
+    @test all(ismissing,done.LedgerID)
+    @test CHESSDatabase.get_encumbrance_status(p_id).IsComplete == [false,false]
+    @test CHESSDatabase.get_protocol_status([p_id]).Complete == [0]
+
+    # restoring the operation completes the encumbrance again
+    update(transfer!,src,dst,10u"mL";replace=get_sequence_id(t))
+    @test CHESSDatabase.get_encumbrance_completion([e_id,other]).IsComplete == [true,false]
     @test CHESSDatabase.get_protocol_status([p_id]).Complete == [1]
 end

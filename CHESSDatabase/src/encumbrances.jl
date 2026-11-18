@@ -156,7 +156,9 @@ end
     upload_encumbrance_completion(encumbrance_id::Integer, ledger_id::Integer)
 
 Mark encumbrance `encumbrance_id` as completed by the operation recorded at `ledger_id`. This is
-always an explicit call: performing the real operation does not complete an encumbrance by itself.
+always an explicit call: performing the real operation does not complete an encumbrance by itself. A
+completion counts only while the operation at `ledger_id` is not void (see [`void!`](@ref)): voiding the
+operation makes the encumbrance read as incomplete, and restoring it makes the encumbrance complete again.
 """
 function upload_encumbrance_completion(encumbrance_id::Integer,ledger_id::Integer) # pair an encumbrance to a ledger operation
     execute_db("""
@@ -272,13 +274,20 @@ function get_all_encumbrances(protocol_id::Integer)
 end 
 
 
+# SQL condition on a completion row `c`: its operation's slot is not void at `time`. A completion names one
+# revision of a slot, so every revision of a voided slot is excluded; replacing the void restores it.
+function _completion_not_void(time::DateTime)
+    slots = voided_slots(time)
+    return "c.LedgerID NOT IN (SELECT ID FROM Ledger WHERE SequenceID IN ($(isempty(slots) ? "-1" : join(slots,","))))"
+end
+
 function get_encumbrance_completion(encumbrance_ids::Vector{<:Integer},sequence_id::Integer=get_last_sequence_id(),time::DateTime=Dates.now())
     ledger_time=db_time(time)
     entry =query_join_vector(encumbrance_ids) 
     out=query_db("""
         WITH y (EncumbranceID, LedgerID) 
         AS(
-        SELECT Max(EncumbranceID),LedgerID FROM EncumbranceCompletion e  WHERE EncumbranceID in $entry Group BY EncumbranceID) 
+        SELECT Max(EncumbranceID),LedgerID FROM EncumbranceCompletion c  WHERE EncumbranceID in $entry AND $(_completion_not_void(time)) Group BY EncumbranceID) 
 
         SELECT * FROM y 
         """
@@ -338,7 +347,7 @@ function get_protocol_status(protocol_ids::Vector{<:Integer},sequence_id::Intege
     out=query_db("""
     
     With Complete(ProtocolID,Complete,Total) AS( 
-    SELECT e.ProtocolID, Count(c.LedgerID<=$ledger_id),Count(e.ID) FROM Encumbrances e LEFT JOIN EncumbranceCompletion c ON c.EncumbranceID = e.ID  GROUP BY e.ProtocolID
+    SELECT e.ProtocolID, Count(c.LedgerID<=$ledger_id),Count(e.ID) FROM Encumbrances e LEFT JOIN EncumbranceCompletion c ON c.EncumbranceID = e.ID AND $(_completion_not_void(time)) GROUP BY e.ProtocolID
     )
     SELECT * FROM Complete WHERE ProtocolID in $entry
     """
