@@ -167,6 +167,42 @@ function min_aspirations!(model::JuMP.Model,params::ParameterDict;kwargs...)
 end 
 
 
+# Above this many dispense nodes min_shots skips the lower-bound solves of add_shot_lower_bounds!: one LP per
+# node costs more than it saves, and the plate-scale problems it would apply to solve quickly without them.
+const SHOT_BOUND_MAX_NODES = 500
+
+# Counts per route are made against a capacity reduced by the rounding of the reported flows: a flow of exactly n
+# full shots can round up (1959.88 to 1959.9) and then compile as n+1 shots. A flow with at most n*(capacity - margin)
+# rounds to at most n*capacity.
+function shot_rounding_margin(params::ParameterDict)
+    digits = -Int(floor(log10(params[:min_vol_threshold])))
+    return 0.5 * 10.0^(-digits)
+end
+
+# Adds sum_a n[a,d] >= ceil(L_d / capacity_d) for each dispense node d, where L_d is the least total flow any schedule
+# can send to d. The relaxation of the shot constraints only reaches sum(Q)/capacity, which is far below the ceilings
+# the integer solution pays; these rows give the solver the ceilings up front. The least flows come from one LP per
+# node, which is only an exact minimum while the model holds no integer variables from an earlier objective
+# (the Gurobi placeholder binary is not one), so the rows are skipped otherwise.
+function add_shot_lower_bounds!(model::JuMP.Model,shotsN,capacities::AbstractVector{<:Real},valid::AbstractMatrix{Bool})
+    Q = model[:Q]
+    A,D = size(Q)
+    D <= SHOT_BOUND_MAX_NODES || return model
+    n_integer = num_constraints(model,VariableRef,MOI.Integer) + num_constraints(model,VariableRef,MOI.ZeroOne) - (haskey(model,:MILP_placeholder) ? 1 : 0)
+    n_integer == 0 || return model
+    for d in 1:D
+        routes = findall(valid[:,d])
+        isempty(routes) && continue
+        set_objective_sense(model, MOI.MIN_SENSE)
+        @objective(model, Min, sum(Q[a,d] for a in routes))
+        optimize!(model)
+        termination_status(model) == MOI.OPTIMAL || continue
+        n_min = ceil(Int, JuMP.objective_value(model) / capacities[d] - 1e-6)
+        n_min > 0 && @constraint(model, sum(shotsN[a,d] for a in routes) >= n_min)
+    end
+    return model
+end
+
 function min_shots!(model::JuMP.Model,params::ParameterDict;kwargs...)
     Q=model[:Q]
     A,D = size(Q)
@@ -174,17 +210,22 @@ function min_shots!(model::JuMP.Model,params::ParameterDict;kwargs...)
     asp_nodes = model.ext[:pourfecto_asp_nodes]
     disp_nodes = model.ext[:pourfecto_disp_nodes]
 
-    # one integer per route, bounded below by the shots the route's volume needs at the dispensing node's effective capacity
+    margin = shot_rounding_margin(params)
+    capacities = [effective_capacity(disp_nodes[d]) - margin for d in 1:D]
+    valid = [is_valid_flow(asp_nodes[a],disp_nodes[d]) for a in 1:A, d in 1:D]
+
+    # one integer per route, bounded below by the shots the route's volume needs at the dispensing node's capacity
     @variable(model, shotsN[1:A,1:D] >= 0, Int)
     for a in 1:A
         for d in 1:D
-            if is_valid_flow(asp_nodes[a],disp_nodes[d])
-                @constraint(model, effective_capacity(disp_nodes[d]) * shotsN[a,d] >= Q[a,d])
+            if valid[a,d]
+                @constraint(model, capacities[d] * shotsN[a,d] >= Q[a,d])
             else
                 fix(shotsN[a,d], 0; force=true) # no flow runs on an invalid route, so it costs no shots
             end
         end
     end
+    add_shot_lower_bounds!(model,shotsN,capacities,valid)
     set_objective_sense(model, MOI.FEASIBILITY_SENSE)
     @objective(model,Min,sum(shotsN))
     optimize!(model)

@@ -13,7 +13,7 @@ using Pourfecto, CHESSCore, CSV, DataFrames, JuMP, Unitful
 include(joinpath(@__DIR__, "..", "shot_count_scale", "generate_instances.jl"))
 include(joinpath(@__DIR__, "..", "shot_count_cost", "shot_model.jl")) # probes, schedule_counts, node_context, schedule_timed
 
-const CASES = [(:large_vessel, build_large_vessel_instance, [8, 50, 200]), (:tempest, build_tempest_instance, [1000])]
+const CASES = [(:large_vessel, build_large_vessel_instance, [8, 50, 200]), (:tempest, build_tempest_instance, [1000, 4000])]
 const OBJECTIVES = ["min_cost_flow", "probe_int_shots", "min_shots"]
 const TIMELIMIT = 300
 
