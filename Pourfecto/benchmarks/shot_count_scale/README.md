@@ -8,7 +8,7 @@ Fixes the speed budget for a shot-count cost objective before its form is chosen
 | --- | --- |
 | `generate_instances.jl` | Tempest plate instances and the large-vessel Nimbus instances |
 | `run_benchmark.jl` | Sweeps one solver over every instance and objective, writes `results/scale_results_<solver>.csv` |
-| `run_all.sh` | The sweep as it was run (three solvers in turn, plus the SCIP Tempest rerun) |
+| `run_all.sh` | The sweep as it was run (Gurobi) |
 | `summarise.jl` | Reads the CSVs, writes `results/summary_*.csv` and the tables used in `RESULTS.md` |
 | `results/` | CSV data and run logs |
 | `RESULTS.md` | Findings |
@@ -24,7 +24,7 @@ The probe objectives, `schedule_counts` and the node helpers come from `../shot_
 
 `min_cost_flow` (baseline), `min_active_flow`, `min_aspirations`, and the plan 6 probes `probe_weighted` (LP, weights from the planning solution) and `probe_int_shots` (MILP, integer shots per route at the piston limit). Each objective is run alone, as `pourfecto(objective=[o])` does, with a cold build and a cold planning solve, so the time per objective includes building the model and planning.
 
-Solvers: Gurobi, SCIP, HiGHS, 300 s limit per `optimize!` call (HiGHS: 60 s, `TIMELIMIT=60`, because its planning QP otherwise takes about 15 minutes per cell). The limit applies to each `optimize!` call, and planning and the MILP objectives make several, so `plan_s` and `sched_s` can exceed it (a MILP objective that times out shows about 600 s). A time limit is a result: status, gap and the plan status are recorded. HiGHS is reported separately and not compared with the others, because its planning QP hits the time limit (plan 6).
+Solver: Gurobi, 300 s limit per `optimize!` call. The limit applies to each `optimize!` call, and planning and the MILP objectives make several, so `plan_s` and `sched_s` can exceed it. A time limit is a result: status, gap and the plan status are recorded. The runner also accepts SCIP and HiGHS, but their results are not kept: SCIP's planning QP took 70 to 136 s at 200 vessels and failed at 1000 wells, and HiGHS's planning QP hit its time limit at 8 targets (plan 6).
 
 ## Phases timed
 
@@ -38,7 +38,6 @@ The sweep is capped. Every skipped cell is still written to the CSV with a reaso
 
 - a cell (family, objective, solver) that did not finish OPTIMAL at size n is skipped at every larger size;
 - when planning produced no solution for an instance, its remaining objectives are skipped;
-- HiGHS skips the objectives that use indicator constraints (`min_active_flow`, `min_aspirations`);
 - when the per-solver budget is spent, everything left is skipped.
 
 Compilation (`Pourfecto.compile`) is attempted up to 384 Tempest wells and 200 large vessels.
@@ -48,6 +47,6 @@ Compilation (`Pourfecto.compile`) is attempted up to 384 Tempest wells and 200 l
 ```bash
 julia --project=Pourfecto -e 'using Pkg; Pkg.instantiate()'
 julia --project=Pourfecto Pourfecto/benchmarks/shot_count_scale/run_benchmark.jl Gurobi 3 smoke   # quick check
-bash Pourfecto/benchmarks/shot_count_scale/run_all.sh                                             # full sweep, run in the background (about 5 hours)
+bash Pourfecto/benchmarks/shot_count_scale/run_all.sh                                             # full sweep, run in the background (Gurobi only)
 julia --project=Pourfecto Pourfecto/benchmarks/shot_count_scale/summarise.jl
 ```
