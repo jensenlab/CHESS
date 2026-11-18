@@ -63,7 +63,7 @@ const _untraced_supplier = "<untraced>"
 """
     untraced_lot
 
-The reserved [`Lot`](@ref) that stands for material no purchased lot accounts for. [`trace_contents`](@ref)
+The reserved [`Lot`](@ref) that stands for material no purchased lot accounts for. `trace_contents` (CHESSDatabase)
 credits to it the part of an observed amount that exceeds what the traced history of the well holds. It has
 no cost or quantity, cannot be built with `Lot(...)` (a supplier named `"<untraced>"` is refused), and cannot
 be observed on a labware. Test for it with [`is_untraced`](@ref).
