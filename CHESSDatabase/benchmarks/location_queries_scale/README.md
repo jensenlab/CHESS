@@ -33,7 +33,7 @@ predicts (`ok`).
 - The ledger is one slot per event. Setup places each shelf in a room. Base: every labware not divisible by 10 is placed on a
   shelf (about 50 labware per shelf) and every labware gets a barcode (`BC<k>`); labware divisible by 100 are named
   "Standards plate". Churn round t (T = 0, 2 or 6 rounds): renames, moves, activity changes and barcode detach/attach for
-  fixed residues of the labware number (see the header of generate.jl). Ledger rows are about 1.9 N, 3.4 N and 7.3 N for T = 0, 2, 6.
+  fixed residues of the labware number (see the header of generate.jl). Ledger rows are about 1.9 N, 4.0 N and 8.1 N for T = 0, 2, 6.
 - [validate.jl](validate.jl) builds a small lab (N labware, T rounds) both ways, by this generator and by replaying the same events
   through the real API (`generate_location`, `move_into!`, `rename!`, `assign_barcode!`, `detach_barcode!`, `deactivate!`), compares
   12 tables, and checks `find_locations` against the state the schedule predicts. `run.jl` repeats the second check on every result
@@ -44,7 +44,7 @@ predicts (`ok`).
 ```bash
 # one database
 julia --project=CHESSDatabase CHESSDatabase/benchmarks/location_queries_scale/run.jl N T
-# the whole matrix (smallest first); about 3 hours with 50,000 labware, 3 GB of disk at a time
+# the whole matrix (smallest first); several hours with 50,000 labware, 1.5 GB of disk per database
 BENCH_CAP=60 BENCH_DIR=/path/with/free/space bash CHESSDatabase/benchmarks/location_queries_scale/run_all.sh
 # fixture check
 julia --project=CHESSDatabase CHESSDatabase/benchmarks/location_queries_scale/validate.jl 205 6

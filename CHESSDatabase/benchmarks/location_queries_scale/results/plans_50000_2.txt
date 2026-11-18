@@ -1,0 +1,257 @@
+== find_locations one-pass, kind=WP96 limit 50 (the list page)
+   MATERIALIZE last_move
+   CO-ROUTINE m
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Movements
+   UNION ALL
+   SCAN ObservedParents
+   MATERIALIZE ledger_subset
+   SEARCH Ledger USING COVERING INDEX idx_chess_ledger_sequenceid_id_time (SequenceID<?)
+   SCAN l
+   BLOOM FILTER ON m (LedgerID=?)
+   SEARCH m USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_activity
+   CO-ROUTINE a
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Activity
+   UNION ALL
+   SCAN ObservedActivity
+   SCAN l
+   BLOOM FILTER ON a (LedgerID=?)
+   SEARCH a USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_name
+   SCAN l
+   SEARCH n USING INDEX idx_names_ledger (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   SEARCH loc USING INDEX idx_chess_locations_type (Type=?)
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+
+== find_locations one-pass, kind+name
+   MATERIALIZE last_move
+   CO-ROUTINE m
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Movements
+   UNION ALL
+   SCAN ObservedParents
+   MATERIALIZE ledger_subset
+   SEARCH Ledger USING COVERING INDEX idx_chess_ledger_sequenceid_id_time (SequenceID<?)
+   SCAN l
+   BLOOM FILTER ON m (LedgerID=?)
+   SEARCH m USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_activity
+   CO-ROUTINE a
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Activity
+   UNION ALL
+   SCAN ObservedActivity
+   SCAN l
+   BLOOM FILTER ON a (LedgerID=?)
+   SEARCH a USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_name
+   SCAN l
+   SEARCH n USING INDEX idx_names_ledger (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   SEARCH loc USING INDEX idx_chess_locations_type (Type=?)
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+
+== find_locations one-pass, barcode
+   MATERIALIZE last_move
+   CO-ROUTINE m
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Movements
+   UNION ALL
+   SCAN ObservedParents
+   MATERIALIZE ledger_subset
+   SEARCH Ledger USING COVERING INDEX idx_chess_ledger_sequenceid_id_time (SequenceID<?)
+   SCAN l
+   BLOOM FILTER ON m (LedgerID=?)
+   SEARCH m USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_activity
+   CO-ROUTINE a
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Activity
+   UNION ALL
+   SCAN ObservedActivity
+   SCAN l
+   BLOOM FILTER ON a (LedgerID=?)
+   SEARCH a USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_name
+   SCAN l
+   SEARCH n USING INDEX idx_names_ledger (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   SEARCH loc USING INTEGER PRIMARY KEY (rowid=?)
+   LIST SUBQUERY 10
+   SEARCH Barcodes USING INDEX sqlite_autoindex_Barcodes_1 (Barcode=?)
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+
+== find_locations one-pass, parent=shelf limit 50
+   MATERIALIZE last_move
+   CO-ROUTINE m
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Movements
+   UNION ALL
+   SCAN ObservedParents
+   MATERIALIZE ledger_subset
+   SEARCH Ledger USING COVERING INDEX idx_chess_ledger_sequenceid_id_time (SequenceID<?)
+   SCAN l
+   BLOOM FILTER ON m (LedgerID=?)
+   SEARCH m USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_activity
+   CO-ROUTINE a
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Activity
+   UNION ALL
+   SCAN ObservedActivity
+   SCAN l
+   BLOOM FILTER ON a (LedgerID=?)
+   SEARCH a USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_name
+   SCAN l
+   SEARCH n USING INDEX idx_names_ledger (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   SCAN loc
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+
+== find_locations candidates: barcode
+   SEARCH Barcodes USING INDEX sqlite_autoindex_Barcodes_1 (Barcode=?)
+
+== find_locations candidates: name
+   MERGE (UNION)
+   LEFT
+   SEARCH Locations USING COVERING INDEX idx_chess_locations_name (Name=?)
+   RIGHT
+   SEARCH Names USING INDEX idx_names_name (Name=?)
+   USE TEMP B-TREE FOR ORDER BY
+
+== find_locations candidates: children (movements)
+   SEARCH Movements USING INDEX idx_chess_movements_parent_ledgerid (Parent=?)
+   USE TEMP B-TREE FOR DISTINCT
+
+== find_locations candidates: children (wells)
+   SEARCH Containment USING COVERING INDEX idx_containment_container (ContainerID=?)
+
+== find_locations candidates: kind count
+   SEARCH Locations USING COVERING INDEX idx_chess_locations_type (Type=?)
+
+== descendants one-pass, shelf
+   CO-ROUTINE tree
+   SETUP
+   MATERIALIZE last_move
+   CO-ROUTINE m
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Movements
+   UNION ALL
+   SCAN ObservedParents
+   MATERIALIZE ledger_subset
+   SEARCH Ledger USING COVERING INDEX idx_chess_ledger_sequenceid_id_time (SequenceID<?)
+   SCAN l
+   BLOOM FILTER ON m (LedgerID=?)
+   SEARCH m USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_activity
+   CO-ROUTINE a
+   COMPOUND QUERY
+   LEFT-MOST SUBQUERY
+   SCAN Activity
+   UNION ALL
+   SCAN ObservedActivity
+   SCAN l
+   BLOOM FILTER ON a (LedgerID=?)
+   SEARCH a USING AUTOMATIC COVERING INDEX (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   MATERIALIZE last_name
+   SCAN l
+   SEARCH n USING INDEX idx_names_ledger (LedgerID=?)
+   USE TEMP B-TREE FOR GROUP BY
+   SCAN loc USING COVERING INDEX idx_chess_locations_type
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+   RECURSIVE STEP
+   SCAN loc USING COVERING INDEX idx_chess_locations_type
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+   SCAN t
+   SCAN loc USING INDEX idx_chess_locations_type
+   BLOOM FILTER ON tree (ID=?)
+   SEARCH tree USING AUTOMATIC COVERING INDEX (ID=?)
+   BLOOM FILTER ON lm (Child=?)
+   SEARCH lm USING AUTOMATIC COVERING INDEX (Child=?) LEFT-JOIN
+   BLOOM FILTER ON la (LocationID=?)
+   SEARCH la USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   BLOOM FILTER ON ln (LocationID=?)
+   SEARCH ln USING AUTOMATIC COVERING INDEX (LocationID=?) LEFT-JOIN
+   SEARCH c USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+   USE TEMP B-TREE FOR ORDER BY
+
+== well_container
+   SEARCH Containment USING INTEGER PRIMARY KEY (rowid=?)
+
+== well_containers chunk
+   SEARCH Containment USING INTEGER PRIMARY KEY (rowid=?)
+
+== container_wells
+   SEARCH Containment USING INDEX idx_containment_container (ContainerID=?)
+   USE TEMP B-TREE FOR ORDER BY
+
+== rebuild_containment! first query
+   SEARCH a USING INTEGER PRIMARY KEY (rowid=?)
+   LIST SUBQUERY 1
+   SCAN CachedAncestors USING INDEX idx_chess_cachedancestors_locationid_ledgerid
+   USING ROWID SEARCH ON TABLE Containment FOR IN-OPERATOR
+   SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+   SEARCH p USING INTEGER PRIMARY KEY (rowid=?)
+
+== rebuild_containment! per-row position query
+   SCAN CachedChildren
+
