@@ -12,6 +12,9 @@ nimbus_channels = [Channel(1000u"µL")]
 
 nimbus_head = Head{Nimbus}([piston_nimbus],nimbus_channels, nimbus_head_mask)
 
+# Headroom batch_design keeps free of every channel load at its default settings; see effective_capacity.
+compiler_reserve(::Type{Nimbus}) = NIMBUS_ASPIRATE_BUFFER + NIMBUS_DEAD_VOLUME_BUFFER + nimbus_rounding_margin()
+
 # Define our available racks
 #15 mL tube
 tuberack15mL_0001=ConstrainedPosition("TubeRack15ML_WellNames_0001",Set([:Conical15]),(4,6),true,true,"circle")
@@ -226,12 +229,12 @@ pass, capped at `polish_max_iterations` improving moves. Opt-in; default `false`
 behavior exactly.
 """
 function batch_design(df::DataFrame, config::Configuration{Nimbus}; batch_ordering::Symbol=:greedy,
-    volume_precision::Int=1, insert_blowouts::Bool=true,
+    volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_waste_target,
-    dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01, polish_clustering::Bool=false, polish_max_iterations::Int=1000)
+    dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER, polish_clustering::Bool=false, polish_max_iterations::Int=1000)
 
     capacity = ustrip(uconvert(u"µL", dispense_channels(head(config))[1].capacity))
-    rounding_margin = 0.5 * 10.0^(-volume_precision)
+    rounding_margin = nimbus_rounding_margin(volume_precision)
 
     if insert_blowouts
         isnothing(waste_target) && throw(ArgumentError("batch_design: insert_blowouts=true requires a waste_target (labware id, position)"))
@@ -361,9 +364,9 @@ entirely.
 behavior exactly.
 """
 function write_instrument_files(directory::AbstractString,design::DataFrame,source::Vector{<:Labware},target::Vector{<:Labware},config::Configuration{Nimbus},slotting::SlottingDict=slotting_greedy(vcat(source,target),config);
-    batch_ordering::Symbol=:greedy, volume_precision::Int=1, insert_blowouts::Bool=true,
+    batch_ordering::Symbol=:greedy, volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_waste_target,
-    dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01, polish_clustering::Bool=false, polish_max_iterations::Int=1000, kwargs...)
+    dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER, polish_clustering::Bool=false, polish_max_iterations::Int=1000, kwargs...)
     # input error handling
     S,T = size(design)
     S == sum(length.(source)) && T == sum(length.(target)) || ArgumentError("Dimension mismatch between design ($S x $T) and number of wells in the source and target labware ($(sum(length.(source))) x $(sum(length.(target))) )")

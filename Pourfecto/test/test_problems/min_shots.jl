@@ -1,0 +1,60 @@
+using Pourfecto, CHESSCore, Unitful
+# Nimbus has one head position, so every well is its own route and the shots a route needs are
+# ceil(volume / effective capacity), with the capacity at 979.94 µL.
+water = string_to_component("water",Liquid)
+
+function water_problem(volumes)
+    source = build_location(location_kinds[:Conical50],"min_shots_source")
+    deposit!(children(source)[1],50u"ml" * water)
+    target = build_location(location_kinds[:DeepWP96],"min_shots_target")
+    for (i,v) in enumerate(volumes)
+        children(target)[i].stock = v * u"µL" * water
+    end
+    return source, target
+end
+
+shot_count(pc) = round(Int,sum(Pourfecto.get_pourfecto_solution_variable(pc,:shotsN)))
+
+@testset "min_shots" begin
+    @testset "registered as a supplementary MILP objective" begin
+        @test haskey(Pourfecto.objectives,"min_shots")
+        @test Pourfecto._objective_MILP_["min_shots"]
+        @test Set(keys(Pourfecto.objectives)) == Set(keys(Pourfecto._objective_MILP_))
+    end
+
+    @testset "a route over capacity counts two shots" begin
+        source, target = water_problem([1500.0])
+        pc = pourfecto([source],[target],["nimbus"];objective="min_shots")
+        @test shot_count(pc) == 2
+    end
+
+    @testset "a route under capacity counts one shot" begin
+        source, target = water_problem([800.0])
+        pc = pourfecto([source],[target],["nimbus"];objective="min_shots")
+        @test shot_count(pc) == 1
+    end
+
+    @testset "the capacity edge is the effective capacity, not the piston maximum" begin
+        source, target = water_problem([979.0])
+        @test shot_count(pourfecto([source],[target],["nimbus"];objective="min_shots")) == 1
+        source, target = water_problem([995.0]) # under the 1000 µL piston, over the 979.94 µL effective capacity even after planning slack
+        @test shot_count(pourfecto([source],[target],["nimbus"];objective="min_shots")) == 2
+    end
+
+    @testset "mixed routes add up" begin
+        source, target = water_problem([1500.0,800.0,1900.0,300.0])
+        pc = pourfecto([source],[target],["nimbus"];objective="min_shots")
+        @test shot_count(pc) == 2 + 1 + 2 + 1
+    end
+
+    @testset "frozen after the preceding objective, and ignored unless named" begin
+        source, target = water_problem([1500.0,800.0])
+        default = pourfecto([source],[target],["nimbus"])
+        @test !haskey(default.model_solution,:shotsN)
+        @test default.params[:objective] == "min_cost_flow"
+
+        both = pourfecto([source],[target],["nimbus"];objective=["min_cost_flow","min_shots"])
+        @test shot_count(both) == 3
+        @test Pourfecto.flows(both) ≈ Pourfecto.flows(default)
+    end
+end

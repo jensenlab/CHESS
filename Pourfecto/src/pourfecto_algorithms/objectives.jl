@@ -167,6 +167,34 @@ function min_aspirations!(model::JuMP.Model,params::ParameterDict;kwargs...)
 end 
 
 
+function min_shots!(model::JuMP.Model,params::ParameterDict;kwargs...)
+    Q=model[:Q]
+    A,D = size(Q)
+
+    asp_nodes = model.ext[:pourfecto_asp_nodes]
+    disp_nodes = model.ext[:pourfecto_disp_nodes]
+
+    # one integer per route, bounded below by the shots the route's volume needs at the dispensing node's effective capacity
+    @variable(model, shotsN[1:A,1:D] >= 0, Int)
+    for a in 1:A
+        for d in 1:D
+            if is_valid_flow(asp_nodes[a],disp_nodes[d])
+                @constraint(model, effective_capacity(disp_nodes[d]) * shotsN[a,d] >= Q[a,d])
+            else
+                fix(shotsN[a,d], 0; force=true) # no flow runs on an invalid route, so it costs no shots
+            end
+        end
+    end
+    set_objective_sense(model, MOI.FEASIBILITY_SENSE)
+    @objective(model,Min,sum(shotsN))
+    optimize!(model)
+    shotsNval = round(sum(JuMP.value.(shotsN)))
+    @constraint(model,sum(shotsN) <= shotsNval)
+
+    return model, params
+end
+
+
 """
     objectives 
 
@@ -182,6 +210,7 @@ const objectives = Dict{String,Function}(
     "min_labware" => min_labware!,
     "min_config" => min_config!,
     "min_aspirations" => min_aspirations!,
+    "min_shots" => min_shots!,
     "regularize_flows" => regularize_flows!
 )
 
@@ -194,5 +223,6 @@ const _objective_MILP_ = Dict{String,Bool}(
     "min_labware" => true,
     "min_config" => true,
     "min_aspirations" => true,
+    "min_shots" => true,
     "regularize_flows"=> false
 )

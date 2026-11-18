@@ -98,6 +98,7 @@ most non-default objectives introduce integer variables:
 | `regularize_flows` | none | QP |
 | `min_active_flow` | `A·D` binaries | MILP |
 | `min_aspirations` | `A·D` binaries, plus `A` integers | MILP |
+| `min_shots` | `A·D` integers | MILP |
 | `min_sources` | `N_s` binaries | MILP |
 | `min_labware` | `#src_lw·#tgt_lw` binaries | MILP |
 | `min_config` | `C` binaries | MILP |

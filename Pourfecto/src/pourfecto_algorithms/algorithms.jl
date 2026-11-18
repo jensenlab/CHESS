@@ -217,6 +217,9 @@ function build_scheduling_model(
 
         flow_connections = Pourfecto.compute_flow_connections(src_wellnames,tgt_wellnames,asp_nodes,disp_nodes) # compute all flow pairs that connect each pair of wells (regardless of if they are physically possible or not) 
 
+        model.ext[:pourfecto_asp_nodes] = asp_nodes # read by objectives that need per-node limits (min_shots)
+        model.ext[:pourfecto_disp_nodes] = disp_nodes
+
         padding_factors = [padding_factor(a,d) for a in asp_nodes, d in disp_nodes] 
 
 

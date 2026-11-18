@@ -31,6 +31,9 @@ nimbus_4ch_channels = [Channel(1000u"µL")]
 
 nimbus_4ch_head = Head{NimbusFourChannel}([piston_nimbus_4ch],nimbus_4ch_channels,nimbus_4ch_head_mask)
 
+# Headroom batch_design_four_channel keeps free of every channel load at its default settings; see effective_capacity.
+compiler_reserve(::Type{NimbusFourChannel}) = NIMBUS_ASPIRATE_BUFFER + NIMBUS_DEAD_VOLUME_BUFFER + nimbus_rounding_margin()
+
 # Deck layout: the same physical Nimbus robot/deck as single-channel mode, so the same slot names
 # and admissible kinds are used -- defined independently here (own bindings, not references into
 # Nimbus.jl) since Nimbus.jl must remain completely untouched.

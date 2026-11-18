@@ -68,6 +68,7 @@ end
 include("test_problems/test_compilation.jl")
 include("test_problems/nimbus_batching.jl")
 include("test_problems/nimbus_four_channel_batching.jl")
+include("effective_capacity.jl")
 
 if RUN_SOLVER_TESTS
     include("json_interface.jl")
@@ -77,6 +78,7 @@ if RUN_SOLVER_TESTS
     include("test_problems/labware_stamping.jl")
     include("test_problems/mantis_pcr.jl")
     include("test_problems/minimum_shot.jl")
+    include("test_problems/min_shots.jl")
     include("test_problems/tempest_compilation.jl")
     include("test_problems/cobra_compilation.jl")
     include("test_problems/nimbus_compilation.jl")
