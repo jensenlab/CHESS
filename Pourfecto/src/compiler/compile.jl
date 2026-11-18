@@ -12,6 +12,20 @@ end
 
 
 """
+    take_unassigned!(assigned, transfers, s_idxs, t_idxs)
+
+Return `transfers[s_idxs, t_idxs]` with the entries already marked in `assigned` set to zero, and mark
+every entry of the block as assigned. A source-target pair slotted together in several protocols is
+therefore dispensed in the first of them only.
+"""
+function take_unassigned!(assigned::AbstractMatrix{Bool}, transfers::AbstractMatrix, s_idxs, t_idxs)
+    block = copy(transfers[s_idxs,t_idxs])
+    block[assigned[s_idxs,t_idxs]] .= 0.0
+    assigned[s_idxs,t_idxs] .= true
+    return block
+end
+
+"""
     compile(
         directory::AbstractString,
         pourcast::Pourcast;
@@ -64,6 +78,8 @@ where `<config_type> = string(get_config_type(configs(pourcast)[c]))` and
    - Convert labware to well-index selectors using `labware_indices(pourcast)`.
    - Slice the configuration transfer matrix:
      `protocol_design = transfers_by_config(pourcast)[c][s_idxs, t_idxs]`.
+   - Zero the transfers an earlier protocol of the configuration already holds, so each
+     source-target well pair is dispensed in exactly one protocol.
    - Convert `protocol_design` to a `DataFrame` and write files.
 """
 function compile(directory::AbstractString,pourcast::Pourcast; packing_method::Function = packing_greedy, kwargs...)
@@ -117,6 +133,7 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
 
 
         slotting_dicts = packing_method(slotting_pairs,configs(pourcast)[c])
+        assigned = falses(size(trfs_by_config[c])) # transfers already written to an earlier protocol
         n_protocols = length(slotting_dicts)
         protocol_names=random_adverb_verb_pairs(n_protocols)
 
@@ -129,7 +146,8 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
             s_idxs = vcat(map(x->src_idx_dict[x],protocol_sources)...)
             t_idxs = vcat(map(x->tgt_idx_dict[x],protocol_targets)...)
 
-            protocol_design = trfs_by_config[c][s_idxs,t_idxs] # get all transfers for this configuration with the labware that are currently slotted 
+            # every transfer between the slotted labware belongs to this protocol unless an earlier protocol already holds it
+            protocol_design = take_unassigned!(assigned,trfs_by_config[c],s_idxs,t_idxs)
         
             protocol_design = DataFrame(protocol_design,:auto)
             slotting_dicts[p] = place_labware(slotting_dicts[p],protocol_design,protocol_sources,protocol_targets,configs(pourcast)[c])

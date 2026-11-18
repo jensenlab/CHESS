@@ -424,9 +424,9 @@ without disturbing the groups themselves.
 """
 function assemble_windows(ordered_windows::Vector{DispenseWindow}, n_channels::Integer,
     source_keys_by_channel::Dict{Int,Tuple{String,Union{String,Integer}}}, capacity::Real, effective_capacity::Real;
-    volume_precision::Int=1, insert_blowouts::Bool=true,
+    volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nothing,
-    dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01, max_tip_use::Int,
+    dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER, max_tip_use::Int,
     priming::Bool=false, priming_volume::Real=50.0, priming_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nothing,
     synchronize_reloads::Bool=true)
 
@@ -601,9 +601,9 @@ See each function's docstring for the full pipeline detail.
 """
 function batch_design_four_channel(df::DataFrame, config::Configuration{NimbusFourChannel};
     n_channels::Int=settings(config)["n_channels"],
-    volume_precision::Int=1, insert_blowouts::Bool=true,
+    volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_4ch_waste_target,
-    dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01,
+    dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER,
     priming::Bool=false, priming_volume::Real=50.0, priming_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nothing,
     channel_order::Union{Nothing,AbstractVector}=nothing, synchronize_reloads::Bool=true)
 
@@ -640,16 +640,16 @@ end
 
 # (channel capacity, effective capacity) in µL: the effective capacity reserves headroom for the
 # aspirate buffer, the dead volume drained by blowouts, and rounding
-function four_channel_capacities(config::Configuration{NimbusFourChannel}; volume_precision::Int=1, insert_blowouts::Bool=true,
+function four_channel_capacities(config::Configuration{NimbusFourChannel}; volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_4ch_waste_target,
-    dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01)
+    dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER)
     capacity = ustrip(uconvert(u"µL", dispense_channels(head(config))[1].capacity))
     if insert_blowouts
         isnothing(waste_target) && throw(ArgumentError("batch_design_four_channel: insert_blowouts=true requires a waste_target (labware id, position)"))
         dead_volume_buffer > 0 || throw(ArgumentError("batch_design_four_channel: insert_blowouts=true requires dead_volume_buffer > 0"))
     end
     aspirate_buffer >= 0 || throw(ArgumentError("batch_design_four_channel: aspirate_buffer must be >= 0"))
-    reserved = aspirate_buffer + (insert_blowouts ? dead_volume_buffer : 0.0) + 0.5 * 10.0^(-volume_precision)
+    reserved = aspirate_buffer + (insert_blowouts ? dead_volume_buffer : 0.0) + nimbus_rounding_margin(volume_precision)
     reserved < capacity || throw(ArgumentError("batch_design_four_channel: aspirate_buffer + dead_volume_buffer + rounding margin ($reserved) must be less than channel capacity ($capacity)"))
     return capacity, capacity - reserved
 end
@@ -913,9 +913,9 @@ without a catch-all here, a solve-only keyword like `optimizer` would otherwise 
 """
 function write_instrument_files(directory::AbstractString,design::DataFrame,source::Vector{<:Labware},target::Vector{<:Labware},config::Configuration{NimbusFourChannel},slotting::SlottingDict=place_labware(slotting_greedy(vcat(source,target),config),design,source,target,config);
     n_channels::Int=settings(config)["n_channels"],
-    volume_precision::Int=1, insert_blowouts::Bool=true,
+    volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_4ch_waste_target,
-    dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01,
+    dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER,
     priming::Bool=false, priming_volume::Real=50.0, priming_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nothing,
     kwargs...)
     S,T = size(design)

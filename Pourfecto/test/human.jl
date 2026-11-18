@@ -125,3 +125,14 @@ using Pourfecto.TestUtils
         @test minimum(protocol_steps(pc).amount[protocol_steps(pc).kind .== "weigh"]) >= 1
     end
 end
+
+@testset "compile assigns each transfer to one protocol" begin
+    trf = [1.0 2.0 3.0; 4.0 5.0 6.0; 7.0 8.0 9.0]
+    assigned = falses(3,3)
+    first = Pourfecto.take_unassigned!(assigned,trf,[1,2],[1,2])
+    second = Pourfecto.take_unassigned!(assigned,trf,[2,3],[2,3]) # shares the entry (2,2) with the first
+    @test first == [1.0 2.0; 4.0 5.0]
+    @test second == [0.0 6.0; 8.0 9.0]
+    @test sum(first) + sum(second) == sum(trf[[1,2,3],[1,2,3]]) - trf[1,3] - trf[3,1]
+    @test trf[2,2] == 5.0 # input untouched
+end

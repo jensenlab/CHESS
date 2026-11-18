@@ -466,6 +466,37 @@ function maximum_shot(a::DispNode)
 end 
 
 
+# Headroom the Nimbus compilers keep free in every channel load. The compilers (Nimbus.jl batch_design,
+# nimbus_four_channel.jl) take these as keyword defaults and effective_capacity reads them, so the planner's
+# per-shot limit and the compiler's split point cannot drift apart.
+const NIMBUS_ASPIRATE_BUFFER = 0.01 # µL added to every aspirate
+const NIMBUS_DEAD_VOLUME_BUFFER = 20.0 # µL of trailing blowout drawn with every load
+const NIMBUS_VOLUME_PRECISION = 1 # decimal places dispense volumes are rounded to
+
+"""
+    nimbus_rounding_margin(volume_precision::Integer=NIMBUS_VOLUME_PRECISION)
+
+Headroom for the worst a raw dispense volume can round up by at `volume_precision` decimal places.
+"""
+nimbus_rounding_margin(volume_precision::Integer=NIMBUS_VOLUME_PRECISION) = 0.5 * 10.0^(-volume_precision)
+
+"""
+    compiler_reserve(::Type{<:InstrumentModel}) -> Float64
+
+The µL the instrument's compiler keeps free of every channel load, at the compiler's default settings.
+Zero unless an instrument defines a method.
+"""
+compiler_reserve(::Type{<:InstrumentModel}) = 0.0
+
+"""
+    effective_capacity(node::Union{AspNode,DispNode})
+
+The largest volume (mass for a mass piston) the compiler puts into one shot of `node`: [`maximum_shot`](@ref)
+less the instrument's [`compiler_reserve`](@ref). A planned operation above this is compiled as more than one
+shot. The `min_shots` objective counts shots against it.
+"""
+effective_capacity(node::Union{AspNode,DispNode}) = maximum_shot(node) - compiler_reserve(get_config_type(node.configuration))
+
 
 function padding_factor(a::AspNode,d::DispNode)
     if is_valid_flow(a,d)

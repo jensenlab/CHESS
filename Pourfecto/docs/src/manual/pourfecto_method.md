@@ -348,6 +348,21 @@ pc = pourfecto(
 
 When a vector of objectives is supplied, Pourfecto applies and solves each objective in the order provided.
 
+#### Count shots with `min_shots`
+
+`"min_shots"` minimizes the number of shots the instrument needs, counting a planned operation larger than one shot as several. It adds one integer `n[a,d]` per route with `effective_capacity * n[a,d] >= Q[a,d]`, and minimizes `sum(n)`. It is never part of the default objective and runs only when named, typically after a cost objective:
+
+```julia
+pc = pourfecto(
+    [source_plate],
+    [target_plate],
+    [config];
+    objective = ["min_cost_flow", "min_shots"],
+)
+```
+
+The capacity is `effective_capacity(node)`: the piston's maximum shot, less the headroom the instrument's compiler keeps free. For the Nimbus and the four-channel Nimbus that headroom is the aspirate buffer (0.01 µL), the dead volume (20 µL) and the rounding margin (0.05 µL), so a 1000 µL piston counts shots at 979.94 µL. Other instruments use the maximum shot. The planner and the compiler read the same constants, so an operation counted as one shot is also compiled as one dispense. Reported flows are rounded to the volume precision implied by `min_vol_threshold`, so the capacity is lowered by half of that rounding step; a flow of exactly `n` times the capacity then cannot round up into an extra shot. For up to 500 destination nodes the objective also adds one row per destination node that bounds its shot count below by the LP optimum of the node's total volume divided by the capacity, which shortens the proof of optimality without changing the optimum. The objective is a MILP, so the notes in [Time complexity](@ref pourfecto_complexity) apply.
+
 ### Set relative configuration costs
 
 The `config_costs` keyword controls the relative cost of using each configuration in the default `"min_cost_flow"` objective. By default, all configurations have equal cost:
