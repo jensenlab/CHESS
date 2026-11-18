@@ -1,7 +1,7 @@
 objective,run,status,sched_s
-probe_int_shots,1,OPTIMAL,1.41
-probe_int_shots,2,OPTIMAL,1.06
-probe_int_shots,3,OPTIMAL,1.1
-min_shots,1,OPTIMAL,54.92
-min_shots,2,OPTIMAL,55.55
-min_shots,3,OPTIMAL,58.08
+probe_int_shots,1,OPTIMAL,0.76
+probe_int_shots,2,OPTIMAL,0.74
+probe_int_shots,3,OPTIMAL,0.75
+min_shots,1,OPTIMAL,21.17
+min_shots,2,OPTIMAL,21.89
+min_shots,3,OPTIMAL,22.44
