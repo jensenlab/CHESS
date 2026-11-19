@@ -166,10 +166,10 @@ end
 
 # ------------------------------------------------------------------------------------------ contents
 
-# A well is touched by planned operations when a planned transfer ends in it or in a well that feeds it, or when a planned
-# cache of contents is held for one of them.
+# A well is touched by planned operations when a planned transfer ends in it or in a well that feeds it, a planned discard
+# draws from one of them, or a planned cache of contents is held for one of them.
 function _planned_contents_touch(loc::Integer,hi::Integer,time::DateTime)
-    nrow(query_db("SELECT 1 FROM EncumberedTransfers LIMIT 1")) + nrow(query_db("SELECT 1 FROM EncumberedCachedContents LIMIT 1")) +
+    nrow(query_db("SELECT 1 FROM EncumberedTransfers LIMIT 1")) + nrow(query_db("SELECT 1 FROM EncumberedDiscards LIMIT 1")) + nrow(query_db("SELECT 1 FROM EncumberedCachedContents LIMIT 1")) +
         nrow(query_db("SELECT 1 FROM EncumberedObservations LIMIT 1")) == 0 && return false
     wells = Set{Int}([Int(loc)])
     for r in eachrow(get_transfer_ancestors([Int(loc)],0,hi,time))
@@ -180,6 +180,7 @@ function _planned_contents_touch(loc::Integer,hi::Integer,time::DateTime)
     for chunk in Iterators.partition(ids,_id_chunk)
         marks = _marks(length(chunk))
         nrow(query_db("SELECT 1 FROM EncumberedTransfers WHERE Destination IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
+        nrow(query_db("SELECT 1 FROM EncumberedDiscards WHERE Source IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
         nrow(query_db("SELECT 1 FROM EncumberedCachedContents WHERE LocationID IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
         nrow(query_db("SELECT 1 FROM EncumberedObservations WHERE LocationID IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
     end
@@ -192,6 +193,7 @@ function _planned_contents_timeline(loc::Integer,lo::Integer,hi::Integer,time::D
     real = _contents_timeline(loc,lo,hi,time;collapse=false)
     realpos = [max(r.slot,lo) for r in real]
     protocols = _protocols_of(vcat(query_db("SELECT EncumbranceID FROM EncumberedTransfers").EncumbranceID,
+                                   query_db("SELECT EncumbranceID FROM EncumberedDiscards").EncumbranceID,
                                    query_db("SELECT EncumbranceID FROM EncumberedCachedContents").EncumbranceID,
                                    query_db("SELECT EncumbranceID FROM EncumberedObservations").EncumbranceID))
     enf = _enforcement_rows(protocols)

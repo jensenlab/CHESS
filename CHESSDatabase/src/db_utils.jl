@@ -47,6 +47,7 @@ function connect_SQLite(path;readonly::Bool=false)
     _ensure_void_table!()
     _ensure_encumbered_observation_table!()
     _ensure_sterility_schema!()
+    _ensure_selection_schema!()
     _ensure_barcode_events_table!()
     _ensure_indexes!() # last, so the tables above are indexed too
     return nothing
@@ -72,6 +73,10 @@ function _missing_schema_pieces()
     for (table,column,_) in _sterility_columns
         _table_exists(table) && !_column_exists(table,column) && push!(missing_pieces,"$table.$column")
     end
+    for (table,column,_) in _selection_columns
+        _table_exists(table) && !_column_exists(table,column) && push!(missing_pieces,"$table.$column")
+    end
+    _table_exists("Encumbrances") && !_table_exists("EncumberedDiscards") && push!(missing_pieces,"EncumberedDiscards")
     isempty(_missing_indexes(_require_db())) || push!(missing_pieces,"indexes")
     return missing_pieces
 end

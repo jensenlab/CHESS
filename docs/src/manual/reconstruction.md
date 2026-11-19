@@ -139,11 +139,14 @@ its children is required, unlike for other locations.
 depend on transfers made several steps before any cached snapshot. It proceeds in three steps:
 
 1. It fetches the content cache of each requested well, or starts from `Empty()` if none exists.
-2. It finds the earliest cached snapshot among the requested wells. It then searches `Transfers`,
-   and `EncumberedTransfers` when `encumbrances=true`, for every transfer that could have
+2. It finds the earliest cached snapshot among the requested wells. It then searches `Transfers` and `Discards`,
+   and `EncumberedTransfers` and `EncumberedDiscards` when `encumbrances=true`, for every transfer that could have
    contributed material to any requested well, however many transfers back that goes.
 3. It replays those transfers in the order they happened, working on a temporary copy of each well
-   involved. The copies have no parent and no children, and are never part of a connected lab.
+   involved. A transfer or discard that took one class of component (see
+   [Taking one class of component](wells.md#Taking-one-class-of-component)) is replayed with the same class.
+   A row whose `ComponentClass` is not a known class, or a query without the column, raises an error instead of
+   replaying the row as a proportional one. The copies have no parent and no children, and are never part of a connected lab.
 
 [Caching & Repair](caching-repair.md) describes how the caches stay correct as the history is
 amended.

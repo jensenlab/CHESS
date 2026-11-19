@@ -31,6 +31,7 @@ include("./chess_experiments_interface.jl")
 
 include("./encumbered_observations.jl")
 include("./sterility.jl")
+include("./selection.jl")
 include("./encumbrances.jl")
 
 # reconstruction

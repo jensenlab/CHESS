@@ -59,6 +59,8 @@ const CHESS_INDEXES = Tuple{String,Vector{String}}[
     ("EncumberedTransfers",["Source"]),
     ("EncumberedTransfers",["Destination"]),
     ("EncumberedTransfers",["EncumbranceID"]),
+    ("EncumberedDiscards",["Source"]),
+    ("EncumberedDiscards",["EncumbranceID"]),
     ("EncumberedMovements",["EncumbranceID"]),
     ("EncumberedEnvironments",["EncumbranceID"]),
     ("EncumberedLocks",["EncumbranceID"]),
