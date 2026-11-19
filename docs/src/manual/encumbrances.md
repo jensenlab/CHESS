@@ -44,7 +44,7 @@ enforcement can be switched on and off over time.
 ## Encumbering an operation
 
 An encumbrance has no type of its own. It is an integer `Encumbrances.ID` that ties a `ProtocolID`
-to one row in an operation-specific table: `EncumberedTransfers`, `EncumberedMovements`,
+to one row in an operation-specific table: `EncumberedTransfers`, `EncumberedDiscards`, `EncumberedMovements`,
 `EncumberedEnvironments`, `EncumberedLocks`, `EncumberedActivity`, or `EncumberedObservations`.
 
 `encumber` takes `protocol_id, fun, args...`. It runs the `CHESSCore` operation immediately in

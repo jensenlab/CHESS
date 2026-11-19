@@ -8,6 +8,7 @@ function encumber_operation(fun::Function)
         toggle_lock! => encumber_lock,
         move_into! => encumber_movement,
         transfer! => encumber_transfer,
+        discard! => encumber_discard,
         observe! => encumber_observation,
         set_attribute! => encumber_environment_attribute
     )
@@ -24,12 +25,12 @@ end
 Reserve a planned operation under protocol `protocol_id` without writing it to the ledger. `fun` is
 applied to `args` in memory immediately, and the reservation is recorded in the matching
 `Encumbered*` table. Returns the new encumbrance's ID. Nothing marks the encumbrance complete when
-the real operation later happens; see [`upload_encumbrance_completion`](@ref). `aseptic` (for `transfer!`) is
-recorded with the planned transfer.
+the real operation later happens; see [`upload_encumbrance_completion`](@ref). `aseptic` and `class` (for `transfer!` and `discard!`) are
+recorded with the planned operation.
 """
-function encumber(protocol_id::Integer,fun::Function,args...;aseptic::Union{Bool,Nothing}=nothing)
+function encumber(protocol_id::Integer,fun::Function,args...;aseptic::Union{Bool,Nothing}=nothing,class=nothing)
     encumber_op=encumber_operation(fun) 
-    op_kwargs=_operation_kwargs(aseptic)
+    op_kwargs=_operation_kwargs(aseptic,class)
     function encumber_transaction()
     fun(args...;op_kwargs...)
     e_id=upload_encumbrance(protocol_id)
@@ -165,10 +166,17 @@ function upload_encumbrance_completion(encumbrance_id::Integer,ledger_id::Intege
 end
 
 
-function encumber_transfer(encumberid::Integer, source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="";aseptic::Bool=true)
+function encumber_transfer(encumberid::Integer, source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass},configuration::AbstractString="";aseptic::Bool=true,class=nothing)
     execute_db("""
-    INSERT INTO EncumberedTransfers(EncumbranceID,Source,Destination,Quantity,Unit,Configuration,Aseptic) Values(?,?,?,?,?,?,?)""",
-        (encumberid,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),configuration,Int(aseptic)))
+    INSERT INTO EncumberedTransfers(EncumbranceID,Source,Destination,Quantity,Unit,Configuration,Aseptic,ComponentClass) Values(?,?,?,?,?,?,?,?)""",
+        (encumberid,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),configuration,Int(aseptic),_class_text(class)))
+    return nothing
+end
+
+function encumber_discard(encumberid::Integer, source::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass};aseptic::Bool=true,class=nothing)
+    execute_db("""
+    INSERT INTO EncumberedDiscards(EncumbranceID,Source,Quantity,Unit,Aseptic,ComponentClass) Values(?,?,?,?,?,?)""",
+        (encumberid,location_id(source),ustrip(quant),string(unit(quant)),Int(aseptic),_class_text(class)))
     return nothing
 end
 
@@ -353,6 +361,11 @@ function get_encumbered_transfer(encumbrance_id::Integer)
     return query_db(x)
 end 
 
+function get_encumbered_discard(encumbrance_id::Integer)
+    x="SELECT * FROM EncumberedDiscards WHERE EncumbranceID = $encumbrance_id"
+    return query_db(x)
+end
+
 function get_encumbered_movement(encumbrance_id::Integer)
     x="SELECT * FROM EncumberedMovements WHERE EncumbranceID = $encumbrance_id"
     return query_db(x)
@@ -376,6 +389,8 @@ end
 function get_encumbrance_operation(encumbrance_id::Integer)
     if isa_encumbered_transfer(encumbrance_id)
         return get_encumbered_transfer
+    elseif isa_encumbered_discard(encumbrance_id)
+        return get_encumbered_discard
     elseif isa_encumbered_movement(encumbrance_id)
         return get_encumbered_movement
     elseif isa_encumbered_environment_attribute(encumbrance_id)
@@ -407,6 +422,11 @@ function isa_encumbered_transfer(encumbrance_id::Integer)
         return false
     end
 end 
+
+
+function isa_encumbered_discard(encumbrance_id::Integer)
+    return nrow(query_db("SELECT 1 FROM EncumberedDiscards WHERE EncumbranceID = ?",(encumbrance_id,))) > 0
+end
 
 
 function isa_encumbered_movement(encumbrance_id::Integer)
@@ -453,6 +473,7 @@ end
 
 const encumbrance_operation_names=Dict(
     get_encumbered_transfer => "Transfer",
+    get_encumbered_discard => "Discard",
     get_encumbered_movement => "Movement",
     get_encumbered_environment_attribute => "Environment Attribute",
     get_encumbered_lock => "Lock",

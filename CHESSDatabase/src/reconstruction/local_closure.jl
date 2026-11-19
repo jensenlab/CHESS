@@ -39,7 +39,7 @@ the bulk path of bulk.jl runs the same closure over rows read in one pass.
 
 # the rows of an edge query, one frame per call, with the columns of the closure
 # `RowID` and `Kind` (0 a transfer, 1 a discard) identify the row itself: a ledger entry can hold several transfers
-const _EDGE_COLUMNS = "x.LedgerID AS LedgerID, x.Source AS Source, %DEST% AS Destination, x.Quantity AS Quantity, x.Unit AS Unit, x.ID AS RowID, %KIND% AS Kind, x.Aseptic AS Aseptic"
+const _EDGE_COLUMNS = "x.LedgerID AS LedgerID, x.Source AS Source, %DEST% AS Destination, x.Quantity AS Quantity, x.Unit AS Unit, x.ID AS RowID, %KIND% AS Kind, x.Aseptic AS Aseptic, x.ComponentClass AS ComponentClass"
 
 _marks(n) = "(" * join(fill("?",n),",") * ")"
 
@@ -64,7 +64,7 @@ end
 
 _vcat_or(pieces::Vector{DataFrame},empty::DataFrame) = isempty(pieces) ? empty : reduce(vcat,pieces)
 
-_empty_edges() = DataFrame(LedgerID=Int[],Source=Int[],Destination=Union{Missing,Int}[],Quantity=Float64[],Unit=String[],RowID=Int[],Kind=Int[],Aseptic=Union{Missing,Int}[],SequenceID=Int[])
+_empty_edges() = DataFrame(LedgerID=Int[],Source=Int[],Destination=Union{Missing,Int}[],Quantity=Float64[],Unit=String[],RowID=Int[],Kind=Int[],Aseptic=Union{Missing,Int}[],ComponentClass=Union{Missing,String}[],SequenceID=Int[])
 
 _edge_key(r) = (r.Kind,r.RowID)
 
@@ -148,7 +148,7 @@ function _ancestors_from(edges,locs::Vector{<:Integer})
     all_rows = vcat(x,collateral)
     # every transfer of an entry is kept (a row found as core is not repeated as collateral), oldest first
     all_rows = _replay_order(all_rows)
-    return select(all_rows,:LedgerID,:Source,:Destination,:Quantity,:Unit,:Core,:SequenceID,:Aseptic)
+    return select(all_rows,:LedgerID,:Source,:Destination,:Quantity,:Unit,:Core,:SequenceID,:Aseptic,:ComponentClass)
 end
 
 """

@@ -110,8 +110,17 @@ transfer!(stock_bottle, flask, 50u"mL"; class = Solution) # a volume of solution
 An error is thrown if the well holds none of the class, if `quantity` has the wrong dimension for the class, or
 for a class other than the four above. A [`MixingError`](@ref) is thrown if `quantity` is more than the well holds
 of the class. Taking the last of a class changes the stock type of the donor, for example from a
-[`Culture`](@ref) to a [`Mixture`](@ref). `class` applies to wells in memory; a database does not yet record it
-in `upload`.
+[`Culture`](@ref) to a [`Mixture`](@ref).
+
+In a database, `upload(transfer!, donor, recipient, quantity; class = Liquid)` and
+`upload(discard!, well, quantity; class = Solid)` record the class in the `ComponentClass` column of the
+`Transfers` or `Discards` row (`liquid`, `solid`, `organism` or `solution`; `NULL` means every component).
+`update` and `encumber` take the same keyword. Replay, [`trace_contents`](@ref), amendment, validation and cache
+repair apply the class as the operation did, and a trace takes the matching share of each lot only from the
+components in the class. A database made before the column existed gains it when connected to, and every
+existing row reads as taking every component. A CHESS version that predates the column replays a class-selective
+row as a proportional one, so every program that reads a database holding such rows has to use a version that
+has it.
 
 ## Discarding material
 
@@ -121,8 +130,9 @@ throws if the well holds less than the quantity. In a database, `upload(discard!
 records a withdrawal in the `Discards` table instead of a lower observed amount, so the ledger keeps
 the fact that material was taken. Replay, [`trace_contents`](@ref) and cache repair treat it as a
 withdrawal from the source, and `update(discard!, ...; replace = s)` or `insert = s` amends one like any
-other entry; a discard can replace only a discard. Planned operations (encumbrances) do not include
-discards.
+other entry; a discard can replace only a discard. A planned discard is recorded with
+`encumber(protocol, discard!, well, quantity)` in the `EncumberedDiscards` table and replays like a planned
+transfer without a destination.
 
 [`remove_from_parent!`](@ref) is the matching operation for location: it takes a location out of its
 parent and leaves it located nowhere. It refuses a locked location and a well. In a database it is a

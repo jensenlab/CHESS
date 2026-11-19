@@ -16,8 +16,25 @@ function _component_quantity(st::Stock,component::StockComponent)
     return get(dict,component,nothing)
 end
 
-# move the fraction `factor` of a well's stock and traced shares out, returning what left
-function _withdraw_traced!(w::_TracedWell,quant)
+# move the fraction `factor` of a well's stock and traced shares out, returning what left. With a `class`, only that
+# class of component leaves (see `withdraw!`), and each share of a component in the class leaves in the proportion
+# its component does.
+function _withdraw_traced!(w::_TracedWell,quant;class=nothing)
+    if !isnothing(class)
+        out_stock = CHESSCore._class_slice(w.stock,quant,class)
+        out_shares = Dict{Tuple{StockComponent,Lot},Unitful.Quantity}()
+        for (k,q) in w.shares
+            have = _component_quantity(w.stock,k[1])
+            gone = _component_quantity(out_stock,k[1])
+            (isnothing(have) || isnothing(gone) || iszero(have)) && continue
+            out_shares[k] = q*Unitful.uconvert(Unitful.NoUnits,gone/have)
+        end
+        w.stock = w.stock - out_stock
+        for (k,q) in out_shares
+            w.shares[k] -= q
+        end
+        return out_stock,out_shares
+    end
     factor = Unitful.uconvert(Unitful.NoUnits,quant/CHESSCore.quantity(w.stock))
     out_stock = factor*w.stock
     out_shares = Dict(k=>factor*q for (k,q) in w.shares)
@@ -115,10 +132,10 @@ function trace_contents(location_id::Integer,sequence_id::Integer=get_last_seque
         if kind === :observation
             _observe_traced!(well(row.LocationID),component(row.ComponentID),quant,bottle_lot(row.LocationID))
         elseif row.Core == 1 && !ismissing(row.Destination)
-            out_stock,out_shares = _withdraw_traced!(well(row.Source),quant)
+            out_stock,out_shares = _withdraw_traced!(well(row.Source),quant;class=_row_class(row))
             _deposit_traced!(well(row.Destination),out_stock,out_shares)
         else # a discard, or a core well's outgoing transfer to a well that never feeds back into it
-            _withdraw_traced!(well(row.Source),quant)
+            _withdraw_traced!(well(row.Source),quant;class=_row_class(row))
         end
     end
 

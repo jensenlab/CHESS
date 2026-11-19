@@ -14,10 +14,10 @@ here specifically because `src`/`dest` in this context are always standalone rec
 (`parent === nothing`, no children) built directly by `t(loc_id,n)` a few lines up — never part of a
 live connected tree — so `deepcopy` has nothing extra to copy.
 """
-function _reconstruction_transfer(donor,recipient,quantity,configuration::String="";aseptic::Bool=true)
+function _reconstruction_transfer(donor,recipient,quantity,configuration::String="";aseptic::Bool=true,class=nothing)
     d=deepcopy(donor)
     r=deepcopy(recipient)
-    transfer!(d,r,quantity,configuration;aseptic=aseptic)
+    transfer!(d,r,quantity,configuration;aseptic=aseptic,class=class)
     return d,r
 end
 
@@ -39,7 +39,10 @@ struct UnfilledDrawError <: Exception
     destination::Union{Int,Missing}
     quantity::Any
     available::Any
+    class::Any
 end
+
+UnfilledDrawError(ledger_id,encumbrance_id,source,destination,quantity,available) = UnfilledDrawError(ledger_id,encumbrance_id,source,destination,quantity,available,nothing)
 
 shortfall(e::UnfilledDrawError) = e.quantity - e.available
 
@@ -47,7 +50,8 @@ function Base.showerror(io::IO,e::UnfilledDrawError)
     what = e.encumbrance_id > 0 ? "planned transfer (encumbrance $(e.encumbrance_id))" : (ismissing(e.destination) ? "discard (ledger entry $(e.ledger_id))" : "transfer (ledger entry $(e.ledger_id))")
     print(io,"Unfilled Draw Error: the ",what," draws ",e.quantity," from well ",e.source)
     ismissing(e.destination) || print(io," into well ",e.destination)
-    print(io,", but that well holds ",e.available," at that point (short by ",shortfall(e),"). ",
+    isnothing(e.class) || print(io," (only its ",_CLASS_TEXT[e.class]," components)")
+    print(io,", but that well holds ",e.available,isnothing(e.class) ? "" : " of them"," at that point (short by ",shortfall(e),"). ",
           "Whatever fills well ",e.source," is not part of this reconstruction, for example a protocol that is no longer enforced.")
     nothing
 end
@@ -55,7 +59,8 @@ end
 # Throws UnfilledDrawError when `src` holds less than `quant`. A quantity in a different dimension from the well's is left to the
 # transfer itself to report.
 function _check_draw(src,quant,row)
-    avail = CHESSCore.quantity(CHESSCore.stock(src))
+    class = _row_class(row)
+    avail = isnothing(class) ? CHESSCore.quantity(CHESSCore.stock(src)) : _class_total(CHESSCore.stock(src),class)
     if ismissing(avail)
         avail = zero(quant)
     elseif Unitful.dimension(avail) != Unitful.dimension(quant)
@@ -63,7 +68,7 @@ function _check_draw(src,quant,row)
     end
     (avail < quant && !isapprox(avail,quant)) || return nothing
     throw(UnfilledDrawError(Int(row.LedgerID),hasproperty(row,:EncumbranceID) ? Int(row.EncumbranceID) : 0,Int(row.Source),
-                            ismissing(row.Destination) ? missing : Int(row.Destination),quant,avail))
+                            ismissing(row.Destination) ? missing : Int(row.Destination),quant,avail,class))
 end
 
 """
@@ -218,7 +223,7 @@ correctly zeroing out a core well's balance), but no collateral destination ever
 expensive reconstruction.
 """
 # the rows of Transfers and Discards, each with the ID of the row and its table (0 a transfer, 1 a discard)
-const _transfer_rows = "(SELECT LedgerID,Source,Destination,Quantity,Unit,ID AS RowID,0 AS Kind,Aseptic FROM Transfers UNION ALL SELECT LedgerID,Source,NULL AS Destination,Quantity,Unit,ID AS RowID,1 AS Kind,Aseptic FROM Discards)"
+const _transfer_rows = "(SELECT LedgerID,Source,Destination,Quantity,Unit,ID AS RowID,0 AS Kind,Aseptic,ComponentClass FROM Transfers UNION ALL SELECT LedgerID,Source,NULL AS Destination,Quantity,Unit,ID AS RowID,1 AS Kind,Aseptic,ComponentClass FROM Discards)"
 
 function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false,enforced_through::Integer=ending)  # find all transfers for a set of locations betweeen `starting` and `ending` ledger ids
     ledger_time= db_time(time)
@@ -240,29 +245,32 @@ function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Intege
 
         ),
 
-         y (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic)
-        AS(SELECT 0,$(get_last_sequence_id())+c.EncumbranceID, c.EncumbranceID, c.Source,c.Destination,c.Quantity,c.Unit,c.Aseptic
+         y (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass)
+        AS(SELECT 0,$(get_last_sequence_id())+c.EncumbranceID, c.EncumbranceID, c.Source,c.Destination,c.Quantity,c.Unit,c.Aseptic,c.ComponentClass
             FROM encumbrance_subset e INNER JOIN EncumberedTransfers c ON e.EncumbranceID = c.EncumbranceID
         UNION ALL
-            SELECT t.LedgerID,l.SequenceID,0,t.Source, t.Destination, t.Quantity, t.Unit, t.Aseptic
+        SELECT 0,$(get_last_sequence_id())+c.EncumbranceID, c.EncumbranceID, c.Source,NULL,c.Quantity,c.Unit,c.Aseptic,c.ComponentClass
+            FROM encumbrance_subset e INNER JOIN EncumberedDiscards c ON e.EncumbranceID = c.EncumbranceID
+        UNION ALL
+            SELECT t.LedgerID,l.SequenceID,0,t.Source, t.Destination, t.Quantity, t.Unit, t.Aseptic, t.ComponentClass
             FROM $(transfer_events) t INNER JOIN ledger_subset l ON t.LedgerID = l.ID ) ,
-        x (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic)
+        x (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass)
         AS(
-         SELECT y.LedgerID,y.SequenceID,y.EncumbranceID, Source,Destination,y.Quantity,y.Unit,y.Aseptic
+         SELECT y.LedgerID,y.SequenceID,y.EncumbranceID, Source,Destination,y.Quantity,y.Unit,y.Aseptic,y.ComponentClass
             FROM y
             WHERE Destination in $entry OR Source in $entry
         UNION
-        SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit,y.Aseptic
+        SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit,y.Aseptic,y.ComponentClass
             FROM y  ,x
             WHERE x.Source = y.Destination
         ),
         ancestor_wells (LocationID) AS (
             SELECT Source FROM x UNION SELECT Destination FROM x
         ),
-        full_set (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,Core) AS (
+        full_set (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass,Core) AS (
             SELECT *, 1 FROM x
             UNION
-            SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit,y.Aseptic, 0
+            SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit,y.Aseptic,y.ComponentClass, 0
                 FROM y INNER JOIN ancestor_wells ON y.Source = ancestor_wells.LocationID
                 WHERE NOT EXISTS (SELECT 1 FROM x WHERE x.LedgerID = y.LedgerID AND x.EncumbranceID = y.EncumbranceID)
         )
@@ -282,31 +290,31 @@ function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Intege
          -- for a well that was never bootstrapped.
          -- RowID and Kind identify the row itself (a ledger entry can hold several transfers), so that
          -- the result keeps every row of a tick instead of one per ledger entry
-         y (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic)
-        AS(SELECT t.LedgerID,t.Source,t.Destination,t.Quantity,t.Unit,t.RowID,t.Kind,t.Aseptic
+         y (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,ComponentClass)
+        AS(SELECT t.LedgerID,t.Source,t.Destination,t.Quantity,t.Unit,t.RowID,t.Kind,t.Aseptic,t.ComponentClass
             FROM $(_transfer_rows) t INNER JOIN ledger_subset l ON t.LedgerID = l.ID),
 
-         x (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic)
+         x (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,ComponentClass)
         AS(
-        SELECT y.LedgerID, Source,Destination,y.Quantity,y.Unit,y.RowID,y.Kind,y.Aseptic
+        SELECT y.LedgerID, Source,Destination,y.Quantity,y.Unit,y.RowID,y.Kind,y.Aseptic,y.ComponentClass
             FROM y
             WHERE Destination in $entry OR Source in $entry
         UNION
-        SELECT y.LedgerID,y.Source,y.Destination,y.Quantity,y.Unit,y.RowID,y.Kind,y.Aseptic
+        SELECT y.LedgerID,y.Source,y.Destination,y.Quantity,y.Unit,y.RowID,y.Kind,y.Aseptic,y.ComponentClass
             FROM y ,x
             WHERE x.Source = y.Destination
         ),
         ancestor_wells (LocationID) AS (
             SELECT Source FROM x UNION SELECT Destination FROM x
         ),
-        full_set (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,Core) AS (
+        full_set (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,ComponentClass,Core) AS (
             SELECT *, 1 FROM x
             UNION
-            SELECT y.LedgerID, Source, Destination, y.Quantity, y.Unit, y.RowID, y.Kind, y.Aseptic, 0
+            SELECT y.LedgerID, Source, Destination, y.Quantity, y.Unit, y.RowID, y.Kind, y.Aseptic, y.ComponentClass, 0
                 FROM y INNER JOIN ancestor_wells ON y.Source = ancestor_wells.LocationID
                 WHERE NOT EXISTS (SELECT 1 FROM x WHERE x.RowID = y.RowID AND x.Kind = y.Kind)
         )
-        SELECT full_set.LedgerID,Source,Destination,Quantity,Unit,Max(Core) AS Core,ledger_subset.SequenceID,Aseptic
+        SELECT full_set.LedgerID,Source,Destination,Quantity,Unit,Max(Core) AS Core,ledger_subset.SequenceID,Aseptic,ComponentClass
             FROM full_set INNER JOIN ledger_subset ON full_set.LedgerID = ledger_subset.ID
             GROUP BY full_set.Kind, full_set.RowID ORDER BY ledger_subset.SequenceID, full_set.LedgerID, full_set.Kind, full_set.RowID
         """
@@ -726,7 +734,7 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
             # track it at all. Just withdraw from a copy of the source and discard the rest.
             _check_draw(src,quant,row)
             new_src = deepcopy(src)
-            withdraw!(new_src,quant)
+            withdraw!(new_src,quant;class=_row_class(row))
             _is_aseptic(row) || (new_src.sterile=false)
             push_location!(all_locs,CHESSCore.location_id(src),seq_id+1,new_src)
             push!(touched,(Int(row.Source),Int(row.SequenceID)))
@@ -736,7 +744,7 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
 
         dest = find_most_recent_location(all_locs,row.Destination,(Int(row.Destination),Int(row.SequenceID)) in touched ? row.SequenceID : seq_id)
         _check_draw(src,quant,row)
-        new_src,new_dest=_reconstruction_transfer(src,dest,quant;aseptic=_is_aseptic(row))
+        new_src,new_dest=_reconstruction_transfer(src,dest,quant;aseptic=_is_aseptic(row),class=_row_class(row))
         push_location!(all_locs,CHESSCore.location_id(dest),seq_id+1,new_dest)
         push_location!(all_locs,CHESSCore.location_id(src),seq_id+1,new_src)
         push!(touched,(Int(row.Destination),Int(row.SequenceID)),(Int(row.Source),Int(row.SequenceID)))

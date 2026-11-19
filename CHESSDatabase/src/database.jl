@@ -315,6 +315,7 @@ function create_db(path)
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
         Aseptic INTEGER DEFAULT 1,
+        ComponentClass TEXT,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Destination) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID)ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -614,6 +615,7 @@ function create_db(path)
         Unit TEXT,
         Configuration TEXT,
         Aseptic INTEGER DEFAULT 1,
+        ComponentClass TEXT,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Destination) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(EncumbranceID) REFERENCES Encumbrances(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -744,6 +746,7 @@ function create_db(path)
     DBInterface.execute(db,create_EncumberedEnvironments)
     DBInterface.execute(db,create_EncumberedActivity)
     _create_encumbered_observation_table!(db)
+    _create_encumbered_discard_table!(db)
     DBInterface.execute(db, create_EncumberedCachedContents)
     DBInterface.execute(db, create_EncumberedCachedAncestors)
     DBInterface.execute(db, create_EncumberedCachedDescendants)

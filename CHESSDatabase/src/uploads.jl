@@ -54,11 +54,13 @@ _operation_kwargs(aseptic::Nothing)=NamedTuple()
 _operation_kwargs(aseptic::Bool)=(aseptic=aseptic,)
 
 """
-    upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing,aseptic=nothing)
+    upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing,aseptic=nothing,class=nothing)
 
 Execute and upload a CHESS operation to a CHESS Database. If an error occurs in either execution or uploading, [`upload`](@ref) will return an error and rollback any changes to the database
 
 `aseptic` (`transfer!` and `discard!` only) is passed to the operation and recorded with it; left out, the operation's own default (`true`) applies.
+
+`class` (`transfer!` and `discard!` only) is `Liquid`, `Solid`, `Organism` or `Solution`: the operation takes only that class of component (see [`withdraw!`](@ref)) and the class is recorded with it. Left out, every component is taken.
 
 See [`upload_operation`](@ref) for the list of supported operations. If `instrument` is given, it's
 passed to `fun` itself (which gates capability, e.g. via `CHESSCore._check_capability`, for the four
@@ -75,8 +77,8 @@ julia> upload(set_attribute!,locA,Temperature(10u"°C"))
 ```
 """
 function upload(fun::Function,args...;ledger_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now(),
-        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Union{Bool,Nothing}=nothing)
-    op_kwargs=_operation_kwargs(aseptic)
+        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Union{Bool,Nothing}=nothing,class=nothing)
+    op_kwargs=_operation_kwargs(aseptic,class)
     CHESSCore.assert_all_committed(args...)
     instrument_id = isnothing(instrument) ? nothing : location_id(instrument)
     up_fun=upload_operation(fun)
@@ -287,16 +289,16 @@ end
 
 
 """
-    upload_transfer(source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="";ledger_id,time,instrument_id,instrument_time)
+    upload_transfer(source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass},configuration::AbstractString="";ledger_id,time,instrument_id,instrument_time,aseptic,class)
 
-Commit a transfer of `quant` from `source` to `destination`. `aseptic` is recorded with it (see [`transfer!`](@ref)).
+Commit a transfer of `quant` from `source` to `destination`. `aseptic` and `class` are recorded with it (see [`transfer!`](@ref)).
 """
-function upload_transfer(source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="";ledger_id::Integer=append_ledger(),time::DateTime=now(),
-        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Bool=true)
+function upload_transfer(source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass},configuration::AbstractString="";ledger_id::Integer=append_ledger(),time::DateTime=now(),
+        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Bool=true,class=nothing)
     upload_time=db_time(time)
     instrument_upload_time = isnothing(instrument_time) ? nothing : db_time(instrument_time)
-    execute_db("""INSERT INTO Transfers(LedgerID,Source,Destination,Quantity,Unit,Time,InstrumentID,InstrumentTime,Aseptic) Values(?,?,?,?,?,?,?,?,?)""",
-        (ledger_id,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),upload_time,instrument_id,instrument_upload_time,Int(aseptic)))
+    execute_db("""INSERT INTO Transfers(LedgerID,Source,Destination,Quantity,Unit,Time,InstrumentID,InstrumentTime,Aseptic,ComponentClass) Values(?,?,?,?,?,?,?,?,?,?)""",
+        (ledger_id,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),upload_time,instrument_id,instrument_upload_time,Int(aseptic),_class_text(class)))
     return nothing
 end
 

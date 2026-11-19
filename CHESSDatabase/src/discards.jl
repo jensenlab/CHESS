@@ -14,6 +14,7 @@ const _discard_table_statements = (
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
         Aseptic INTEGER DEFAULT 1,
+        ComponentClass TEXT,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(InstrumentID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -32,16 +33,16 @@ function _ensure_discard_table!()
 end
 
 """
-    upload_discard(source::Well, quant::Union{Unitful.Mass,Unitful.Volume}; ledger_id, time, instrument_id, instrument_time, aseptic)
+    upload_discard(source::Well, quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass}; ledger_id, time, instrument_id, instrument_time, aseptic, class)
 
 Commit a discard of `quant` from `source`. Pure persistence, like [`upload_transfer`](@ref): the
 in-memory change is [`discard!`](@ref), normally run through `upload(discard!, ...)` or
 `update(discard!, ...)`.
 """
-function upload_discard(source::Well,quant::Union{Unitful.Mass,Unitful.Volume};ledger_id::Integer=append_ledger(),time::DateTime=now(),
-        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Bool=true)
-    execute_db("INSERT INTO Discards(LedgerID,Source,Quantity,Unit,Time,InstrumentID,InstrumentTime,Aseptic) Values(?,?,?,?,?,?,?,?)",
-        (ledger_id,location_id(source),ustrip(quant),string(unit(quant)),db_time(time),instrument_id,_optional_db_time(instrument_time),Int(aseptic)))
+function upload_discard(source::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass};ledger_id::Integer=append_ledger(),time::DateTime=now(),
+        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Bool=true,class=nothing)
+    execute_db("INSERT INTO Discards(LedgerID,Source,Quantity,Unit,Time,InstrumentID,InstrumentTime,Aseptic,ComponentClass) Values(?,?,?,?,?,?,?,?,?)",
+        (ledger_id,location_id(source),ustrip(quant),string(unit(quant)),db_time(time),instrument_id,_optional_db_time(instrument_time),Int(aseptic),_class_text(class)))
     return nothing
 end
 
