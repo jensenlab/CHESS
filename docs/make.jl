@@ -9,7 +9,7 @@ using CHESS.CHESSCore
 using CHESS.CHESSDatabase
 using CHESS.CHESSLabConstants
 using CHESSParsers # not re-exported by CHESS (like Pourfecto/PlateMaps), so used directly
-using CHESSExperiments, RunMaps, PlateMaps, CHESSProcessing # also separate packages; PlateMaps
+using CHESSExperiments, CHESSProtocols, RunMaps, PlateMaps, CHESSProcessing # also separate packages; PlateMaps
 # loads CHESSExperiments' scheduling extension, and has its own docs site
 
 # register_format!'s jldoctest example (src/registry.jl) refers to CHESSParsers/register_format!/
@@ -21,7 +21,7 @@ Documenter.DocMeta.setdocmeta!(CHESSParsers, :DocTestSetup, :(using CHESSParsers
 makedocs(
     sitename="CHESS.jl",
     modules=[CHESS, CHESS.CHESSCore, CHESS.CHESSDatabase, CHESS.CHESSLabConstants, CHESSParsers,
-        CHESSExperiments, RunMaps, CHESSProcessing],
+        CHESSExperiments, CHESSProtocols, RunMaps, CHESSProcessing],
     checkdocs=:exports, # every exported name must have a docstring included on some page
     repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
     # api/labconstants.md lists hundreds of registered reagents and organisms.
@@ -61,6 +61,7 @@ makedocs(
                 "Encumbrances" => "manual/encumbrances.md",
                 "Instrument Interfaces" => "manual/instrument-interfaces.md",
             ],
+            "Protocols" => "manual/protocols.md",
             "Interop" => "manual/interop.md",
             "Troubleshooting" => "manual/troubleshooting.md",
         ],
@@ -77,6 +78,7 @@ makedocs(
             "CHESSLabConstants" => "api/labconstants.md",
             "CHESSParsers" => "api/parsers.md",
             "CHESSExperiments" => "api/experiments.md",
+            "CHESSProtocols" => "api/protocols.md",
             "RunMaps" => "api/runmaps.md",
             "CHESSProcessing" => "api/processing.md",
         ],

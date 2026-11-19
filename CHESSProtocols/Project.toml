@@ -1,0 +1,23 @@
+name = "CHESSProtocols"
+uuid = "700b4ddf-ba2f-4463-b010-cbad5ce7d1b2"
+version = "0.1.0"
+authors = ["Ben David <66976120+bmdavid2@users.noreply.github.com>"]
+
+[deps]
+CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[compat]
+CHESSCore = "0.1.0"
+JSON = "1.4.0"
+SHA = "0.7, 1"
+Unitful = "1.27.0"
+julia = "1.12.4"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
