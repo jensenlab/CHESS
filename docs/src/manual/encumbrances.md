@@ -105,6 +105,27 @@ later recorded with `observe`, an increase over a component that came from lots 
 increase and is credited to the existing lots in proportion (CHESS request 16), not to untraced
 material.
 
+### Planned facets
+
+`encumber(protocol_id, observe!, loc, facet, value)` plans a facet that `observe!` supports, so a plan
+can assert that a well is expected to be sterile at a point in a protocol (an autoclave step, a
+sterile transfer).
+
+- `:sterile` (a `Well` only) is recorded in `EncumberedObservations` with `Facet = 'sterile'`, `Value`
+  `1` or `0` and no component. Reconstruction with `encumbrances=true` replays it in encumbrance order
+  after the recorded ledger entries, so later planned transfers carry the flag (an aseptic transfer
+  keeps it, a non-aseptic one clears it). `get_encumbered_sterility_observations` reads these rows;
+  `get_sterility_observations(...; encumbrances=true)` appends them to the recorded ones.
+- `:locked` and `:active` are recorded as the planned lock or activation they equal
+  (`EncumberedLocks`, `EncumberedActivity`), which reconstruction already replays. They have no row in
+  `EncumberedObservations`, and `get_encumbrance_status` names them `Lock` and `Activity`, not
+  `Observation`. A `Well` has no lock; lock its labware.
+
+`get_encumbered_observations` returns component rows only, so existing readers are unchanged.
+A database made before facets existed gains the nullable `Facet` and `Value` columns of
+`EncumberedObservations` when it is connected to, the way the `Aseptic` column was added. Existing rows
+are component rows (`Facet` null) and need no rewrite.
+
 `encumber` changes the object it is given in memory. Caching that object afterwards (`cache(well)`)
 stores the planned state as if it were recorded; cache a freshly reconstructed copy instead.
 

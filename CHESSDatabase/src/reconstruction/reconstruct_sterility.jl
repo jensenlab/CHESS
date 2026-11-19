@@ -10,9 +10,10 @@ _is_aseptic(row) = !hasproperty(row,:Aseptic) || ismissing(row.Aseptic) || row.A
 
 Every sterility observation on `locs` between `starting` and `ending` sequence points, ordered by `SequenceID`
 (observations of one slot in the order they were recorded). The columns are `LedgerID`, `SequenceID`, `LocationID` and
-`IsSterile`. Planned sterility observations do not exist, so there is no `encumbrances` form.
+`IsSterile`. With `encumbrances=true` the planned sterility observations ([`encumber`](@ref) with `observe!` and `:sterile`) of the
+protocols enforced as of `enforced_through` follow the recorded ones, with `LedgerID` `0` and the `SequenceID` the planned transfers take.
 """
-function get_sterility_observations(locs::Vector{<:Integer},starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now())
+function get_sterility_observations(locs::Vector{<:Integer},starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false,enforced_through::Integer=ending)
     out = DataFrame(LedgerID=Int[],SequenceID=Int[],LocationID=Int[],IsSterile=Int[],RowID=Int[])
     t = db_time(time)
     pred = _visible_predicate("vl","?","?","?")
@@ -23,6 +24,10 @@ function get_sterility_observations(locs::Vector{<:Integer},starting::Integer=0,
             WHERE o.LocationID IN $(_marks(length(chunk)))""",(starting,ending,t,t,chunk...)))
     end
     out = out[sortperm(collect(zip(out.SequenceID,out.RowID))),:]
+    if encumbrances # the planned ones come after every recorded entry, in the order they were encumbered
+        planned = get_encumbered_sterility_observations(Vector{Int}(unique(locs)),time;enforced_through=enforced_through)
+        out = vcat(out,planned)
+    end
     return select(out,Not(:RowID))
 end
 

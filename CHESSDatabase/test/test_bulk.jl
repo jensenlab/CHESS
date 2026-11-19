@@ -45,7 +45,8 @@ bk_l7 = upload(transfer!,bk_w[2],bk_w[1],1u"µL")                          # a c
     @test_throws ArgumentError plan_reconstruction([1];kind=:nonsense)
     # the default fraction and the key limit are what the plan says
     @test BULK_FRACTION[] == 0.01
-    @test plan_reconstruction([bk_id(bk_w[1])]).path === :global   # 5 rows of a ledger this small are over 1%
+    # the path follows the fraction of the ledger the 5 rows are (it depends on how large the ledger of the whole suite is by now)
+    @test plan_reconstruction([bk_id(bk_w[1])]).path === (5/get_last_ledger_id() > BULK_FRACTION[] ? :global : :local)
 end
 
 @testset "bulk: the bulk transfer closure equals the local closure and the original" begin
