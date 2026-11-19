@@ -380,3 +380,228 @@ end
     @test any(occursin("must be a list", m) for m in first(messages(mk(destinations = "t1/A1"))))
     @test any(occursin("must be a number", m) for m in first(messages(mk(factor = "2"))))
 end
+
+# a flask holding 10 mL of water with 1 g of salt dissolved in it
+salty(r) = (deposit!(r["a"][1, 1], 10u"mL" * rgt"stwater"); deposit!(r["a"][1, 1], 1u"g" * rgt"stsalt"))
+
+@testset "decant" begin
+    c, r, t = run_steps([ST("dc", "decant"; vessel = "a/A1", residual = "1 mL")]; setup = salty)
+    @test succeeded(c)
+    i = only(instructions(t))
+    @test i.kind === :discard && i.args["class"] === :solution && i.args["quantity"] ≈ 9u"mL"
+    @test vol(r["a"][1, 1]) ≈ 1u"mL"
+    # the liquid and what is dissolved in it go; the residual keeps its share of the solute
+    @test 0u"g" < get(solids(stock(r["a"][1, 1])), rgt"stsalt", 0u"g") < 1u"g"
+    # no residual removes all of the liquid; `into` moves it instead of discarding
+    c2, r2, t2 = run_steps([ST("dc", "decant"; vessel = "a/A1", into = "waste/A1", aseptic = false)]; setup = salty)
+    @test succeeded(c2)
+    i2 = only(instructions(t2))
+    @test i2.kind === :transfer && i2.args["destination"] == LocRef("waste", ["A1"]) && i2.args["quantity"] ≈ 10u"mL" && i2.args["aseptic"] === false
+    @test vol(r2["waste"][1, 1]) ≈ 10u"mL" && vol(r2["a"][1, 1]) < 1u"mL"
+    # invalid
+    @test any(occursin("holds no liquid", m) for m in first(messages(ST("dc", "decant"; vessel = "b/A1"))))
+    @test any(occursin("not more than the residual", m) for m in first(messages(ST("dc", "decant"; vessel = "a/A1", residual = "10 mL"); setup = salty)))
+    @test any(occursin("missing parameter \"vessel\"", m) for m in first(messages(ST("dc", "decant"))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(ST("dc", "decant"; vessel = "a/A1", speed = 1))))
+    @test any(occursin("must be a well", m) for m in first(messages(ST("dc", "decant"; vessel = "a"))))
+    @test any(occursin("residual", m) for m in first(messages(ST("dc", "decant"; vessel = "a/A1", residual = "10 g"))))
+end
+
+@testset "centrifuge" begin
+    c, r, t = run_steps([ST("cf", "centrifuge"; instrument = "centrifuge", speed = "4000 g", time = "10 minute")])
+    @test succeeded(c)
+    @test briefs(t) == [(:activate, "centrifuge"), (:deactivate, "centrifuge")]
+    @test !is_active(r["centrifuge"])
+    @test [x.path for x in trace(t)] == [["cf", "cf.1"], ["cf", "cf.3"]]
+    @test any(occursin("missing parameter \"time\"", m) for m in first(messages(ST("cf", "centrifuge"; instrument = "centrifuge"))))
+    @test any(occursin("missing parameter \"instrument\"", m) for m in first(messages(ST("cf", "centrifuge"; time = "1 minute"))))
+    @test any(occursin("parameter \"time\"", m) for m in first(messages(ST("cf", "centrifuge"; instrument = "centrifuge", time = "5 g"))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(ST("cf", "centrifuge"; instrument = "centrifuge", time = "1 minute", rpm = 5))))
+end
+
+@testset "wash" begin
+    pellet(r) = (deposit!(r["a"][1, 1], 10u"mL" * rgt"stwater"); deposit!(r["a"][1, 1], 1u"g" * rgt"stsalt"))
+    c, r, t = run_steps([ST("w", "wash"; vessel = "a/A1", method = "centrifuge", medium = "water/A1", volume = "10 mL", cycles = 2,
+                            residual = "1 mL", centrifuge = "centrifuge", time = "5 minute", waste = "waste/A1")]; setup = pellet)
+    @test succeeded(c)
+    @test [b[1] for b in briefs(t)] == [:activate, :deactivate, :transfer, :transfer, :activate, :deactivate, :transfer, :transfer]
+    b = briefs(t)
+    @test b[3][2:3] == ("a/A1", "waste/A1") && b[4][2:4] == ("water/A1", "a/A1", "10 mL")
+    @test instructions(t)[3].args["class"] === :solution
+    @test vol(r["a"][1, 1]) ≈ 11u"mL" && vol(r["waste"][1, 1]) > 17u"mL"
+    @test trace(t)[3].path == ["w", "w.2", "w.2.1"]
+    # a filter wash has no centrifuge and passes the liquid on
+    c2, r2, t2 = run_steps([ST("w", "wash"; vessel = "a/A1", method = "filter", medium = "water/A1", volume = "5 mL", cycles = 1)]; setup = pellet)
+    @test succeeded(c2) && [x.kind for x in instructions(t2)] == [:discard, :transfer]
+    @test vol(r2["a"][1, 1]) ≈ 5u"mL"
+    base = Dict(:vessel => "a/A1", :method => "centrifuge", :medium => "water/A1", :volume => "5 mL", :cycles => 1,
+                :centrifuge => "centrifuge", :time => "1 minute")
+    mk(; kw...) = ST("w", "wash"; merge(base, Dict(kw))...)
+    @test any(occursin("must be \"centrifuge\" or \"filter\"", m) for m in first(messages(mk(method = "boil"); setup = pellet)))
+    @test any(occursin("needs \"centrifuge\"", m) for m in first(messages(ST("w", "wash"; vessel = "a/A1", method = "centrifuge", medium = "water/A1", volume = "5 mL", cycles = 1, time = "1 minute"))))
+    @test any(occursin("needs \"time\"", m) for m in first(messages(ST("w", "wash"; vessel = "a/A1", method = "centrifuge", medium = "water/A1", volume = "5 mL", cycles = 1, centrifuge = "centrifuge"))))
+    @test any(occursin("at least 1", m) for m in first(messages(mk(cycles = 0))))
+    @test any(occursin("parameter \"cycles\"", m) for m in first(messages(mk(cycles = "two"))))
+    @test any(occursin("holds no liquid", m) for m in first(messages(mk())))
+    @test any(occursin("unknown parameter", m) for m in first(messages(mk(shake = true))))
+end
+
+@testset "lyophilize" begin
+    c, r, t = run_steps([ST("ly", "lyophilize"; vessel = "a/A1", instrument = "bench", time = "12 hr")]; setup = salty)
+    @test succeeded(c)
+    @test [x.kind for x in instructions(t)] == [:activate, :discard, :deactivate]
+    @test instructions(t)[2].args["class"] === :liquid && instructions(t)[2].args["quantity"] ≈ 10u"mL"
+    @test vol(r["a"][1, 1]) < 1u"mL" && get(solids(stock(r["a"][1, 1])), rgt"stsalt", 0u"g") ≈ 1u"g"
+    # without an instrument the liquid is only removed
+    c2, r2, t2 = run_steps([ST("ly", "lyophilize"; vessel = "a/A1")]; setup = salty)
+    @test succeeded(c2) && [x.kind for x in instructions(t2)] == [:discard]
+    @test any(occursin("holds no liquid", m) for m in first(messages(ST("ly", "lyophilize"; vessel = "b/A1"))))
+    @test any(occursin("missing parameter \"vessel\"", m) for m in first(messages(ST("ly", "lyophilize"))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(ST("ly", "lyophilize"; vessel = "a/A1", temperature = "1 g"); setup = salty)))
+    @test any(occursin("parameter \"time\"", m) for m in first(messages(ST("ly", "lyophilize"; vessel = "a/A1", time = "1 g"); setup = salty)))
+end
+
+@testset "inoculate" begin
+    c, r, t = run_steps([ST("in", "inoculate"; source = "gstock/A1", destination = "a/A1", volume = "100 µL")])
+    @test succeeded(c)
+    i = only(instructions(t))
+    @test i.kind === :transfer && i.args["aseptic"] === true && i.args["quantity"] == 100u"µL"
+    @test vol(r["a"][1, 1]) ≈ 100u"µL"
+    @test !iszero(get(organisms(stock(r["a"][1, 1])), org"STEcoli", 0u"OD*mL"))
+    c2, _, t2 = run_steps([ST("in", "inoculate"; source = "gstock/A1", destination = "a/A1", volume = "100 µL", aseptic = false)])
+    @test only(instructions(t2)).args["aseptic"] === false
+    @test any(occursin("missing parameter \"volume\"", m) for m in first(messages(ST("in", "inoculate"; source = "gstock/A1", destination = "a/A1"))))
+    @test any(occursin("missing parameter \"destination\"", m) for m in first(messages(ST("in", "inoculate"; source = "gstock/A1", volume = "1 µL"))))
+    @test any(occursin("parameter \"volume\"", m) for m in first(messages(ST("in", "inoculate"; source = "gstock/A1", destination = "a/A1", volume = "1 g"))))
+    @test any(occursin("negative quantity", m) for m in first(messages(ST("in", "inoculate"; source = "gstock/A1", destination = "a/A1", volume = "5 mL"))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(ST("in", "inoculate"; source = "gstock/A1", destination = "a/A1", volume = "1 µL", od = 1))))
+end
+
+@testset "start_culture" begin
+    env = [Dict("attribute" => "Temperature", "value" => "37 °C")]
+    c, r, t = run_steps([ST("sc", "start_culture"; stock = "gstock/A1", vessel = "a/A1", workspace = "bench", storage = "freezer",
+                            incubator = "incubator", environment = env, duration = "8 hr")])
+    @test succeeded(c)
+    @test [x.kind for x in instructions(t)] == [:move, :transfer, :move, :set_attribute, :move]
+    b = briefs(t)
+    @test b[1] == (:move, "gstock", "bench") && b[2] == (:transfer, "gstock/A1", "a/A1", "1 μL") && b[3] == (:move, "gstock", "freezer")
+    @test b[4] == (:set_attribute, "incubator", "Temperature", "37.0 °C") && b[5] == (:move, "a", "incubator")
+    @test instructions(t)[2].args["aseptic"] === true
+    @test parent(r["gstock"]) === r["freezer"] && parent(r["a"]) === r["incubator"]
+    @test vol(r["a"][1, 1]) ≈ 1u"µL" && !iszero(get(organisms(stock(r["a"][1, 1])), org"STEcoli", 0u"OD*mL"))
+    # the nominal volume is the default and can be overridden; the movements are optional
+    c2, r2, t2 = run_steps([ST("sc", "start_culture"; stock = "gstock/A1", vessel = "a/A1", volume = "20 µL")])
+    @test succeeded(c2) && [x.kind for x in instructions(t2)] == [:transfer] && vol(r2["a"][1, 1]) ≈ 20u"µL"
+    mk(; kw...) = ST("sc", "start_culture"; merge(Dict(:stock => "gstock/A1", :vessel => "a/A1"), Dict(kw))...)
+    @test any(occursin("need an \"incubator\"", m) for m in first(messages(mk(duration = "1 hr"))))
+    @test any(occursin("need an \"incubator\"", m) for m in first(messages(mk(environment = env))))
+    @test any(occursin("missing parameter \"stock\"", m) for m in first(messages(ST("sc", "start_culture"; vessel = "a/A1"))))
+    @test any(occursin("environment[1].attribute", m) for m in first(messages(mk(incubator = "incubator", environment = [Dict("attribute" => "Wobble", "value" => "1 Hz")]))))
+    @test any(occursin("does not match the unit of attribute", m) for m in first(messages(mk(incubator = "incubator", environment = [Dict("attribute" => "Temperature", "value" => "5 g")]))))
+    @test any(occursin("environment[1]", m) for m in first(messages(mk(incubator = "incubator", environment = [Dict("attribute" => "Temperature")]))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(mk(shaker = 1))))
+    @test any(occursin("parameter \"volume\"", m) for m in first(messages(mk(volume = "1 g"))))
+end
+
+@testset "read_plate" begin
+    c, r, t = run_steps([ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", wells = ["A1", "B2"], instrument = "reader")])
+    @test succeeded(c)
+    @test briefs(t) == [(:plan_read, "plate/A1"), (:plan_read, "plate/B2")]
+    @test [x.path for x in trace(t)] == [["rp", "rp.1"], ["rp", "rp.2"]]
+    c2, _, t2 = run_steps([ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", unit = "percent")])
+    @test succeeded(c2) && length(instructions(t2)) == 24 && instructions(t2)[1].args["unit"] == u"percent"
+    @test any(occursin("unknown read kind", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate", read = "pH"))))
+    @test any(occursin("plate/Z9", m) || occursin("Z9", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", wells = ["Z9"]))))
+    @test any(occursin("must not be empty", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", wells = []))))
+    @test any(occursin("unknown unit", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", unit = "blorps"))))
+    @test any(occursin("cannot perform", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", instrument = "bench"))))
+    @test any(occursin("missing parameter \"read\"", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate"))))
+    @test any(occursin("wells[2]", m) for m in first(messages(ST("rp", "read_plate"; plate = "plate", read = "PAbsorbance", wells = ["A1", 7]))))
+end
+
+@testset "kinetic_read" begin
+    env = [Dict("attribute" => "Temperature", "value" => "37 °C")]
+    base = Dict(:plate => "plate", :read => "PAbsorbance", :interval => "30 minute", :count => 3, :reader => "reader", :wells => ["A1"])
+    mk(; kw...) = ST("kr", "kinetic_read"; merge(base, Dict(kw))...)
+    # robotic: the plate goes to the reader for each read and back to the incubator
+    c, r, t = run_steps([mk(setup = "robotic", incubator = "incubator")])
+    @test succeeded(c)
+    @test [x.kind for x in instructions(t)] == repeat([:move, :plan_read, :move], 3)
+    @test briefs(t)[1:3] == [(:move, "plate", "reader"), (:plan_read, "plate/A1"), (:move, "plate", "incubator")]
+    @test parent(r["plate"]) === r["incubator"]
+    # reader incubation: the environment is set once and the plate stays
+    c2, r2, t2 = run_steps([mk(setup = "reader_incubation", environment = env)])
+    @test succeeded(c2)
+    @test [x.kind for x in instructions(t2)] == [:set_attribute, :move, :plan_read, :plan_read, :plan_read]
+    @test briefs(t2)[1:2] == [(:set_attribute, "reader", "Temperature", "37.0 °C"), (:move, "plate", "reader")]
+    @test parent(r2["plate"]) === r2["reader"]
+    # the holds between reads are timing constraints and emit nothing
+    @test count(x -> x.step.type == "hold", c2.steps[1].children) == 2
+    # a full plate over many points
+    c3, _, t3 = run_steps([mk(setup = "reader_incubation", count = 20, wells = nothing)])
+    @test succeeded(c3) && count(x -> x.kind === :plan_read, instructions(t3)) == 20 * 24
+    @test any(occursin("must be one of robotic, reader_incubation", m) for m in first(messages(mk(setup = "manual"))))
+    @test any(occursin("needs \"incubator\"", m) for m in first(messages(mk(setup = "robotic"))))
+    @test any(occursin("takes no \"environment\"", m) for m in first(messages(mk(setup = "robotic", incubator = "incubator", environment = env))))
+    @test any(occursin("takes no \"incubator\"", m) for m in first(messages(mk(setup = "reader_incubation", incubator = "incubator"))))
+    @test any(occursin("at least 1", m) for m in first(messages(mk(setup = "robotic", incubator = "incubator", count = 0))))
+    @test any(occursin("must be positive", m) for m in first(messages(mk(setup = "robotic", incubator = "incubator", interval = "0 s"))))
+    @test any(occursin("missing parameter \"setup\"", m) for m in first(messages(ST("kr", "kinetic_read"; plate = "plate", read = "PAbsorbance", interval = "1 minute", count = 1, reader = "reader"))))
+    @test any(occursin("unknown read kind", m) for m in first(messages(mk(setup = "reader_incubation", read = "pH"))))
+end
+
+@testset "autoclave" begin
+    c, r, t = run_steps([ST("ac", "autoclave"; vessel = "a/A1", autoclave = "autoclave", temperature = "121 °C", pressure = "1.2 atm",
+                            time = "20 minute", return_to = "bench")]; setup = salty)
+    @test succeeded(c)
+    @test [x.kind for x in instructions(t)] == [:move, :set_attribute, :set_attribute, :activate, :deactivate, :move, :observe]
+    b = briefs(t)
+    @test b[1] == (:move, "a", "autoclave") && b[2] == (:set_attribute, "autoclave", "Temperature", "121.0 °C")
+    @test b[3] == (:set_attribute, "autoclave", "Pressure", "1.2 atm") && b[6] == (:move, "a", "bench") && b[7] == (:observe, "a/A1", :sterile, true)
+    @test is_sterile(r["a"][1, 1]) && parent(r["a"]) === r["bench"] && !is_active(r["autoclave"])
+    @test c.stamp.step_types == ["activate@1", "autoclave@1", "hold@1", "move@1", "observe@1", "set_environment@1"]
+    c2, r2, t2 = run_steps([ST("ac", "autoclave"; vessel = "a", autoclave = "autoclave", temperature = "121 °C", pressure = "1 atm", time = "15 minute")])
+    @test succeeded(c2) && parent(r2["a"]) === r2["autoclave"] && last(briefs(t2)) == (:observe, "a", :sterile, true)
+    mk(; kw...) = ST("ac", "autoclave"; merge(Dict(:vessel => "a/A1", :autoclave => "autoclave", :temperature => "121 °C", :pressure => "1 atm", :time => "1 minute"), Dict(kw))...)
+    @test any(occursin("missing parameter \"time\"", m) for m in first(messages(ST("ac", "autoclave"; vessel = "a/A1", autoclave = "autoclave", temperature = "121 °C", pressure = "1 atm"))))
+    @test any(occursin("does not match the unit", m) || occursin("Temperature", m) for m in first(messages(mk(temperature = "5 g"))))
+    @test any(occursin("parameter \"time\"", m) for m in first(messages(mk(time = "5 g"))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(mk(cycles = 2))))
+    @test !succeeded(first(run_steps([mk(autoclave = "nowhere")])))
+end
+
+@testset "load_deck" begin
+    c, r, t = run_steps([ST("ld", "load_deck"; items = [Dict("child" => "a", "parent" => "incubator"), Dict("child" => "b", "parent" => "bench", "lock" => true)])])
+    @test succeeded(c)
+    @test briefs(t) == [(:move, "a", "incubator"), (:move, "b", "bench")]
+    @test instructions(t)[2].args["lock"] === true
+    @test parent(r["a"]) === r["incubator"] && parent(r["b"]) === r["bench"]
+    @test [x.path for x in trace(t)] == [["ld", "ld.1"], ["ld", "ld.2"]]
+    @test any(occursin("must not be empty", m) for m in first(messages(ST("ld", "load_deck"; items = []))))
+    @test any(occursin("missing parameter \"items\"", m) for m in first(messages(ST("ld", "load_deck"))))
+    @test any(occursin("items[1].parent", m) for m in first(messages(ST("ld", "load_deck"; items = [Dict("child" => "a")]))))
+    @test any(occursin("items[2].child", m) for m in first(messages(ST("ld", "load_deck"; items = [Dict("child" => "a", "parent" => "bench"), Dict("child" => "nowhere", "parent" => "bench")]))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(ST("ld", "load_deck"; items = [Dict("child" => "a", "parent" => "bench")], speed = 1))))
+end
+
+@testset "pourcast" begin
+    c, r, t = run_steps([ST("pc", "pourcast"; name = "cast 1", instrument = "reader", loading = [Dict("child" => "a", "parent" => "bench")],
+                            transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "10 mL", "configuration" => "tip8"),
+                                         Dict("source" => "salt/A1", "destination" => "a/A1", "quantity" => "1 g", "aseptic" => false)])])
+    @test succeeded(c)
+    @test briefs(t) == [(:move, "a", "bench"), (:transfer, "water/A1", "a/A1", "10 mL"), (:transfer, "salt/A1", "a/A1", "1 g")]
+    @test instructions(t)[2].args["configuration"] == "tip8" && instructions(t)[3].args["aseptic"] === false
+    @test vol(r["a"][1, 1]) ≈ 10u"mL" && parent(r["a"]) === r["bench"]
+    @test [x.path for x in trace(t)][2] == ["pc", "pc.2"]
+    # loading is optional
+    c2, _, t2 = run_steps([ST("pc", "pourcast"; transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL")])])
+    @test succeeded(c2) && length(instructions(t2)) == 1
+    tr(; kw...) = merge(Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL"), Dict(String(k) => v for (k, v) in kw))
+    @test any(occursin("missing parameter \"transfers\"", m) for m in first(messages(ST("pc", "pourcast"))))
+    @test any(occursin("transfers[1].quantity", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(quantity = "1 K")]))))
+    @test any(occursin("transfers[2].destination", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(), Dict("source" => "water/A1", "quantity" => "1 mL")]))))
+    @test any(occursin("class", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(class = "gas")]))))
+    @test any(occursin("loading[1].child", m) for m in first(messages(ST("pc", "pourcast"; loading = [Dict("parent" => "bench")], transfers = [tr()]))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr()], solver = "x"))))
+    @test any(occursin("negative quantity", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(quantity = "5 L")]))))
+end

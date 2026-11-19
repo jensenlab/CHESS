@@ -322,12 +322,12 @@ const START_CULTURE_STEP = FunctionStepType("start_culture", 1;
     end,
     expand = (x, ctx) -> begin
         c = Children(ctx)
-        isnothing(x.workspace) || add!(c, "move"; child = x.stock, parent = x.workspace)
+        isnothing(x.workspace) || add!(c, "move"; child = _holder(ctx, x.stock), parent = x.workspace)
         add!(c, "transfer"; source = x.stock, destination = x.vessel, quantity = x.volume, aseptic = x.aseptic)
-        isnothing(x.storage) || add!(c, "move"; child = x.stock, parent = x.storage)
+        isnothing(x.storage) || add!(c, "move"; child = _holder(ctx, x.stock), parent = x.storage)
         if !isnothing(x.incubator)
             _add_environment!(c, x.incubator, x.environment)
-            moved = add!(c, "move"; child = x.vessel, parent = x.incubator)
+            moved = add!(c, "move"; child = _holder(ctx, x.vessel), parent = x.incubator)
             isnothing(x.duration) || add!(c, "hold"; after = moved, min = x.duration)
         end
         finish(c)
@@ -429,13 +429,13 @@ const AUTOCLAVE_STEP = FunctionStepType("autoclave", 1;
     end,
     expand = (x, ctx) -> begin
         c = Children(ctx)
-        add!(c, "move"; child = x.vessel, parent = x.autoclave)
+        add!(c, "move"; child = _holder(ctx, x.vessel), parent = x.autoclave)
         add!(c, "set_environment"; location = x.autoclave, attribute = "Temperature", value = x.temperature)
         add!(c, "set_environment"; location = x.autoclave, attribute = "Pressure", value = x.pressure)
         on = add!(c, "activate"; location = x.autoclave)
         add!(c, "hold"; after = on, before = string(ctx.step.id, ".", length(c.steps) + 2), min = x.time)
         add!(c, "activate"; location = x.autoclave, active = false)
-        isnothing(x.return_to) || add!(c, "move"; child = x.vessel, parent = x.return_to)
+        isnothing(x.return_to) || add!(c, "move"; child = _holder(ctx, x.vessel), parent = x.return_to)
         add!(c, "observe"; location = x.vessel, facet = "sterile", value = true)
         finish(c)
     end)
