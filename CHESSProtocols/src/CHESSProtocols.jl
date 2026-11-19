@@ -13,9 +13,16 @@ include("operations.jl")
 include("memory_target.jl")
 include("file_target.jl")
 include("passes.jl")
+include("steps/common.jl")
+include("steps/operations.jl")
+include("steps/composites.jl")
+include("steps/register.jl")
 include("database_target.jl")
 
-__init__() = _register_database_target_hint()
+function __init__()
+    register_step_types_v1!()
+    _register_database_target_hint()
+end
 
 export DuplicateRegistrationError, ProtocolFormatError, StepError, RoleError
 export Role, Step, Protocol, protocol_dict, protocol_from_dict, canonical_json, protocol_hash
@@ -31,6 +38,7 @@ export resolve_role, start_state, accept!, record_trace!, completion_source, ins
 export MemoryTarget, FileTarget, file_record, write_record, read_record
 export validate_protocol, dry_run, emit!, resolve
 export compile, Compilation, StepRecord, CompileStamp, succeeded, PASSES
+export parse_quantity, quantity_string, STEP_TYPES_V1, register_step_types_v1!
 export instruction_operation, target_stamp
 export DatabaseTarget, CommitRecord, commit!
 

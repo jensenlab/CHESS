@@ -460,4 +460,7 @@ end
     @test length(bad.diagnostics) == 1 && bad.diagnostics[1].pass == :expand && bad.diagnostics[1].path == ["tc1"]
 end
 
+include("steptypes.jl")
+ARGS == ["steps"] && exit(0) # development: run only the step type tests
+
 include("database_target.jl")
