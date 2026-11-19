@@ -9,7 +9,8 @@ function encumber_operation(fun::Function)
         move_into! => encumber_movement,
         transfer! => encumber_transfer,
         observe! => encumber_observation,
-        set_attribute! => encumber_environment_attribute
+        set_attribute! => encumber_environment_attribute,
+        plan_read! => encumber_read
     )
     return opfun_dict[fun]
 end 
@@ -295,6 +296,10 @@ function get_encumbrance_completion(encumbrance_ids::Vector{<:Integer},sequence_
             push!(complete,true)
         end 
     end 
+    pending = planned_read_matches(Vector{Int}(encumbrance_ids[.!complete]),sequence_id,time) # planned reads that a real read completes by order
+    for (i,e) in enumerate(encumbrance_ids)
+        haskey(pending,e) && (out_ledger[i]=pending[e]; complete[i]=true)
+    end
     return DataFrame(EncumbranceID=encumbrance_ids,LedgerID=out_ledger,IsComplete=complete)
 end 
 
@@ -343,6 +348,8 @@ function get_protocol_status(protocol_ids::Vector{<:Integer},sequence_id::Intege
     SELECT * FROM Complete WHERE ProtocolID in $entry
     """
     )
+    pending=_planned_read_progress(Vector{Int}(out.ProtocolID),sequence_id,time) # completed planned reads not yet recorded
+    out.Complete = [c + get(pending,p,0) for (c,p) in zip(out.Complete,out.ProtocolID)]
     return out 
 end 
 
@@ -386,6 +393,8 @@ function get_encumbrance_operation(encumbrance_id::Integer)
         return get_encumbered_activity
     elseif isa_encumbered_observation(encumbrance_id)
         return get_encumbered_observation
+    elseif isa_encumbered_read(encumbrance_id)
+        return get_encumbered_read
     else
         error("encumbrance operation not supported")
     end 
@@ -458,6 +467,7 @@ const encumbrance_operation_names=Dict(
     get_encumbered_lock => "Lock",
     get_encumbered_activity => "Activity",
     get_encumbered_observation => "Observation",
+    get_encumbered_read => "Read",
 )
 
 

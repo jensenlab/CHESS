@@ -45,7 +45,7 @@ enforcement can be switched on and off over time.
 
 An encumbrance has no type of its own. It is an integer `Encumbrances.ID` that ties a `ProtocolID`
 to one row in an operation-specific table: `EncumberedTransfers`, `EncumberedMovements`,
-`EncumberedEnvironments`, `EncumberedLocks`, `EncumberedActivity`, or `EncumberedObservations`.
+`EncumberedEnvironments`, `EncumberedLocks`, `EncumberedActivity`, `EncumberedObservations`, or `EncumberedReads`.
 
 `encumber` takes `protocol_id, fun, args...`. It runs the `CHESSCore` operation immediately in
 memory and then records the reservation in the matching table. The operation is not deferred or
@@ -107,6 +107,31 @@ material.
 
 `encumber` changes the object it is given in memory. Caching that object afterwards (`cache(well)`)
 stores the planned state as if it were recorded; cache a freshly reconstructed copy instead.
+
+## Encumbering a read
+
+`encumber(protocol_id, plan_read!, location, kind)` plans a read of `kind` (a read kind such as
+`Absorbance`) on `location`. A read has no value in advance, so the row in `EncumberedReads`
+(`EncumbranceID`, `LocationID`, `ReadType`, `Unit`) holds only the location, the read type and a unit,
+which defaults to the kind's own unit; `encumber(protocol_id, plan_read!, location, kind, unit)` sets
+it. `plan_read!` is a marker operation and changes nothing in memory. A planned read is an ordinary
+encumbrance: it appears in `get_encumbrance_status` as a `"Read"` and in `get_protocol_status`.
+
+Completion is by order, with no stored link. The k-th real read of that read type on that location
+completes the k-th planned read of the same type and location, planned reads taken in encumbrance
+order and real reads in ledger order. A real read completes at most one planned read, even across
+protocols. Planned reads without a real read yet stay unfinished, and reads of another type or on
+another location do not count.
+
+- `get_encumbrance_status`, `get_encumbrance_completion` and `get_protocol_status` report the
+  matched planned reads as complete, computed as of the sequence ID and time asked for.
+- `planned_read_matches(encumbrance_ids)` returns the encumbrance to ledger entry matches.
+- `complete_planned_reads!(protocol_id)` writes those matches to `EncumbranceCompletion` and returns
+  how many it wrote.
+
+A real read whose ledger entry is voided (`void!`) or replaced does not count as a read, so it
+leaves the planned read unfinished and the next real read takes its place. A completion that was
+already written stays when its operation is voided later, so that planned read still reads complete.
 
 ## Completing an encumbrance
 
@@ -170,3 +195,13 @@ julia> encumber_cache(enc_move2, plate2)
 
 [Instrument Interfaces](instrument-interfaces.md) describes how the capability check and the
 recording of the instrument are divided between the two packages.
+
+## Migration: the `EncumberedReads` table
+
+Planned reads add one table, `EncumberedReads`. The change is additive and needs no migration step.
+`create_db` makes the table in a new database. `connect_SQLite` creates it in an existing database
+that has `Encumbrances` but not `EncumberedReads` (`CREATE TABLE IF NOT EXISTS`, as for
+`EncumberedObservations`), with indexes on `EncumbranceID` and `LocationID` from `create_indexes!`.
+A read-only connection to an older database does not create it and lists `EncumberedReads` in the
+missing-schema warning; the planned-read queries return nothing there. No existing table or column
+changes, and existing encumbrances are untouched.

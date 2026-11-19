@@ -30,6 +30,7 @@ include("./instrument_settings.jl")
 include("./chess_experiments_interface.jl")
 
 include("./encumbered_observations.jl")
+include("./planned_reads.jl")
 include("./sterility.jl")
 include("./encumbrances.jl")
 
@@ -87,6 +88,8 @@ export upload_discard, upload_remove_from_parent
 #names.jl
 export upload_rename, location_name
 
+#planned_reads.jl
+export plan_read!, planned_read_matches, complete_planned_reads!
 #voids.jl
 export void!, upload_void, isa_void, voided_ledger_id, voided_slots
 #containment.jl
