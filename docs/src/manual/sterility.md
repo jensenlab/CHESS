@@ -58,3 +58,9 @@ and is repaired by `repair_content_caches` with the other cached state.
 
 `connect_SQLite` adds the `ObservedSterility` table and the `Aseptic` and `IsSterile` columns to a database
 that lacks them. Existing transfers and discards read as aseptic and every existing well as not sterile.
+
+## Planned sterility
+
+`encumber(protocol, observe!, well, :sterile, true)` plans that a well is sterile at that point of the
+protocol (for example after autoclaving). It is replayed with `encumbrances=true` only, in encumbrance
+order after the recorded entries. See [Planned facets](encumbrances.md).

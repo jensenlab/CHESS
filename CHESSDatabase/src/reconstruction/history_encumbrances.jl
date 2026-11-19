@@ -205,6 +205,9 @@ function _planned_contents_timeline(loc::Integer,lo::Integer,hi::Integer,time::D
     for r in eachrow(get_content_observations(collect(core),lo,hi,time;encumbrances=true))
         lo < r.SequenceID <= hi && push!(points,r.SequenceID)
     end
+    for r in eachrow(get_sterility_observations(collect(core),lo,hi,time;encumbrances=true))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
     for s in get_content_caches(loc,lo,hi,time).SequenceID
         lo < s <= hi && push!(points,s)
     end
