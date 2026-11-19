@@ -499,6 +499,15 @@ padding is accounted for. Planned volumes `Q` are delivered volumes, so the capa
   objective counts shots against it.
 - For an aspirate node: the piston's maximum aspiration less the reserve, divided by the piston's `deadPad`, because
   the instrument draws `deadPad` times the volume it delivers. A load above this needs more than one aspiration.
+
+# Effective versus true capacity
+The scheduler plans against the effective capacity, which is smaller than the piston's true capacity
+([`maximum_shot`](@ref)). The difference is the buffer the compiler adds to a load: on the Nimbus a dead volume
+(`NIMBUS_DEAD_VOLUME_BUFFER`, 20 µL) that the tip carries until it is blown out at the end of the cycle, and on the
+Cobra the padding (`deadPad`) that over-aspirates to keep the channel from blowing out early. A planned load of
+exactly the effective capacity is compiled as an aspirate of the effective capacity plus that buffer, which is the
+true capacity. So a compiled aspirate can exceed the effective capacity, and is meant to, but never the true capacity.
+Effective capacity is the limit on delivered volume. It is not the limit on what the compiled aspirate draws.
 """
 effective_capacity(node::DispNode) =
     min(maximum_shot(node) - compiler_reserve(get_config_type(node.configuration)), compiler_shot_limit(node.configuration))
