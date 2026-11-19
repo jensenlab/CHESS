@@ -54,3 +54,47 @@ end
         @test dispenses == routes
     end
 end
+
+@testset "Cobra compiles the scheduled shots" begin
+    water = string_to_component("water",Liquid)
+    reagents = [string_to_component("R$i",Solid) for i in 1:8]
+    source = build_location(location_kinds[:DeepWP96])
+    for (r,reagent) in enumerate(reagents)
+        children(source)[r].stock = 2u"ml"*water + 2u"g"*reagent
+        children(source)[r+8].stock = 2u"ml"*water
+    end
+    plate = build_location(location_kinds[:WP96])
+    for (i,well) in enumerate(children(plate))
+        well.stock = (i <= 40 ? 150 : 20)u"µL"*water
+        for (r,reagent) in enumerate(reagents)
+            (i + r) % 3 == 0 && (well.stock += (i % 3 == 0 ? 30 : 5)u"mg"*reagent)
+        end
+    end
+
+    cobra = configurations["cobra"]
+    old_path = cobra.settings["cobra_path"]
+    cobra.settings["cobra_path"] = "C:\\Cobra\\"
+    try
+        compiled_dispenses(pc) = mktempdir() do dir
+            compile(dir,pc)
+            n = 0
+            for (root,_,files) in walkdir(dir), f in files
+                occursin(r"^DispenseFile.*\.csv$",f) || continue
+                n += count(>(0),Matrix(CSV.read(joinpath(root,f),DataFrame;header=false)))
+            end
+            return n
+        end
+        cap = Pourfecto.settings(cobra)["maxShot"]
+
+        # one dispense per maxShot slice of each route's flow (rounded up), however the pass is cut
+        pc = pourfecto([source],[plate],["cobra"])
+        flows = filter(>(0.0),vec(Pourfecto.transfers_by_config(pc)[1]))
+        @test compiled_dispenses(pc) == sum(ceil(Int,q / cap - 1e-9) for q in flows)
+
+        # with min_shots the compiled dispenses never exceed the counted shots
+        pc = pourfecto([source],[plate],["cobra"];objective=["min_cost_flow","min_shots"])
+        @test compiled_dispenses(pc) <= round(Int,sum(Pourfecto.get_pourfecto_solution_variable(pc,:shotsN)))
+    finally
+        cobra.settings["cobra_path"] = old_path
+    end
+end

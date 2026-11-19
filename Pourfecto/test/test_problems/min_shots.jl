@@ -48,12 +48,18 @@ shot_count(pc) = round(Int,sum(Pourfecto.get_pourfecto_solution_variable(pc,:sho
     end
 
     @testset "the reported flows need no more shots than were counted" begin
-        # volumes at and just under whole numbers of effective capacities, where rounding the flows to 0.1 µL could tip a route into another shot
-        source, target = water_problem([1959.88,1959.9,2939.82,979.94,3500.0])
+        # volumes at and just under whole numbers of effective capacities, where rounding the flows to 0.1 µL could tip a route into another shot.
+        # The count includes a rounding margin, so it may exceed the recount from the reported flows but never fall below it; the
+        # flows themselves differ between solvers, so only inequalities between the count and the recount are stable.
+        volumes = [1959.88,1959.9,2939.82,979.94,3500.0]
+        source, target = water_problem(volumes)
         pc = pourfecto([source],[target],["nimbus"];objective="min_shots")
         node = first(Pourfecto.compute_flow_nodes(Pourfecto.DispNode,pc.configs,[target]))
-        recount = sum(ceil(Int,q / Pourfecto.effective_capacity(node) - 1e-9) for q in Pourfecto.flows(pc) if q > 0.05)
-        @test recount == shot_count(pc)
+        kappa = Pourfecto.effective_capacity(node)
+        recount = sum(ceil(Int,q / kappa - 1e-9) for q in Pourfecto.flows(pc) if q > 0.05)
+        @test recount <= shot_count(pc)
+        routes = count(>(0.05),Pourfecto.flows(pc))
+        @test shot_count(pc) <= recount + routes # the margin costs at most one extra shot per route
     end
 
     @testset "frozen after the preceding objective, and ignored unless named" begin
