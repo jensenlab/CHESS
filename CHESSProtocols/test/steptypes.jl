@@ -605,3 +605,130 @@ end
     @test any(occursin("unknown parameter", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr()], solver = "x"))))
     @test any(occursin("negative quantity", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(quantity = "5 L")]))))
 end
+
+# ---- golden protocols ----
+
+# An instruction listing equals the expected one; quantities (given as Unitful values) compare approximately.
+function golden_ok(t, expected)
+    b = briefs(t)
+    length(b) == length(expected) || return false
+    for (x, e) in zip(b, expected)
+        length(x) == length(e) || return false
+        for (u, v) in zip(x, e)
+            if v isa Unitful.Quantity
+                (u isa String && isapprox(parse_quantity(u), v)) || return false
+            else
+                u == v || return false
+            end
+        end
+    end
+    return true
+end
+
+@testset "golden: titration" begin
+    # one medium weighed into water and brought to volume, titrated with an acid; the increments are given as cumulative
+    # volumes, the generator of the protocol turns them into the amounts added each time
+    cumulative = [0.5, 1.0, 2.0]u"mL"
+    deltas = [cumulative[1]; diff(cumulative)]
+    steps = Step[ST("medium", "make_solution"; vessel = "a/A1", solutes = [Dict("source" => "salt/A1", "mass" => "2 g")],
+                    diluent = "water/A1", volume = "100 mL", initial_volume = "90 mL"),
+                 ST("cal", "manual_mark"; text = "calibrate the pH probe in the pH 4, 7 and 10 buffers"),
+                 ST("read0", "plan_read"; location = "a/A1", read = "PAbsorbance", instrument = "reader")]
+    for (k, d) in enumerate(deltas)
+        push!(steps, ST("add$k", "transfer"; source = "acid/A1", destination = "a/A1", quantity = quantity_string(d)))
+        push!(steps, ST("read$k", "plan_read"; location = "a/A1", read = "PAbsorbance", instrument = "reader"))
+    end
+    c, r, t = run_steps(steps)
+    @test succeeded(c)
+    @test golden_ok(t, [
+        (:transfer, "water/A1", "a/A1", 90u"mL"), (:transfer, "salt/A1", "a/A1", 2u"g"), (:transfer, "water/A1", "a/A1", 10u"mL"),
+        (:plan_read, "a/A1"),
+        (:transfer, "acid/A1", "a/A1", 0.5u"mL"), (:plan_read, "a/A1"),
+        (:transfer, "acid/A1", "a/A1", 0.5u"mL"), (:plan_read, "a/A1"),
+        (:transfer, "acid/A1", "a/A1", 1.0u"mL"), (:plan_read, "a/A1"),
+    ])
+    @test vol(r["a"][1, 1]) ≈ 102u"mL"
+    @test [x.step_id for x in trace(t)] == ["medium", "medium", "medium", "read0", "add1", "read1", "add2", "read2", "add3", "read3"]
+    @test c.stamp.step_types == ["bring_to_volume@1", "make_solution@1", "manual_mark@1", "plan_read@1", "transfer@1", "weigh_in@1"]
+    @test only(s for s in c.steps if s.step.id == "cal").children == [] # a manual mark compiles to nothing
+end
+
+@testset "golden: neutralization" begin
+    steps = Step[
+        # source tubes by weigh-and-fill
+        ST("src1", "make_solution"; vessel = "t1/A1", solutes = [Dict("source" => "salt/A1", "mass" => "2 g")], diluent = "water/A1", volume = "50 mL"),
+        ST("src2", "make_solution"; vessel = "t2/A1", solutes = [Dict("source" => "buffer/A1", "mass" => "3 g")], diluent = "water/A1", volume = "50 mL"),
+        # titrant diluted from the concentrated acid
+        ST("titrant", "dilute_to_concentration"; source = "acid/A1", destination = "t3/A1", diluent = "water/A1",
+           reagent = "stacid", concentration = "1 mol/L", volume = "50 mL"),
+        ST("check", "manual_mark"; text = "the deck must match the diagram"),
+        ST("deck", "load_deck"; items = [Dict("child" => k, "parent" => "bench") for k in ("plate", "t1", "t2", "t3")]),
+        ST("cast", "pourcast"; name = "neutralization", instrument = "reader",
+           transfers = [Dict("source" => "t1/A1", "destination" => "plate/A1", "quantity" => "1 mL"),
+                        Dict("source" => "t2/A1", "destination" => "plate/A2", "quantity" => "1 mL"),
+                        Dict("source" => "t3/A1", "destination" => "plate/B1", "quantity" => "1 mL"),
+                        Dict("source" => "t3/A1", "destination" => "plate/B2", "quantity" => "1 mL")]),
+        ST("ph", "read_plate"; plate = "plate", read = "PAbsorbance", wells = ["A1", "A2", "B1", "B2"], instrument = "reader"),
+    ]
+    c, r, t = run_steps(steps)
+    @test succeeded(c)
+    v1 = 50u"mL" * 1u"mol/L" * 36.46u"g/mol" / 1.2u"g/mL"
+    @test golden_ok(t, [
+        (:transfer, "salt/A1", "t1/A1", 2u"g"), (:transfer, "water/A1", "t1/A1", 50u"mL" - 2u"g" / 2.16u"g/mL"),
+        (:transfer, "buffer/A1", "t2/A1", 3u"g"), (:transfer, "water/A1", "t2/A1", 50u"mL" - 3u"g" / 1.5u"g/mL"),
+        (:transfer, "acid/A1", "t3/A1", v1), (:transfer, "water/A1", "t3/A1", 50u"mL" - v1),
+        (:move, "plate", "bench"), (:move, "t1", "bench"), (:move, "t2", "bench"), (:move, "t3", "bench"),
+        (:transfer, "t1/A1", "plate/A1", 1u"mL"), (:transfer, "t2/A1", "plate/A2", 1u"mL"),
+        (:transfer, "t3/A1", "plate/B1", 1u"mL"), (:transfer, "t3/A1", "plate/B2", 1u"mL"),
+        (:plan_read, "plate/A1"), (:plan_read, "plate/A2"), (:plan_read, "plate/B1"), (:plan_read, "plate/B2"),
+    ])
+    @test all(vol(r["plate"][i, j]) ≈ 1u"mL" for (i, j) in ((1, 1), (1, 2), (2, 1), (2, 2)))
+    @test vol(r["t3"][1, 1]) ≈ 48u"mL" && parent(r["t1"]) === r["bench"]
+    @test unique(x.step_id for x in trace(t)) == ["src1", "src2", "titrant", "deck", "cast", "ph"]
+    @test c.stamp.step_types == ["bring_to_volume@1", "dilute_to_concentration@1", "load_deck@1", "make_solution@1", "manual_mark@1",
+                                 "move@1", "plan_read@1", "pourcast@1", "read_plate@1", "transfer@1", "weigh_in@1"]
+    # a protocol written for another amount compiles to different instructions from the same steps
+    c2, _, t2 = run_steps(steps[1:1]; setup = r -> deposit!(r["t1"][1, 1], 5u"mL" * rgt"stwater"))
+    @test succeeded(c2) && qty(instructions(t2)[2]) ≈ 45u"mL"
+end
+
+@testset "golden: growth stages compile in order" begin
+    P(name, steps) = Protocol(name, steps; roles = ROLE_NAMES)
+    stage1 = [ST("medium", "transfer"; source = "water/A1", destination = "culture/A1", quantity = "5 mL"),
+              ST("overnight", "start_culture"; stock = "gstock/A1", vessel = "culture/A1", workspace = "bench", storage = "freezer",
+                 incubator = "incubator", environment = [Dict("attribute" => "Temperature", "value" => "37 °C")], duration = "16 hr")]
+    stage2 = [ST("wash", "wash"; vessel = "culture/A1", method = "centrifuge", medium = "water/A1", volume = "5 mL", cycles = 2,
+                 residual = "0.5 mL", centrifuge = "centrifuge", time = "5 minute", waste = "waste/A1")]
+    stage3 = [ST("media", "pourcast"; name = "growth media", instrument = "reader", loading = [Dict("child" => "plate", "parent" => "bench")],
+                 transfers = [Dict("source" => "water/A1", "destination" => "plate/$w", "quantity" => "1 mL") for w in ("A1", "A2", "A3")])]
+    stage4 = [ST("inoc$k", "inoculate"; source = "culture/A1", destination = "plate/A$k", volume = "100 µL") for k in 1:3]
+    stage5 = [ST("growth", "kinetic_read"; plate = "plate", read = "PAbsorbance", interval = "30 minute", count = 3, setup = "robotic",
+                 reader = "reader", incubator = "incubator", wells = ["A1", "A2", "A3"])]
+    stages = [("overnight culture", stage1), ("culture preparation", stage2), ("media preparation", stage3),
+              ("inoculation", stage4), ("incubation and monitoring", stage5)]
+
+    roles = step_roles()
+    compiled = []
+    for (name, steps) in stages
+        target = MemoryTarget(roles)
+        c = compile(P(name, steps), target)
+        @test succeeded(c)
+        push!(compiled, (c, target))
+    end
+    counts = [length(instructions(t)) for (_, t) in compiled]
+    @test counts == [6, 8, 4, 3, 15]
+    # each stage starts from what the earlier ones planned
+    @test [x.kind for x in instructions(compiled[1][2])] == [:transfer, :move, :transfer, :move, :set_attribute, :move]
+    @test parent(roles["gstock"]) === roles["freezer"] && vol(roles["waste"][1, 1]) > 8u"mL"
+    # 5 mL medium, two washes each leaving 0.5 mL and refilling 5 mL, then three 100 µL inocula
+    @test isapprox(vol(roles["culture"][1, 1]), 5.2u"mL"; rtol = 1e-2)
+    @test all(!iszero(get(organisms(stock(roles["plate"][1, k])), org"STEcoli", 0u"OD*mL")) for k in 1:3)
+    @test parent(roles["plate"]) === roles["incubator"]
+    @test all(!isempty(c.stamp.step_types) for (c, _) in compiled)
+    # the stages depend on one another: the same stages out of order do not compile
+    fresh = step_roles()
+    bad = compile(P("inoculation", stage4), MemoryTarget(fresh))
+    @test !succeeded(bad) && any(occursin("from an empty well", d.message) for d in bad.diagnostics)
+    washless = compile(P("culture preparation", stage2), MemoryTarget(step_roles()))
+    @test !succeeded(washless) && any(occursin("holds no liquid", d.message) for d in washless.diagnostics)
+end
