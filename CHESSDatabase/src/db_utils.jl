@@ -69,13 +69,10 @@ function _missing_schema_pieces()
         _table_exists(t) || push!(missing_pieces,t)
     end
     _table_exists("Encumbrances") && !_table_exists("EncumberedObservations") && push!(missing_pieces,"EncumberedObservations")
-<<<<<<< HEAD
     _table_exists("Encumbrances") && !_table_exists("EncumberedReads") && push!(missing_pieces,"EncumberedReads")
-=======
     for column in ("Facet","Value")
         _table_exists("EncumberedObservations") && !_column_exists("EncumberedObservations",column) && push!(missing_pieces,"EncumberedObservations.$column")
     end
->>>>>>> claude/req29-planned-facets-0e0b12
     _table_exists("ObservedLots") && !_column_exists("ObservedLots","Cost") && push!(missing_pieces,"ObservedLots.Cost")
     _table_exists("ObservedLots") && !_column_exists("ObservedLots","Expires") && push!(missing_pieces,"ObservedLots.Expires")
     for (table,column,_) in _sterility_columns
