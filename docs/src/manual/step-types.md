@@ -75,7 +75,19 @@ the IDs `s.1`, `s.2` and so on, and every instruction records the path to its st
 | `kinetic_read` | `plate`, `read`, `interval`, `count`, `setup`, `reader`; optional `wells`, `unit`; `incubator` for `robotic`; `environment` for `reader_incubation` | Per time point a `read_plate` and a hold of at least `interval` between points. With `robotic`, each point moves the plate to the reader and back to the incubator. With `reader_incubation`, the environment is set on the reader and the plate moves in once. |
 | `autoclave` | `vessel`, `autoclave`, `temperature`, `pressure`, `time`; optional `return_to` | Move in, set temperature and pressure, activate, hold, deactivate, move to `return_to`, then observe that the vessel is sterile. |
 | `load_deck` | `items` (list of `child`, `parent` and optional `lock`); optional `instrument` | One move per item. |
-| `pourcast` | `transfers` (list of `source`, `destination`, `quantity`; optional `class`, `configuration`, `aseptic`); optional `name`, `instrument`, `loading` | The loading moves, then the transfers. The transfers and loading are the reduced output of a Pourfecto schedule; the step does not read Pourfecto files. |
+| `pourcast` | `cast` or `transfers` (list of `source`, `destination`, `quantity`; optional `class`, `configuration`, `aseptic`); optional `name`, `instrument`, `loading` | The loading moves, then the transfers. With `cast`, the transfers are those of a scheduling result registered under that name; with `transfers`, they are listed in the step. Exactly one of the two is required. |
+
+### Scheduling results
+
+A `pourcast` step with `cast` reads an in-memory scheduling result. [`register_pourcast!`](@ref) stores the
+result under a name, [`clear_pourcasts!`](@ref) removes all of them, and [`pourcast_transfers`](@ref) turns
+a result into the transfers of the step. The package that defines the result type adds the
+`pourcast_transfers` method for it: with `Pourfecto` and `CHESSProtocols` both loaded, a `Pourcast` is
+read as one transfer per source and target well with a nonzero amount, in the planning unit of the source
+(microliters of a liquid, milligrams of a powder). The name of each labware in the `Pourcast` is the role
+name, so the protocol declares a role of that name for every source and target labware. The loading of the
+labware is listed in the step as `loading` or written as a `load_deck` step. A protocol file holds only the
+name, so the scheduling result must be registered before the protocol is compiled.
 
 `start_culture` and `autoclave` accept a well for `stock` and `vessel` and move the labware that holds it.
 
