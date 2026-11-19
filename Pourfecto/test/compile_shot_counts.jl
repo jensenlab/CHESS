@@ -98,3 +98,13 @@ end
         cobra.settings["cobra_path"] = old_path
     end
 end
+
+@testset "aspirate-side effective_capacity carries the padding" begin
+    source = [build_location(location_kinds[:DeepWP96])]
+    anode(key) = first(Pourfecto.compute_flow_nodes(Pourfecto.AspNode,[configurations[key]],source))
+    # Nimbus: no padding, only the load reserve, so the same 979.94 µL as the dispense side
+    @test Pourfecto.effective_capacity(anode("nimbus")) ≈ 979.94
+    # Cobra: it draws deadPad (1.125) times what it delivers, so an 800 µL aspiration delivers 800 / 1.125
+    @test Pourfecto.effective_capacity(anode("cobra")) ≈ 800 / 1.125
+    @test Pourfecto.effective_capacity(anode("cobra")) > Pourfecto.settings(configurations["cobra"])["maxShot"] # the per-shot limit is a dispense-side limit
+end

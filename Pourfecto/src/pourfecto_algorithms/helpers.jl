@@ -491,12 +491,20 @@ compiler_reserve(::Type{<:InstrumentModel}) = 0.0
 """
     effective_capacity(node::Union{AspNode,DispNode})
 
-The largest volume (mass for a mass piston) the compiler puts into one shot of `node`: [`maximum_shot`](@ref)
-less the instrument's [`compiler_reserve`](@ref), and no more than its [`compiler_shot_limit`](@ref). A planned operation above this is compiled as more than one
-shot. The `min_shots` objective counts shots against it.
+The largest planned volume (mass for a mass piston) one shot or one load of `node` carries once the compiler's
+padding is accounted for. Planned volumes `Q` are delivered volumes, so the capacity is in delivered units.
+
+- For a dispense node: [`maximum_shot`](@ref) less the instrument's [`compiler_reserve`](@ref), and no more than its
+  [`compiler_shot_limit`](@ref). A planned operation above this is compiled as more than one shot. The `min_shots`
+  objective counts shots against it.
+- For an aspirate node: the piston's maximum aspiration less the reserve, divided by the piston's `deadPad`, because
+  the instrument draws `deadPad` times the volume it delivers. A load above this needs more than one aspiration.
 """
-effective_capacity(node::Union{AspNode,DispNode}) =
+effective_capacity(node::DispNode) =
     min(maximum_shot(node) - compiler_reserve(get_config_type(node.configuration)), compiler_shot_limit(node.configuration))
+
+effective_capacity(node::AspNode) =
+    (maximum_shot(node) - compiler_reserve(get_config_type(node.configuration))) / pistons(head(node.mask))[node.piston].deadPad
 
 """
     compiler_shot_limit(config::Configuration) -> Real
