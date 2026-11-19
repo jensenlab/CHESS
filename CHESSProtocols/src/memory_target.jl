@@ -6,8 +6,8 @@ A [`LoweringTarget`](@ref) over supplied CHESSCore objects. `roles` maps role na
 those objects in order, so the objects end in the planned state, and the ordered instruction list and
 trace are kept. It has no completion source.
 
-Applicable kinds: `:transfer` (`source`, `destination`, `quantity`, optional `aseptic`), `:discard`
-(`source`, `quantity`, optional `aseptic`) and `:move` (`child`, `parent`, optional `lock`).
+Every kind of [`instruction_operation`](@ref) is accepted. A planned read (`:plan_read`) changes nothing
+in memory.
 """
 struct MemoryTarget <: LoweringTarget
     roles::Dict{String,Location}
@@ -38,24 +38,10 @@ instructions(t::MemoryTarget) = t.instrs
 trace(t::MemoryTarget) = t.traces
 
 _loc(t, x) = (r = parse_locref(x); resolve_role(t, r.role, r.path))
-_arg(instr, key) = haskey(instr.args, key) ? instr.args[key] :
-    throw(ArgumentError("instruction $(instr.kind) needs argument \"$key\""))
-
-function _apply!(t::MemoryTarget, ::Val{:transfer}, instr)
-    transfer!(_loc(t, _arg(instr, "source")), _loc(t, _arg(instr, "destination")), _arg(instr, "quantity");
-              aseptic = get(instr.args, "aseptic", true))
-end
-function _apply!(t::MemoryTarget, ::Val{:discard}, instr)
-    discard!(_loc(t, _arg(instr, "source")), _arg(instr, "quantity"); aseptic = get(instr.args, "aseptic", true))
-end
-function _apply!(t::MemoryTarget, ::Val{:move}, instr)
-    move_into!(_loc(t, _arg(instr, "parent")), _loc(t, _arg(instr, "child")), get(instr.args, "lock", false))
-end
-_apply!(t::MemoryTarget, ::Val{K}, instr) where {K} =
-    throw(ArgumentError("MemoryTarget cannot apply instruction kind :$K"))
 
 function accept!(t::MemoryTarget, instr::Instruction)
-    _apply!(t, Val(instr.kind), instr)
+    fun, args, kw = instruction_operation(instr, x -> _loc(t, x))
+    fun === :plan_read || fun(args...; kw...)
     push!(t.instrs, instr)
     push!(t.traces, nothing)
     return length(t.instrs)

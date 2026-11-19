@@ -7,8 +7,9 @@ DocTestSetup = :(using CHESS, CHESSProtocols)
 `CHESSProtocols` holds protocols: documents written at the level of a technician's steps, such as
 "dilute stock A into plate 3". A protocol is the source of truth. It is a JSON file, and the compiler
 turns its steps into instructions, the operations CHESS can plan and record. This page covers the file
-format, step types and their registry, lowering targets, and validation. The compiler core uses
-`CHESSCore` only and needs no database.
+format, step types and their registry, lowering targets, validation, the compiler and the database
+target. The compiler core uses `CHESSCore` only and needs no database; the database target is a package
+extension that loads with `CHESSDatabase`.
 
 ## Terms
 
@@ -113,13 +114,17 @@ The lower stage compiles to a [`LoweringTarget`](@ref), which supplies five thin
 5. [`completion_source`](@ref) says where completion of an instruction is known from, or returns
    `nothing` for a target without one.
 
+A target may also describe the state a compile ran against with [`target_stamp`](@ref), which is
+empty by default.
+
 A [`MemoryTarget`](@ref) is built from a dictionary of role names to `CHESSCore` locations. It applies
 each instruction to those locations, so they end in the planned state, and keeps the ordered
 [`instructions`](@ref) and the [`trace`](@ref). A [`FileTarget`](@ref) does the same and also writes a
 JSON record: a header with the protocol hash, the step types and versions used and a description of
 the start state, followed by the ordered instructions with their kind, arguments, step ID and
 composite path. The record is a preview and an archive; importing it into a database compiles the
-protocol again against that database's state.
+protocol again against that database's state. A [`DatabaseTarget`](@ref) reconstructs its state from a
+database and uploads the result; see [Database target](#Database-target).
 
 ## Dry run
 
@@ -153,3 +158,156 @@ julia> stock(dst["B2"])
 
 A step that fails reports its ID and the pass that rejected it. A composite step also reports the path
 through its expansion, for example `["s2", "s2.1"]`.
+
+## Compile
+
+[`compile`](@ref) is [`dry_run`](@ref) with the result kept. It runs each step through the passes in
+order and returns a [`Compilation`](@ref) with the diagnostics, the target, a [`CompileStamp`](@ref) and
+one [`StepRecord`](@ref) per protocol step. [`succeeded`](@ref) is `true` when the compile ran through
+the lower pass without errors.
+
+A [`StepRecord`](@ref) is the intermediate form of a step: its parsed parameters (`parsed`), its bound
+form (`bound`), the records of the steps its expansion produced (`children`), the passes it completed
+(`passes`), the pass that rejected it (`failed`) and the indices of the instructions it emitted
+(`emitted`). The records form a tree that follows the composite expansion.
+
+`stop_after` ends each step after one pass (`:parse`, `:bind`, `:expand`, `:verify` or `:lower`). A
+compile that stops before `:lower` sends nothing to the target, so every step then sees the start state
+and not the state left by earlier steps.
+
+The stamp holds the protocol name, revision and hash, the `name@version` of every step type the compile
+used (a composite and the steps it expanded to), and the [`target_stamp`](@ref). A step type's behavior
+changes only in a new version, and a protocol file names the version of each step, so the stamp says
+which rules produced a set of instructions. A stored compile is never regenerated from a newer step type;
+compiling again is an explicit new compile.
+
+```jldoctest protocols
+julia> plate_a = build_location(loc"WP96", "plate a");
+
+julia> plate_b = build_location(loc"WP96", "plate b");
+
+julia> deposit!(plate_a["A1"], 300u"µL" * rgt"water");
+
+julia> c = compile(p, MemoryTarget(Dict("src" => plate_a, "dst" => plate_b)));
+
+julia> c
+Compilation(demo r1, 1 steps, 0 errors, through lower)
+
+julia> succeeded(c)
+true
+
+julia> c.stamp.step_types
+1-element Vector{String}:
+ "demo_transfer@1"
+
+julia> (c.steps[1].passes, c.steps[1].emitted)
+([:parse, :bind, :expand, :verify, :lower], [1])
+
+julia> c.steps[1].parsed.quantity
+50 μL
+```
+
+### Verification
+
+Verification is the dry run. Every step runs against the state its predecessors left, and every problem
+is collected as a [`Diagnostic`](@ref) with the step ID, the composite path and the pass:
+
+- a step type's `parse_step` and `bind_step` report malformed parameters, undeclared roles and roles
+  the target does not bind;
+- a step type's `verify_step` checks the state reached so far (for example that a well is sterile);
+- applying an instruction to the state checks capacity, available amount, locks and occupancy, and
+  an `instrument` argument is checked against the instrument's `performable_operations`.
+
+A step that fails skips its remaining passes, and the compile continues with the next step. A compile
+with any diagnostic cannot be committed.
+
+## Instructions
+
+An [`Instruction`](@ref) names an operation and its arguments. [`instruction_operation`](@ref) maps it to
+the `CHESSCore` operation, so a memory target applies it and a database target records it as an
+encumbrance.
+
+| Kind | Arguments | Operation |
+|:--|:--|:--|
+| `:transfer` | `source`, `destination`, `quantity`; optional `aseptic`, `class`, `configuration`, `instrument` | `transfer!` |
+| `:discard` | `source`, `quantity`; optional `aseptic`, `class`, `instrument` | `discard!` |
+| `:move` | `child`, `parent`; optional `lock`, `instrument` | `move_into!` |
+| `:lock`, `:unlock`, `:activate`, `:deactivate` | `location`; optional `instrument` | `lock!`, `unlock!`, `activate!`, `deactivate!` |
+| `:set_attribute` | `location`, `attribute`; optional `instrument` | `set_attribute!` |
+| `:observe` | `location` with `component` and `quantity`, or with `facet` and `value`; optional `instrument` | `observe!` |
+| `:plan_read` | `location`, `read`; optional `unit`, `instrument` | planned read |
+
+Locations are [`LocRef`](@ref)s. `class` is `:liquid`, `:solid`, `:organism` or `:solution` and selects
+one class of component. A planned read changes nothing in memory.
+
+## Database target
+
+`DatabaseTarget` needs `CHESSDatabase`. Loading it (`using CHESSDatabase`, or `using CHESS`) loads the
+package extension that builds and commits the target.
+
+`DatabaseTarget(experiment_id; roles)` binds each role to a location ID or `Location` of a connected
+database and reconstructs those locations as of a ledger position (`sequence_id` and `time`, by default
+the newest position and the current time). The reconstruction includes the planned operations of every
+protocol enforced at that position, so a protocol compiles against the planned state its predecessors
+leave. Compiling applies the instructions to those reconstructed copies in memory; the objects passed
+as roles are not changed.
+
+[`commit!`](@ref) uploads a successful compile as a new protocol of the experiment, with one encumbrance
+per instruction, in a single `upload_group` transaction. It reconstructs the state again at the
+stamped position, because `encumber` applies each operation to the objects it is given. If anything
+fails, no protocol and no encumbrance remain. A compile with errors, or one that stopped before the
+lower pass, is refused.
+
+- The database protocol is named `"<name> r<revision>"` unless `name` is given, because protocol names
+  are unique within an experiment and each revision of a protocol is its own database protocol.
+- `enforce = false` uploads the protocol without enforcing it, so reconstructions that include
+  encumbrances do not see it.
+- The ledger position, the role binding and the experiment are in the [`target_stamp`](@ref), so the same
+  protocol, step-type versions and stamp give the same encumbrances.
+- Completion of an instruction comes from the ledger (`completion_source` is `:ledger`). An encumbrance
+  is completed when the real operation is recorded; the compiler does not complete it.
+- The [`CommitRecord`](@ref) returned by `commit!` holds the protocol ID and the encumbrance ID of every
+  instruction in order, alongside [`trace`](@ref), which names the step of each instruction. The
+  database stores neither the stamp nor this mapping.
+- The upload applies the instructions to the state at the stamped position. If the ledger changed
+  after that position, the compile does not see the change; the ledger records what happened when the
+  operations are performed.
+
+```jldoctest protocols
+julia> path = joinpath(mktempdir(), "lab.db");
+
+julia> create_db(path);
+
+julia> connect_SQLite(path)
+
+julia> exp_id = upload_experiment("demo experiment", "docs");
+
+julia> db_src = generate_location(loc"WP96", "source plate");
+
+julia> db_dst = generate_location(loc"WP96", "target plate");
+
+julia> upload(observe!, db_src["A1"], rgt"water", 300u"µL");
+
+julia> db_target = DatabaseTarget(exp_id; roles = Dict("src" => db_src, "dst" => db_dst));
+
+julia> completion_source(db_target)
+:ledger
+
+julia> compiled = compile(p, db_target)
+Compilation(demo r1, 1 steps, 0 errors, through lower)
+
+julia> record = commit!(compiled);
+
+julia> (record.protocol_name, length(record.encumbrance_ids))
+("demo r1", 1)
+
+julia> volume_estimate(stock(db_dst["B2"]))  # the objects passed as roles are unchanged
+0 mL
+
+julia> planned = reconstruct_location(CHESSCore.location_id(db_dst); encumbrances = true);
+
+julia> reconstruct_contents!(vec(Well[w for w in children(planned)]); encumbrances = true)
+
+julia> volume_estimate(stock(planned["B2"]))
+50.0 μL
+```

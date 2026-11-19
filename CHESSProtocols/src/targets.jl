@@ -10,7 +10,7 @@ struct LocRef
     role::String
     path::Vector{String}
 end
-LocRef(role::AbstractString, path::AbstractVector = String[]) = LocRef(String(role), String.(path))
+LocRef(role::AbstractString, path::AbstractVector = String[]) = LocRef(String(role), String[String(x) for x in path])
 
 """
     locref_string(ref::LocRef) -> String
@@ -83,8 +83,9 @@ not know which target it has.
 - [`record_trace!`](@ref): note which step (and composite path) an instruction came from.
 - [`completion_source`](@ref): where completion of an instruction is known from, or `nothing`.
 
+[`target_stamp`](@ref) optionally describes the state a compile ran against.
 [`instructions`](@ref) and [`trace`](@ref) read back the ordered result. [`MemoryTarget`](@ref) and
-[`FileTarget`](@ref) are provided; the database target belongs to a later phase.
+[`FileTarget`](@ref) are provided, and [`DatabaseTarget`](@ref) when `CHESSDatabase` is loaded.
 """
 abstract type LoweringTarget end
 
@@ -128,6 +129,14 @@ Where completion of instructions can be read from (`:ledger` for the database ta
 if the target has none, in which case steps show as planned only.
 """
 completion_source(t::LoweringTarget) = _unimplemented(:completion_source, t)
+
+"""
+    target_stamp(target) -> Dict{String,Any}
+
+What identifies the state `target` compiles against, stored in the [`CompileStamp`](@ref) of a compile.
+The default is empty; a database target returns its ledger position and role binding.
+"""
+target_stamp(t::LoweringTarget) = Dict{String,Any}()
 
 """
     instructions(target) -> Vector{Instruction}
