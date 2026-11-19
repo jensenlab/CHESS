@@ -164,26 +164,68 @@ end
 
 
 """
-    withdraw!(donor::Well, quant::Union{Unitful.Volume,Unitful.Mass}) -> Stock
+    withdraw!(donor::Well, quant::Union{Unitful.Volume,Unitful.Mass,Biomass}; class=nothing) -> Stock
 
-Remove `quant` of `donor`'s stock and return it.
+Remove `quant` from `donor`'s [`Stock`](@ref) and return it as a new Stock.
 
-The withdrawn [`Stock`](@ref) is a proportional slice of the well's contents: withdrawing a
-quarter of the total quantity takes a quarter of every reagent and organism. `quant` must have
-the same dimension (volume or mass) as the well's total quantity, otherwise an error is thrown.
+With `class=nothing` (the default) the withdrawn Stock is a proportional slice of the well's contents:
+withdrawing a quarter of the total quantity takes a quarter of every reagent and organism. `quant` must
+have the same dimension (volume or mass) as the well's total quantity, otherwise an error is thrown.
 An error is also thrown if the well is empty.
+
+With `class` set, only one component class is withdrawn and every other component stays exactly as it was:
+
+- `Liquid`: `quant` is a volume taken proportionally from the liquids; dissolved solids and organisms stay.
+- `Solid`: `quant` is a mass taken proportionally from the solids.
+- `Organism`: `quant` is a [`Biomass`](@ref) taken proportionally from the organisms.
+- `Solution`: `quant` is a volume taken from the liquid phase, that is the liquids together with the
+  solids dissolved in them, in proportion to the liquid volume. Organisms stay. (Here `Solution` names a
+  class of components, not the [`Stock`](@ref) subtype.)
+
+An `ArgumentError` is thrown for any other class, and an error if `quant` has the wrong dimension for the
+class or the well holds none of that class. A [`MixingError`](@ref) is thrown if `quant` exceeds what the
+well holds of the class. The donor's stock type follows its remaining contents, so removing the last of a
+class can turn a [`Culture`](@ref) into a [`Mixture`](@ref) or an [`Empty`](@ref) stock.
 
 See also: [`deposit!`](@ref), [`transfer!`](@ref).
 """
-function withdraw!(donor::Well,quant::Union{Unitful.Volume,Unitful.Mass})
+function withdraw!(donor::Well,quant::Union{Unitful.Volume,Unitful.Mass,Biomass};class=nothing)
     st=stock(donor)
     st isa Empty && error("cannot withdraw $quant from an empty well")
-    q_tot=quantity(st)
-    Unitful.dimension(q_tot) == Unitful.dimension(quant) || error("the withdrawl quantity dimension must be the same as the well's stock dimension")
-    factor=Unitful.uconvert(NoUnits,quant/q_tot)
-    st_out= factor*st
+    if isnothing(class)
+        q_tot=quantity(st)
+        Unitful.dimension(q_tot) == Unitful.dimension(quant) || error("the withdrawl quantity dimension must be the same as the well's stock dimension")
+        factor=Unitful.uconvert(NoUnits,quant/q_tot)
+        st_out= factor*st
+        donor.stock=st-st_out
+        return st_out
+    end
+    st_out=_class_slice(st,quant,class)
     donor.stock=st-st_out
     return st_out
+end
+
+_scaled(d,factor)=typeof(d)(k=>v*factor for (k,v) in d)
+
+# the part of `st` that withdrawing `quant` of `class` takes; every other component is left out
+function _class_slice(st::Stock,quant,class)
+    class in (Liquid,Solid,Organism,Solution) || throw(ArgumentError("class must be Liquid, Solid, Organism or Solution, not $class"))
+    present,have,dim=if class===Solid
+        solids(st),sum(values(solids(st));init=0u"g"),Unitful.dimension(u"g")
+    elseif class===Organism
+        organisms(st),sum(values(organisms(st));init=0u"OD*mL"),Unitful.dimension(u"OD*mL")
+    else # Liquid and Solution are both measured as a volume of liquid
+        liquids(st),sum(values(liquids(st));init=0u"mL"),Unitful.dimension(u"mL")
+    end
+    Unitful.dimension(quant)==dim || error("a $class quantity must have dimension $dim, not $(Unitful.dimension(quant))")
+    isempty(present) && error("cannot withdraw $quant of $class: the well holds no $(lowercase(string(class)))")
+    factor=Unitful.uconvert(NoUnits,quant/have)
+    factor<=1 || throw(MixingError(class,"cannot withdraw $quant of $class: the well holds only $have"))
+    zero_s=SolidDict(); zero_l=LiquidDict(); zero_o=OrganismDict()
+    sl=class===Solid||class===Solution ? _scaled(solids(st),factor) : zero_s
+    ll=class===Liquid||class===Solution ? _scaled(liquids(st),factor) : zero_l
+    ol=class===Organism ? _scaled(organisms(st),factor) : zero_o
+    return Stock(ol,sl,ll)
 end
 
 """

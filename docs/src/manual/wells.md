@@ -86,6 +86,33 @@ julia> stock(a2)
  water    water  40.0 μL          100 %
 ```
 
+## Taking one class of component
+
+By default [`withdraw!`](@ref), [`transfer!`](@ref) and [`discard!`](@ref) take a proportional slice of every
+component. The keyword `class` limits the operation to one class of component and leaves everything else in
+the donor exactly as it was:
+
+| `class`    | `quantity`                  | What is taken                                                                  |
+|:-----------|:----------------------------|:-------------------------------------------------------------------------------|
+| `Liquid`   | volume                      | liquids, in proportion; dissolved solids and organisms stay                    |
+| `Solid`    | mass                        | solids, in proportion                                                          |
+| `Organism` | [`Biomass`](@ref), e.g. `1u"OD*mL"` | organisms, in proportion                                               |
+| `Solution` | volume                      | the liquid phase: liquids and the solids dissolved in them, in proportion to the liquid volume; organisms stay |
+
+Here `Solution` names a class of components, not the [`Stock`](@ref) subtype of the same name.
+
+```julia
+transfer!(culture, fresh, 1u"OD*mL"; class = Organism)   # inoculate without the medium
+discard!(culture, 20u"mL"; class = Liquid)               # pour off liquid, keep cells and solids
+transfer!(stock_bottle, flask, 50u"mL"; class = Solution) # a volume of solution with its solutes
+```
+
+An error is thrown if the well holds none of the class, if `quantity` has the wrong dimension for the class, or
+for a class other than the four above. A [`MixingError`](@ref) is thrown if `quantity` is more than the well holds
+of the class. Taking the last of a class changes the stock type of the donor, for example from a
+[`Culture`](@ref) to a [`Mixture`](@ref). `class` applies to wells in memory; a database does not yet record it
+in `upload`.
+
 ## Discarding material
 
 [`discard!`](@ref) removes a quantity from a well and sends it nowhere: it is used up, poured to waste,
