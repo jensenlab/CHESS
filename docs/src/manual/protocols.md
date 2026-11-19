@@ -55,7 +55,8 @@ bind, expand, verify and lower. A step type defines only the passes it needs; th
 defaults. A type whose `expand_step` returns child steps is a composite and a type that returns
 `nothing` is a primitive. Both are the same kind of object.
 
-Step types are registered by name and version in a registry. [`register_step_type!`](@ref) raises
+Step types are registered by name and version in a registry. The step types that ship with the package are
+described in [Step Types](step-types.md). [`register_step_type!`](@ref) raises
 [`DuplicateRegistrationError`](@ref) when a name and version are taken. A change to what a type does
 is a new version, and a protocol file names the version of each step. Nothing in the registry assumes
 a step type is written as Julia methods. [`FunctionStepType`](@ref) holds the passes as functions.

@@ -31,7 +31,12 @@ function parse_quantity(x)
     return num * u
 end
 
-# A quantity as a parameter string; the number is written in full so that it reads back exactly.
+"""
+    quantity_string(q) -> String
+
+Write a quantity as a step parameter string such as `"50.0 μL"`. The number is written in full, so
+[`parse_quantity`](@ref) reads it back to the same value.
+"""
 quantity_string(q::Unitful.AbstractQuantity) = string(ustrip(q), " ", Unitful.unit(q))
 
 _describe_kind = Dict(:volume => "a volume", :mass => "a mass", :time => "a duration",

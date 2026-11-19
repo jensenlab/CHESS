@@ -1,3 +1,9 @@
+"""
+    STEP_TYPES_V1
+
+The version 1 step types: eight operations, `hold` and `manual_mark`, and sixteen composites. See
+[Step Types](@ref "Step Types") for the parameters of each.
+"""
 const STEP_TYPES_V1 = (
     # operations as written
     TRANSFER_STEP, DISCARD_STEP, MOVE_STEP, SET_ENVIRONMENT_STEP, ACTIVATE_STEP, LOCK_STEP, OBSERVE_STEP, PLAN_READ_STEP,
