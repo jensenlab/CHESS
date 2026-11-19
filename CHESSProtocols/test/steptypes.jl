@@ -597,7 +597,7 @@ end
     c2, _, t2 = run_steps([ST("pc", "pourcast"; transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL")])])
     @test succeeded(c2) && length(instructions(t2)) == 1
     tr(; kw...) = merge(Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL"), Dict(String(k) => v for (k, v) in kw))
-    @test any(occursin("missing parameter \"transfers\"", m) for m in first(messages(ST("pc", "pourcast"))))
+    @test any(occursin("exactly one of \"cast\" and \"transfers\"", m) for m in first(messages(ST("pc", "pourcast"))))
     @test any(occursin("transfers[1].quantity", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(quantity = "1 K")]))))
     @test any(occursin("transfers[2].destination", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(), Dict("source" => "water/A1", "quantity" => "1 mL")]))))
     @test any(occursin("class", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(class = "gas")]))))
@@ -753,4 +753,34 @@ end
     @test any(occursin("missing parameter \"titrant\"", m) for m in first(messages(ST("ti", "titrate"; vessel = "a/A1", cumulative = ["1 mL"]))))
     @test any(occursin("must be a well", m) for m in first(messages(mk(vessel = "a"))))
     @test any(occursin("unknown parameter", m) for m in first(messages(mk(rate = 1))))
+end
+
+# An in-memory scheduling result: any type with a `pourcast_transfers` method can be registered by name.
+struct FakeCast
+    moves::Vector{Any}
+end
+CHESSProtocols.pourcast_transfers(c::FakeCast) = [(source = LocRef(s[1], [s[2]]), destination = LocRef(d[1], [d[2]]), quantity = q) for (s, d, q) in c.moves]
+
+@testset "pourcast from an in-memory object" begin
+    clear_pourcasts!()
+    register_pourcast!("cast 1", FakeCast([(("water", "A1"), ("a", "A1"), 10u"mL"), (("salt", "A1"), ("a", "A1"), 1.0u"g")]))
+    c, r, t = run_steps([ST("pc", "pourcast"; cast = "cast 1", loading = [Dict("child" => "a", "parent" => "bench")], instrument = "reader")])
+    @test succeeded(c)
+    @test golden_ok(t, [(:move, "a", "bench"), (:transfer, "water/A1", "a/A1", 10u"mL"), (:transfer, "salt/A1", "a/A1", 1u"g")])
+    @test instructions(t)[2].args["instrument"] == LocRef("reader") && vol(r["a"][1, 1]) ≈ 10u"mL"
+    @test [x.path for x in trace(t)][3] == ["pc", "pc.3"]
+    # the registered object can be replaced; an unregistered name, a type without a method, and both sources are errors
+    register_pourcast!("cast 1", FakeCast([(("water", "A1"), ("b", "A1"), 2u"mL")]))
+    c2, r2, t2 = run_steps([ST("pc", "pourcast"; cast = "cast 1")])
+    @test succeeded(c2) && vol(r2["b"][1, 1]) ≈ 2u"mL"
+    @test any(occursin("no pourcast named \"nope\"", m) for m in first(messages(ST("pc", "pourcast"; cast = "nope"))))
+    register_pourcast!("odd", 3)
+    @test any(occursin("no transfers can be read from a Int64", m) for m in first(messages(ST("pc", "pourcast"; cast = "odd"))))
+    register_pourcast!("empty", FakeCast([]))
+    @test any(occursin("has no transfers", m) for m in first(messages(ST("pc", "pourcast"; cast = "empty"))))
+    @test any(occursin("exactly one of", m) for m in first(messages(ST("pc", "pourcast"; cast = "cast 1", transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL")]))))
+    register_pourcast!("elsewhere", FakeCast([(("nowhere", "A1"), ("a", "A1"), 1u"mL")]))
+    @test !succeeded(first(run_steps([ST("pc", "pourcast"; cast = "elsewhere")])))
+    clear_pourcasts!()
+    @test isempty(CHESSProtocols.POURCASTS)
 end

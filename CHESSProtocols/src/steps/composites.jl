@@ -506,14 +506,15 @@ const LOAD_DECK_STEP = FunctionStepType("load_deck", 1;
         finish(c)
     end)
 
-# A Pourcast enters as one step. Its content is the Pourfecto output already reduced to the transfers and the
-# loading movements derived from its slotting; this package does not read Pourfecto's own files.
+# A Pourcast enters as one step. Its transfers come either from a registered in-memory scheduling result (`cast`,
+# read with `pourcast_transfers`) or inline (`transfers`); the loading movements are always listed in the step.
 const POURCAST_STEP = FunctionStepType("pourcast", 1;
     parse = (step, ctx) -> begin
         p = step.params
-        _only!(p, "name", "instrument", "loading", "transfers")
+        _only!(p, "name", "instrument", "loading", "transfers", "cast")
+        haskey(p, "cast") != haskey(p, "transfers") || throw(StepError("a pourcast step needs exactly one of \"cast\" and \"transfers\""))
         loading = haskey(p, "loading") ? _parse_moves(ctx, p, "loading") : []
-        transfers = map(1:length(_list(p, "transfers"))) do i
+        transfers = haskey(p, "transfers") ? map(1:length(_list(p, "transfers"))) do i
             it = _item(p, "transfers", i, "source", "destination", "quantity", "class", "configuration", "aseptic")
             (source = _param(ctx, it, "source", :loc; label = "transfers[$i].source"),
              destination = _param(ctx, it, "destination", :loc; label = "transfers[$i].destination"),
@@ -521,9 +522,9 @@ const POURCAST_STEP = FunctionStepType("pourcast", 1;
              class = _param(ctx, it, "class", :class; label = "transfers[$i].class", default = nothing),
              configuration = _param(ctx, it, "configuration", :string; label = "transfers[$i].configuration", default = nothing),
              aseptic = _param(ctx, it, "aseptic", :bool; label = "transfers[$i].aseptic", default = nothing))
-        end
+        end : []
         (name = _param(ctx, p, "name", :string; default = nothing), instrument = _param(ctx, p, "instrument", :loc; default = nothing),
-         loading = loading, transfers = transfers)
+         cast = _param(ctx, p, "cast", :string; default = nothing), loading = loading, transfers = transfers)
     end,
     bind = (x, ctx) -> begin
         for m in x.loading
@@ -540,7 +541,13 @@ const POURCAST_STEP = FunctionStepType("pourcast", 1;
         for m in x.loading
             add!(c, "move"; child = m.child, parent = m.parent, lock = m.lock)
         end
-        for t in x.transfers
+        transfers = x.transfers
+        if !isnothing(x.cast)
+            transfers = [(; source = t.source, destination = t.destination, quantity = t.quantity, class = nothing, configuration = nothing,
+                          aseptic = nothing) for t in pourcast_transfers(_registered_pourcast(x.cast))]
+            isempty(transfers) && throw(StepError("pourcast \"$(x.cast)\" has no transfers"))
+        end
+        for t in transfers
             add!(c, "transfer"; source = t.source, destination = t.destination, quantity = t.quantity, class = t.class,
                  configuration = t.configuration, aseptic = t.aseptic, instrument = x.instrument)
         end
