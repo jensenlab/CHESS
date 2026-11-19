@@ -1606,6 +1606,68 @@ end
     @test occursin("empty well",err.msg)
 end
 
+@testset "withdraw!/transfer!/discard!: component class" begin
+    org=org"SMU_UA159"
+    mk()=Well(nothing,"c",Well1000000;stock=(2u"OD*mL"*org)+(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
+    # Liquid: only the liquid volume changes, solids and organisms stay
+    w=mk(); out=CHESSCore.withdraw!(w,25u"mL";class=Liquid)
+    @test liquids(out)[rgt"water"] ≈ 25u"mL" && isempty(solids(out)) && isempty(organisms(out))
+    @test liquids(stock(w))[rgt"water"] ≈ 75u"mL"
+    @test solids(stock(w))[rgt"paba"] ≈ 10u"g" && organisms(stock(w))[org] ≈ 2u"OD*mL"
+    # Solid
+    w=mk(); out=CHESSCore.withdraw!(w,4u"g";class=Solid)
+    @test out isa Mixture && solids(out)[rgt"paba"] ≈ 4u"g"
+    @test solids(stock(w))[rgt"paba"] ≈ 6u"g" && liquids(stock(w))[rgt"water"] ≈ 100u"mL"
+    # Organism, widened signature takes a Biomass
+    w=mk(); out=CHESSCore.withdraw!(w,0.5u"OD*mL";class=Organism)
+    @test organisms(out)[org] ≈ 0.5u"OD*mL" && isempty(liquids(out)) && isempty(solids(out))
+    @test organisms(stock(w))[org] ≈ 1.5u"OD*mL" && liquids(stock(w))[rgt"water"] ≈ 100u"mL"
+    # Solution: the liquid phase, solutes in proportion, organisms stay
+    w=mk(); out=CHESSCore.withdraw!(w,50u"mL";class=Solution)
+    @test out isa Solution && liquids(out)[rgt"water"] ≈ 50u"mL" && solids(out)[rgt"paba"] ≈ 5u"g"
+    @test solids(stock(w))[rgt"paba"] ≈ 5u"g" && organisms(stock(w))[org] ≈ 2u"OD*mL"
+    # removing a whole class changes the stock type
+    w=mk(); CHESSCore.withdraw!(w,2u"OD*mL";class=Organism); @test stock(w) isa Solution
+    w=mk(); CHESSCore.withdraw!(w,100u"mL";class=Liquid); @test stock(w) isa Culture # organisms and solids remain
+    w=Well(nothing,"s",Well1000000;stock=(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
+    CHESSCore.withdraw!(w,100u"mL";class=Solution); @test stock(w) isa Empty
+    w=Well(nothing,"s",Well1000000;stock=(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
+    CHESSCore.withdraw!(w,100u"mL";class=Liquid); @test stock(w) isa Mixture
+    # errors
+    w=mk()
+    @test_throws MixingError CHESSCore.withdraw!(w,11u"g";class=Solid)
+    @test_throws MixingError CHESSCore.withdraw!(w,101u"mL";class=Solution)
+    @test_throws ErrorException CHESSCore.withdraw!(w,1u"mL";class=Solid) # wrong dimension
+    @test_throws ErrorException CHESSCore.withdraw!(w,1u"g";class=Organism)
+    @test_throws ArgumentError CHESSCore.withdraw!(w,1u"mL";class=Gas)
+    @test_throws ArgumentError CHESSCore.withdraw!(w,1u"mL";class=Mixture)
+    @test stock(w)==stock(mk()) # failed withdrawals leave the well untouched
+    m=Well(nothing,"m",Well1000000;stock=10u"g"*rgt"paba")
+    err=try; CHESSCore.withdraw!(m,1u"mL";class=Liquid); nothing; catch e; e; end
+    @test err isa ErrorException && occursin("no liquid",err.msg)
+    @test_throws ErrorException CHESSCore.withdraw!(Well(nothing,"e",Well1000000),1u"mL";class=Liquid)
+    # class=nothing is the proportional behavior
+    a=mk(); b=mk()
+    CHESSCore.withdraw!(a,50u"mL"); CHESSCore.withdraw!(b,50u"mL";class=nothing)
+    @test stock(a)==stock(b) && liquids(stock(a))[rgt"water"] ≈ 50u"mL" && solids(stock(a))[rgt"paba"] ≈ 5u"g"
+    # transfer! and discard! carry the class; aseptic handling is unchanged
+    D=mk(); R=Well(nothing,"r",Well1000000)
+    transfer!(D,R,1u"OD*mL";class=Organism)
+    @test organisms(stock(R))[org] ≈ 1u"OD*mL" && isempty(liquids(stock(R)))
+    @test organisms(stock(D))[org] ≈ 1u"OD*mL"
+    discard!(D,20u"mL";class=Liquid)
+    @test liquids(stock(D))[rgt"water"] ≈ 80u"mL" && solids(stock(D))[rgt"paba"] ≈ 10u"g"
+    S=Well(nothing,"S",Well1000000;stock=(10u"g"*rgt"paba")+(10u"mL"*rgt"water")); T=Well(nothing,"T",Well1000000)
+    observe!(S,:sterile,true); observe!(T,:sterile,true)
+    transfer!(S,T,5u"mL";class=Liquid); @test is_sterile(S) && is_sterile(T)
+    transfer!(S,T,1u"g";class=Solid); @test is_sterile(S) && is_sterile(T)
+    transfer!(S,T,5u"mL";class=Liquid,aseptic=false); @test !is_sterile(S) && !is_sterile(T)
+    # drain!, sterilize!, empty! are unaffected
+    w=mk(); drain!(w); @test stock(w) isa Culture && isempty(liquids(stock(w))) && isempty(solids(stock(w)))
+    w=mk(); sterilize!(w); @test stock(w) isa Solution || stock(w) isa Mixture || stock(w) isa Empty
+    w=mk(); empty!(w); @test stock(w) isa Empty
+end
+
 @testset "Sterility flag and rule" begin
     sw()=Well(nothing,"w",Well1000000;stock=100u"mL"*rgt"water")
     @test !is_sterile(Well(nothing,"new",Well1000000)) # a new well is not sterile
