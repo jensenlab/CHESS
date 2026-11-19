@@ -162,6 +162,42 @@ const SERIAL_DILUTION_STEP = FunctionStepType("serial_dilution", 1;
         finish(c)
     end)
 
+# Titrant added as a list of cumulative volumes: each addition is the difference to the previous one, and
+# a planned read follows each addition (and precedes the first when `read_initial` is true).
+const TITRATE_STEP = FunctionStepType("titrate", 1;
+    parse = (step, ctx) -> begin
+        p = step.params
+        _only!(p, "vessel", "titrant", "cumulative", "read", "unit", "instrument", "read_initial", "aseptic")
+        cum = [_param(ctx, Dict("v" => v), "v", :volume; label = "cumulative[$i]") for (i, v) in enumerate(_list(p, "cumulative"))]
+        cum[1] > 0u"µL" || throw(StepError("parameter \"cumulative[1]\": must be positive"))
+        for i in 2:length(cum)
+            cum[i] > cum[i-1] || throw(StepError("parameter \"cumulative[$i]\": $(quantity_string(cum[i])) is not above the previous volume $(quantity_string(cum[i-1]))"))
+        end
+        read = _param(ctx, p, "read", :string; default = nothing)
+        isnothing(read) && any(k -> haskey(p, k), ("unit", "instrument", "read_initial")) &&
+            throw(StepError("\"unit\", \"instrument\" and \"read_initial\" need a \"read\""))
+        (vessel = _param(ctx, p, "vessel", :loc), titrant = _param(ctx, p, "titrant", :loc), cumulative = cum, read = read,
+         unit = get(p, "unit", nothing), instrument = _param(ctx, p, "instrument", :loc; default = nothing),
+         read_initial = _param(ctx, p, "read_initial", :bool; default = true),
+         aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
+    end,
+    bind = (x, ctx) -> begin
+        resolve(ctx, x.vessel); resolve(ctx, x.titrant); isnothing(x.instrument) || resolve(ctx, x.instrument)
+        x
+    end,
+    expand = (x, ctx) -> begin
+        c = Children(ctx)
+        read!() = isnothing(x.read) || add!(c, "plan_read"; location = x.vessel, read = x.read, unit = x.unit, instrument = x.instrument)
+        x.read_initial && read!()
+        prev = zero(first(x.cumulative))
+        for v in x.cumulative
+            add!(c, "transfer"; source = x.titrant, destination = x.vessel, quantity = float(v - prev), aseptic = x.aseptic)
+            read!()
+            prev = v
+        end
+        finish(c)
+    end)
+
 # ---- separations and cultures ----
 
 const DECANT_STEP = FunctionStepType("decant", 1;

@@ -95,12 +95,12 @@ vol(w) = volume_estimate(stock(w))
 @testset "step types are registered" begin
     names = sort(unique(first.(keys(CHESSProtocols.step_type_registry))))
     for n in ("transfer", "discard", "move", "set_environment", "activate", "lock", "observe", "plan_read", "hold", "manual_mark",
-              "weigh_in", "bring_to_volume", "make_solution", "dilute_to_concentration", "serial_dilution", "decant", "centrifuge",
+              "weigh_in", "bring_to_volume", "make_solution", "dilute_to_concentration", "serial_dilution", "titrate", "decant", "centrifuge",
               "wash", "lyophilize", "inoculate", "start_culture", "read_plate", "kinetic_read", "autoclave", "load_deck", "pourcast")
         @test n in names
         @test step_type_versions(n) == [1]
     end
-    @test length(STEP_TYPES_V1) == 26
+    @test length(STEP_TYPES_V1) == 27
     register_step_types_v1!() # registering again changes nothing
     @test length(STEP_TYPES_V1) == length(unique(step_type_name.(STEP_TYPES_V1)))
     @test_throws DuplicateRegistrationError register_step_type!(STEP_TYPES_V1[1])
@@ -627,17 +627,12 @@ end
 
 @testset "golden: titration" begin
     # one medium weighed into water and brought to volume, titrated with an acid; the increments are given as cumulative
-    # volumes, the generator of the protocol turns them into the amounts added each time
-    cumulative = [0.5, 1.0, 2.0]u"mL"
-    deltas = [cumulative[1]; diff(cumulative)]
+    # volumes and the titrate step turns them into the amount added each time
     steps = Step[ST("medium", "make_solution"; vessel = "a/A1", solutes = [Dict("source" => "salt/A1", "mass" => "2 g")],
                     diluent = "water/A1", volume = "100 mL", initial_volume = "90 mL"),
                  ST("cal", "manual_mark"; text = "calibrate the pH probe in the pH 4, 7 and 10 buffers"),
-                 ST("read0", "plan_read"; location = "a/A1", read = "PAbsorbance", instrument = "reader")]
-    for (k, d) in enumerate(deltas)
-        push!(steps, ST("add$k", "transfer"; source = "acid/A1", destination = "a/A1", quantity = quantity_string(d)))
-        push!(steps, ST("read$k", "plan_read"; location = "a/A1", read = "PAbsorbance", instrument = "reader"))
-    end
+                 ST("titr", "titrate"; vessel = "a/A1", titrant = "acid/A1", cumulative = ["0.5 mL", "1 mL", "2 mL"],
+                    read = "PAbsorbance", instrument = "reader")]
     c, r, t = run_steps(steps)
     @test succeeded(c)
     @test golden_ok(t, [
@@ -648,8 +643,8 @@ end
         (:transfer, "acid/A1", "a/A1", 1.0u"mL"), (:plan_read, "a/A1"),
     ])
     @test vol(r["a"][1, 1]) ≈ 102u"mL"
-    @test [x.step_id for x in trace(t)] == ["medium", "medium", "medium", "read0", "add1", "read1", "add2", "read2", "add3", "read3"]
-    @test c.stamp.step_types == ["bring_to_volume@1", "make_solution@1", "manual_mark@1", "plan_read@1", "transfer@1", "weigh_in@1"]
+    @test [x.step_id for x in trace(t)] == [fill("medium", 3); fill("titr", 7)]
+    @test c.stamp.step_types == ["bring_to_volume@1", "make_solution@1", "manual_mark@1", "plan_read@1", "titrate@1", "transfer@1", "weigh_in@1"]
     @test only(s for s in c.steps if s.step.id == "cal").children == [] # a manual mark compiles to nothing
 end
 
@@ -731,4 +726,31 @@ end
     @test !succeeded(bad) && any(occursin("from an empty well", d.message) for d in bad.diagnostics)
     washless = compile(P("culture preparation", stage2), MemoryTarget(step_roles()))
     @test !succeeded(washless) && any(occursin("holds no liquid", d.message) for d in washless.diagnostics)
+end
+
+@testset "titrate" begin
+    c, r, t = run_steps([ST("ti", "titrate"; vessel = "a/A1", titrant = "acid/A1", cumulative = ["1 mL", "1.5 mL", "4 mL"],
+                            read = "PAbsorbance", unit = "percent", instrument = "reader")]; setup = r -> deposit!(r["a"][1, 1], 10u"mL" * rgt"stwater"))
+    @test succeeded(c)
+    @test golden_ok(t, [(:plan_read, "a/A1"), (:transfer, "acid/A1", "a/A1", 1u"mL"), (:plan_read, "a/A1"),
+                        (:transfer, "acid/A1", "a/A1", 0.5u"mL"), (:plan_read, "a/A1"),
+                        (:transfer, "acid/A1", "a/A1", 2.5u"mL"), (:plan_read, "a/A1")])
+    @test vol(r["a"][1, 1]) ≈ 14u"mL" && instructions(t)[1].args["unit"] == u"percent"
+    @test [x.path for x in trace(t)][2] == ["ti", "ti.2"]
+    # without reads, or without the initial read
+    c2, _, t2 = run_steps([ST("ti", "titrate"; vessel = "a/A1", titrant = "acid/A1", cumulative = ["1 mL", "2 mL"])])
+    @test succeeded(c2) && [x.kind for x in instructions(t2)] == [:transfer, :transfer]
+    c3, _, t3 = run_steps([ST("ti", "titrate"; vessel = "a/A1", titrant = "acid/A1", cumulative = ["1 mL"], read = "PAbsorbance", read_initial = false)])
+    @test succeeded(c3) && [x.kind for x in instructions(t3)] == [:transfer, :plan_read]
+    mk(; kw...) = ST("ti", "titrate"; merge(Dict(:vessel => "a/A1", :titrant => "acid/A1", :cumulative => ["1 mL", "2 mL"]), Dict(kw))...)
+    @test any(occursin("not above the previous volume", m) for m in first(messages(mk(cumulative = ["2 mL", "1 mL"]))))
+    @test any(occursin("not above the previous volume", m) for m in first(messages(mk(cumulative = ["1 mL", "1 mL"]))))
+    @test any(occursin("must be positive", m) for m in first(messages(mk(cumulative = ["0 mL"]))))
+    @test any(occursin("must not be empty", m) for m in first(messages(mk(cumulative = []))))
+    @test any(occursin("cumulative[2]", m) for m in first(messages(mk(cumulative = ["1 mL", "2 g"]))))
+    @test any(occursin("need a \"read\"", m) for m in first(messages(mk(instrument = "reader"))))
+    @test any(occursin("unknown read kind", m) for m in first(messages(mk(read = "pH"))))
+    @test any(occursin("missing parameter \"titrant\"", m) for m in first(messages(ST("ti", "titrate"; vessel = "a/A1", cumulative = ["1 mL"]))))
+    @test any(occursin("must be a well", m) for m in first(messages(mk(vessel = "a"))))
+    @test any(occursin("unknown parameter", m) for m in first(messages(mk(rate = 1))))
 end

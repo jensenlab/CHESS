@@ -4,9 +4,9 @@
 CurrentModule = CHESSProtocols
 ```
 
-`CHESSProtocols` registers 26 step types at version 1 when it loads. [`STEP_TYPES_V1`](@ref) lists them and
+`CHESSProtocols` registers 27 step types at version 1 when it loads. [`STEP_TYPES_V1`](@ref) lists them and
 [`register_step_types_v1!`](@ref) registers them, skipping any that are already present. Ten are written
-as operations or timing marks; sixteen are composites that expand to other steps. Each compiled
+as operations or timing marks; seventeen are composites that expand to other steps. Each compiled
 protocol records the `name@version` of every type it used, so a later version of a type never changes an
 earlier compile. See [Protocols](protocols.md) for the compiler passes and the file format.
 
@@ -64,6 +64,7 @@ the IDs `s.1`, `s.2` and so on, and every instruction records the path to its st
 | `make_solution` | `vessel`, `solutes` (list of `source` and `mass`), `diluent`, `volume`; optional `initial_volume`, `aseptic` | The initial diluent, a `weigh_in` per solute, then `bring_to_volume`. |
 | `dilute_to_concentration` | `source`, `destination`, `diluent`, `reagent`, `concentration`, `volume`; optional `aseptic` | A transfer of the source and a transfer of diluent so that `volume` reaches `concentration`. The concentration is mass per volume, amount per volume or a percentage of a liquid. |
 | `serial_dilution` | `source`, `diluent`, `destinations`, `factor`, `volume`; optional `discard_last` (default true), `aseptic` | Diluent into every destination, the source into the first, each destination into the next, and a discard of `volume` from the last. Mixing is not modeled. |
+| `titrate` | `vessel`, `titrant`, `cumulative` (list of volumes); optional `read`, `unit`, `instrument`, `read_initial` (default true), `aseptic` | A transfer of the titrant per increment, where each amount is the difference between consecutive cumulative volumes, with a planned read before the first transfer and after each one when `read` is given. |
 | `decant` | `vessel`; optional `residual`, `into`, `aseptic` | A discard, or a transfer into `into`, of the solution above the residual volume. Solids stay. |
 | `centrifuge` | `instrument`, `time`; optional `speed` | Activate, a hold of at least `time`, deactivate. `speed` is recorded and not modeled. |
 | `wash` | `vessel`, `method` (`centrifuge` or `filter`), `medium`, `volume`, `cycles`; optional `residual`, `waste`, `aseptic`; with `centrifuge`: `centrifuge`, `time`, `speed` | Per cycle, a centrifuge step for the centrifuge method, a decant, and a transfer of the medium. |
