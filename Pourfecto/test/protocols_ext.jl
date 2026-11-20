@@ -67,6 +67,12 @@ end
     @test all(s -> !isempty(s.params["loading"]) && !isempty(s.params["transfers"]), steps)
     @test all(m -> m["return_to"] == "bench", Iterators.flatten(s.params["loading"] for s in steps))
 
+    # a picture of each deck layout, named in the step
+    mktempdir() do dir
+        with_images = CHESSProtocols.pourcast_steps(pc, roles; id_prefix = "t", image_dir = dir)
+        @test all(s -> isfile(joinpath(dir, s.params["image"])), with_images)
+    end
+
     # a handler kind without a role in the lab cannot be resolved
     @test_throws Exception CHESSProtocols.pourcast_steps(pc, Dict("src" => src, "tgt" => tgt, "bench" => bench))
 end

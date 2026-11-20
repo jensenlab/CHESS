@@ -454,7 +454,9 @@ function _render_pourcast(step, x, rc)
     for m in x.loading
         isnothing(m.return_to) || push!(d, string("Unload: ", _move_line(rc, (child = m.child, parent = m.return_to, lock = nothing))))
     end
-    if !isempty(x.loading)
+    if !isnothing(x.image) && rc.format === :markdown
+        push!(d, string("![Deck layout", isnothing(x.handler) ? "" : string(" of ", locref_string(x.handler)), "](", x.image, ")"))
+    elseif !isempty(x.loading)
         nm = string(rc.protocol.name, "-", step.id, "-deck")
         img = render_image(rc, nm, string("Deck layout", isnothing(x.handler) ? "" : string(" of ", locref_string(x.handler))), _deck_svg(string("Deck layout of ", isnothing(x.handler) ? step.id : locref_string(x.handler)), x.loading))
         isnothing(img) || push!(d, img)

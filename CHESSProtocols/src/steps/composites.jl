@@ -558,7 +558,7 @@ const POURCAST_RUN_STEP = FunctionStepType("pourcast_run", 1;
 const POURCAST_STEP = FunctionStepType("pourcast", 1;
     parse = (step, ctx) -> begin
         p = step.params
-        _only!(p, "name", "handler", "program", "loading", "transfers", "cast")
+        _only!(p, "name", "handler", "program", "loading", "transfers", "cast", "image")
         haskey(p, "cast") != haskey(p, "transfers") || throw(StepError("a pourcast step needs exactly one of \"cast\" and \"transfers\""))
         loading = haskey(p, "loading") ? map(1:length(_list(p, "loading"))) do i
             it = _item(p, "loading", i, "child", "parent", "return_to", "lock")
@@ -569,7 +569,7 @@ const POURCAST_STEP = FunctionStepType("pourcast", 1;
         end : []
         transfers = haskey(p, "transfers") ? _parse_pour_transfers(ctx, p, "transfers") : []
         (name = _param(ctx, p, "name", :string; default = nothing), handler = _param(ctx, p, "handler", :loc; default = nothing),
-         program = _param(ctx, p, "program", :string; default = nothing),
+         program = _param(ctx, p, "program", :string; default = nothing), image = _param(ctx, p, "image", :string; default = nothing),
          cast = _param(ctx, p, "cast", :string; default = nothing), loading = loading, transfers = transfers)
     end,
     bind = (x, ctx) -> begin

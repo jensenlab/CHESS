@@ -40,11 +40,15 @@ pair of a layout is transferred in the first layout that holds it. `roles` maps 
 instrument product (matched by product name), with each deck position checked against the handler's open slots (the handler picks the slot a labware sits in). A
 configuration without an instrument product, such as a hand pipette, has no handler.
 
+With `image_dir`, a picture of each deck layout (`Pourfecto.plot_slotting`, which shows the slot within each position)
+is written there as a PNG and its file name is the step's `image` parameter.
+
 Each step loads the labware onto the handler and, with `bench`, returns it there. The step ID is
 `id_prefix_configuration_layout`.
 """
 function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDict; id_prefix::AbstractString = "pour",
-                                       bench::Union{Nothing,AbstractString} = "bench", packing_method::Function = Pourfecto.packing_greedy)
+                                       bench::Union{Nothing,AbstractString} = "bench", packing_method::Function = Pourfecto.packing_greedy,
+                                       image_dir::Union{Nothing,AbstractString} = nothing)
     role_of = IdDict{Any,String}(v => String(k) for (k, v) in roles)
     rolename(l) = get(role_of, l, nothing)
     sources, targets = Pourfecto.source_labware(p), Pourfecto.target_labware(p)
@@ -106,6 +110,12 @@ function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDic
             ps = Dict{String,Any}("name" => string(cname, length(layouts) > 1 ? string(" layout ", n) : ""),
                                   "program" => string("pourfecto ", lowercase(cname), " layout ", n, " of ", length(layouts)),
                                   "transfers" => transfers)
+            if !isnothing(image_dir)
+                mkpath(image_dir)
+                file = string(id_prefix, "_", lowercase(cname), "_", n, "_deck.png")
+                Pourfecto.Plots.savefig(Pourfecto.plot_slotting(Pourfecto.deck(cfg), Pourfecto.SlottingDict(l => layout[l] for l in placed)), joinpath(image_dir, file))
+                ps["image"] = file
+            end
             isnothing(handler) || (ps["handler"] = handler)
             isempty(loading) || (ps["loading"] = loading)
             push!(steps, CHESSProtocols.Step(string(id_prefix, "_", lowercase(cname), "_", n), "pourcast", 1, ps))

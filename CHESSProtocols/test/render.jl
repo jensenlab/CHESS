@@ -175,4 +175,13 @@ end
         @test !occursin("![", render_protocol(p))
         @test_throws ArgumentError render_protocol(p; format = :text, image_dir = dir)
     end
+    # a given image is referenced as it is, in place of the drawn layout, and only in markdown
+    q = Protocol("deck", [ST("pc", "pourcast"; handler = "reader", image = "layouts/pc.png",
+                             loading = [Dict("child" => "plate", "parent" => "bench")],
+                             transfers = [Dict("source" => "water/A1", "destination" => "plate/A1", "quantity" => "1 mL")])]; roles = ROLE_NAMES)
+    mktempdir() do dir
+        @test occursin("![Deck layout of reader](layouts/pc.png)", render_protocol(q; image_dir = dir))
+        @test isempty(readdir(dir))
+        @test !occursin("layouts/pc.png", render_protocol(q; format = :text))
+    end
 end
