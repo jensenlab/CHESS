@@ -66,7 +66,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
 
     # helper function that converts the design and slotting scheme into operations for the mantis
     
-    all(map(x-> x[1] in deck(config),values(slotting))) || ArgumentError("All deck positions in the SlottingDict must be present on the deck")
+    all(map(x-> x[1] in deck(config),values(slotting))) || throw(ArgumentError("All deck positions in the SlottingDict must be present on the deck"))
     S=length(sources)
     src_idx = vcat([fill(i,length(sources[i])) for i in 1:S]...)
     within_src_index = vcat([1:length(sources[i]) for i in 1:S]...) 
