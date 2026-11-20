@@ -61,7 +61,10 @@ makedocs(
                 "Encumbrances" => "manual/encumbrances.md",
                 "Instrument Interfaces" => "manual/instrument-interfaces.md",
             ],
-            "Protocols" => "manual/protocols.md",
+            "Protocols" => [
+                "Overview" => "manual/protocols.md",
+                "Step Types" => "manual/step-types.md",
+            ],
             "Interop" => "manual/interop.md",
             "Troubleshooting" => "manual/troubleshooting.md",
         ],

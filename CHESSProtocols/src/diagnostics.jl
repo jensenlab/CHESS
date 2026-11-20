@@ -57,3 +57,6 @@ function report!(d::Diagnostics, step_id::AbstractString, path::AbstractVector{<
     push!(d.items, Diagnostic(String(step_id), String.(path), pass, String(message)))
     return d
 end
+
+Base.:(==)(a::Diagnostic, b::Diagnostic) = a.step_id == b.step_id && a.path == b.path && a.pass == b.pass && a.message == b.message
+Base.:(==)(a::Diagnostics, b::Diagnostics) = a.items == b.items

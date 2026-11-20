@@ -7,9 +7,12 @@ and records. Compiling goes through five passes (parse, bind, expand, verify, lo
 target, and every instruction keeps a trace to the step it came from.
 
 The package provides the protocol file format with a content hash, the step-type interface and its
-registry, the lowering-target interface with a memory target and a file target, validation of a
-protocol against the registered step types, and a dry run that collects every error with its step and
-composite path. The compiler core depends on `CHESSCore` only.
+registry, the lowering-target interface with a memory target, a file target and a database target,
+validation of a protocol against the registered step types, and `compile`, which runs the passes, keeps
+the intermediate form of every step, stamps the step-type versions used and collects every error with
+its step and composite path. The database target reconstructs state at a ledger position, including the
+planned state of earlier protocols, and uploads the instructions in one transaction. The compiler core
+depends on `CHESSCore` only; the database target is a package extension that loads with `CHESSDatabase`.
 
 ## Installation
 
