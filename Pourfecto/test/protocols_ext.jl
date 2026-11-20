@@ -44,3 +44,29 @@ using Pourfecto, CHESSCore, CHESSProtocols, Unitful
     @test concentration(stock(roles["stock"][1, 1]), nacl) ≈ 5u"g" / 400u"mL" rtol = 1e-2
     CHESSProtocols.clear_pourcasts!()
 end
+
+@testset "CHESSProtocols: a solved Pourcast as pourcast steps" begin
+    water = string_to_component("water", Liquid)
+    nacl = string_to_component("NaCl", Solid)
+    src = build_location(location_kinds[:DeepWP96], "src")
+    for (i, w) in enumerate(children(src)[1:2])
+        w.stock = i == 1 ? 2u"mL" * water : 2u"mL" * water + 20u"mg" * nacl
+    end
+    tgt = build_location(location_kinds[:WP96], "tgt")
+    for (i, w) in enumerate(children(tgt)[1:4])
+        w.stock = 100u"µL" * water + (i - 1) * 1u"mg" * nacl
+    end
+    pc = pourfecto(Labware[src], Labware[tgt], ["cobra"]; solver_timelimit = 30)
+
+    handler = build_location(location_kinds[:Cobra], "cobra")
+    bench = build_location(location_kinds[:Bench], "bench")
+    roles = Dict("src" => src, "tgt" => tgt, "cobra" => handler, "bench" => bench)
+    steps = CHESSProtocols.pourcast_steps(pc, roles; id_prefix = "t")
+    @test !isempty(steps)
+    @test all(s -> s.type == "pourcast" && s.params["handler"] == "cobra", steps)
+    @test all(s -> !isempty(s.params["loading"]) && !isempty(s.params["transfers"]), steps)
+    @test all(m -> m["return_to"] == "bench", Iterators.flatten(s.params["loading"] for s in steps))
+
+    # a handler kind without a role in the lab cannot be resolved
+    @test_throws Exception CHESSProtocols.pourcast_steps(pc, Dict("src" => src, "tgt" => tgt, "bench" => bench))
+end

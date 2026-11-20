@@ -90,6 +90,12 @@ name, so the protocol declares a role of that name for every source and target l
 labware is listed in the step as `loading` or written as a `load_deck` step. A protocol file holds only the
 name, so the scheduling result must be registered before the protocol is compiled.
 
+A scheduling result can also be turned into steps directly. [`pourcast_steps`](@ref)`(result, roles; id_prefix)` returns
+one `pourcast` step per instrument and deck layout of the result, each with its `handler`, `loading` and the
+`transfers` that layout performs. The `Pourfecto` method needs the lab's roles: the handler of each configuration is the
+one role of the configuration's location kind, the labware roles are found by identity, and the labware return to the
+`bench` role after the run. The steps are stored in the protocol file, so the file does not depend on a registered result.
+
 `start_culture` and `autoclave` accept a well for `stock` and `vessel` and move the labware that holds it.
 
 ## Example

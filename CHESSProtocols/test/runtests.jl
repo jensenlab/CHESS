@@ -259,6 +259,10 @@ end
     end
     # the start-state description is taken when the target is built
     @test h["start_state"]["dst"]["name"] == "target plate"
+    # attribute and read-kind arguments are written by name
+    k = CHESSCore.AttributeKind(:Temperature, u"°C")
+    @test CHESSProtocols._json_arg(k(37u"°C")) == Dict{String,Any}("kind" => "Temperature", "value" => "37°C")
+    @test CHESSProtocols._json_arg(CHESSCore.ReadKind(:Absorbance, nothing, nothing)) == "Absorbance"
 end
 opstep(id, kind; args...) = Step(id, "placeholder_op", 1,
     Dict{String,Any}("kind" => string(kind), "args" => Dict{String,Any}(string(k) => v for (k, v) in args)))

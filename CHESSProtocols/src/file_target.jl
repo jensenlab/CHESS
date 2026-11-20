@@ -33,6 +33,9 @@ trace(t::FileTarget) = trace(t.inner)
 
 _json_arg(x::LocRef) = locref_string(x)
 _json_arg(x::Unitful.AbstractQuantity) = string(x)
+_json_arg(x::Attribute) = Dict{String,Any}("kind" => String(x.kind.name),
+    "value" => ismissing(x.value) ? nothing : isunknown(x.value) ? "unknown" : string(x.value * x.kind.unit))
+_json_arg(x::ReadKind) = String(x.name)
 _json_arg(x::AbstractDict) = Dict{String,Any}(string(k) => _json_arg(v) for (k, v) in x)
 _json_arg(x::AbstractVector) = Any[_json_arg(v) for v in x]
 _json_arg(x) = x
