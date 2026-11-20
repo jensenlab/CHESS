@@ -357,3 +357,27 @@ and its manual marks are copied. The content hash covers the step as written and
 compiled to, with every location reference followed to the location its role is bound to. A step that
 changed, or a new step, starts without completion. `protocol_revisions` lists the revisions of a protocol
 in an experiment.
+
+## Stages and dependencies
+
+An experiment with several stages has one protocol file per stage. A protocol lists the protocols it follows
+in the optional `after` field, by protocol name:
+
+```json
+{"format": "chess-protocol", "format_version": 1, "name": "inoculation", "revision": 1,
+ "after": ["overnight culture", "wash"], "steps": []}
+```
+
+Compiling is never blocked by `after`: a stage compiles against the state the earlier stages leave, so the
+whole experiment can be planned in advance. Executing a stage waits until the stages it follows are complete.
+
+Without a database, `compile_directory` reads the protocol files of a directory, uses the highest revision of
+each protocol, puts the stages in dependency order with `stage_order` and compiles them in turn against the same
+roles. A name in `after` that no file defines, a protocol given twice and a cycle are errors.
+
+With a database, `commit!` stores each `after` entry as one row of `ProtocolDependencies` (experiment, protocol
+name, predecessor name and a kind, currently `"after"`). The edges belong to the protocol name, so all revisions
+share them, and a committed enforced revision replaces the edges of the earlier one. A cycle is refused at
+commit. `protocol_dependencies` lists the edges of a protocol. `execution_gate` reports whether a protocol is
+blocked and which predecessors it waits for; a predecessor is complete when every step of its newest
+committed revision is done. The gate only reports. It does not refuse a compile or a ledger entry.

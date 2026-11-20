@@ -239,3 +239,61 @@ tr_real_transfer(src, dst, vol) = (upload(transfer!, src, dst, vol); get_last_le
         end
     end
 end
+
+@testset "trace database: dependencies" begin
+    with_scratch_database() do
+        exp_id = upload_experiment("stages", "test")
+        src = generate_location(ProtocolTestLab.PPlate96, "dep source")
+        dst = generate_location(ProtocolTestLab.PPlate96, "dep target")
+        upload(observe!, src[1, 1], rgt"water", 1000u"µL")
+        ids = Dict("src" => src, "dst" => dst)
+        st(name, steps...; after = String[], revision = 1) = Protocol(name, collect(Step, steps); roles = ["src", "dst"], after, revision)
+        mv(id, from, to) = opstep(id, :transfer; source = from, destination = to, quantity = "10 µL")
+        hold(id) = Step(id, "trace_hold", 1, Dict("hours" => 1))
+        commit_stage(p; kw...) = commit!(compile(p, DatabaseTarget(exp_id; roles = ids, kw...)))
+
+        s1 = commit_stage(st("one", mv("a", "src/A1", "dst/A1"), hold("w")))
+        @test protocol_dependencies(s1.protocol_id) == []
+        @test execution_gate(s1.protocol_id) == (blocked = false, waiting_on = String[])
+        # a stage may be committed (compiled) while its predecessor is unfinished; its execution is blocked
+        s2 = commit_stage(st("two", mv("b", "dst/A1", "dst/B1"); after = ["one"]))
+        @test protocol_dependencies(s2.protocol_id) == [(predecessor = "one", kind = "after")]
+        @test execution_gate(s2.protocol_id) == (blocked = true, waiting_on = ["one"])
+        # a predecessor that was never committed is not complete
+        s3 = commit_stage(st("three", mv("c", "dst/B1", "dst/C1"); after = ["one", "two", "ghost"]))
+        @test execution_gate(s3.protocol_id).waiting_on == ["one", "two", "ghost"]
+        # finishing the predecessor opens the gate: the step with an operation by completion, the hold by a mark
+        e1 = Dict(x.step_id => x.encumbrance_ids for x in protocol_trace(s1.protocol_id))
+        upload_encumbrance_completion(e1["a"][1], tr_real_transfer(src[1, 1], dst[1, 1], 10u"µL"))
+        @test execution_gate(s2.protocol_id).blocked
+        mark_step_done!(s1.protocol_id, "w"; time = now() - Minute(1))
+        @test execution_gate(s2.protocol_id) == (blocked = false, waiting_on = String[])
+        @test execution_gate(s3.protocol_id).waiting_on == ["two", "ghost"]
+        # as of an earlier position the gate was closed
+        @test execution_gate(s2.protocol_id; sequence_id = 1, time = now() - Hour(1)).blocked
+
+        # the edge table: one row per edge, by base name, with a kind
+        @test query_db("SELECT BaseName, PredecessorBaseName, Kind FROM ProtocolDependencies WHERE BaseName = 'three' ORDER BY ID").PredecessorBaseName == ["one", "two", "ghost"]
+        @test only(unique(query_db("SELECT Kind FROM ProtocolDependencies").Kind)) == "after"
+
+        # a revision shares the stage's edges, and its own `after` replaces them
+        s2b = commit_stage(st("two", mv("b", "dst/A1", "dst/B1"); revision = 2); revises = s2.protocol_id)
+        @test protocol_dependencies(s2b.protocol_id) == [] && protocol_dependencies(s2.protocol_id) == []
+        s2c = commit_stage(st("two", mv("b", "dst/A1", "dst/B1"); after = ["one"], revision = 3); revises = s2b.protocol_id)
+        @test protocol_dependencies(s2c.protocol_id) == [(predecessor = "one", kind = "after")]
+        # a revision of the predecessor is what the gate looks at
+        s1b = commit_stage(st("one", mv("a", "src/A1", "dst/A1"), hold("w"); revision = 2); revises = s1.protocol_id)
+        @test s1b.carried_over == ["a", "w"]
+        @test execution_gate(s2c.protocol_id).blocked == false
+        s1c = commit_stage(st("one", mv("a", "src/A1", "dst/A1"), mv("more", "src/A1", "dst/A2"), hold("w"); revision = 3); revises = s1b.protocol_id)
+        @test execution_gate(s2c.protocol_id) == (blocked = true, waiting_on = ["one"])
+
+        # a cycle is refused and nothing is written
+        n = (tr_count("ProtocolDependencies"), tr_count("Protocols"))
+        @test_throws ArgumentError commit_stage(st("one", mv("a", "src/A1", "dst/A1"); after = ["two"], revision = 4); revises = s1c.protocol_id)
+        @test (tr_count("ProtocolDependencies"), tr_count("Protocols")) == n
+        # an unenforced preview does not change the edges
+        commit_stage(st("two", mv("b", "dst/A1", "dst/B1"); revision = 4); revises = s2c.protocol_id, enforce = false)
+        @test protocol_dependencies(s2c.protocol_id) == [(predecessor = "one", kind = "after")]
+    end
+end

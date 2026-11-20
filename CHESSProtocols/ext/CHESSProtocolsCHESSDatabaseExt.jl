@@ -12,7 +12,8 @@ using CHESSProtocols, CHESSCore, CHESSDatabase, Dates
 import CHESSProtocols: commit!, DatabaseTarget, MemoryTarget, Compilation, CommitRecord, instructions,
     instruction_operation, parse_locref, resolve_role, trace, step_traces, stamp_dict, canonical_json, protocol_hash,
     StepProgress, progress_state, step_progress, mark_step_done!, protocol_trace, protocol_compile,
-    protocol_revisions, file_matches, Protocol, _parse_json
+    protocol_revisions, file_matches, Protocol, _parse_json, _find_cycle, protocol_dependencies, execution_gate,
+    ProtocolFormatError
 
 _role_id(x::Integer) = Int(x)
 _role_id(x::Location) = Int(location_id(x))
@@ -102,6 +103,18 @@ const _TRACE_STATEMENTS = (
     );
     """,
     "CREATE INDEX IF NOT EXISTS idx_stepmarks_step ON ProtocolStepMarks(ProtocolID, StepID);",
+    # one row per edge between protocols of an experiment, by base name; `Kind` leaves room for other kinds of edge
+    """
+    CREATE TABLE IF NOT EXISTS ProtocolDependencies(
+        ID INTEGER PRIMARY KEY NOT NULL,
+        ExperimentID INTEGER NOT NULL,
+        BaseName TEXT NOT NULL,
+        PredecessorBaseName TEXT NOT NULL,
+        Kind TEXT NOT NULL DEFAULT 'after',
+        FOREIGN KEY(ExperimentID) REFERENCES Experiments(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
+        UNIQUE(ExperimentID, BaseName, PredecessorBaseName, Kind)
+    );
+    """,
 )
 
 _ensure_trace_tables!() = foreach(execute_db, _TRACE_STATEMENTS)
@@ -220,11 +233,34 @@ function _carry_over!(old::Integer, new::Integer, traces)
     return [st.step_id for st in traces if st.step_id in carried]
 end
 
+# The stored edges of the experiment with the edges of `base` replaced by `after`: refused if they form a cycle.
+function _check_dependencies(experiment_id::Integer, base::AbstractString, after::AbstractVector{String})
+    edges = Dict{String,Vector{String}}()
+    if _have_trace_tables()
+        for r in eachrow(query_db("SELECT BaseName, PredecessorBaseName FROM ProtocolDependencies WHERE ExperimentID = ? AND Kind = 'after'", (experiment_id,)))
+            r.BaseName == base || push!(get!(edges, r.BaseName, String[]), r.PredecessorBaseName)
+        end
+    end
+    edges[String(base)] = collect(after)
+    cyc = _find_cycle(edges)
+    isnothing(cyc) || throw(ArgumentError("protocol \"$base\" cannot come after " * join(after, ", ") * ": protocols would follow each other in a cycle: " * join(cyc, " -> ")))
+    return nothing
+end
+
+function _write_dependencies!(experiment_id::Integer, p::Protocol)
+    execute_db("DELETE FROM ProtocolDependencies WHERE ExperimentID = ? AND BaseName = ? AND Kind = 'after'", (experiment_id, p.name))
+    for a in p.after
+        execute_db("INSERT INTO ProtocolDependencies(ExperimentID,BaseName,PredecessorBaseName,Kind) Values(?,?,?,'after')", (experiment_id, p.name, a))
+    end
+    return nothing
+end
+
 function commit!(t::DatabaseTarget, c::Compilation; file_path::Union{AbstractString,Nothing} = nothing)
     p = c.protocol
     name = something(t.name, string(p.name, " r", p.revision))
     isnothing(t.revises) || _check_revises(t, p)
     _ensure_trace_tables!()
+    t.enforce && _check_dependencies(t.experiment_id, p.name, p.after)
     traces = step_traces(c)
     # a second reconstruction at the stamped position: `encumber` applies each operation to its objects, and the
     # compile's own objects already hold the planned state
@@ -242,6 +278,7 @@ function commit!(t::DatabaseTarget, c::Compilation; file_path::Union{AbstractStr
             push!(ids, Int(encumber(pid, fun, args...; kw...)))
         end
         _write_links!(pid, c, traces, ids, file_path)
+        t.enforce && _write_dependencies!(t.experiment_id, p)
         if !isnothing(t.revises)
             append!(carried, _carry_over!(t.revises, pid, traces))
             t.enforce && _enforced_now(t.revises) && CHESSDatabase.upload_protocol_enforcement(t.revises, false)
@@ -270,6 +307,28 @@ function protocol_revisions(experiment_id::Integer, base_name::AbstractString)
     enforced = isempty(rows.ProtocolID) ? Int[] : intersect(Int.(rows.ProtocolID), Int.(CHESSDatabase.get_all_protocols().ProtocolID))
     return [(protocol_id = Int(r.ProtocolID), name = r.Name, revision = Int(r.Revision), file_hash = r.FileHash,
              enforced = Int(r.ProtocolID) in enforced) for r in eachrow(rows)]
+end
+
+function protocol_dependencies(protocol_id::Integer)
+    _have_trace_tables() || return NamedTuple[]
+    row = _compile_row(protocol_id)
+    isnothing(row) && return NamedTuple[]
+    rows = query_db("SELECT PredecessorBaseName, Kind FROM ProtocolDependencies WHERE ExperimentID = ? AND BaseName = ? ORDER BY ID",
+                    (_experiment_of(protocol_id), row.BaseName))
+    return [(predecessor = r.PredecessorBaseName, kind = r.Kind) for r in eachrow(rows)]
+end
+
+function execution_gate(protocol_id::Integer; sequence_id::Integer = get_last_sequence_id(), time::DateTime = Dates.now())
+    exp_id = _experiment_of(protocol_id)
+    waiting = String[]
+    for d in protocol_dependencies(protocol_id)
+        d.kind == "after" || continue
+        r = query_db("""SELECT c.ProtocolID FROM ProtocolCompiles c INNER JOIN Protocols p ON p.ID = c.ProtocolID
+            WHERE p.ExperimentID = ? AND c.BaseName = ? ORDER BY c.Revision DESC, c.ProtocolID DESC LIMIT 1""", (exp_id, d.predecessor))
+        finished = !isempty(r) && all(s -> s.state === :done, step_progress(Int(r.ProtocolID[1]); sequence_id, time))
+        finished || push!(waiting, d.predecessor)
+    end
+    return (blocked = !isempty(waiting), waiting_on = waiting)
 end
 
 function protocol_trace(protocol_id::Integer)

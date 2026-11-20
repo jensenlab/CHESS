@@ -32,11 +32,13 @@ Step(id::AbstractString, type::AbstractString; version::Integer = 1, params...) 
     Step(id, type, version, Dict{String,Any}(string(k) => v for (k, v) in params))
 
 """
-    Protocol(name, steps; revision=1, description="", roles=Role[])
+    Protocol(name, steps; revision=1, description="", roles=Role[], after=String[])
 
 The human-centric, pre-compiled source document. `name` is the base name; `revision` distinguishes
 files of the same protocol (`titration.r1.json`, `titration.r2.json`, see [`protocol_filename`](@ref)).
-Steps run in order. `roles` declares the names steps may refer to.
+Steps run in order. `roles` declares the names steps may refer to. `after` lists the base names of the
+protocols of the same experiment that this stage follows: its execution waits until they are complete,
+while compiling it does not (see [`stage_order`](@ref) and [`compile_directory`](@ref)).
 """
 struct Protocol
     name::String
@@ -44,11 +46,13 @@ struct Protocol
     description::String
     roles::Vector{Role}
     steps::Vector{Step}
+    after::Vector{String}
 end
 function Protocol(name::AbstractString, steps::AbstractVector{Step};
-        revision::Integer = 1, description::AbstractString = "", roles::AbstractVector = Role[])
+        revision::Integer = 1, description::AbstractString = "", roles::AbstractVector = Role[],
+        after::AbstractVector = String[])
     rs = Role[r isa Role ? r : Role(r) for r in roles]
-    return Protocol(String(name), Int(revision), String(description), rs, Vector{Step}(steps))
+    return Protocol(String(name), Int(revision), String(description), rs, Vector{Step}(steps), String[String(a) for a in after])
 end
 
 """
@@ -73,6 +77,7 @@ function protocol_dict(p::Protocol)
                                          "params" => s.params) for s in p.steps],
     )
     isempty(p.description) || (d["description"] = p.description)
+    isempty(p.after) || (d["after"] = Any[a for a in p.after])
     isempty(p.roles) || (d["roles"] = Any[
         isempty(r.description) ? Dict{String,Any}("name" => r.name) :
         Dict{String,Any}("name" => r.name, "description" => r.description) for r in p.roles])
@@ -119,7 +124,16 @@ function protocol_from_dict(d0)
         push!(steps, Step(_field(s, "id", String, w), _field(s, "type", String, w),
                           _field(s, "version", Integer, w), params))
     end
-    return Protocol(String(name), Int(revision), String(description), roles, steps)
+    after = String[]
+    after_in = get(d, "after", Any[])
+    after_in isa AbstractVector || throw(ProtocolFormatError("protocol: field \"after\" must be a list of protocol names"))
+    for (i, a) in enumerate(after_in)
+        a isa String && !isempty(a) || throw(ProtocolFormatError("protocol: after[$i] must be a protocol name"))
+        a == name && throw(ProtocolFormatError("protocol: \"$name\" cannot come after itself"))
+        a in after && throw(ProtocolFormatError("protocol: \"$a\" is listed twice in \"after\""))
+        push!(after, a)
+    end
+    return Protocol(String(name), Int(revision), String(description), roles, steps, after)
 end
 
 """

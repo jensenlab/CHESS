@@ -156,3 +156,22 @@ function protocol_revisions end
 longer matches the compile it was stamped with is detected. Needs `CHESSDatabase`.
 """
 function file_matches end
+
+"""
+    protocol_dependencies(protocol_id) -> Vector{NamedTuple}
+
+The edges that make database protocol `protocol_id` follow other protocols: one entry per predecessor with
+its `predecessor` base name and `kind` (`"after"`). Stored by base name in the experiment, so every
+revision of a protocol shares them. Needs `CHESSDatabase`.
+"""
+function protocol_dependencies end
+
+"""
+    execution_gate(protocol_id; sequence_id, time) -> NamedTuple
+
+Whether executing database protocol `protocol_id` is blocked: `blocked` and `waiting_on`, the base names of
+the predecessors that are not complete. A predecessor is complete when its newest committed revision exists
+and every step of it is `:done` ([`step_progress`](@ref)). A predecessor that was never committed counts as
+not complete. The gate only reports; compiling and recording operations are never refused. Needs `CHESSDatabase`.
+"""
+function execution_gate end
