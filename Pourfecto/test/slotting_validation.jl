@@ -34,4 +34,24 @@ using Pourfecto, CHESSCore, Unitful, DataFrames
         tempest = Pourfecto.configurations["tempest"]
         @test_throws ArgumentError Pourfecto.convert_design(design,sources,targets,Pourfecto.SlottingDict(k=>(Pourfecto.deck(nimbus)[1],1) for k in keys(slotting)),tempest)
     end
+    @testset "Cobra design checks" begin
+        # a Cobra protocol needs the cobra_path setting, then a design that fits the plates
+        cobra = Pourfecto.configurations["cobra"]
+        cobra_source = build_location(location_kinds[:DeepWP96],"cobra_validation_source")
+        cobra_target = build_location(location_kinds[:WP96],"cobra_validation_target")
+        old_path = cobra.settings["cobra_path"]
+        try
+            cobra.settings["cobra_path"] = nothing
+            ok = DataFrame(zeros(length(cobra_target),2),:auto)
+            @test_throws ArgumentError Pourfecto.design_to_protocols(dir,ok,cobra_source,cobra_target,cobra)
+            cobra.settings["cobra_path"] = "C:\\Cobra\\"
+            short = DataFrame(zeros(length(cobra_target)-4,2),:auto)
+            @test_throws ErrorException Pourfecto.design_to_protocols(dir,short,cobra_source,cobra_target,cobra)
+            wide = DataFrame(zeros(length(cobra_target),length(cobra_source)+1),:auto)
+            @test_throws ErrorException Pourfecto.design_to_protocols(dir,wide,cobra_source,cobra_target,cobra)
+        finally
+            cobra.settings["cobra_path"] = old_path
+        end
+        # The multiple-of-four row check cannot be reached: every registered plate kind has a well count divisible by 4.
+    end
 end

@@ -71,6 +71,7 @@ include("test_problems/nimbus_four_channel_batching.jl")
 include("effective_capacity.jl")
 include("compile_shot_counts.jl")
 include("slotting_validation.jl")
+include("tempest_stacker.jl")
 include("precision.jl")
 
 if RUN_SOLVER_TESTS
