@@ -506,50 +506,96 @@ const LOAD_DECK_STEP = FunctionStepType("load_deck", 1;
         finish(c)
     end)
 
-# A Pourcast enters as one step. Its transfers come either from a registered in-memory scheduling result (`cast`,
-# read with `pourcast_transfers`) or inline (`transfers`); the loading movements are always listed in the step.
+function _parse_pour_transfers(ctx, p, key)
+    map(1:length(_list(p, key))) do i
+        it = _item(p, key, i, "source", "destination", "quantity", "class", "configuration", "aseptic")
+        (source = _param(ctx, it, "source", :loc; label = "$key[$i].source"),
+         destination = _param(ctx, it, "destination", :loc; label = "$key[$i].destination"),
+         quantity = _param(ctx, it, "quantity", :amount; label = "$key[$i].quantity"),
+         class = _param(ctx, it, "class", :class; label = "$key[$i].class", default = nothing),
+         configuration = _param(ctx, it, "configuration", :string; label = "$key[$i].configuration", default = nothing),
+         aseptic = _param(ctx, it, "aseptic", :bool; label = "$key[$i].aseptic", default = nothing))
+    end
+end
+
+function _transfer_params(t)
+    d = Dict{String,Any}("source" => t.source, "destination" => t.destination, "quantity" => t.quantity)
+    isnothing(t.class) || (d["class"] = t.class)
+    isnothing(t.configuration) || (d["configuration"] = t.configuration)
+    isnothing(t.aseptic) || (d["aseptic"] = t.aseptic)
+    return d
+end
+
+# The transfers a pourcast performs, grouped under one run: a pourcast step expands to load, run and unload, and this
+# is the run. The transfers are compiled one per well pair; the run is the task the technician sees.
+const POURCAST_RUN_STEP = FunctionStepType("pourcast_run", 1;
+    parse = (step, ctx) -> begin
+        p = step.params
+        _only!(p, "name", "handler", "program", "transfers")
+        (name = _param(ctx, p, "name", :string; default = nothing), handler = _param(ctx, p, "handler", :loc; default = nothing),
+         program = _param(ctx, p, "program", :string; default = nothing), transfers = _parse_pour_transfers(ctx, p, "transfers"))
+    end,
+    bind = (x, ctx) -> begin
+        for t in x.transfers
+            resolve(ctx, t.source); resolve(ctx, t.destination)
+        end
+        isnothing(x.handler) || resolve(ctx, x.handler)
+        x
+    end,
+    expand = (x, ctx) -> begin
+        c = Children(ctx)
+        for t in x.transfers
+            add!(c, "transfer"; source = t.source, destination = t.destination, quantity = t.quantity, class = t.class,
+                 configuration = t.configuration, aseptic = t.aseptic, instrument = x.handler)
+        end
+        finish(c)
+    end)
+
+# A Pourcast enters as one step and becomes three tasks: load the handler, run its program, unload. The transfers come
+# either from a registered in-memory scheduling result (`cast`, read with `pourcast_transfers`) or inline
+# (`transfers`). Each `loading` item moves `child` onto `parent` (a deck position) and, with `return_to`, back again
+# in the unload.
 const POURCAST_STEP = FunctionStepType("pourcast", 1;
     parse = (step, ctx) -> begin
         p = step.params
-        _only!(p, "name", "instrument", "loading", "transfers", "cast")
+        _only!(p, "name", "handler", "program", "loading", "transfers", "cast")
         haskey(p, "cast") != haskey(p, "transfers") || throw(StepError("a pourcast step needs exactly one of \"cast\" and \"transfers\""))
-        loading = haskey(p, "loading") ? _parse_moves(ctx, p, "loading") : []
-        transfers = haskey(p, "transfers") ? map(1:length(_list(p, "transfers"))) do i
-            it = _item(p, "transfers", i, "source", "destination", "quantity", "class", "configuration", "aseptic")
-            (source = _param(ctx, it, "source", :loc; label = "transfers[$i].source"),
-             destination = _param(ctx, it, "destination", :loc; label = "transfers[$i].destination"),
-             quantity = _param(ctx, it, "quantity", :amount; label = "transfers[$i].quantity"),
-             class = _param(ctx, it, "class", :class; label = "transfers[$i].class", default = nothing),
-             configuration = _param(ctx, it, "configuration", :string; label = "transfers[$i].configuration", default = nothing),
-             aseptic = _param(ctx, it, "aseptic", :bool; label = "transfers[$i].aseptic", default = nothing))
+        loading = haskey(p, "loading") ? map(1:length(_list(p, "loading"))) do i
+            it = _item(p, "loading", i, "child", "parent", "return_to", "lock")
+            (child = _param(ctx, it, "child", :loc; label = "loading[$i].child"),
+             parent = _param(ctx, it, "parent", :loc; label = "loading[$i].parent"),
+             return_to = _param(ctx, it, "return_to", :loc; label = "loading[$i].return_to", default = nothing),
+             lock = _param(ctx, it, "lock", :bool; label = "loading[$i].lock", default = nothing))
         end : []
-        (name = _param(ctx, p, "name", :string; default = nothing), instrument = _param(ctx, p, "instrument", :loc; default = nothing),
+        transfers = haskey(p, "transfers") ? _parse_pour_transfers(ctx, p, "transfers") : []
+        (name = _param(ctx, p, "name", :string; default = nothing), handler = _param(ctx, p, "handler", :loc; default = nothing),
+         program = _param(ctx, p, "program", :string; default = nothing),
          cast = _param(ctx, p, "cast", :string; default = nothing), loading = loading, transfers = transfers)
     end,
     bind = (x, ctx) -> begin
         for m in x.loading
             resolve(ctx, m.child); resolve(ctx, m.parent)
+            isnothing(m.return_to) || resolve(ctx, m.return_to)
         end
         for t in x.transfers
             resolve(ctx, t.source); resolve(ctx, t.destination)
         end
-        isnothing(x.instrument) || resolve(ctx, x.instrument)
+        isnothing(x.handler) || resolve(ctx, x.handler)
         x
     end,
     expand = (x, ctx) -> begin
         c = Children(ctx)
-        for m in x.loading
-            add!(c, "move"; child = m.child, parent = m.parent, lock = m.lock)
-        end
         transfers = x.transfers
         if !isnothing(x.cast)
             transfers = [(; source = t.source, destination = t.destination, quantity = t.quantity, class = nothing, configuration = nothing,
                           aseptic = nothing) for t in pourcast_transfers(_registered_pourcast(x.cast))]
             isempty(transfers) && throw(StepError("pourcast \"$(x.cast)\" has no transfers"))
         end
-        for t in transfers
-            add!(c, "transfer"; source = t.source, destination = t.destination, quantity = t.quantity, class = t.class,
-                 configuration = t.configuration, aseptic = t.aseptic, instrument = x.instrument)
-        end
+        isempty(x.loading) || add!(c, "load_deck";
+                                   items = [Dict{String,Any}("child" => m.child, "parent" => m.parent, "lock" => m.lock) for m in x.loading])
+        add!(c, "pourcast_run"; name = x.name, handler = x.handler, program = x.program, transfers = [_transfer_params(t) for t in transfers])
+        back = [m for m in x.loading if !isnothing(m.return_to)]
+        isempty(back) || add!(c, "load_deck";
+                              items = [Dict{String,Any}("child" => m.child, "parent" => m.return_to) for m in back])
         finish(c)
     end)

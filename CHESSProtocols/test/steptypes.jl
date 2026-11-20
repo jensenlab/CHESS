@@ -96,11 +96,11 @@ vol(w) = volume_estimate(stock(w))
     names = sort(unique(first.(keys(CHESSProtocols.step_type_registry))))
     for n in ("transfer", "discard", "move", "set_environment", "activate", "lock", "observe", "plan_read", "hold", "manual_mark",
               "weigh_in", "bring_to_volume", "make_solution", "dilute_to_concentration", "serial_dilution", "titrate", "decant", "centrifuge",
-              "wash", "lyophilize", "inoculate", "start_culture", "read_plate", "kinetic_read", "autoclave", "load_deck", "pourcast")
+              "wash", "lyophilize", "inoculate", "start_culture", "read_plate", "kinetic_read", "autoclave", "load_deck", "pourcast_run", "pourcast")
         @test n in names
         @test step_type_versions(n) == [1]
     end
-    @test length(STEP_TYPES_V1) == 27
+    @test length(STEP_TYPES_V1) == 28
     register_step_types_v1!() # registering again changes nothing
     @test length(STEP_TYPES_V1) == length(unique(step_type_name.(STEP_TYPES_V1)))
     @test_throws DuplicateRegistrationError register_step_type!(STEP_TYPES_V1[1])
@@ -585,23 +585,30 @@ end
 end
 
 @testset "pourcast" begin
-    c, r, t = run_steps([ST("pc", "pourcast"; name = "cast 1", instrument = "reader", loading = [Dict("child" => "a", "parent" => "bench")],
+    c, r, t = run_steps([ST("pc", "pourcast"; name = "cast 1", handler = "reader", program = "plate fill",
+                            loading = [Dict("child" => "a", "parent" => "bench", "return_to" => "incubator")],
                             transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "10 mL", "configuration" => "tip8"),
                                          Dict("source" => "salt/A1", "destination" => "a/A1", "quantity" => "1 g", "aseptic" => false)])])
-    @test succeeded(c)
-    @test briefs(t) == [(:move, "a", "bench"), (:transfer, "water/A1", "a/A1", "10 mL"), (:transfer, "salt/A1", "a/A1", "1 g")]
+    @test [d.message for d in c.diagnostics] == String[]
+    # load, the transfers of the run, unload
+    @test briefs(t) == [(:move, "a", "bench"), (:transfer, "water/A1", "a/A1", "10 mL"), (:transfer, "salt/A1", "a/A1", "1 g"), (:move, "a", "incubator")]
     @test instructions(t)[2].args["configuration"] == "tip8" && instructions(t)[3].args["aseptic"] === false
-    @test vol(r["a"][1, 1]) ≈ 10u"mL" && parent(r["a"]) === r["bench"]
-    @test [x.path for x in trace(t)][2] == ["pc", "pc.2"]
-    # loading is optional
-    c2, _, t2 = run_steps([ST("pc", "pourcast"; transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL")])])
-    @test succeeded(c2) && length(instructions(t2)) == 1
+    @test vol(r["a"][1, 1]) ≈ 10u"mL" && parent(r["a"]) === r["incubator"]
+    # the three tasks are the children of the step; the transfers sit under the run
+    @test [x.path for x in trace(t)] == [["pc", "pc.1", "pc.1.1"], ["pc", "pc.2", "pc.2.1"], ["pc", "pc.2", "pc.2.2"], ["pc", "pc.3", "pc.3.1"]]
+    # without return_to the labware stays on the deck; loading is optional
+    _, r2, t2 = run_steps([ST("pc", "pourcast"; loading = [Dict("child" => "a", "parent" => "bench")],
+                              transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL")])])
+    @test length(instructions(t2)) == 2 && parent(r2["a"]) === r2["bench"]
+    c3, _, t3 = run_steps([ST("pc", "pourcast"; transfers = [Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL")])])
+    @test succeeded(c3) && length(instructions(t3)) == 1
     tr(; kw...) = merge(Dict("source" => "water/A1", "destination" => "a/A1", "quantity" => "1 mL"), Dict(String(k) => v for (k, v) in kw))
     @test any(occursin("exactly one of \"cast\" and \"transfers\"", m) for m in first(messages(ST("pc", "pourcast"))))
     @test any(occursin("transfers[1].quantity", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(quantity = "1 K")]))))
     @test any(occursin("transfers[2].destination", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(), Dict("source" => "water/A1", "quantity" => "1 mL")]))))
     @test any(occursin("class", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(class = "gas")]))))
     @test any(occursin("loading[1].child", m) for m in first(messages(ST("pc", "pourcast"; loading = [Dict("parent" => "bench")], transfers = [tr()]))))
+    @test any(occursin("loading[1].return_to", m) for m in first(messages(ST("pc", "pourcast"; loading = [Dict("child" => "a", "parent" => "bench", "return_to" => "nowhere")], transfers = [tr()]))))
     @test any(occursin("unknown parameter", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr()], solver = "x"))))
     @test any(occursin("negative quantity", m) for m in first(messages(ST("pc", "pourcast"; transfers = [tr(quantity = "5 L")]))))
 end
@@ -658,7 +665,7 @@ end
            reagent = "stacid", concentration = "1 mol/L", volume = "50 mL"),
         ST("check", "manual_mark"; text = "the deck must match the diagram"),
         ST("deck", "load_deck"; items = [Dict("child" => k, "parent" => "bench") for k in ("plate", "t1", "t2", "t3")]),
-        ST("cast", "pourcast"; name = "neutralization", instrument = "reader",
+        ST("cast", "pourcast"; name = "neutralization", handler = "reader",
            transfers = [Dict("source" => "t1/A1", "destination" => "plate/A1", "quantity" => "1 mL"),
                         Dict("source" => "t2/A1", "destination" => "plate/A2", "quantity" => "1 mL"),
                         Dict("source" => "t3/A1", "destination" => "plate/B1", "quantity" => "1 mL"),
@@ -681,7 +688,7 @@ end
     @test vol(r["t3"][1, 1]) ≈ 48u"mL" && parent(r["t1"]) === r["bench"]
     @test unique(x.step_id for x in trace(t)) == ["src1", "src2", "titrant", "deck", "cast", "ph"]
     @test c.stamp.step_types == ["bring_to_volume@1", "dilute_to_concentration@1", "load_deck@1", "make_solution@1", "manual_mark@1",
-                                 "move@1", "plan_read@1", "pourcast@1", "read_plate@1", "transfer@1", "weigh_in@1"]
+                                 "move@1", "plan_read@1", "pourcast@1", "pourcast_run@1", "read_plate@1", "transfer@1", "weigh_in@1"]
     # a protocol written for another amount compiles to different instructions from the same steps
     c2, _, t2 = run_steps(steps[1:1]; setup = r -> deposit!(r["t1"][1, 1], 5u"mL" * rgt"stwater"))
     @test succeeded(c2) && qty(instructions(t2)[2]) ≈ 45u"mL"
@@ -694,7 +701,7 @@ end
                  incubator = "incubator", environment = [Dict("attribute" => "Temperature", "value" => "37 °C")], duration = "16 hr")]
     stage2 = [ST("wash", "wash"; vessel = "culture/A1", method = "centrifuge", medium = "water/A1", volume = "5 mL", cycles = 2,
                  residual = "0.5 mL", centrifuge = "centrifuge", time = "5 minute", waste = "waste/A1")]
-    stage3 = [ST("media", "pourcast"; name = "growth media", instrument = "reader", loading = [Dict("child" => "plate", "parent" => "bench")],
+    stage3 = [ST("media", "pourcast"; name = "growth media", handler = "reader", loading = [Dict("child" => "plate", "parent" => "bench")],
                  transfers = [Dict("source" => "water/A1", "destination" => "plate/$w", "quantity" => "1 mL") for w in ("A1", "A2", "A3")])]
     stage4 = [ST("inoc$k", "inoculate"; source = "culture/A1", destination = "plate/A$k", volume = "100 µL") for k in 1:3]
     stage5 = [ST("growth", "kinetic_read"; plate = "plate", read = "PAbsorbance", interval = "30 minute", count = 3, setup = "robotic",
@@ -764,11 +771,11 @@ CHESSProtocols.pourcast_transfers(c::FakeCast) = [(source = LocRef(s[1], [s[2]])
 @testset "pourcast from an in-memory object" begin
     clear_pourcasts!()
     register_pourcast!("cast 1", FakeCast([(("water", "A1"), ("a", "A1"), 10u"mL"), (("salt", "A1"), ("a", "A1"), 1.0u"g")]))
-    c, r, t = run_steps([ST("pc", "pourcast"; cast = "cast 1", loading = [Dict("child" => "a", "parent" => "bench")], instrument = "reader")])
+    c, r, t = run_steps([ST("pc", "pourcast"; cast = "cast 1", loading = [Dict("child" => "a", "parent" => "bench")], handler = "reader")])
     @test succeeded(c)
     @test golden_ok(t, [(:move, "a", "bench"), (:transfer, "water/A1", "a/A1", 10u"mL"), (:transfer, "salt/A1", "a/A1", 1u"g")])
     @test instructions(t)[2].args["instrument"] == LocRef("reader") && vol(r["a"][1, 1]) ≈ 10u"mL"
-    @test [x.path for x in trace(t)][3] == ["pc", "pc.3"]
+    @test [x.path for x in trace(t)][3] == ["pc", "pc.2", "pc.2.2"]
     # the registered object can be replaced; an unregistered name, a type without a method, and both sources are errors
     register_pourcast!("cast 1", FakeCast([(("water", "A1"), ("b", "A1"), 2u"mL")]))
     c2, r2, t2 = run_steps([ST("pc", "pourcast"; cast = "cast 1")])

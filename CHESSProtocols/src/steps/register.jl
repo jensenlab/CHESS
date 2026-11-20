@@ -1,7 +1,7 @@
 """
     STEP_TYPES_V1
 
-The version 1 step types: eight operations, `hold` and `manual_mark`, and seventeen composites. See
+The version 1 step types: eight operations, `hold` and `manual_mark`, and eighteen composites. See
 [Step Types](@ref "Step Types") for the parameters of each.
 """
 const STEP_TYPES_V1 = map(_with_template, (
@@ -12,7 +12,7 @@ const STEP_TYPES_V1 = map(_with_template, (
     # composites
     WEIGH_IN_STEP, BRING_TO_VOLUME_STEP, MAKE_SOLUTION_STEP, DILUTE_TO_CONCENTRATION_STEP, SERIAL_DILUTION_STEP, TITRATE_STEP,
     DECANT_STEP, CENTRIFUGE_STEP, WASH_STEP, LYOPHILIZE_STEP, INOCULATE_STEP, START_CULTURE_STEP,
-    READ_PLATE_STEP, KINETIC_READ_STEP, AUTOCLAVE_STEP, LOAD_DECK_STEP, POURCAST_STEP,
+    READ_PLATE_STEP, KINETIC_READ_STEP, AUTOCLAVE_STEP, LOAD_DECK_STEP, POURCAST_RUN_STEP, POURCAST_STEP,
 ))
 
 """

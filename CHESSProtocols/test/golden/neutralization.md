@@ -29,8 +29,6 @@
    - Move `t2` to `bench`.
    - Move `t3` to `bench`.
 6. **cast** Run the pourcast `neutralization` on `reader`:
-   - Transfer 1 mL from `t1/A1` to `plate/A1`.
-   - Transfer 1 mL from `t2/A1` to `plate/A2`.
-   - Transfer 1 mL from `t3/A1` to `plate/B1`.
-   - Transfer 1 mL from `t3/A1` to `plate/B2`.
+   - Run: 4 transfers from `t1`, `t2` and `t3` into `plate`.
+   - Total taken from each source: `t1` 1.0 mL, `t2` 1.0 mL and `t3` 2.0 mL.
 7. **ph** Read PAbsorbance on `plate` (wells A1, A2, B1, B2) on `reader`.

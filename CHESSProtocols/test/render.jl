@@ -72,7 +72,7 @@ end
 
 @testset "render: every step type has a template" begin
     @test all(has_render_template, STEP_TYPES_V1)
-    @test length(STEP_TYPES_V1) == 27
+    @test length(STEP_TYPES_V1) == 28
     p = all_types_protocol()
     @test isempty(validate_protocol(p))
     out = render_protocol(p; format = :text, strict = true)
@@ -89,7 +89,7 @@ end
             "Remove the liquid from culture/A1 and discard it.", "Centrifuge in centrifuge at 4000 g for 5 minute.",
             "Lyophilize culture/A1 in freezer for 8 hr.", "Autoclave a in autoclave at 121 °C and 2 atm for 20 minute, then move it to bench.",
             "Read PAbsorbance on plate 1 time, every 10 minute, with reader.", "Set Temperature of reader to 30 °C.",
-            "Run the pourcast:", "Perform the transfers of the scheduling result scheduled.", "Move plate to bench and lock it."]
+            "Run the pourcast:", "Run: perform the transfers of the scheduling result scheduled.", "Load: Move plate to bench and lock it."]
         @test occursin(expected, out)
     end
 end
@@ -159,4 +159,20 @@ end
     docs = [render_protocol(p; format = :text) for p in stage_order(reverse(stages))]
     @test [match(r"^(.*) \(revision", d)[1] for d in docs] == [p.name for p in stages]
     @test all(i -> occursin("After: " * stages[i-1].name, docs[i]), 2:5)
+end
+
+@testset "render: deck image of a pourcast" begin
+    p = Protocol("deck", [ST("pc", "pourcast"; name = "fill", handler = "reader", program = "plate fill",
+                             loading = [Dict("child" => "plate", "parent" => "bench", "return_to" => "incubator", "lock" => true),
+                                        Dict("child" => "a", "parent" => "bench")],
+                             transfers = [Dict("source" => "water/A1", "destination" => "plate/A1", "quantity" => "1 mL")])]; roles = ROLE_NAMES)
+    mktempdir() do dir
+        md = render_protocol(p; image_dir = dir)
+        @test occursin("![Deck layout of reader](deck-pc-deck.svg)", md)
+        svg = read(joinpath(dir, "deck-pc-deck.svg"), String)
+        @test occursin("<svg", svg) && occursin(">bench<", svg) && occursin("plate (locked)", svg) && occursin(">a<", svg)
+        @test occursin("Unload: Move `plate` to `incubator`.", md)
+        @test !occursin("![", render_protocol(p))
+        @test_throws ArgumentError render_protocol(p; format = :text, image_dir = dir)
+    end
 end
