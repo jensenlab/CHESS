@@ -55,3 +55,15 @@ using Pourfecto, CHESSCore, Unitful, DataFrames
         # The multiple-of-four row check cannot be reached: every registered plate kind has a well count divisible by 4.
     end
 end
+
+@testset "sub-threshold transfers are reported" begin
+    V = [0.0 0.0013; 5.0 0.0]
+    params = Pourfecto.ParameterDict()
+    params[:min_vol_threshold] = 0.1
+    params[:quiet] = false
+    @test_logs (:warn,r"1 planned transfers are smaller than min_vol_threshold") @test Pourfecto.warn_subthreshold_transfers(V,params) == 1
+    params[:quiet] = true
+    @test_logs @test Pourfecto.warn_subthreshold_transfers(V,params) == 1
+    params[:quiet] = false
+    @test_logs @test Pourfecto.warn_subthreshold_transfers([0.0 0.0; 5.0 0.0],params) == 0
+end

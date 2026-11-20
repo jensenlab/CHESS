@@ -627,3 +627,24 @@ function solution_quality_report(p::Pourcast)
 
     return DataFrame(stock = stocks, chemical_index = chem_idx, chemical = chem_name, slack_value = slack_values , tolerance = tolerances )
   end 
+
+"""
+    warn_subthreshold_transfers(model, params)
+
+Warn when the solved `model` contains source-to-target transfers `V[s,t]` between 0 and `min_vol_threshold`. Such transfers
+are numerical residue the solver kept because the constraints required it, typically when the sources are nearly
+exhausted. The compilers drop them, so the compiled protocol has fewer operations than the schedule counted, and the
+counts of `min_dispenses`, `min_aspirations` and `min_operations` include one operation for each. Returns the number of
+such transfers. Does nothing when `quiet` is set.
+"""
+warn_subthreshold_transfers(model::JuMP.Model,params::ParameterDict) = warn_subthreshold_transfers(JuMP.value.(model[:V]),params)
+
+function warn_subthreshold_transfers(V::AbstractMatrix{<:Real},params::ParameterDict)
+    threshold = params[:min_vol_threshold]
+    small = count(v -> 1e-9 < v < threshold,V)
+    if small > 0 && !get(params,:quiet,false)
+        total = sum(v for v in V if 1e-9 < v < threshold)
+        @warn "$small planned transfers are smaller than min_vol_threshold ($threshold µL), $(round(total,sigdigits=3)) µL in total. The compilers drop them, and the operation counts of the count objectives include one operation for each. This happens when the sources are nearly exhausted; check the source volumes."
+    end
+    return small
+end

@@ -486,6 +486,7 @@ function scheduler(source_labware::Vector{<:CHESSCore.Labware},target_labware::V
     mdl, parameters,sources,targets = build_scheduling_model(source_labware,target_labware,configs,parameters;kwargs...)
     mdl, parameters = solve_planning_model(mdl,sources,targets,parameters; kwargs...)
     mdl,parameters = solve_scheduling_model(mdl,parameters;kwargs...)
+    warn_subthreshold_transfers(mdl,parameters)
     mdl_solution= pourfecto_model_solution(mdl)
     obj_val = objective_value(mdl)
     finish_time = Dates.now()
