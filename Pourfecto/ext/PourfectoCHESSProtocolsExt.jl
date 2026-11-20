@@ -30,4 +30,88 @@ function CHESSProtocols.pourcast_transfers(p::Pourfecto.Pourcast)
     return out
 end
 
+"""
+    CHESSProtocols.pourcast_steps(p::Pourcast, roles; id_prefix = "pour", bench = "bench", packing_method = Pourfecto.packing_greedy)
+
+One `pourcast` step per configuration and deck layout of `p`, built the way `Pourfecto.compile` lays out its
+protocols: the labware that must share a deck are packed with `packing_method`, and every source and target
+pair of a layout is transferred in the first layout that holds it. `roles` maps role names to the labware
+`p` was solved for (matched by identity), and holds the handler of each configuration that has a location
+kind (matched by kind), with deck positions mapped to the handler's slots in order. A configuration without
+a location kind, such as a hand pipette, has no handler.
+
+Each step loads the labware onto the handler and, with `bench`, returns it there. The step ID is
+`id_prefix_configuration_layout`.
+"""
+function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDict; id_prefix::AbstractString = "pour",
+                                       bench::Union{Nothing,AbstractString} = "bench", packing_method::Function = Pourfecto.packing_greedy)
+    role_of = IdDict{Any,String}(v => String(k) for (k, v) in roles)
+    rolename(l) = get(role_of, l, nothing)
+    sources, targets = Pourfecto.source_labware(p), Pourfecto.target_labware(p)
+    for l in vcat(sources, targets)
+        isnothing(rolename(l)) && throw(CHESSProtocols.StepError("the labware \"$(CHESSCore.name(l))\" of the pourcast is not one of the roles"))
+    end
+    cons = Pourfecto.configs(p)
+    reqs = Pourfecto.slotting_requirements(p)
+    V = Pourfecto.transfers_by_config(p)
+    S = Pourfecto.source_stocks(p)
+    src_wells = vcat(Pourfecto.well_names.(sources)...)
+    tgt_wells = vcat(Pourfecto.well_names.(targets)...)
+    src_idx, tgt_idx = Pourfecto.labware_indices(p)
+    steps = CHESSProtocols.Step[]
+    for (c, cfg) in enumerate(cons)
+        pairs = Tuple{Pourfecto.Labware,Pourfecto.Labware}[(sources[i], targets[j]) for i in eachindex(sources), j in eachindex(targets) if reqs[c][i, j]]
+        isempty(pairs) && continue
+        cname = String(nameof(Pourfecto.get_config_type(cfg)))
+        k = CHESSCore.kind(cfg)
+        handler = nothing
+        if !isnothing(k)
+            hits = [r for (r, l) in roles if CHESSCore.kind(l) == k]
+            length(hits) == 1 || throw(CHESSProtocols.StepError("configuration $cname needs exactly one role of kind $(k.name), found $(length(hits))"))
+            handler = only(hits)
+        end
+        layouts = packing_method(pairs, cfg)
+        assigned = falses(size(V[c]))
+        deck_names = [d.name for d in vec(Pourfecto.deck(cfg))]
+        for (n, layout) in enumerate(layouts)
+            placed = collect(keys(layout))
+            ss = filter(l -> l in sources, placed); ts = filter(l -> l in targets, placed)
+            transfers = Dict{String,Any}[]
+            for l in ts, t in tgt_idx[l], m in ss, s in src_idx[m]
+                (assigned[s, t] || V[c][s, t] <= 0) && continue
+                assigned[s, t] = true
+                q = round(V[c][s, t]; sigdigits = 6) * Pourfecto.amount_unit(S[s])
+                push!(transfers, Dict{String,Any}("source" => CHESSProtocols.locref_string(CHESSProtocols.LocRef(rolename(m), [src_wells[s][2]])),
+                                                  "destination" => CHESSProtocols.locref_string(CHESSProtocols.LocRef(rolename(l), [tgt_wells[t][2]])),
+                                                  "quantity" => CHESSProtocols.quantity_string(q)))
+            end
+            isempty(transfers) && continue
+            loading = Dict{String,Any}[]
+            for l in sort!(collect(placed); by = l -> rolename(l))
+                pos, _ = layout[l]
+                parent = if isnothing(handler)
+                    nothing
+                else
+                    idx = findfirst(==(pos.name), deck_names)
+                    isnothing(idx) && throw(CHESSProtocols.StepError("deck position \"$(pos.name)\" is not on the $cname deck"))
+                    slots = vec(CHESSCore.children(roles[handler]))
+                    idx <= length(slots) || throw(CHESSProtocols.StepError("$handler has no slot for deck position \"$(pos.name)\""))
+                    CHESSProtocols.locref_string(CHESSProtocols.LocRef(handler, [CHESSCore.name(slots[idx])]))
+                end
+                isnothing(parent) && continue
+                it = Dict{String,Any}("child" => rolename(l), "parent" => parent)
+                isnothing(bench) || (it["return_to"] = bench)
+                push!(loading, it)
+            end
+            ps = Dict{String,Any}("name" => string(cname, length(layouts) > 1 ? string(" layout ", n) : ""),
+                                  "program" => string("pourfecto ", lowercase(cname), " layout ", n, " of ", length(layouts)),
+                                  "transfers" => transfers)
+            isnothing(handler) || (ps["handler"] = handler)
+            isempty(loading) || (ps["loading"] = loading)
+            push!(steps, CHESSProtocols.Step(string(id_prefix, "_", lowercase(cname), "_", n), "pourcast", 1, ps))
+        end
+    end
+    return steps
+end
+
 end
