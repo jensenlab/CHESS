@@ -464,3 +464,4 @@ include("steptypes.jl")
 ARGS == ["steps"] && exit(0) # development: run only the step type tests
 
 include("database_target.jl")
+include("trace.jl")

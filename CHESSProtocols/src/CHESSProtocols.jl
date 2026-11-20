@@ -18,6 +18,7 @@ include("steps/operations.jl")
 include("steps/pourcasts.jl")
 include("steps/composites.jl")
 include("steps/register.jl")
+include("trace.jl")
 include("database_target.jl")
 
 function __init__()
@@ -43,5 +44,7 @@ export pourcast_transfers, register_pourcast!, clear_pourcasts!
 export parse_quantity, quantity_string, STEP_TYPES_V1, register_step_types_v1!
 export instruction_operation, target_stamp
 export DatabaseTarget, CommitRecord, commit!
+export StepTrace, step_traces, step_content_hash, stamp_dict, StepProgress, progress_state
+export step_progress, mark_step_done!, protocol_trace, protocol_compile, protocol_revisions, file_matches
 
 end # module CHESSProtocols

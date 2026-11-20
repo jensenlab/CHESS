@@ -312,3 +312,48 @@ julia> reconstruct_contents!(vec(Well[w for w in children(planned)]); encumbranc
 julia> volume_estimate(stock(planned["B2"]))
 50.0 μL
 ```
+
+## Trace, progress and revisions
+
+`commit!` stores, in the same transaction as the protocol, a trace that links each protocol step to the
+encumbrances of its instructions. Four tables hold it, created when first needed:
+
+| Table | One row per | Holds |
+|:------|:------------|:------|
+| `ProtocolCompiles` | committed protocol | base name, revision, protocol file hash, optional file path, compile stamp as JSON, the protocol it revised |
+| `ProtocolStepLinks` | protocol step | step ID, position, step type, content hash of the step |
+| `ProtocolInstructionLinks` | instruction | step ID, order within the step, encumbrance ID, composite path |
+| `ProtocolStepMarks` | manual mark | step ID, done or withdrawn, time, user |
+
+`protocol_trace` reads the links of a database protocol, `protocol_compile` reads its stamp, and
+`file_matches` compares a protocol file with the hash stored at the compile, so a file that changed after the
+compile is detected.
+
+### Progress
+
+`step_progress` derives the state of every step from the completion of its instructions: `:not_started`,
+`:partial` (some instructions complete) or `:done`. An instruction is complete when a ledger entry that is not
+voided completes its encumbrance, or when a real read completes a planned read by order. The database's own
+`get_protocol_status` counts a completion whose operation was voided as complete and counts a repeated
+completion row twice, so step progress does not use it. A position (`sequence_id` and `time`) gives the
+progress as of an earlier state.
+
+A step that compiles to no instruction, such as a timing hold, has nothing to derive progress from.
+`mark_step_done!` records that a person did it. Marks are appended with a time and a user, the newest mark
+decides, and `done = false` withdraws one. A mark on a step with instructions is refused.
+
+### Revisions
+
+A revision is a new database protocol. Editing a protocol file produces revision `n + 1`, which is
+compiled with `DatabaseTarget(experiment_id; revises = protocol_id)` and committed as a protocol named
+`"<name> r<n+1>"` in the same experiment. The target takes the role binding and the ledger position from the
+compile it revises, so the new revision plans from the same start state. `commit!` then switches the earlier
+protocol off with an enforcement entry (reconstructions as of earlier times still see it) unless the new
+protocol is not enforced.
+
+A step with the same ID and the same content hash in both revisions keeps its completion: each of its
+encumbrances is completed by the same ledger entries as the matching encumbrance of the earlier revision,
+and its manual marks are copied. The content hash covers the step as written and the instructions it
+compiled to, with every location reference followed to the location its role is bound to. A step that
+changed, or a new step, starts without completion. `protocol_revisions` lists the revisions of a protocol
+in an experiment.
