@@ -80,6 +80,7 @@ if RUN_SOLVER_TESTS
     include("test_problems/mantis_pcr.jl")
     include("test_problems/minimum_shot.jl")
     include("test_problems/min_shots.jl")
+    include("test_problems/min_counts.jl")
     include("test_problems/tempest_compilation.jl")
     include("test_problems/cobra_compilation.jl")
     include("test_problems/nimbus_compilation.jl")

@@ -495,7 +495,7 @@ The largest planned volume (mass for a mass piston) one shot or one load of `nod
 padding is accounted for. Planned volumes `Q` are delivered volumes, so the capacity is in delivered units.
 
 - For a dispense node: [`maximum_shot`](@ref) less the instrument's [`compiler_reserve`](@ref), and no more than its
-  [`compiler_shot_limit`](@ref). A planned operation above this is compiled as more than one shot. The `min_shots`
+  [`compiler_shot_limit`](@ref). A planned operation above this is compiled as more than one shot. The `min_dispenses`
   objective counts shots against it.
 - For an aspirate node: the piston's maximum aspiration less the reserve, divided by the piston's `deadPad`, because
   the instrument draws `deadPad` times the volume it delivers. A load above this needs more than one aspiration.

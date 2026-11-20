@@ -97,8 +97,9 @@ most non-default objectives introduce integer variables:
 | `min_cost_flow` (default) | none | LP |
 | `regularize_flows` | none | QP |
 | `min_active_flow` | `A·D` binaries | MILP |
-| `min_aspirations` | `A·D` binaries, plus `A` integers | MILP |
-| `min_shots` | `A·D` integers | MILP |
+| `min_aspirations` | `A·D` integers, plus `A` integers | MILP |
+| `min_dispenses` (`min_shots`) | `A·D` integers | MILP |
+| `min_operations` | `A·D` integers, plus `A` integers | MILP |
 | `min_sources` | `N_s` binaries | MILP |
 | `min_labware` | `#src_lw·#tgt_lw` binaries | MILP |
 | `min_config` | `C` binaries | MILP |
@@ -109,8 +110,8 @@ it a MILP, which is NP-hard in the worst case and whose practical runtime depend
 branch and bound, with no closed-form bound.
 
 A vector of objectives is solved once for each entry. When `enforce_minimum_shot = false`,
-`min_active_flow` and `min_aspirations` each build their own `A·D` block of binaries. Combining
-either of them with another objective, without `enforce_minimum_shot`, pays the cost of that block
+`min_active_flow` builds its own `A·D` block of binaries. Combining
+it with another objective, without `enforce_minimum_shot`, pays the cost of that block
 more than once.
 
 ## Compilation

@@ -130,43 +130,6 @@ function min_config!(model::JuMP.Model, params::ParameterDict;kwargs...)
 end 
 
 
-function min_aspirations!(model::JuMP.Model,params::ParameterDict;kwargs...)
-    Q=model[:Q] 
-
-    multi_repeater = Bool.(Int.(round.(JuMP.value.(model[:multi_repeater_piston]))))
-
-    A,D =size(Q)
-    if !params[:enforce_minimum_shot] # enforce minimum shot already creates an indicator 
-        @variable(model, QI[1:A,1:D],Bin)
-        for a in 1:A 
-                for d in 1:D 
-                        @constraint(model, !QI[a,d] --> {Q[a,d] <= params[:grb_feasibility_tol]})
-                end 
-        end 
-    else 
-        QI = model[:QI]
-    end 
-
-    
-    @variable(model, aspsI[1:A],Int)
-
-    for a in 1:A 
-        if multi_repeater[a]
-            @constraint(model,aspsI[a] >= sum(QI[a,:])/D) # we only care if at least one of them is on. Multi repeaters only "pay" for a single aspiration
-        else
-            @constraint(model,aspsI[a] >= sum(QI[a,:])) # Every dispense counts with a single repeater 
-        end 
-    end 
-    set_objective_sense(model, MOI.FEASIBILITY_SENSE)
-    @objective(model,Min,sum(aspsI))
-    optimize!(model)
-    aspsIval = sum(JuMP.value.(aspsI))
-    @constraint(model,sum(aspsI) <= aspsIval)
-    
-    return model, params 
-end 
-
-
 # Above this many dispense nodes min_shots skips the lower-bound solves of add_shot_lower_bounds!: one LP per
 # node costs more than it saves, and the plate-scale problems it would apply to solve quickly without them.
 const SHOT_BOUND_MAX_NODES = 500
@@ -204,7 +167,9 @@ function shot_lower_bounds(model::JuMP.Model,capacities::AbstractVector{<:Real},
     return n_min
 end
 
-function min_shots!(model::JuMP.Model,params::ParameterDict;kwargs...)
+# One integer per route: the dispenses the route's volume needs at the dispensing node's effective capacity. The
+# per-node lower-bound rows are added when `bounds` is true.
+function add_dispense_counts!(model::JuMP.Model,params::ParameterDict;bounds::Bool=true)
     Q=model[:Q]
     A,D = size(Q)
 
@@ -215,30 +180,86 @@ function min_shots!(model::JuMP.Model,params::ParameterDict;kwargs...)
     capacities = [effective_capacity(disp_nodes[d]) - margin for d in 1:D]
     valid = [is_valid_flow(asp_nodes[a],disp_nodes[d]) for a in 1:A, d in 1:D]
 
-    n_min = shot_lower_bounds(model,capacities,valid)
+    n_min = bounds ? shot_lower_bounds(model,capacities,valid) : zeros(Int,D)
 
-    # one integer per route, bounded below by the shots the route's volume needs at the dispensing node's capacity
     @variable(model, shotsN[1:A,1:D] >= 0, Int)
     for a in 1:A
         for d in 1:D
             if valid[a,d]
                 @constraint(model, capacities[d] * shotsN[a,d] >= Q[a,d])
             else
-                fix(shotsN[a,d], 0; force=true) # no flow runs on an invalid route, so it costs no shots
+                fix(shotsN[a,d], 0; force=true) # no flow runs on an invalid route, so it costs no dispenses
             end
         end
     end
     for d in 1:D
         n_min[d] > 0 && @constraint(model, sum(shotsN[a,d] for a in 1:A if valid[a,d]) >= n_min[d])
     end
-    set_objective_sense(model, MOI.FEASIBILITY_SENSE)
-    @objective(model,Min,sum(shotsN))
-    optimize!(model)
-    shotsNval = round(sum(JuMP.value.(shotsN)))
-    @constraint(model,sum(shotsN) <= shotsNval)
+    return shotsN
+end
 
+# The aspirations each aspirate node performs. A multi repeater piston draws one load and feeds many dispenses, so
+# its aspirations are the loads its total delivered volume fills at the node's effective capacity (a lower bound on the
+# aspirations the compiler makes, which can batch less tightly). A single repeater piston aspirates once per dispense,
+# so its aspirations are its dispenses.
+function add_aspiration_counts!(model::JuMP.Model,shotsN)
+    Q=model[:Q]
+    A,D = size(Q)
+    asp_nodes = model.ext[:pourfecto_asp_nodes]
+
+    @variable(model, loadsN[1:A] >= 0, Int)
+    for a in 1:A
+        if repeater_style(pistons(head(asp_nodes[a].mask))[asp_nodes[a].piston]) == MultiRepeater
+            @constraint(model, effective_capacity(asp_nodes[a]) * loadsN[a] >= sum(Q[a,:]))
+        else
+            @constraint(model, loadsN[a] == sum(shotsN[a,:]))
+        end
+    end
+    return loadsN
+end
+
+# Minimizes aspirate_weight * (aspirations) + dispense_weight * (dispenses), then freezes the optimum. The three
+# objectives below differ only in their default weights.
+function min_counts!(model::JuMP.Model,params::ParameterDict,aspirate_weight::Real,dispense_weight::Real)
+    (aspirate_weight >= 0 && dispense_weight >= 0 && aspirate_weight + dispense_weight > 0) ||
+        throw(ArgumentError("aspirate_weight and dispense_weight must be non-negative and not both zero, got $aspirate_weight and $dispense_weight"))
+
+    shotsN = add_dispense_counts!(model,params;bounds = dispense_weight > 0)
+    loadsN = add_aspiration_counts!(model,shotsN)
+
+    cost = aspirate_weight * sum(loadsN) + dispense_weight * sum(shotsN)
+    set_objective_sense(model, MOI.FEASIBILITY_SENSE)
+    @objective(model,Min,cost)
+    optimize!(model)
+    best = JuMP.value(cost)
+    @constraint(model, cost <= best + 1e-6 * max(1.0,abs(best)))
     return model, params
 end
+
+"""
+    min_dispenses
+
+Minimizes the number of dispenses, counting a planned operation larger than one dispense as several. Also available as
+`"min_shots"`.
+"""
+min_dispenses!(model::JuMP.Model,params::ParameterDict;kwargs...) = min_counts!(model,params,0.0,1.0)
+
+"""
+    min_aspirations
+
+Minimizes the number of aspirations: the loads each multi repeater aspirate node needs for its total delivered volume,
+and one per dispense on a single repeater node.
+"""
+min_aspirations!(model::JuMP.Model,params::ParameterDict;kwargs...) = min_counts!(model,params,1.0,0.0)
+
+"""
+    min_operations
+
+Minimizes `aspirate_weight * aspirations + dispense_weight * dispenses`. The weights are keyword arguments (default 1.0
+each) so a machine's relative timings can be passed in.
+"""
+min_operations!(model::JuMP.Model,params::ParameterDict;aspirate_weight::Real=1.0,dispense_weight::Real=1.0,kwargs...) =
+    min_counts!(model,params,aspirate_weight,dispense_weight)
 
 
 """
@@ -256,7 +277,9 @@ const objectives = Dict{String,Function}(
     "min_labware" => min_labware!,
     "min_config" => min_config!,
     "min_aspirations" => min_aspirations!,
-    "min_shots" => min_shots!,
+    "min_dispenses" => min_dispenses!,
+    "min_shots" => min_dispenses!, # the earlier name of min_dispenses
+    "min_operations" => min_operations!,
     "regularize_flows" => regularize_flows!
 )
 
@@ -269,6 +292,8 @@ const _objective_MILP_ = Dict{String,Bool}(
     "min_labware" => true,
     "min_config" => true,
     "min_aspirations" => true,
+    "min_dispenses" => true,
     "min_shots" => true,
+    "min_operations" => true,
     "regularize_flows"=> false
 )
