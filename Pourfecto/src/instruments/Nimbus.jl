@@ -1,9 +1,15 @@
 abstract type Nimbus <: InstrumentModel end
 
+# The only published figure for the NIMBUS itself is an average CV of 2% from a 2011 article (0.5 to 5000 µL); it is an
+# average over the range, not a specification, and is applied at every volume until measured values replace it.
+const nimbus_precision = Precision([25.0,1000.0],[0.02,0.02],
+    "Hamilton NIMBUS, 2011 SelectScience article: average CV of 2% over the volume range (an average, not a specification)")
+
 piston_nimbus = Piston{ContinuousActuator, MultiRepeater}(
     (25u"µL",1000u"µL"),
     (25u"µL",1000u"µL"),
-    1
+    1,
+    nimbus_precision
 )
 
 nimbus_head_mask = trues(1,1) 

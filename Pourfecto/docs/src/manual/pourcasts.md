@@ -268,6 +268,29 @@ planned = planned_stocks(pc)
 
 Comparing `planned_stocks(pc)` with `target_stocks(pc)` is the simplest check that the plan produced the intended outputs.
 
+## Dispense precision
+
+[`precision_report`](@ref) estimates how precisely a plan delivers its volumes, from the reported dispense precision of each instrument's piston. The precision of a piston is an optional [`Precision`](@ref) attached to it: the coefficient of variation (CV) of one dispense at a few volumes, interpolated linearly between the points and held at the end values outside them. A piston without a `Precision` has none, and its rows report `missing`, never zero.
+
+```julia
+precision_report(pc)                         # one row per source well, target well and instrument
+precision_report(pc; by = :well)             # the interval of the total delivered into each target well
+precision_report(pc; by = :instrument)       # a summary per instrument, to compare instruments on one plan
+precision_report(pc; z = 2.576)              # a 99% interval; the default z = 1.96 is 95%
+```
+
+A planned operation larger than the instrument's effective capacity is dispensed as several equal dispenses, and the errors of separate dispenses are taken as independent, so their variances add. The interval assumes normally distributed errors and covers random error only: it does not include systematic bias (accuracy). A dispense below the piston's minimum volume has no CV and is flagged in `below_minimum`.
+
+The values bundled with the instruments are published figures, not measurements of this laboratory's instruments:
+
+| Instrument | CV used | Source |
+|---|---|---|
+| Mantis | 1.4% at 0.1 µL, 0.5% at 0.5 µL, 0.8% at 1 µL, 1.1% at 5 µL and above | Formulatrix chip specification table; at 1 µL the larger of the low-volume and high-volume chip values |
+| Tempest | 5% at every volume | Formulatrix specification limit (below 5% at 0.2 µL) |
+| Nimbus, NimbusFourChannel | 2% at every volume | A 2011 average over the volume range, not a specification |
+
+The Cobra, PlateMaster and the manual pipettes have no precision data yet. Attach measured values to a piston with `Piston{...}(asp, disp, deadPad, Precision(volumes_ul, cvs, "source"))`.
+
 ## Visualizing scheduled flows
 
 `plot_flows` plots the flows of a scheduled `Pourcast`:

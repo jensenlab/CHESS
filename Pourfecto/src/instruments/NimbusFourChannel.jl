@@ -20,7 +20,8 @@ abstract type NimbusFourChannel <: InstrumentModel end
 piston_nimbus_4ch = Piston{ContinuousActuator, MultiRepeater}(
     (25u"µL",1000u"µL"),
     (25u"µL",1000u"µL"),
-    1
+    1,
+    nimbus_precision # the NIMBUS platform figure; see Nimbus.jl
 )
 
 # Deliberately the same trivial single-point mask/channel shape as single-channel Nimbus's own

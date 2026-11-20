@@ -1,9 +1,15 @@
 abstract type Tempest <: InstrumentModel end
 
+# Formulatrix reports a CV below 5% at 0.2 µL (a third-party listing says below 8%) and chip specifications of below 4% to
+# below 5%. The figure is a specification limit at one volume, applied at every volume.
+const tempest_precision = Precision([0.2],[0.05],
+    "Formulatrix TEMPEST product page: CV below 5% at 0.2 µL, a specification limit applied at every volume")
+
 piston_tempest = Piston{ContinuousActuator, MultiRepeater}(
     (0.1u"µL",100u"mL"),
     (0.1u"µL",100u"mL"),
-    1
+    1,
+    tempest_precision
 )
 tempest_head_mask = falses(8,8) 
 for i in 1:8

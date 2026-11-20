@@ -1,9 +1,16 @@
 abstract type Mantis <: InstrumentModel end
 
+# Reported CVs from the Formulatrix MANTIS chip specification table: the low-volume chip gives 1.4% at 0.1 µL, 0.5% at 0.5 µL
+# and 0.4% at 1 µL, the high-volume chip 0.8% at 1 µL and 1.1% at 5 µL. The table keeps the larger CV of the two chips at 1 µL
+# and holds the 5 µL value above 5 µL, because the chip in use is not part of the model.
+const mantis_precision = Precision([0.1,0.5,1.0,5.0],[0.014,0.005,0.008,0.011],
+    "Formulatrix MANTIS chip specification table (low-volume chip 0.1 to 1 µL, high-volume chip 1 to 5 µL, larger CV of the two at 1 µL)")
+
 piston_mantis = Piston{ContinuousActuator, MultiRepeater}(
     (0.1u"µL",100u"mL"),
     (0.1u"µL",100u"mL"),
-    1
+    1,
+    mantis_precision
 )
 
 mantis_head_mask = trues(1,1) 
