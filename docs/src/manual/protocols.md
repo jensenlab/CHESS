@@ -381,3 +381,43 @@ share them, and a committed enforced revision replaces the edges of the earlier 
 commit. `protocol_dependencies` lists the edges of a protocol. `execution_gate` reports whether a protocol is
 blocked and which predecessors it waits for; a predecessor is complete when every step of its newest
 committed revision is done. The gate only reports. It does not refuse a compile or a ledger entry.
+
+## Rendering documents
+
+`render_protocol(p; format=:markdown)` writes a protocol as a procedure for a person to follow, in markdown or,
+with `format=:text`, in plain text. The header gives the name, the revision, the description, the protocols the
+stage follows (`after`) and the roles. The steps follow as a numbered list, each with its ID and a sentence
+from its step type, and a step with several parts lists them beneath it: the weighings of a solution, the
+additions of a titration, the transfers of a pourcast.
+
+```julia
+println(render_protocol(read_protocol("titration.r1.json"); format = :text))
+```
+
+```
+3. [titr] Titrate a/A1 with acid/A1.
+   - Read PAbsorbance on reader before the first addition.
+   - Add titrant up to a total of 0.5 mL, then read PAbsorbance.
+```
+
+The document is rendered from the parsed steps, so it needs no target, no database and no compile. A composite
+is shown as written, not as the steps it expands to, because its expansion depends on the state at compile
+time. A step whose type is not registered or whose parameters do not parse is shown generically and marked
+`[invalid: reason]`.
+
+`progress` adds the state of each step. It takes the `StepProgress` values that `step_progress` returns (a
+vector, or a dictionary by step ID); the renderer does not read a database itself, and steps without an entry
+show no state.
+
+```julia
+render_protocol(p; progress = step_progress(protocol_id))
+```
+
+### Templates
+
+A step type supplies its template as a `render_step` method, or as the `render` keyword of
+`FunctionStepType`: a function of the step, its parsed parameters and a `RenderContext`, returning a
+`RenderedStep` (a sentence and optional detail lines). `render_loc`, `render_quantity` and `render_code` format
+the parts. All 27 version 1 types have a template. A type without one is rendered generically as
+`type (version n): name = value, ...`. `has_render_template` tells whether a type has its own, and
+`render_protocol(p; strict = true)` throws for a type that does not, so a package can require templates.

@@ -84,11 +84,12 @@ child_step(type::AbstractString, version::Integer = 1; params...) =
     Step("", type, version, Dict{String,Any}(string(k) => v for (k, v) in params))
 
 """
-    FunctionStepType(name, version; parse, bind, expand, verify, lower)
+    FunctionStepType(name, version; parse, bind, expand, verify, lower, render)
 
 A [`StepType`](@ref) whose passes are stored functions. Each keyword is `nothing` (use the default) or
 a function: `parse(step, ctx)`, and `bind(x, ctx)`, `expand(x, ctx)`, `verify(x, ctx)`,
-`lower(x, ctx)` for the later passes. Useful for short definitions and for step types assembled from
+`lower(x, ctx)` for the later passes, and `render(step, x, rc)` for the document template (see
+[`render_step`](@ref); without it the generic rendering is used). Useful for short definitions and for step types assembled from
 something other than method definitions.
 """
 struct FunctionStepType <: StepType
@@ -99,10 +100,11 @@ struct FunctionStepType <: StepType
     expand::Union{Function,Nothing}
     verify::Union{Function,Nothing}
     lower::Union{Function,Nothing}
+    render::Union{Function,Nothing}
 end
 FunctionStepType(name::AbstractString, version::Integer = 1; parse = nothing, bind = nothing,
-        expand = nothing, verify = nothing, lower = nothing) =
-    FunctionStepType(String(name), Int(version), parse, bind, expand, verify, lower)
+        expand = nothing, verify = nothing, lower = nothing, render = nothing) =
+    FunctionStepType(String(name), Int(version), parse, bind, expand, verify, lower, render)
 
 step_type_name(st::FunctionStepType) = st.name
 step_type_version(st::FunctionStepType) = st.version

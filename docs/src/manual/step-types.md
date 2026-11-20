@@ -126,3 +126,6 @@ solid weighed into a liquid is not.
 A step type is added by registering a [`FunctionStepType`](@ref) with a new name or a new version; an
 existing name and version cannot be replaced. The helpers used by the types above, such as
 [`parse_quantity`](@ref), are exported.
+
+A new type should also supply a document template (see [Protocols](protocols.md), "Rendering documents"); without
+one, `render_protocol` writes its parameters generically.

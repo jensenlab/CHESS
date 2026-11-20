@@ -17,8 +17,9 @@ include("steps/common.jl")
 include("steps/operations.jl")
 include("steps/pourcasts.jl")
 include("steps/composites.jl")
-include("steps/register.jl")
 include("trace.jl")
+include("render.jl")
+include("steps/register.jl")
 include("stages.jl")
 include("database_target.jl")
 
@@ -47,6 +48,7 @@ export instruction_operation, target_stamp
 export DatabaseTarget, CommitRecord, commit!
 export stage_order, read_stages, compile_directory
 export execution_gate, protocol_dependencies
+export RenderedStep, RenderContext, render_protocol, render_step, render_generic, render_loc, render_quantity, render_code, has_render_template
 export StepTrace, step_traces, step_content_hash, stamp_dict, StepProgress, progress_state
 export step_progress, mark_step_done!, protocol_trace, protocol_compile, protocol_revisions, file_matches
 
