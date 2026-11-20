@@ -19,14 +19,17 @@ RenderedStep(text::AbstractString, details::AbstractVector = String[]) =
     RenderContext
 
 What a template receives besides the step: the `protocol`, the `format` (`:text` or `:markdown`) and the
-position of each top-level step, so that a step can refer to another by number. Templates write names and
+position of each top-level step, so that a step can refer to another by number, and the `image_dir` that
+[`render_image`](@ref) writes to (`nothing` when images are off). Templates write names and
 amounts with [`render_loc`](@ref), [`render_quantity`](@ref) and [`render_code`](@ref).
 """
 struct RenderContext
     protocol::Protocol
     format::Symbol
     numbers::Dict{String,Int}
+    image_dir::Union{Nothing,String}
 end
+RenderContext(protocol, format, numbers) = RenderContext(protocol, format, numbers, nothing)
 
 """
     render_code(rc, s) -> String
@@ -135,7 +138,7 @@ function _progress_text(pr::StepProgress)
 end
 
 """
-    render_protocol(p::Protocol; format=:markdown, progress=nothing, strict=false) -> String
+    render_protocol(p::Protocol; format=:markdown, progress=nothing, strict=false, image_dir=nothing) -> String
 
 Render `p` as a procedure. `format` is `:markdown` or `:text`. The header gives the name, revision and
 description, the protocols this stage follows (`after`) and the roles; the steps follow, numbered, each with its
@@ -147,11 +150,16 @@ registered or whose parameters do not parse is rendered generically and marked i
 `progress` adds the state of each step: a vector or a dictionary by step ID of [`StepProgress`](@ref), as
 returned by `step_progress` (which needs the database; the renderer does not). Steps with no entry show no
 state. With `strict=true`, a step whose type has no template of its own throws [`StepError`](@ref).
+
+With `image_dir` (markdown only), steps that have a picture, such as the deck layout of a `pourcast`, write it
+there as an SVG file and link it by file name, so the document is meant to be saved in the same directory.
 """
-function render_protocol(p::Protocol; format::Symbol = :markdown, progress = nothing, strict::Bool = false)
+function render_protocol(p::Protocol; format::Symbol = :markdown, progress = nothing, strict::Bool = false, image_dir = nothing)
     format in (:markdown, :text) || throw(ArgumentError("format must be :markdown or :text, got :$format"))
     md = format === :markdown
-    rc = RenderContext(p, format, Dict{String,Int}(s.id => i for (i, s) in enumerate(p.steps)))
+    isnothing(image_dir) || format === :markdown || throw(ArgumentError("image_dir needs format :markdown"))
+    isnothing(image_dir) || mkpath(image_dir)
+    rc = RenderContext(p, format, Dict{String,Int}(s.id => i for (i, s) in enumerate(p.steps)), isnothing(image_dir) ? nothing : String(image_dir))
     prog = _progress_lookup(progress)
     io = IOBuffer()
     title = string(p.name, " (revision ", p.revision, ")")
@@ -360,17 +368,100 @@ _move_line(rc, m) = string("Move ", render_loc(rc, m.child), " to ", render_loc(
 _render_load_deck(step, x, rc) =
     RenderedStep(string("Load the deck", _on(rc, x.instrument), ":"), [_move_line(rc, m) for m in x.items])
 
-function _render_pourcast(step, x, rc)
-    d = String[_move_line(rc, m) for m in x.loading]
-    if isnothing(x.cast)
-        for t in x.transfers
-            push!(d, string("Transfer ", render_quantity(rc, t.quantity), _cls(t.class), " from ", render_loc(rc, t.source), " to ", render_loc(rc, t.destination), "."))
+"""
+    render_image(rc, name, alt, svg) -> Union{String,Nothing}
+
+Write `svg` to `rc.image_dir` as `name.svg` and return the markdown image `![alt](name.svg)`. Returns `nothing`
+and writes nothing when the render has no `image_dir`.
+"""
+function render_image(rc::RenderContext, name::AbstractString, alt::AbstractString, svg::AbstractString)
+    isnothing(rc.image_dir) && return nothing
+    file = string(replace(name, r"[^A-Za-z0-9_.-]+" => "-"), ".svg")
+    write(joinpath(rc.image_dir, file), svg)
+    return string("![", alt, "](", file, ")")
+end
+
+_xml(s) = replace(string(s), "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;")
+
+# The deck layout of a handler: one slot per parent location with the labware loaded on it. Positions are drawn in
+# the order of the loading list; the picture shows what goes where, not the dimensions of the deck.
+function _deck_svg(title, loading)
+    slots = String[]
+    on = Dict{String,Vector{Tuple{String,Bool}}}()
+    for m in loading
+        k = locref_string(m.parent)
+        haskey(on, k) || (push!(slots, k); on[k] = Tuple{String,Bool}[])
+        push!(on[k], (locref_string(m.child), m.lock === true))
+    end
+    sw, bh, pad = 190, 34, 12
+    height = 56 + maximum(length(on[k]) for k in slots) * (bh + 8) + pad
+    width = length(slots) * (sw + pad) + pad
+    io = IOBuffer()
+    println(io, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\" viewBox=\"0 0 $width $height\" font-family=\"sans-serif\" font-size=\"13\">")
+    println(io, "<title>", _xml(title), "</title>")
+    println(io, "<rect width=\"$width\" height=\"$height\" fill=\"#ffffff\"/>")
+    for (n, k) in enumerate(slots)
+        x = pad + (n - 1) * (sw + pad)
+        println(io, "<rect x=\"$x\" y=\"$pad\" width=\"$sw\" height=\"$(height - 2pad)\" rx=\"6\" fill=\"#f1f3f5\" stroke=\"#868e96\"/>")
+        println(io, "<text x=\"$(x + 10)\" y=\"$(pad + 22)\" font-weight=\"bold\" fill=\"#212529\">", _xml(k), "</text>")
+        for (r, (child, locked)) in enumerate(on[k])
+            y = pad + 36 + (r - 1) * (bh + 8)
+            println(io, "<rect x=\"$(x + 10)\" y=\"$y\" width=\"$(sw - 20)\" height=\"$bh\" rx=\"4\" fill=\"#d0ebff\" stroke=\"#1c7ed6\"/>")
+            println(io, "<text x=\"$(x + 20)\" y=\"$(y + 21)\" fill=\"#212529\">", _xml(child), locked ? " (locked)" : "", "</text>")
         end
+    end
+    println(io, "</svg>")
+    return String(take!(io))
+end
+
+# The transfers of a run summed by source: "water 12 mL".
+function _transfer_totals(rc, transfers)
+    order = String[]
+    sums = Dict{String,Any}()
+    for t in transfers
+        k = t.source.role
+        haskey(sums, k) || (push!(order, k); sums[k] = Any[])
+        q = t.quantity
+        i = findfirst(v -> Unitful.dimension(v) == Unitful.dimension(q), sums[k])
+        isnothing(i) ? push!(sums[k], q) : (sums[k][i] += uconvert(Unitful.unit(sums[k][i]), q))
+    end
+    tidy(v) = round(Unitful.ustrip(v); sigdigits = 6) * Unitful.unit(v)
+    return [string(render_code(rc, k), " ", join((render_quantity(rc, tidy(v)) for v in sums[k]), " and ")) for k in order]
+end
+
+function _run_lines(rc, x)
+    ts = x.transfers
+    srcs = unique(t.source.role for t in ts); dsts = unique(t.destination.role for t in ts)
+    return String[string(length(ts), length(ts) == 1 ? " transfer" : " transfers", " from ", _rlist([render_code(rc, s) for s in srcs]), " into ",
+                         _rlist([render_code(rc, d) for d in dsts]), "."),
+                  string("Total taken from each source: ", _rlist(_transfer_totals(rc, ts)), ".")]
+end
+
+_render_pourcast_run(step, x, rc) =
+    RenderedStep(string("Run ", isnothing(x.program) ? "the program" : string("the program ", render_code(rc, x.program)), _on(rc, x.handler), ":"), _run_lines(rc, x))
+
+function _render_pourcast(step, x, rc)
+    d = String[]
+    for m in x.loading
+        push!(d, string("Load: ", _move_line(rc, m)))
+    end
+    if isnothing(x.cast)
+        lines = _run_lines(rc, x)
+        push!(d, string("Run: ", lines[1]), lines[2])
     else
-        push!(d, string("Perform the transfers of the scheduling result ", render_code(rc, x.cast), "."))
+        push!(d, string("Run: perform the transfers of the scheduling result ", render_code(rc, x.cast), "."))
+    end
+    for m in x.loading
+        isnothing(m.return_to) || push!(d, string("Unload: ", _move_line(rc, (child = m.child, parent = m.return_to, lock = nothing))))
+    end
+    if !isempty(x.loading)
+        nm = string(rc.protocol.name, "-", step.id, "-deck")
+        img = render_image(rc, nm, string("Deck layout", isnothing(x.handler) ? "" : string(" of ", locref_string(x.handler))), _deck_svg(string("Deck layout of ", isnothing(x.handler) ? step.id : locref_string(x.handler)), x.loading))
+        isnothing(img) || push!(d, img)
     end
     nm = isnothing(x.name) ? "" : string(" ", render_code(rc, x.name))
-    RenderedStep(string("Run the pourcast", nm, _on(rc, x.instrument), ":"), d)
+    head = isnothing(x.program) ? "Run the pourcast" : string("Run the program ", render_code(rc, x.program), " for the pourcast")
+    RenderedStep(string(head, nm, _on(rc, x.handler), ":"), d)
 end
 
 const RENDER_TEMPLATES_V1 = Dict{String,Function}(
@@ -383,7 +474,7 @@ const RENDER_TEMPLATES_V1 = Dict{String,Function}(
     "centrifuge" => _render_centrifuge, "wash" => _render_wash, "lyophilize" => _render_lyophilize,
     "inoculate" => _render_inoculate, "start_culture" => _render_start_culture, "read_plate" => _render_read_plate,
     "kinetic_read" => _render_kinetic_read, "autoclave" => _render_autoclave, "load_deck" => _render_load_deck,
-    "pourcast" => _render_pourcast,
+    "pourcast" => _render_pourcast, "pourcast_run" => _render_pourcast_run,
 )
 
 # A version 1 step type with its template attached.

@@ -20,7 +20,7 @@ function neutralization_protocol()
            reagent = "stacid", concentration = "1 mol/L", volume = "50 mL"),
         ST("check", "manual_mark"; text = "the deck must match the diagram"),
         ST("deck", "load_deck"; items = [Dict("child" => k, "parent" => "bench") for k in ("plate", "t1", "t2", "t3")]),
-        ST("cast", "pourcast"; name = "neutralization", instrument = "reader",
+        ST("cast", "pourcast"; name = "neutralization", handler = "reader",
            transfers = [Dict("source" => "t1/A1", "destination" => "plate/A1", "quantity" => "1 mL"),
                         Dict("source" => "t2/A1", "destination" => "plate/A2", "quantity" => "1 mL"),
                         Dict("source" => "t3/A1", "destination" => "plate/B1", "quantity" => "1 mL"),
@@ -36,7 +36,7 @@ function growth_stage_protocols()
                  incubator = "incubator", environment = [Dict("attribute" => "Temperature", "value" => "37 °C")], duration = "16 hr")]
     stage2 = [ST("wash", "wash"; vessel = "culture/A1", method = "centrifuge", medium = "water/A1", volume = "5 mL", cycles = 2,
                  residual = "0.5 mL", centrifuge = "centrifuge", time = "5 minute", waste = "waste/A1")]
-    stage3 = [ST("media", "pourcast"; name = "growth media", instrument = "reader", loading = [Dict("child" => "plate", "parent" => "bench")],
+    stage3 = [ST("media", "pourcast"; name = "growth media", handler = "reader", loading = [Dict("child" => "plate", "parent" => "bench")],
                  transfers = [Dict("source" => "water/A1", "destination" => "plate/$w", "quantity" => "1 mL") for w in ("A1", "A2", "A3")])]
     stage4 = [ST("inoc$k", "inoculate"; source = "culture/A1", destination = "plate/A$k", volume = "100 µL") for k in 1:3]
     stage5 = [ST("growth", "kinetic_read"; plate = "plate", read = "PAbsorbance", interval = "30 minute", count = 3, setup = "robotic",

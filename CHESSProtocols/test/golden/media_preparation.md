@@ -27,7 +27,6 @@
 ## Steps
 
 1. **media** Run the pourcast `growth media` on `reader`:
-   - Move `plate` to `bench`.
-   - Transfer 1 mL from `water/A1` to `plate/A1`.
-   - Transfer 1 mL from `water/A1` to `plate/A2`.
-   - Transfer 1 mL from `water/A1` to `plate/A3`.
+   - Load: Move `plate` to `bench`.
+   - Run: 3 transfers from `water` into `plate`.
+   - Total taken from each source: `water` 3.0 mL.
