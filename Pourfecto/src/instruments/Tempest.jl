@@ -152,7 +152,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
 
         allequal(kind.(targets)) || error("all targets must be the same plate type for a tempest multidispense protocol")
 
-        protocol_names = [protocol_name*i for i in 1:N]
+        protocol_names = [protocol_name*string(i) for i in 1:N]
         for i in 1:N 
             filename=joinpath(directory,protocol_names[i]*".dl.txt")
             write_tempest_dl(filename,dispenses[i],targets[i],source_names)
@@ -161,7 +161,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
         outpath=joinpath(directory,mdlbasename)
         outfile=open(outpath,"w")
         print(outfile,join(["LP:$(tempest_names[kind(targets[1]).name]).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
-        for i in 1:n
+        for i in 1:N
             print(outfile,join(["P:$i","TP:1","DL:$(protocol_names[i])"],'\t'),"\r\n")
         end
         close(outfile)
