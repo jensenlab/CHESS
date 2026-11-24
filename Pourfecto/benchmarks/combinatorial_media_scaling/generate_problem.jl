@@ -34,19 +34,19 @@ function build_problem(n_plates::Int; seed::Int=48207531)
 
     source_labware = Labware[]
     for r in eachindex(reagents)
-        bottle = build_location(location_kinds[:Bottle1L])
-        children(bottle)[1].stock = 900u"mL" * reagent_stocks[r]
+        bottle = build_location(loc"Bottle1L")
+        wells(bottle)[1].stock = 900u"mL" * reagent_stocks[r]
         push!(source_labware, bottle)
     end
 
-    water_bottle = build_location(location_kinds[:Bottle1L])
-    children(water_bottle)[1].stock = 900u"mL" * water
+    water_bottle = build_location(loc"Bottle1L")
+    wells(water_bottle)[1].stock = 900u"mL" * water
     push!(source_labware, water_bottle)
 
     target_plates = Labware[]
     for p in 1:n_plates
-        plt = build_location(location_kinds[:WP384])
-        for well in children(plt)
+        plt = build_location(loc"WP384")
+        for well in wells(plt)
             doses = [(REAGENT_DOSE_RANGE[1] + rand(rng) * (REAGENT_DOSE_RANGE[2] - REAGENT_DOSE_RANGE[1]))
                      for _ in 1:N_REAGENTS]
             water_vol = WELL_VOLUME - sum(doses)

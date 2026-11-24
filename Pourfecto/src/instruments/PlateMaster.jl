@@ -21,7 +21,7 @@ pm_head_mask
 )
 
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# CHESSCore.LocationKind's `categories` field (a different-purpose, externally-owned field with no
+# the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). Same membership as EightChannel.jl's table today --
 # independently defined so the two can diverge later without any shared state to reason about,
 # matching how the rest of these two already-duplicated files work. Includes :brPCR96 (tagged
@@ -55,7 +55,7 @@ pm_settings= InstrumentSettings()
 
 ## Configuration
 
-register_instrument!(Configuration{PlateMaster}(pm_head,pm_deck,pm_settings;kind=CHESSCore.location_kinds[:PlateMaster]); name="plate_master")
+register_instrument!(Configuration{PlateMaster}(pm_head,pm_deck,pm_settings;instrument=CHESSCore.lookup_product("PlateMaster")); name="plate_master")
 
 
 ## Masks
@@ -66,7 +66,7 @@ register_instrument!(Configuration{PlateMaster}(pm_head,pm_deck,pm_settings;kind
 
 function effective_head_size(h::Head{PlateMaster},l::Labware,direction::Symbol)
      H,L = compute_mask_sizes(h,l,direction)
-     if !(kind(l).name in platemaster_wellplate_kinds)
+     if !(kindname(l) in platemaster_wellplate_kinds)
         return H
      end
      r = H[1]

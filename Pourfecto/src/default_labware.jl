@@ -7,11 +7,10 @@
 ## general, so `well_to_cartesian`/`cartesian_to_well` (row/column <-> well-name conversion for actual
 ## well lookups) intentionally use `letter_code`, not `plate_namer`.
 ##
-## The labware kinds Pourfecto used to define locally via `@labware` (WP96, WP384, DeepWP96,
-## DeepReservoir, DeepWellColumn, DeepWellRow, brPCR96, Bottle1L/500mL/250mL, Conical50/15) are now
-## all registered as CHESSCore `LocationKind`s in CHESSLabConstants (`location_kinds[:WP96]`, etc.) --
-## see `build_location`/`location_kinds`, used at labware-construction call sites instead of the old
-## `generate(T, name)` factory this file used to define. `stocks`/`add_stock!` moved to
+## The labware Pourfecto used to define locally via `@labware` (WP96, WP384, DeepWP96,
+## DeepReservoir, DeepWellColumn, DeepWellRow, brPCR96, Bottle1L/500mL/250mL, Conical50/15) is
+## registered as products in CHESSLabConstants (`loc"WP96"`, etc.) and built with `build_location`.
+## `stocks`/`add_stock!` moved to
 ## `CHESSCore.Labware` (`CHESSCore/src/locations/Labware.jl`) since they were generic
 ## labware-filling conveniences with no JLIMS/Pourfecto-specific logic; `length(lw::Labware)` was
 ## dropped outright since `CHESSCore.Labware` already defines it.

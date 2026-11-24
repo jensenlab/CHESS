@@ -2,6 +2,7 @@
 
 module StepTestLab
 using CHESSCore, Unitful
+import ..protocol_grid_labware
 @reagent stwater "step water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
 @reagent stsalt "step salt" Solid 58.44u"g/mol" 2.16u"g/mL" 5234
 @reagent stbuffer "step buffer" Solid 120.0u"g/mol" 1.5u"g/mL" 6000
@@ -10,13 +11,9 @@ using CHESSCore, Unitful
 @attribute Temperature u"°C"
 @attribute Pressure u"atm"
 @attribute LinearShaking u"Hz"
-@location_kind STWell50 Symbol[] nothing nothing 50000u"µL" nothing nothing
-@location_kind STWell1L Symbol[] nothing nothing 1000000u"µL" nothing nothing
-@location_kind STWell2 Symbol[] nothing nothing 2000u"µL" nothing nothing
-@location_kind STTube [:Tube] (1, 1) :STWell50 nothing "Test" "tube"
-@location_kind STFlask [:Flask] (1, 1) :STWell1L nothing "Test" "flask"
-@location_kind STPlate [:Plate] (4, 6) :STWell2 nothing "Test" "plate"
-@location_kind STSpace Symbol[] nothing nothing nothing nothing nothing
+const STTube = protocol_grid_labware("STTube", 1, 1, "50000 µL")
+const STFlask = protocol_grid_labware("STFlask", 1, 1, "1000000 µL")
+const STPlate = protocol_grid_labware("STPlate", 4, 6, "2000 µL"; interface = true)
 end
 CHESSCore.register_lab(StepTestLab)
 
@@ -30,9 +27,9 @@ function step_roles()
         "a" => build_location(SL.STFlask, "a"), "b" => build_location(SL.STFlask, "b"),
         "t1" => build_location(SL.STTube, "t1"), "t2" => build_location(SL.STTube, "t2"), "t3" => build_location(SL.STTube, "t3"),
         "waste" => build_location(SL.STFlask, "waste"), "culture" => build_location(SL.STTube, "culture"),
-        "plate" => build_location(SL.STPlate, "plate"), "bench" => build_location(SL.STSpace, "bench"),
-        "incubator" => build_location(SL.STSpace, "incubator"), "centrifuge" => build_location(SL.STSpace, "centrifuge"),
-        "autoclave" => build_location(SL.STSpace, "autoclave"), "freezer" => build_location(SL.STSpace, "freezer"),
+        "plate" => build_location(SL.STPlate, "plate"), "bench" => build_location("bench"),
+        "incubator" => build_location("incubator"), "centrifuge" => build_location("centrifuge"),
+        "autoclave" => build_location("autoclave"), "freezer" => build_location("freezer"),
         "reader" => build_location(ProtocolTestLab.PReader, "reader"), "gstock" => build_location(SL.STTube, "glycerol stock"),
     )
     deposit!(r["water"][1, 1], 900u"mL" * rgt"stwater")

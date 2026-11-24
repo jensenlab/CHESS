@@ -14,7 +14,7 @@ const REAGENT_B = string_to_component("dyeB", Liquid)
 # Spread of per-target volumes around the sweep value, so one instance mixes several shot counts.
 const TARGET_MULTIPLIERS = [0.5, 1.0, 1.5, 2.0]
 
-conical50(name::AbstractString, stock) = (lw = build_location(location_kinds[:Conical50], name); deposit!(children(lw)[1], stock); lw)
+conical50(name::AbstractString, stock) = (lw = build_location(loc"Conical50", name); deposit!(wells(lw)[1], stock); lw)
 
 """
     reagent_sources(tag) -> Vector{Labware}
@@ -64,8 +64,8 @@ function nimbus_plate_instance(volume::Real; n_wells::Int=24)
     volume <= 2000 || throw(ArgumentError("a DeepWP96 well holds 2000 uL"))
     tag = "np$(round(Int, volume))"
     sources = Labware[conical50("$(tag)_srcA1", 50u"mL" * REAGENT_A), conical50("$(tag)_srcA2", 50u"mL" * REAGENT_A)]
-    plate = build_location(location_kinds[:DeepWP96], "$(tag)_plate")
-    for w in vec(children(plate))[1:n_wells]
+    plate = build_location(loc"DeepWP96", "$(tag)_plate")
+    for w in vec(wells(plate))[1:n_wells]
         w.stock = volume * u"µL" * REAGENT_A
     end
     return (name=tag, family=:nimbus_plate, sources=sources, targets=Labware[plate],

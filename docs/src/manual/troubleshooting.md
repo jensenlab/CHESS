@@ -16,17 +16,11 @@ See [Movement & Occupancy](movement.md) for the full set of move-refusal reasons
 Thrown by [`move_into!`](@ref) when the location being moved is already inside the target parent.
 See [Movement & Occupancy](movement.md).
 
-### `OccupancyError`
+### `PlacementError`
 
-Thrown by [`move_into!`](@ref) when the move would exceed the parent's remaining capacity, per its
-[`occupancy`](@ref)/[`occupancy_cost`](@ref) accounting. See [Movement & Occupancy](movement.md)
-for how occupancy cost is computed.
-
-### `AmbiguousOccupancyRuleError`
-
-Thrown by [`occupancy_cost`](@ref) when more than one category-based rule matches a parent/child
-pair and no exact rule decides between them. Register an exact rule for that pair with
-[`set_occupancy_cost!`](@ref). See [Movement & Occupancy](movement.md).
+Thrown by [`move_into!`](@ref) when the parent is a `Labware` and the move cannot be placed: the
+parent has no open slot, no open slot takes the child, or the named slot or placement does not fit.
+The message lists the reason for each slot tried. See [Movement & Occupancy](movement.md).
 
 ### `FixedMembershipError`
 
@@ -57,7 +51,7 @@ capacity:
 Well Capacity Error: 1000 mL is greater than the well's capacity (400 μL)
 ```
 
-Capacity comes from the well's `LocationKind`; see
+Capacity is fixed by the labware product the well was built from; see
 [Wells: Depositing & Transferring Material](wells.md).
 
 ### `UnfilledDrawError`
@@ -96,14 +90,14 @@ the module where the lookup runs. See [Registering Lab Constants](registering-la
 
 ### "already exists"
 
-[`@location_kind`](@ref), [`@attribute`](@ref), [`@read`](@ref), and [`@stock`](@ref) refuse to
+[`@attribute`](@ref), [`@read`](@ref), and [`@stock`](@ref) refuse to
 register a name twice:
 
 ```
-ArgumentError: LocationKind Room already exists
+ArgumentError: Attribute kind Turbidity already exists
 ```
 
-CHESS already includes many common names, such as `Room` and `WP96`. Use the registered
+CHESS already includes many common names, such as `Turbidity`. Use the registered
 constant, or pick a new name. `@reagent`, `@species`, and `@organism` do not check, and silently
 replace an existing registration. See [Registering Lab Constants](registering-lab-constants.md).
 

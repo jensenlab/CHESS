@@ -27,7 +27,7 @@ tuberack50mL_0005=ConstrainedPosition("TubeRack50ML_WellNames_0005",Set([:Conica
 tuberack50mL_0006=ConstrainedPosition("TubeRack50ML_WellNames_0006",Set([:Conical50]),(2,3),true,true,"circle")
 
 # 2 mL deep well plate
-# Explicit kind names, not CHESSCore.LocationKind categories. This constant removes a literal-Set
+# Explicit kind names, not product categories. This constant removes a literal-Set
 # duplication (used below twice) and also feeds nimbus_admissible_kinds further down, which Mask uses.
 const nimbus_deep_well_kinds = Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow])
 Cos_96_DW_2mL_0001=ConstrainedPosition("Cos_96_DW_2mL_0001",nimbus_deep_well_kinds,(1,1),true,true,"rectangle")
@@ -42,7 +42,7 @@ const nimbus_admissible_kinds = union(Set([:Conical15,:Conical50]), nimbus_deep_
 nimbus_deck = [Cos_96_DW_2mL_0001 tuberack50mL_0001 tuberack50mL_0002 EmptyPosition("tip rack"); tuberack50mL_0003 tuberack50mL_0004 tuberack50mL_0005 tuberack50mL_0006]
 
 
-register_instrument!(Configuration{Nimbus}(nimbus_head,nimbus_deck,InstrumentSettings("max_tip_use" => 10);kind=CHESSCore.location_kinds[:Nimbus]); name="nimbus")
+register_instrument!(Configuration{Nimbus}(nimbus_head,nimbus_deck,InstrumentSettings("max_tip_use" => 10);instrument=CHESSCore.lookup_product("Nimbus")); name="nimbus")
 
 ## Nimbus Masks
 
@@ -65,7 +65,7 @@ mis-pipetting bug: a bare integer slot number had no documented row-major/column
 tying it to a real tube position on the deck, so it could mean different physical slots to
 Pourfecto than to a human reading the Nimbus software/deck layout. Uses the same
 `CartesianIndices`/[`cartesian_to_well`](@ref) convention already applied to plate wells elsewhere
-in this file (`convert_design`'s `CartesianIndices(CHESSCore.children(...))`), so a rack slot `i`
+in this file (`convert_design`'s `CartesianIndices(CHESSCore.wells(...))`), so a rack slot `i`
 and a plate well `i` are numbered consistently.
 """
 nimbus_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slots(position))[slot])
@@ -83,7 +83,7 @@ nimbus_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndic
 # Int-typed SlottingDict (see slotting_greedy override below). nimbus_waste_target is the value that
 # actually reaches the compiled CSV (as a Blowout row's position), so it's translated to a well
 # string via nimbus_well.
-const nimbus_waste_conical = build_location(CHESSCore.location_kinds[:Conical50],"NimbusWasteConical")
+const nimbus_waste_conical = build_location(CHESSCore.lookup_product("Conical50"),"NimbusWasteConical")
 const nimbus_waste_slot = 5
 const nimbus_waste_target = (tuberack50mL_0006.name,nimbus_well(tuberack50mL_0006,nimbus_waste_slot))
 
@@ -134,7 +134,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
             if length(source) ==1
                 push!(source_position,nimbus_well(s_slot,s_pos))
             else
-                pos = cartesian_to_well(CartesianIndices(CHESSCore.children(source))[with_src_index[row]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[with_src_index[row]])
                 push!(source_position,pos)
             end 
             push!(volume,design[row,col])
@@ -144,7 +144,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
             if length(destination) == 1
                 push!(destination_position,nimbus_well(d_slot,d_pos))
             else
-                pos = cartesian_to_well(CartesianIndices(CHESSCore.children(destination))[within_tgt_index[col]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(destination))[within_tgt_index[col]])
                 push!(destination_position,pos)
             end 
         end 

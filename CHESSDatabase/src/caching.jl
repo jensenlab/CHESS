@@ -31,8 +31,13 @@ function cache_parent(loc::Location,ledger_id::Integer,time::DateTime=Dates.now(
     return nothing
 end
 
+# The children a cache records: the wells of a labware, as the matrix that gives each its row and column (the
+# occupants of its open slots are not recorded yet), and the children of any other location.
+_cached_children(loc::Labware) = prod(shape(loc)) == 0 ? Location[] : wells(loc)
+_cached_children(loc::Location) = children(loc)
+
 function cache_children(loc::Location,ledger_id::Integer,time::DateTime=Dates.now())
-    child_set_id=cache_children_helper(children(loc))
+    child_set_id=cache_children_helper(_cached_children(loc))
     upload_time=db_time(time)
     execute_db("INSERT INTO CachedDescendants(LocationID,ChildSetID,LedgerID,Time) Values(?,?,?,?)",
         (location_id(loc),child_set_id,ledger_id,upload_time))

@@ -132,15 +132,15 @@ end
 =#
 
 
-function upload_location_type(k::LocationKind)
-    execute_db("INSERT OR IGNORE INTO LocationTypes(Name) Values(?)",(string(k.name),))
+function upload_location_type(k)
+    execute_db("INSERT OR IGNORE INTO LocationTypes(Name) Values(?)",(location_type_name(k),))
     return nothing
 end
 
 
-function upload_new_location(name::String,k::LocationKind)
+function upload_new_location(name::String,k)
     upload_location_type(k)
-    execute_db("INSERT INTO Locations(Name,Type) Values(?,?)",(name,string(k.name)))
+    execute_db("INSERT INTO Locations(Name,Type) Values(?,?)",(name,location_type_name(k)))
     id=query_db("SELECT Max(ID) FROM Locations")
     return id[1,1]
 end

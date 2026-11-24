@@ -10,27 +10,27 @@ solids = [A,B,C,D]
 
 conicals = Labware[]
 for sol in solids 
-    con = build_location(location_kinds[:Conical15],"$(CHESSCore.name(sol))")
+    con = build_location(loc"Conical15","$(CHESSCore.name(sol))")
     st = Empty() 
     st+= 3u"g" * sol
     st += 15u"ml" * water 
-    deposit!(children(con)[1],st)
+    deposit!(wells(con)[1],st)
     push!(conicals,con)
 end
 
-con = build_location(location_kinds[:Conical50],"water")
+con = build_location(loc"Conical50","water")
 st = 15u"ml" * water 
-deposit!(children(con)[1],st) 
+deposit!(wells(con)[1],st) 
 push!(conicals,con)
 
 
 
-target_plate = build_location(location_kinds[:brPCR96])
+target_plate = build_location(loc"brPCR96")
 
 # fill target plate in a checkerboard pattern 
 for row in 1:8 
     for col in 1:12
-        children(target_plate)[row,col].stock = row *u"mg" * A + (9-row) * u"mg" * B  + col * u"mg" * C  + (13-col) *u"mg" *D + 200u"µl" * water  
+        wells(target_plate)[row,col].stock = row *u"mg" * A + (9-row) * u"mg" * B  + col * u"mg" * C  + (13-col) *u"mg" *D + 200u"µl" * water  
     end 
 end 
 

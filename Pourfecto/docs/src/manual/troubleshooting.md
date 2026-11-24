@@ -90,16 +90,16 @@ water = string_to_component("water", Liquid)
 X = string_to_component("X", Liquid)
 NaOH = string_to_component("NaOH", Liquid)
 
-target_plate = build_location(location_kinds[:WP96], "min_shot_target")
-for w in vec(children(target_plate))
+target_plate = build_location(loc"WP96", "min_shot_target")
+for w in vec(wells(target_plate))
     w.stock = 150u"µL"*water + 50u"µL"*X + 0.1u"µL"*NaOH # below plate_master's 1µL minimum shot
 end
-source_plate = build_location(location_kinds[:WP96], "min_shot_source")
-for w in vec(children(source_plate))
+source_plate = build_location(loc"WP96", "min_shot_source")
+for w in vec(wells(source_plate))
     w.stock = 150u"µL"*water + 50u"µL"*X
 end
-reservoir = build_location(location_kinds[:DeepReservoir])
-children(reservoir)[1].stock = 100u"mL"*NaOH
+reservoir = build_location(loc"DeepReservoir")
+wells(reservoir)[1].stock = 100u"mL"*NaOH
 
 pourfecto([reservoir, source_plate], [target_plate], [configurations["plate_master"]];
     allow_in_place=true, priority=PriorityDict("NaOH"=>UInt(0)), enforce_minimum_shot=true)

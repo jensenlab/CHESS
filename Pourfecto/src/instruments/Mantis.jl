@@ -12,7 +12,7 @@ mantis_channels = [Channel(100u"mL")]
 
 mantis_head = Head{Mantis}([piston_mantis],mantis_channels, mantis_head_mask)
 
-# Pourfecto-owned, explicit admissibility sets -- deliberately decoupled from CHESSCore.LocationKind's
+# Pourfecto-owned, explicit admissibility sets -- deliberately decoupled from product's
 # `categories` field (a different-purpose, externally-owned field with no exclusivity enforced
 # between tags). Used for both the deck positions below and the Mask branches further down, so the
 # two can't drift apart. mantis_aspirate_kinds includes :FilterBottle1L (tagged :Bottle in
@@ -28,7 +28,7 @@ const mantis_main=ConstrainedPosition("Main",mantis_dispense_kinds,(1,1),false,t
 mantis_deck = [mantis_hv_position  mantis_main mantis_lc3_position]
 
 
-register_instrument!(Configuration{Mantis}(mantis_head,mantis_deck,InstrumentSettings();kind=CHESSCore.location_kinds[:Mantis]); name="mantis")
+register_instrument!(Configuration{Mantis}(mantis_head,mantis_deck,InstrumentSettings();instrument=CHESSCore.lookup_product("Mantis")); name="mantis")
 
 const mantis_names = Dict(
 
@@ -103,7 +103,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
         delay_header=vcat(S,repeat([0,""],S))
         outfile=open(filename,"w")
         tgt_plate = targets[1] # convert_design checks that targets is of length 1 
-        platefilename=mantis_names[kind(tgt_plate).name]
+        platefilename=mantis_names[kindname(tgt_plate)]
         R,C = CHESSCore.shape(tgt_plate)
         print(outfile,join(["[ Version: 5 ]"],'\t'),"\r\n")
         print(outfile,platefilename,"\r\n")

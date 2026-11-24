@@ -42,7 +42,7 @@ discoverable via `configurations["name"]` and usable by name in [`pourfecto`](@r
 
 Errors if `name` is already registered unless `override=true` (in which case the previous entry is
 replaced and a warning is emitted) -- this guards against two independently-authored instrument
-packages accidentally colliding on the same name. `config.kind`'s capability-bearing validation
+packages accidentally colliding on the same name. `config.instrument`'s capability-bearing validation
 already happens inside the `Configuration{I}` outer constructor (see [`Configuration`](@ref)); this
 function only handles registry-level name bookkeeping, not re-validation.
 
@@ -153,7 +153,7 @@ export DeckPosition, EmptyPosition, UnconstrainedPosition, ConstrainedPosition #
 export InstrumentSettings
 
 export pistons, aspirate_channels, dispense_channels, channel_routing, aspirate_mask, dispense_mask # Head accessors
-export head, deck, settings, slots, labware, can_aspirate, can_dispense # Configuration/DeckPosition accessors
+export head, deck, settings, slots, labware, kindname, can_aspirate, can_dispense # Configuration/DeckPosition accessors
 
 export Mask, MaskRule, build_mask_from_rules, mask_rules_for # the mask/geometry system
 export asp, disp, asp_positions, disp_positions # Mask accessors, for a custom hand-written Mask method

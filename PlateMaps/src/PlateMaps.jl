@@ -28,7 +28,7 @@ include("interface/json_interface.jl")
 include("visualization/visualize_plate.jl")
 
 #types.jl
-export PlateMap, PlacementError, describe, wells_from_locationkind
+export PlateMap, PlacementError, describe, wells_from_product
 #interface.jl
 export nodes, well_position
 #scheduling/edges.jl

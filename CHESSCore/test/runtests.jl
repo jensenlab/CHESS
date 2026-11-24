@@ -59,6 +59,12 @@ end
     @test stock_duplicate_error isa ArgumentError
 end
 
+@testset "registry entries print as their type and name" begin
+    @test repr(WP96) == "LabwareProduct(\"WP96\")"
+    @test repr(ThermostatHead) == "HeadProduct(\"ThermostatHead\")"
+    @test repr(BioSpa) == "InstrumentProduct(\"BioSpa\")"
+end
+
 @testset "registry_summary assembles all categories from a lab module" begin
     summary = registry_summary([CHESSCore,TestChemOrg])
 
@@ -260,8 +266,16 @@ end
     drawer = build_location(BioSpaDrawer,"placement drawer")
     p1 = build_location(WP96,"placed 1")
     p2 = build_location(WP96,"placed 2")
-    @test_throws ArgumentError can_move_into(drawer,p1) # two open slots: name one
     @test_throws ArgumentError can_move_into(drawer,p1;slot="Z9")
+    @test can_move_into(drawer,p1).name == "A1" # no slot named: the first that takes it
+    move_into!(drawer,p1;slot="A2")
+    @test CHESSCore.slot(p1) == "A2"
+    @test can_move_into(drawer,p2).name == "A1"
+    move_into!(drawer,p2) # first free slot
+    @test CHESSCore.slot(p2) == "A1"
+    @test_throws PlacementError move_into!(drawer,build_location(WP96,"placed 3")) # both slots taken
+    @test_throws PlacementError move_into!(p1,p2) # a plate has no open slots
+    remove_from_parent!(p1); remove_from_parent!(p2)
     move_into!(drawer,p1;slot="A1")
     @test CHESSCore.slot(p1) == "A1"
     @test CHESSCore.placement(p1) == CHESSCore.Placement()
@@ -300,7 +314,7 @@ end
     tube = build_location(AltemisTube,"tube")
     @test CHESSCore.slots(box) == CHESSCore.slots(AltemisBox)
     @test occupancy(box) == 0//1
-    @test_throws ArgumentError can_move_into(box,tube) # 96 open slots: name one
+    @test can_move_into(box,tube).name == "A1" # first of the 96 open slots
     move_into!(box,tube;slot="A1")
     @test occupancy(box) == 1//96
 end

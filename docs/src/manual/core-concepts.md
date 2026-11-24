@@ -48,7 +48,7 @@ Locations come in three structural types.
 - **[`GenericLocation`](@ref)**: a container with mutable, unordered membership. Children can be
   added and removed freely, subject to the rules in [Movement & Occupancy](movement.md). Examples
   are rooms, benches, shelves, freezers, and incubators.
-- **[`Labware`](@ref)**: a fixed, ordered grid of slots, built once at construction and never
+- **[`Labware`](@ref)**: a fixed set of slots, built once from its product and never
   restructured afterward. Adding or removing a slot throws `FixedMembershipError`. The labware as a
   whole can still be moved; only its internal slots are fixed. Examples are microwell plates,
   bottles, and tube racks.
@@ -58,93 +58,72 @@ Locations come in three structural types.
 
 Some locations are also **capability-bearing**: they can act on other locations by moving them,
 reading them, or changing their environment. An autoclave and a liquid-handling robot are
-examples. Capability is a flag on a location's [`LocationKind`](@ref) (`is_instrument`), not a
-fourth structural type. A capability-bearing location is still a `GenericLocation` or a `Labware`,
-whichever its shape calls for. See [Reads & Instrument Measurements](reads.md) for instrument reads.
+examples. Capability comes from the heads of an instrument [product](#Products): a location is
+capability-bearing when it has heads (`is_capable`). A capability-bearing location is still a
+`GenericLocation` or a `Labware`, whichever its shape calls for. See
+[Reads & Instrument Measurements](reads.md) for instrument reads.
 
-## Location kinds
+## Products
 
-Every location is one of the three types above, but locations of the same type can differ. A
-96-well plate and a 384-well plate are both `Labware`, with different numbers of wells in different
-arrangements. A [`LocationKind`](@ref) stores the data that distinguishes them and sets the
-capabilities and constraints of each.
+A 96-well plate and a 384-well plate are both `Labware`, with different numbers of wells in
+different arrangements. A *product* stores the data that distinguishes them. Every labware and
+instrument is built from one product, and its type does not change with the product. A registered
+product is a named, immutable value shared by every location built from it:
 
-*Type* and *kind* are distinct. A *type* is one of the three concrete `Location` subtypes
-([`GenericLocation`](@ref), [`Labware`](@ref), and [`Well`](@ref)), the fixed set that CHESSCore
-operates on. A *kind* is a named, interned, immutable value that stores a location's data and
-parameters. Many kinds share one type, and registering a new kind, such as a new plate model or
-instrument, never adds a type.
+- a [`LabwareProduct`](@ref) describes a plate, tube, bottle or rack: its body shape, its slots,
+  the capacity of its wells, the holding interfaces it presents and the vendor and catalog number;
+- an [`InstrumentProduct`](@ref) describes an instrument the same way, with the heads fixed in its
+  slots;
+- a [`HeadProduct`](@ref) describes a controller and the operations, attributes and reads it
+  performs.
 
-The [`@location_kind`](@ref) macro creates new kinds. CHESS already includes the common ones, such
-as `Room`, `Incubator`, and `WP96`, through `CHESSLabConstants`, so this example defines two new
-kinds:
-
-```jldoctest core_concepts
-julia> @location_kind DemoWell Symbol[] nothing nothing 200u"µL" nothing nothing
-LocationKind(DemoWell)
-
-julia> @location_kind DemoPlate [:Plate] (8,12) :DemoWell nothing "Manufacturer" "Product No."
-LocationKind(DemoPlate)
-```
-
-The positional arguments are, in order: the name, organizational categories, grid shape, the kind
-that fills each slot, well capacity, vendor, and catalog number. `DemoWell` has a capacity, so it
-is a well. `DemoPlate` has the category `:Plate`, an 8x12 shape filled with `DemoWell`s, and product
-information in place of a capacity, since capacity is a well property.
-
-Every plate of the same kind shares the same `LocationKind` object. A location's rules and
-capability data are fields of `LocationKind`: `categories`, `shape`, `capacity`,
-`vendor`/`catalog`, `default_parent_cost`/`default_child_cost`, and, for instruments,
-`actuatable_attributes`/`performable_operations`/`readable_types` (see
-[Reads & Instrument Measurements](reads.md)).
-
-`@location_kind` stores the definition in the [`location_kinds`](@ref) registry, so it can be looked
-up by name later, and binds a constant of the same name in the module where it runs, so this
-session can refer to `DemoPlate` directly. The [`@loc_str`](@ref) string macro recalls a kind
-registered by CHESS or by a lab module (see
-[Registering Lab Constants](registering-lab-constants.md)) without a fully qualified name:
+Products are registered from data files, so a new plate model or instrument is added without code.
+CHESS already includes the common ones through `CHESSLabConstants`. The [`@loc_str`](@ref) string
+macro recalls a product by name:
 
 ```jldoctest core_concepts
 julia> loc"WP96"
-LocationKind(WP96)
+LabwareProduct("WP96")
+
+julia> shape(build_location(loc"WP96"))
+(8, 12)
 ```
 
-[`concretetype(kind)`](@ref) maps a `LocationKind` to
-the Julia type that represents it: `Well` if it has a `capacity`, `Labware` if it has a `shape`,
-and `GenericLocation` otherwise. Whether the kind is capability-bearing (`is_instrument`) does not
-change the result.
+A product lists its slots. A *fused* slot holds a well that is part of the
+labware for good, so a 96-well plate has 96 fused slots, one per well. An *open* slot takes other
+labware, such as the plate positions of an instrument or the bores of a tube rack. A location has no
+slot of its own: slots belong to the product, and a location records which slot of its parent it
+sits in.
 
-```jldoctest core_concepts
-julia> concretetype(DemoPlate)
-Labware
-```
+A well gets its capacity from the product that builds it. A [`GenericLocation`](@ref) has no
+product and no capacity limit.
 
 !!! note
-    [`@location_kind`](@ref) binds the constant in the calling module but does not export it. The
-    same holds for `@attribute`, `@read`, `@species`, and `@organism` (see
-    [Registering Lab Constants](registering-lab-constants.md)), so a lab module can register
-    hundreds of kinds without adding names to the namespace of code that loads it.
+    A string such as `loc"WP96"` is the only way to name a product from lab code. Registering a
+    product binds no constant in the calling module, so a lab can register hundreds of products
+    without adding names to the namespace of code that loads it. See
+    [Registering Lab Constants](registering-lab-constants.md).
 
 ## Creating and inspecting a location
 
-[`build_location(kind, name)`](@ref) creates a location of any type. For a `GenericLocation` it
-builds one node. For a `Labware` it builds the whole fixed well grid in the same call, so a
+[`build_location(product, name)`](@ref) creates a location of any type. For a `GenericLocation` it
+builds one node. For a `Labware` it builds a well in every fused slot in the same call, so a
 half-built plate cannot exist.
 
 A `Location` prints as its name inside collections and string interpolation. The REPL shows a
-detailed report: kind, lock and active state, parent, a summary of children, attributes, and
+detailed report: product, lock and active state, parent, a summary of children, attributes, and
 reads.
 
 ```jldoctest core_concepts
 julia> plate = build_location(loc"WP96", "Plate 1")
-Plate 1 [WP96 (MicroPlate, WellPlate)]
+Plate 1 [WP96]
   id: N/A   locked: false   active: true
   parent: (root)
 
-Labware: shape (8, 12), vendor Thermo, catalog 123456
+Labware: shape (8, 12), vendor Thermo, catalog n/a
 
-Children: 96 total, 100.0% occupied
-  Well400: 96
+Children: 96 total, 0.0% of open slots occupied
+  Well: 96
 ```
 
 !!! note 

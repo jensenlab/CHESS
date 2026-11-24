@@ -26,7 +26,7 @@ tempest_head = Head{Tempest}(
 )
 
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# CHESSCore.LocationKind's `categories` field (a different-purpose, externally-owned field with no
+# the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). tempest_aspirate_kinds includes :FilterBottle1L (tagged
 # :Bottle in CHESSLabConstants), preserving Tempest's existing behavior (this instrument already
 # treated it as aspirate-eligible). tempest_dispense_kinds is *derived* from tempest_mask_rules
@@ -45,7 +45,7 @@ const tempest_main=ConstrainedPosition("Main Tempest Position",tempest_dispense_
 tempest_deck = vcat(tempest_input,tempest_main)
 
 
-register_instrument!(Configuration{Tempest}(tempest_head,tempest_deck,InstrumentSettings();kind=CHESSCore.location_kinds[:Tempest]); name="tempest")
+register_instrument!(Configuration{Tempest}(tempest_head,tempest_deck,InstrumentSettings();instrument=CHESSCore.lookup_product("Tempest")); name="tempest")
 
 
 const tempest_names=Dict(
@@ -113,7 +113,7 @@ end
 function write_tempest_dl(filename::String,design::DataFrame,target::Labware,source_names::Vector{String})
     n_stocks=nrow(design)
     outfile=open(filename,"w")
-    platefilename=tempest_names[kind(target).name]
+    platefilename=tempest_names[kindname(target)]
     print(outfile,join(["Version            :", 6],'\t'),"\r\n")
     print(outfile,join(["Plate type name    :", platefilename],'\t'),"\r\n")
     print(outfile,join(["Priority Delays    :", 0],'\t'),"\r\n")
@@ -160,7 +160,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
         mdlbasename=protocol_name*".mdl.txt"
         outpath=joinpath(directory,mdlbasename)
         outfile=open(outpath,"w")
-        print(outfile,join(["LP:$(tempest_names[kind(targets[1]).name]).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
+        print(outfile,join(["LP:$(tempest_names[kindname(targets[1])]).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
         for i in 1:n
             print(outfile,join(["P:$i","TP:1","DL:$(protocol_names[i])"],'\t'),"\r\n")
         end

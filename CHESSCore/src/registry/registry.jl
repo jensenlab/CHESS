@@ -24,6 +24,9 @@ abstract type RegistryEntry end
 # the registered product (compare Attribute and Read kinds).
 Base.deepcopy_internal(e::RegistryEntry,::IdDict) = e
 
+# An entry prints as its type and name; its fields are reached through the entry itself.
+Base.show(io::IO,e::RegistryEntry) = print(io,nameof(typeof(e)),"(",repr(String(e.name)),")")
+
 """
     registry_name(E)
 

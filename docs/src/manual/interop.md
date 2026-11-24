@@ -191,10 +191,9 @@ The types add:
 - `Well` adds `"stock"`, which is a nested `stock_to_dict`.
 - `Labware` stores `"wells"` as a nested two-dimensional array that matches its shape, so a
   `Labware` and its wells convert to a `Dict` and back as one unit.
-- A capability-bearing location, a `GenericLocation` or `Labware` whose kind has `is_instrument`
-  set, also has `actuatable_attributes`, `performable_operations`, and `readable_types`. These are
-  informational. Reconstruction ignores them and takes the capabilities from the `LocationKind`
-  that the name resolves to.
+- An instrument `Labware` also has `actuatable_attributes`, `performable_operations`, and
+  `readable_types`. These are informational. Reconstruction ignores them and takes the capabilities
+  from the product that the name resolves to.
 
 ```jldoctest interop
 julia> root = build_location(loc"Room", "interop root");

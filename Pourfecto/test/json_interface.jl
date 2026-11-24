@@ -4,28 +4,28 @@ A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
 water = string_to_component("water",Liquid) 
 # generate source and target labware
-A_reservoir = build_location(location_kinds[:DeepWP96])
-B_reservoir = build_location(location_kinds[:DeepWP96])
-AB_reservoir = build_location(location_kinds[:DeepWP96])
+A_reservoir = build_location(loc"DeepWP96")
+B_reservoir = build_location(loc"DeepWP96")
+AB_reservoir = build_location(loc"DeepWP96")
 
-target_plate = build_location(location_kinds[:WP96])
+target_plate = build_location(loc"WP96")
 
 # fill source reservoirs with liquid 
 A_stock=2u"g" * A + 2u"mL" * water 
 B_stock =2u"g" * B + 2u"mL" * water
 
 for row in 1:8 
-children(A_reservoir)[row,1].stock = A_stock
-children(B_reservoir)[row,1].stock = B_stock
+wells(A_reservoir)[row,1].stock = A_stock
+wells(B_reservoir)[row,1].stock = B_stock
 end 
 
-children(AB_reservoir)[1,1].stock =A_stock 
-children(AB_reservoir)[2,1].stock =B_stock 
+wells(AB_reservoir)[1,1].stock =A_stock 
+wells(AB_reservoir)[2,1].stock =B_stock 
 
 
 for row in 1:8 
-    children(target_plate)[row,1].stock = 200u"µL" * A_stock 
-    children(target_plate)[row,2].stock = 200u"µL" *B_stock 
+    wells(target_plate)[row,1].stock = 200u"µL" * A_stock 
+    wells(target_plate)[row,2].stock = 200u"µL" *B_stock 
 end 
 
 src_labware = [A_reservoir,B_reservoir,AB_reservoir]
@@ -67,13 +67,13 @@ end
 
 write_read_json_roundtrip(pc1)
 
-@testset "Configuration.kind links Layer 2 to a real Layer 1 LocationKind" begin
-    @test configurations["nimbus"].kind === CHESSCore.location_kinds[:Nimbus]
-    @test configurations["mantis"].kind === CHESSCore.location_kinds[:Mantis]
-    @test configurations["tempest"].kind === CHESSCore.location_kinds[:Tempest]
-    @test configurations["cobra"].kind === CHESSCore.location_kinds[:Cobra]
-    @test configurations["plate_master"].kind === CHESSCore.location_kinds[:PlateMaster]
-    @test isnothing(configurations["single_channel"].kind) # handheld pipette -- no physical LocationKind
+@testset "Configuration.instrument links Layer 2 to a real instrument product" begin
+    @test CHESSCore.name(configurations["nimbus"].instrument) == "Nimbus"
+    @test CHESSCore.name(configurations["mantis"].instrument) == "Mantis"
+    @test CHESSCore.name(configurations["tempest"].instrument) == "Tempest"
+    @test CHESSCore.name(configurations["cobra"].instrument) == "Cobra"
+    @test CHESSCore.name(configurations["plate_master"].instrument) == "PlateMaster"
+    @test isnothing(configurations["single_channel"].instrument) # handheld pipette -- no instrument product
     @test CHESSCore.name(configurations["nimbus"]) == "Nimbus"
     @test CHESSCore.name(configurations["single_channel"]) == string(SingleChannel)
 
@@ -82,9 +82,9 @@ write_read_json_roundtrip(pc1)
     # config directly too.
     cfg = configurations["nimbus"]
     cfg2 = Pourfecto.json_to_config(Pourfecto.config_to_json(cfg))
-    @test cfg2.kind === cfg.kind
+    @test CHESSCore.name(cfg2.instrument) == CHESSCore.name(cfg.instrument)
 
     cfg_nothing = configurations["single_channel"]
     cfg_nothing2 = Pourfecto.json_to_config(Pourfecto.config_to_json(cfg_nothing))
-    @test isnothing(cfg_nothing2.kind)
+    @test isnothing(cfg_nothing2.instrument)
 end

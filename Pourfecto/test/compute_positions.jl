@@ -1,13 +1,17 @@
 const all_labware_kinds = [:WP96,:WP384,:DeepWP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow,:brPCR96,:Bottle1L,:Bottle500mL,:Bottle250mL,:FilterBottle1L,:Conical50,:Conical15]
-all_labware = build_location.(getindex.(Ref(location_kinds),all_labware_kinds))
+all_labware = build_location.([CHESSCore.lookup_product(String(k)) for k in all_labware_kinds])
 
-# A labware matches a `lw_sizes`/`*_spacing_dict` key either by its exact LocationKind name (for
-# kinds tested individually, e.g. :WP96) or by category (for :Bottle/:Conical, which group several
-# specific kinds under one expected value, mirroring the old JLIMS-era Bottle/Conical supertypes).
+# A labware matches a `lw_sizes`/`*_spacing_dict` key either by its exact product name (for products tested
+# individually, e.g. :WP96) or by group (for :Bottle/:Conical, which group several products under one
+# expected value).
+const labware_groups = Dict(
+    :Bottle => Set([:Bottle1L,:Bottle500mL,:Bottle250mL,:FilterBottle1L,:MantisBottle]),
+    :Conical => Set([:Conical50,:Conical15]),
+    :WellPlate => Set([:WP96,:WP384,:DeepWP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow]))
 function labware_key(lw::Labware, keys)
-    n = kind(lw).name
+    n = kindname(lw)
     n in keys && return n
-    c = findfirst(x -> x in kind(lw).categories, keys)
+    c = findfirst(x -> n in get(labware_groups,x,Set{Symbol}()), keys)
     return keys[c]
 end
 

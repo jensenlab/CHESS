@@ -44,7 +44,7 @@ cobra_channels = fill(Channel(1000u"µL"),4)
 cobra_head = Head{Cobra}(fill(piston_cobra,4),cobra_channels, cobra_head_mask)
 
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# CHESSCore.LocationKind's `categories` field (a different-purpose, externally-owned field with no
+# the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). Narrower than CHESSLabConstants' :WellPlate category -- Cobra
 # has no support for DeepReservoir/DeepWellColumn/DeepWellRow, so they're deliberately excluded here
 # too. cobra_wellplate_kinds is *derived* from this table (below), so deck admissibility and Mask
@@ -95,7 +95,7 @@ cobra_settings=InstrumentSettings(
 )
 
 
-register_instrument!(Configuration{Cobra}(cobra_head,cobra_deck,cobra_settings;kind=CHESSCore.location_kinds[:Cobra]); name="cobra")
+register_instrument!(Configuration{Cobra}(cobra_head,cobra_deck,cobra_settings;instrument=CHESSCore.lookup_product("Cobra")); name="cobra")
 
 """
     JENSENLAB_COBRA_PATH
@@ -511,8 +511,8 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
         ASPCol=positions[set][2]
         ASPVol=vec(sum(to_dispense,dims=1))*pad
         liquidclasses=fill("Water",4)
-        src=cobra_names[kind(source).name]
-        dst=cobra_names[kind(destination).name]
+        src=cobra_names[kindname(source)]
+        dst=cobra_names[kindname(destination)]
         protocol_name=basename(directory)
         path=[cobra_location*"$(protocol_name)\\DispenseFile$(k).csv" for k in fileidxs]
         protocol_settings=CobraProtocolSettings(src,dst,ASPRow,ASPCol,ASPVol,path,liquidclasses)

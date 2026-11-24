@@ -66,10 +66,10 @@ function survey_one(label, config)
         volume = min(2.5 * limit, 0.9 * tcap)
         volume > limit * 1.2 || continue # the target cannot hold more than one shot, nothing to repeat
         try
-            src = build_location(location_kinds[skind], "survey_src")
-            deposit!(children(src)[1], (skind === :Conical50 ? 45_000.0 : 100_000.0) * u"µL" * REAGENT) # nearly full source well
-            tgt = build_location(location_kinds[tkind], "survey_tgt")
-            deposit!(children(tgt)[1], volume * u"µL" * REAGENT)
+            src = build_location(CHESSCore.lookup_product(String(skind)), "survey_src")
+            deposit!(wells(src)[1], (skind === :Conical50 ? 45_000.0 : 100_000.0) * u"µL" * REAGENT) # nearly full source well
+            tgt = build_location(CHESSCore.lookup_product(String(tkind)), "survey_tgt")
+            deposit!(wells(tgt)[1], volume * u"µL" * REAGENT)
             pc = pourfecto(Labware[src], Labware[tgt], [config]; optimizer=Gurobi.Optimizer, quiet=true)
             dir = mktempdir()
             Pourfecto.compile(dir, pc)

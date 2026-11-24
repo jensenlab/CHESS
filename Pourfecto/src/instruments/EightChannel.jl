@@ -51,7 +51,7 @@ end
 ## Decks
 
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# CHESSCore.LocationKind's `categories` field (a different-purpose, externally-owned field with no
+# the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). Includes :brPCR96 (tagged :PCRLabware, not :WellPlate, in
 # CHESSLabConstants) since Mask genuinely supports it -- deck admissibility must match, or that
 # support is unreachable dead code. eight_channel_wellplate_kinds is *derived* from this table
@@ -104,7 +104,7 @@ end
 
 function effective_head_size(h::Head{EightChannel},l::Labware,direction::Symbol)
      H,L = compute_mask_sizes(h,l,direction)
-     if !(kind(l).name in eight_channel_wellplate_kinds)
+     if !(kindname(l) in eight_channel_wellplate_kinds)
         return H
      end
      r = H[1]

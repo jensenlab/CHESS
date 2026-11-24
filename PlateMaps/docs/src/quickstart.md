@@ -63,17 +63,16 @@ control-placement stage. Every other node is placed first by `place_runs`.
 
 ## With CHESSCore
 
-A registered plate `LocationKind` replaces a hand-built `wells::BitMatrix`:
+A registered labware product replaces a hand-built `wells::BitMatrix`:
 
 ```julia
-using PlateMaps, CHESSCore
+using PlateMaps, CHESSCore, CHESSLabConstants
 
-kind = CHESSCore.LocationKind(:MyPlate; shape=(8, 12))
-pms = schedule_platemap(kind, edges, run_nodes)
+pms = schedule_platemap(loc"WP96", edges, run_nodes)
 ```
 
 This combines with the `RunMaps` extension when both are loaded, so
-`schedule_platemap(kind, rm, placeable_roles; kwargs...)` works without extra code.
+`schedule_platemap(product, rm, placeable_roles; kwargs...)` works without extra code.
 
 ## DataFrame and JSON interfaces
 

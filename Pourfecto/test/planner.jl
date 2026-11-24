@@ -28,8 +28,8 @@ pc2 =Pourfecto.json_to_pourcast(j)
 using Pourfecto, CSV, DataFrames , Unitful,CHESSCore
 
 c = [configurations["p200"],configurations["plate_master"]]
-sl = CHESSCore.build_location(location_kinds[:DeepWP96])
-tl = CHESSCore.build_location(location_kinds[:WP96])
+sl = CHESSCore.build_location(loc"DeepWP96")
+tl = CHESSCore.build_location(loc"WP96")
 
 
 

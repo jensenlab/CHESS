@@ -8,9 +8,9 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 
-source1 = build_location(location_kinds[:Conical50], "lab_test_tipchange_source1")
-source2 = build_location(location_kinds[:Conical50], "lab_test_tipchange_source2")
-target = build_location(location_kinds[:DeepWP96], "lab_test_tipchange_target")
+source1 = build_location(loc"Conical50", "lab_test_tipchange_source1")
+source2 = build_location(loc"Conical50", "lab_test_tipchange_source2")
+target = build_location(loc"DeepWP96", "lab_test_tipchange_target")
 R, C = size(target)
 
 design = DataFrame(zeros(2, R * C), :auto)

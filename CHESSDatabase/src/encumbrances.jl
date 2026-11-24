@@ -252,7 +252,7 @@ end
 
 
 function encumber_cache_children(encumberid::Integer,loc::Location)
-    child_set_id=cache_children_helper(children(loc))
+    child_set_id=cache_children_helper(_cached_children(loc))
 
     execute_db("INSERT INTO EncumberedCachedDescendants(EncumbranceID,LocationID,ChildSetID) Values(?,?,?)",
         (encumberid,location_id(loc),child_set_id))

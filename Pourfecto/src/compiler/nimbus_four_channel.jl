@@ -53,7 +53,7 @@ nimbus_4ch_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianI
 
 ## Waste conical -- same physical reserved slot as single-channel Nimbus (same real hardware),
 ## defined independently so this file has no reference into Nimbus.jl's own bindings.
-const nimbus_4ch_waste_conical = build_location(CHESSCore.location_kinds[:Conical50],"NimbusFourChannelWasteConical")
+const nimbus_4ch_waste_conical = build_location(CHESSCore.lookup_product("Conical50"),"NimbusFourChannelWasteConical")
 const nimbus_4ch_waste_slot = 5
 const nimbus_4ch_waste_target = (tuberack50mL_0006_4ch.name,nimbus_4ch_well(tuberack50mL_0006_4ch,nimbus_4ch_waste_slot))
 
@@ -75,7 +75,7 @@ end
 Flatten `design` (a source-well x destination-well volume matrix) into a per-transfer row list,
 analogous in shape to single-channel Nimbus's `convert_design` but written independently (per this
 module's design decisions) and carrying one extra column, `"Destination Kind"` (the destination
-labware's `CHESSCore.LocationKind` name), which [`batch_design_four_channel`](@ref) needs to look up
+labware's `product` name), which [`batch_design_four_channel`](@ref) needs to look up
 the correct minimum row spacing ([`four_channel_row_spacing`](@ref)) per destination labware.
 """
 function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},slotting::SlottingDict,config::Configuration{NimbusFourChannel})
@@ -103,7 +103,7 @@ function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware
             if length(source) == 1
                 push!(source_position,nimbus_4ch_well(s_slot,s_pos))
             else
-                pos = cartesian_to_well(CartesianIndices(CHESSCore.children(source))[within_src_index[row]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[within_src_index[row]])
                 push!(source_position,pos)
             end
             push!(volume,design[row,col])
@@ -113,10 +113,10 @@ function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware
             if length(destination) == 1
                 push!(destination_position,nimbus_4ch_well(d_slot,d_pos))
             else
-                pos = cartesian_to_well(CartesianIndices(CHESSCore.children(destination))[within_tgt_index[col]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(destination))[within_tgt_index[col]])
                 push!(destination_position,pos)
             end
-            push!(destination_kind,kind(destination).name)
+            push!(destination_kind,kindname(destination))
         end
     end
 
@@ -801,7 +801,7 @@ enough free rack slots exist.
 """
 function place_labware(slotting::SlottingDict,design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},config::Configuration{NimbusFourChannel};
     reload_weight::Real=8.0)
-    all(s -> kind(s).name == :Conical50, sources) || return slotting
+    all(s -> kindname(s) == :Conical50, sources) || return slotting
     df = convert_design_four_channel(design,sources,targets,slotting,config)
     key_of(lw) = (slotting[lw][1].name, nimbus_4ch_well(slotting[lw][1],slotting[lw][2]))
     rows_of = Dict{Tuple{String,String},Vector{Int}}()

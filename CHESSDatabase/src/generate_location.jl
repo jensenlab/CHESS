@@ -1,22 +1,32 @@
 """
-    generate_location(kind::LocationKind,name::String=string(UUIDs.uuid4()),child_namer::Vararg{Function}=plate_namer)
+    generate_location(product::Union{LabwareProduct,InstrumentProduct},name::String=string(UUIDs.uuid4()))
+    generate_location(configuration::InstrumentConfiguration,name::String=string(UUIDs.uuid4()))
+    generate_location(name::String)
 
-Generate a real, database-tracked `kind` Location and fill it with empty wells if applicable.
+Generate a real, database-tracked [`Labware`](@ref) of `product` (or of the instrument of `configuration`,
+with the configuration recorded), with an empty well in each fused slot, or a database-tracked
+[`GenericLocation`](@ref) with only a name.
 
-Optionally add a variable number of functions to recursively name children of generated labware. naming functions should take two arguments `row` and `col` and return a string. The default is `plate_namer`
-
-See also: [`plate_namer`](@ref), [`build_location`](@ref).
+See also: [`build_location`](@ref).
 """
-function generate_location(kind::LocationKind,name::String=string(UUIDs.uuid4()),child_namer::Vararg{Function}=plate_namer)
+function generate_location(product::Union{LabwareProduct,InstrumentProduct},name::String=string(UUIDs.uuid4());configuration=nothing)
     function next_id(nm,k)
         upload_location_type(k)
         return upload_new_location(nm,k)
     end
-    lw=CHESSCore._build_location(kind,name,next_id,child_namer...)
+    lw=CHESSCore._build_location(product,name,next_id;configuration)
     cache(lw)
-    lw isa Labware && upload_containment(lw)
-    if lw isa Labware
-        cache.(children(lw))
-    end
+    upload_containment(lw)
+    cache.(children(lw))
     return lw
+end
+
+generate_location(configuration::InstrumentConfiguration,name::String=string(UUIDs.uuid4())) =
+    generate_location(configuration.instrument,name;configuration)
+
+function generate_location(name::String)
+    id=upload_new_location(name,GenericLocation(nothing,name))
+    loc=GenericLocation(id,name)
+    cache(loc)
+    return loc
 end

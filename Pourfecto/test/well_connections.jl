@@ -1,9 +1,7 @@
 # testing the well connections function that determines which wells are connected to a given aspirate or dispense node
 
-# Matches the old JLIMS-era `isa(l,SLASLabware) || isa(l,brPCR96)` category check: true for any
-# well-plate-kind labware (WP96/WP384/DeepWP96/DeepReservoir/DeepWellColumn/DeepWellRow, all tagged
-# :WellPlate in CHESSLabConstants) or brPCR96 specifically (its own category, not :WellPlate).
-is_wellplate_or_brpcr96(l::Labware) = :WellPlate in kind(l).categories || kind(l).name == :brPCR96
+# True for the well plates (WP96/WP384/DeepWP96/DeepReservoir/DeepWellColumn/DeepWellRow) and brPCR96.
+is_wellplate_or_brpcr96(l::Labware) = kindname(l) in (:WP96,:WP384,:DeepWP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow,:brPCR96)
 
 @testset "Well Connections" begin
 
@@ -16,7 +14,7 @@ is_wellplate_or_brpcr96(l::Labware) = :WellPlate in kind(l).categories || kind(l
 
             @testset "Aspirate Well Connections ($con , $lw)" begin
 
-                l = build_location(location_kinds[lw])
+                l = build_location(CHESSCore.lookup_product(String(lw)))
 
                 asp_nodes = compute_flow_nodes(AspNode,[configurations[con]],[l])
 
@@ -40,7 +38,7 @@ is_wellplate_or_brpcr96(l::Labware) = :WellPlate in kind(l).categories || kind(l
 
             @testset "Dispense Well Connections ($con , $lw)" begin
 
-                l = build_location(location_kinds[lw])
+                l = build_location(CHESSCore.lookup_product(String(lw)))
 
                 disp_nodes = compute_flow_nodes(DispNode,[configurations[con]],[l])
 

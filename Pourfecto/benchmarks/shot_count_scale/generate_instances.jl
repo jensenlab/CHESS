@@ -30,20 +30,20 @@ function build_tempest_instance(n_wells::Int; seed::Int=48207531)
     reagent_stocks = [100u"g" * r + 100u"mL" * water for r in reagents]
     sources = Labware[]
     for r in eachindex(reagents)
-        bottle = build_location(location_kinds[:Bottle1L], "tm$(n_wells)_R$r")
-        children(bottle)[1].stock = 900u"mL" * reagent_stocks[r]
+        bottle = build_location(loc"Bottle1L", "tm$(n_wells)_R$r")
+        wells(bottle)[1].stock = 900u"mL" * reagent_stocks[r]
         push!(sources, bottle)
     end
-    wb = build_location(location_kinds[:Bottle1L], "tm$(n_wells)_water")
-    children(wb)[1].stock = 900u"mL" * water
+    wb = build_location(loc"Bottle1L", "tm$(n_wells)_water")
+    wells(wb)[1].stock = 900u"mL" * water
     push!(sources, wb)
 
     n_plates = cld(n_wells, 384)
     targets = Labware[]
     remaining = n_wells
     for p in 1:n_plates
-        plt = build_location(location_kinds[:WP384], "tm$(n_wells)_plate$p")
-        for well in Iterators.take(vec(children(plt)), min(384, remaining))
+        plt = build_location(loc"WP384", "tm$(n_wells)_plate$p")
+        for well in Iterators.take(vec(wells(plt)), min(384, remaining))
             doses = [(REAGENT_DOSE_RANGE[1] + rand(rng) * (REAGENT_DOSE_RANGE[2] - REAGENT_DOSE_RANGE[1])) for _ in 1:N_REAGENTS]
             well.stock = (WELL_VOLUME - sum(doses)) * water
             for r in eachindex(reagents)

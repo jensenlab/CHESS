@@ -4,22 +4,22 @@ A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
 water = string_to_component("water",Liquid) 
 # generate source and target labware
-A_reservoir = build_location(location_kinds[:DeepReservoir])
-B_reservoir = build_location(location_kinds[:DeepReservoir])
-target_plate = build_location(location_kinds[:WP96])
+A_reservoir = build_location(loc"DeepReservoir")
+B_reservoir = build_location(loc"DeepReservoir")
+target_plate = build_location(loc"WP96")
 
 # fill source reservoirs with liquid 
 A_stock=100u"g" * A + 100u"mL" * water 
 B_stock =100u"g" * B + 100u"mL" * water
 
-children(A_reservoir)[1].stock = 100u"g" * A + 100u"mL" * water 
-children(B_reservoir)[1].stock = 100u"g" * B + 100u"mL" * water 
+wells(A_reservoir)[1].stock = 100u"g" * A + 100u"mL" * water 
+wells(B_reservoir)[1].stock = 100u"g" * B + 100u"mL" * water 
 
 # fill target plate in a checkerboard pattern 
 drug_vol = 80
 for row in 1:8 
     for col in 1:8 
-        children(target_plate)[row,col].stock = (drug_vol - 10*(row-1))u"µL" * A_stock + (drug_vol-10*(col-1))u"µL" * B_stock 
+        wells(target_plate)[row,col].stock = (drug_vol - 10*(row-1))u"µL" * A_stock + (drug_vol-10*(col-1))u"µL" * B_stock 
     end 
 end 
 

@@ -34,18 +34,18 @@ water = string_to_component("water", Liquid)
 buffer = string_to_component("buffer", Liquid)
 naoh = string_to_component("naoh", Liquid)
 
-existing_plate = build_location(location_kinds[:WP96], "assay_plate")
-for w in vec(children(existing_plate))
+existing_plate = build_location(loc"WP96", "assay_plate")
+for w in vec(wells(existing_plate))
     w.stock = 150u"µL" * water + 50u"µL" * buffer
 end
 
-target_plate = build_location(location_kinds[:WP96], "assay_plate")
-for w in vec(children(target_plate))
+target_plate = build_location(loc"WP96", "assay_plate")
+for w in vec(wells(target_plate))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 5u"µL" * naoh
 end
 
-naoh_reservoir = build_location(location_kinds[:DeepReservoir])
-children(naoh_reservoir)[1].stock = 100u"mL" * naoh
+naoh_reservoir = build_location(loc"DeepReservoir")
+wells(naoh_reservoir)[1].stock = 100u"mL" * naoh
 
 configs = ["single_channel", "eight_channel_horizontal", "plate_master"]
 ```
@@ -100,13 +100,13 @@ change, just an oversight:
 ```julia
 preservative = string_to_component("preservative", Liquid)
 
-existing_plate_2 = build_location(location_kinds[:WP96], "assay_plate_2")
-for w in vec(children(existing_plate_2))
+existing_plate_2 = build_location(loc"WP96", "assay_plate_2")
+for w in vec(wells(existing_plate_2))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 2u"µL" * preservative
 end
 
-target_plate_2 = build_location(location_kinds[:WP96], "assay_plate_2")
-for w in vec(children(target_plate_2))
+target_plate_2 = build_location(loc"WP96", "assay_plate_2")
+for w in vec(wells(target_plate_2))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 5u"µL" * naoh  # preservative omitted
 end
 ```
@@ -135,8 +135,8 @@ The fix is simple: restate the full existing composition in the target,
 not just the part you're changing.
 
 ```julia
-target_plate_2_fixed = build_location(location_kinds[:WP96], "assay_plate_2")
-for w in vec(children(target_plate_2_fixed))
+target_plate_2_fixed = build_location(loc"WP96", "assay_plate_2")
+for w in vec(wells(target_plate_2_fixed))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 2u"µL" * preservative + 5u"µL" * naoh
 end
 

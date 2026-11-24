@@ -139,7 +139,7 @@ export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
 export @species, @reagent, @organism , @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
-export is_committed, build_location, plate_namer, slot, placement, slots, configuration
+export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents
 export molecular_weight, density, pubchemid , speciesparse, reagentparse, symbol
 # Organisms

@@ -297,9 +297,8 @@ end
     plotting_shape::String
   end
 
-Represents a position that can hold a set of specified labware kinds. `labware` holds
-`CHESSCore.LocationKind` names (e.g. `Set([:Conical15])`), not Julia types -- every labware kind is
-now a `LocationKind` value (see [`kind`](@ref)/[`location_kinds`](@ref)), not a distinct Julia type.
+Represents a position that can hold a set of specified labware products. `labware` holds
+product names (e.g. `Set([:Conical15])`), not Julia types.
 Constrained positions have specified slots for allowable labware
 
 """
@@ -352,12 +351,12 @@ InstrumentSettings = Dict{String,Any}
       head::Head{I}
       deck::Deck
       settings::InstrumentSettings
-      kind::Union{CHESSCore.LocationKind,Nothing}
+      instrument::Union{CHESSCore.InstrumentProduct,Nothing}
     end
 
 An instance of a liquid handler instrument with definitions for the head, deck, and other settings.
-`kind` links this `Configuration` to a real, physical `CHESSCore.LocationKind` (e.g.
-`CHESSCore.location_kinds[:Nimbus]`) when one exists -- `nothing` for configurations with no
+`instrument` links this `Configuration` to a real, physical `CHESSCore.InstrumentProduct` (e.g.
+`CHESSCore.lookup_product("Nimbus")`) when one exists -- `nothing` for configurations with no
 database-trackable physical counterpart (e.g. a handheld pipette: `SingleChannel`/`EightChannel`
 configs have no stable individual identity/location the way a `Nimbus`/`Cobra` robot does).
 
@@ -368,25 +367,30 @@ struct Configuration{I<:InstrumentModel}
     head::Head{I}
     deck::Deck
     settings::InstrumentSettings
-    kind::Union{CHESSCore.LocationKind,Nothing}
+    instrument::Union{CHESSCore.InstrumentProduct,Nothing}
 end
 
 function Configuration{I}(head::Head{I},deck::Deck,settings::InstrumentSettings=InstrumentSettings();
-        kind::Union{CHESSCore.LocationKind,Nothing}=nothing) where {I<:InstrumentModel}
-    if !isnothing(kind) && !CHESSCore.is_capable(kind)
-        error("Configuration kind $(kind.name) is not capability-bearing (is_instrument=false)")
-    end
-    return Configuration{I}(head,deck,settings,kind)
+        instrument::Union{CHESSCore.InstrumentProduct,Nothing}=nothing) where {I<:InstrumentModel}
+    return Configuration{I}(head,deck,settings,instrument)
 end
 
 head(C::Configuration) = C.head
 deck(C::Configuration) = C.deck
 settings(C::Configuration) = C.settings
-CHESSCore.kind(C::Configuration) = C.kind
+CHESSCore.product(C::Configuration) = C.instrument
+
+"""
+    kindname(l::Labware) -> Symbol
+
+The name of the product `l` was built from, as the `Symbol` that deck positions, mask rules and file-name
+tables use to say which labware they admit.
+"""
+kindname(l::Labware) = Symbol(CHESSCore.product(l).name)
 
 get_config_type(::Configuration{I}) where I = I
 
-CHESSCore.name(C::Configuration) = isnothing(kind(C)) ? string(get_config_type(C)) : string(kind(C).name)
+CHESSCore.name(C::Configuration) = isnothing(C.instrument) ? string(get_config_type(C)) : string(C.instrument.name)
 
 
 """

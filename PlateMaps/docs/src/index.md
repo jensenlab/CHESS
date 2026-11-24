@@ -32,10 +32,10 @@ does not describe the problem.
 2. **With [`RunMaps`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/).** A package extension
    that is active when both packages are loaded adds `schedule_platemap(wells, rm::RunMap,
    placeable_roles; kwargs...)` and methods of `describe`, `plot`, and `DataFrame` for a `RunMap`.
-3. **With `CHESSCore`.** Another package extension adds `wells_from_locationkind` and
-   `schedule_platemap(kind::CHESSCore.LocationKind, ...)`. A registered plate `LocationKind` then
+3. **With `CHESSCore`.** Another package extension adds `wells_from_product` and
+   `schedule_platemap(product::CHESSCore.LabwareProduct, ...)`. A labware product then
    replaces a hand-built `wells::BitMatrix`. This combines with the `RunMaps` extension, so
-   `schedule_platemap(kind, rm, placeable_roles; kwargs...)` works when both are loaded.
+   `schedule_platemap(product, rm, placeable_roles; kwargs...)` works when both are loaded.
 
 The docstrings of the extensions (`PlateMapsRunMapsExt` and `PlateMapsCHESSCoreExt`) are not part of
 the [API Reference](@ref), because Documenter does not load package extensions as it loads

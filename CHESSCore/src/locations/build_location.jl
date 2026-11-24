@@ -2,8 +2,8 @@
     _build_location(product,name::String,next_id::Function)
 
 Build a [`Labware`](@ref) object graph for `product`, with a [`Well`](@ref) in each fused slot named after the
-slot, obtaining each node's `location_id` from `next_id(name,what)`, where `what` is `Well` for a well and the
-product for the labware. This is the shared, pure (no database calls) graph-construction logic behind both
+slot, obtaining each node's `location_id` from `next_id(name,what)`, where `what` is the capacity of the well
+for a well and the product for the labware (see [`location_type_name`](@ref)). This is the shared, pure (no database calls) graph-construction logic behind both
 `generate_location` (real, DB-backed, in CHESSDatabase) and [`build_location`](@ref) (no `location_id`,
 in-memory only).
 """
@@ -14,7 +14,7 @@ function _build_location(product::_Product,name::String,next_id::Function;config
         if !isempty(fused)
             ismissing(product.well) && throw(ArgumentError("product \"$(product.name)\" has fused slots but no well specification, so its wells have no capacity"))
             for s in fused
-                w = Well(next_id(s.name,Well),s.name,product.well.capacity)
+                w = Well(next_id(s.name,product.well.capacity),s.name,product.well.capacity)
                 w.parent = lw
                 push!(lw.children,w)
             end
@@ -24,6 +24,40 @@ function _build_location(product::_Product,name::String,next_id::Function;config
 end
 
 _next_ephemeral_id(nm,k) = nothing
+
+"""
+    location_type_name(x)
+
+The string a database stores as the type of a location: the product name of a [`Labware`](@ref) (or of a
+product), `"Well:<capacity in µL>"` for a [`Well`](@ref) (or a well capacity), and `"GenericLocation"` for a
+[`GenericLocation`](@ref). Inverse of [`location_from_type_name`](@ref).
+"""
+location_type_name(p::RegistryEntry) = String(p.name)
+location_type_name(c::Unitful.Volume) = "Well:" * string(Float64(ustrip(u"µL",c)))
+location_type_name(x::Labware) = location_type_name(product(x))
+location_type_name(x::Well) = location_type_name(wellcapacity(x))
+location_type_name(::GenericLocation) = "GenericLocation"
+
+"""
+    location_from_type_name(type_name,location_id,name) -> Location
+
+A bare location (no parent, children or contents) of the type [`location_type_name`](@ref) gives
+`type_name`. A name that is neither a well, a registered product nor `"GenericLocation"` -- a type the
+registry no longer has -- gives a [`GenericLocation`](@ref).
+"""
+function location_from_type_name(type_name::AbstractString,location_id,name::AbstractString)
+    if startswith(type_name,"Well:")
+        return Well(location_id,String(name),parse(Float64,type_name[6:end])*u"µL")
+    end
+    type_name == "GenericLocation" && return GenericLocation(location_id,String(name))
+    p = try
+        lookup_product(type_name)
+    catch e
+        e isa UnknownEntryError || rethrow()
+        return GenericLocation(location_id,String(name))
+    end
+    return Labware(location_id,String(name),p)
+end
 
 """
     build_location(product::Union{LabwareProduct,InstrumentProduct},name::String=string(UUIDs.uuid4()))

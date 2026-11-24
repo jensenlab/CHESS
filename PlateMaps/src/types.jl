@@ -62,9 +62,9 @@ activates it) rather than the core, since it needs both structures at once.
 function describe end
 
 """
-    wells_from_locationkind(kind)
+    wells_from_product(product)
 
-Derive an active-well `BitMatrix` from a registered plate kind's shape. Provided by the `CHESSCore`
+Derive an active-well `BitMatrix` from the well grid of a labware product. Provided by the `CHESSCore`
 package extension (`using CHESSCore` activates it).
 """
-function wells_from_locationkind end
+function wells_from_product end

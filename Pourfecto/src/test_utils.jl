@@ -30,7 +30,7 @@ import Random
 """
     default_test_labware_kinds() -> Vector{Symbol}
 
-The default set of `CHESSCore.LocationKind` names used to probe an instrument's `Mask` coverage in
+The default set of `product` names used to probe an instrument's `Mask` coverage in
 [`test_mask_coverage`](@ref). Mirrors the fixture Pourfecto's own `test/masks.jl` uses against its
 built-in instruments. Pass a narrower/wider `kinds` list to `test_mask_coverage` if your instrument
 only supports a subset, or supports lab-specific labware kinds this default doesn't include.
@@ -160,9 +160,9 @@ function test_mask_coverage(config::Pourfecto.Configuration; kinds=default_test_
     end
 
     ok = true
-    labware = Pourfecto.CHESSCore.build_location.(getindex.(Ref(Pourfecto.CHESSCore.location_kinds),kinds))
+    labware = [Pourfecto.CHESSCore.build_location(Pourfecto.CHESSCore.lookup_product(String(k))) for k in kinds]
     for lw in labware
-        k = Pourfecto.CHESSCore.kind(lw).name
+        k = kindname(lw)
         r,c = Pourfecto.CHESSCore.shape(lw)
         W = _well_index_matrix(r,c)
         mask = Pourfecto.Mask(Pourfecto.head(config),lw)
@@ -195,7 +195,7 @@ Verify that `config` survives a JSON serialize/deserialize round trip
 types before they surface at `Pourcast`-save time. Requires no optimizer.
 
 `Configuration` has no `==` method (its `settings::Dict` field defaults to reference equality), so
-this checks structural equivalence field-by-field instead of a single `==`: instrument type, `kind`,
+this checks structural equivalence field-by-field instead of a single `==`: instrument type, `instrument`,
 deck (names/labware-kinds/slots per position), head (piston/channel counts and aspirate/dispense
 masks), and `settings` keys.
 """
@@ -205,7 +205,7 @@ function test_json_roundtrip(config::Pourfecto.Configuration)
 
     ok = true
     ok &= (@test Pourfecto.get_config_type(r) == Pourfecto.get_config_type(config)) isa Test.Pass
-    ok &= (@test r.kind === config.kind) isa Test.Pass
+    ok &= (@test r.instrument === config.instrument) isa Test.Pass
     ok &= (@test length(Pourfecto.deck(r)) == length(Pourfecto.deck(config))) isa Test.Pass
     for (dr,dc) in zip(Pourfecto.deck(r),Pourfecto.deck(config))
         ok &= (@test dr.name == dc.name) isa Test.Pass

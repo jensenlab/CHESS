@@ -17,8 +17,8 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 
-source = build_location(location_kinds[:Conical50], "lab_test_blowout_source")
-target = build_location(location_kinds[:DeepWP96], "lab_test_blowout_target")
+source = build_location(loc"Conical50", "lab_test_blowout_source")
+target = build_location(loc"DeepWP96", "lab_test_blowout_target")
 R, C = size(target)
 
 # 12 wells x 108 uL under one source: effective capacity (1000 - 20 = 980 uL) fits 9 wells in the

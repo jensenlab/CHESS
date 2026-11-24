@@ -9,13 +9,13 @@ using Pourfecto.TestUtils
     naoh = string_to_component("NaOH",Liquid)
 
     function powder(name,rgt)
-        l = build_location(location_kinds[:Conical50],name)
-        children(l)[1].stock = 100u"g"*rgt
+        l = build_location(loc"Conical50",name)
+        wells(l)[1].stock = 100u"g"*rgt
         return l
     end
     function bottle(name,stock)
-        l = build_location(location_kinds[:Bottle1L],name)
-        children(l)[1].stock = stock
+        l = build_location(loc"Bottle1L",name)
+        wells(l)[1].stock = stock
         return l
     end
 

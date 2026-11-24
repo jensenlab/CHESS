@@ -40,14 +40,14 @@ drug = string_to_component("drug", Solid)
 dmso = string_to_component("dmso", Liquid)
 water = string_to_component("water", Liquid)
 
-water_drug_reservoir = build_location(location_kinds[:DeepReservoir])
-children(water_drug_reservoir)[1].stock = 10u"mg" * drug + 100u"mL" * water
+water_drug_reservoir = build_location(loc"DeepReservoir")
+wells(water_drug_reservoir)[1].stock = 10u"mg" * drug + 100u"mL" * water
 
-dmso_drug_reservoir = build_location(location_kinds[:DeepReservoir])
-children(dmso_drug_reservoir)[1].stock = 100u"mg" * drug + 10u"mL" * dmso
+dmso_drug_reservoir = build_location(loc"DeepReservoir")
+wells(dmso_drug_reservoir)[1].stock = 100u"mg" * drug + 10u"mL" * dmso
 
-water_reservoir = build_location(location_kinds[:DeepReservoir])
-children(water_reservoir)[1].stock = 100u"mL" * water
+water_reservoir = build_location(loc"DeepReservoir")
+wells(water_reservoir)[1].stock = 100u"mL" * water
 ```
 
 ## Target plate
@@ -60,15 +60,15 @@ DMSO stock. Note that DMSO is never mentioned in a target's composition --
 every well's declared DMSO target is implicitly zero.
 
 ```julia
-target_plate = build_location(location_kinds[:WP96])
+target_plate = build_location(loc"WP96")
 
 high_dose = 50u"µg"
 low_dose = 5u"µg"
 fill_volume = 200u"µL"
 
 for col in 1:8
-    children(target_plate)[1, col].stock = high_dose * drug + fill_volume * water
-    children(target_plate)[2, col].stock = low_dose * drug + fill_volume * water
+    wells(target_plate)[1, col].stock = high_dose * drug + fill_volume * water
+    wells(target_plate)[2, col].stock = low_dose * drug + fill_volume * water
 end
 
 source_labware = [water_drug_reservoir, dmso_drug_reservoir, water_reservoir]

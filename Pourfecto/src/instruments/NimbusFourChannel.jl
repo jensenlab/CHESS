@@ -53,7 +53,7 @@ const nimbus_4ch_admissible_kinds = union(Set([:Conical15,:Conical50]), nimbus_4
 
 nimbus_4ch_deck = [Cos_96_DW_2mL_0001_4ch tuberack50mL_0001_4ch tuberack50mL_0002_4ch EmptyPosition("tip rack"); tuberack50mL_0003_4ch tuberack50mL_0004_4ch tuberack50mL_0005_4ch tuberack50mL_0006_4ch]
 
-register_instrument!(Configuration{NimbusFourChannel}(nimbus_4ch_head,nimbus_4ch_deck,InstrumentSettings("max_tip_use" => 10, "n_channels" => 4); kind=CHESSCore.location_kinds[:Nimbus]); name="nimbus_four_channel")
+register_instrument!(Configuration{NimbusFourChannel}(nimbus_4ch_head,nimbus_4ch_deck,InstrumentSettings("max_tip_use" => 10, "n_channels" => 4); instrument=CHESSCore.lookup_product("Nimbus")); name="nimbus_four_channel")
 
 ## Masks -- deliberately identical in shape/coverage to single-channel Nimbus's, per the instrument's
 ## own docstring above: channel parallelism is a compile-time concern, invisible to the MILP.
@@ -90,4 +90,4 @@ function four_channel_row_spacing(kind_name::Symbol)
     kind_name === :WP384 && return 4
     return 2
 end
-four_channel_row_spacing(l::Labware) = four_channel_row_spacing(kind(l).name)
+four_channel_row_spacing(l::Labware) = four_channel_row_spacing(kindname(l))

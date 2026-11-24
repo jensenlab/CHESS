@@ -82,9 +82,8 @@ function reconstruct_children!(location::Location,sequence_id::Integer=get_last_
     if location isa CHESSCore.Well 
         return nothing 
     elseif location isa CHESSCore.Labware 
-        for i in eachindex(children(location))
-            location.children[i]=children(parallel_loc)[i]
-        end
+        empty!(location.children)
+        append!(location.children,children(parallel_loc))
 
     else 
         location.children = children(parallel_loc)
@@ -106,13 +105,16 @@ function fetch_child_cache(location_id::Integer,starting::Integer=0,ending::Inte
         children_id=caches[end,"ChildSetID"]
         childset=query_db("SELECT * FROM CachedChildren WHERE CachedChildSetID= ?",(children_id,))
         if loc isa CHESSCore.Labware
+            layout=CHESSCore._well_layout(product(loc))
+            cs=Vector{Location}(undef,length(layout))
             for i in 1:nrow(childset)
                 child_id=childset[i,"ChildID"]
                 row=childset[i,"RowIdx"]
                 col=childset[i,"ColIdx"]
                 n,t=get_location_info(child_id)
-                loc.children[row,col]=t(child_id,n)
-            end 
+                cs[layout[row,col]]=t(child_id,n)
+            end
+            loc.children=cs
         else # for other locations 
             for i in 1:nrow(childset)
                 child_id=childset[i,"ChildID"]

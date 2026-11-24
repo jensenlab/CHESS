@@ -263,7 +263,7 @@ The fields are:
 | Field | Meaning |
 |---|---|
 | `name` | Position name |
-| `labware` | `Set{Symbol}` of allowed `LocationKind` names |
+| `labware` | `Set{Symbol}` of allowed labware product names |
 | `slots` | Number of labware slots available |
 | `aspirate` | Whether aspiration is allowed |
 | `dispense` | Whether dispensing is allowed |

@@ -42,15 +42,15 @@ water = string_to_component("water", Liquid)
 Each reagent's stock solution lives in its own deep reservoir.
 
 ```julia
-A_reservoir = build_location(location_kinds[:DeepReservoir])
-B_reservoir = build_location(location_kinds[:DeepReservoir])
-target_plate = build_location(location_kinds[:WP96])
+A_reservoir = build_location(loc"DeepReservoir")
+B_reservoir = build_location(loc"DeepReservoir")
+target_plate = build_location(loc"WP96")
 
 A_stock = 100u"g" * A + 100u"mL" * water
 B_stock = 100u"g" * B + 100u"mL" * water
 
-children(A_reservoir)[1].stock = A_stock
-children(B_reservoir)[1].stock = B_stock
+wells(A_reservoir)[1].stock = A_stock
+wells(B_reservoir)[1].stock = B_stock
 ```
 
 ## Filling the target plate
@@ -63,7 +63,7 @@ by 10 µL per column, starting from 80 µL of each.
 drug_vol = 80
 for row in 1:8
     for col in 1:8
-        children(target_plate)[row, col].stock =
+        wells(target_plate)[row, col].stock =
             (drug_vol - 10 * (row - 1))u"µL" * A_stock +
             (drug_vol - 10 * (col - 1))u"µL" * B_stock
     end

@@ -4,8 +4,8 @@ using Pourfecto, CHESSCore, CHESSProtocols, Unitful
     nacl = string_to_component("NaCl", Solid)
     water = string_to_component("water", Liquid)
     function filled(name, kind, stock)
-        l = build_location(location_kinds[kind], name)
-        children(l)[1].stock = stock
+        l = build_location(CHESSCore.lookup_product(String(kind)), name)
+        wells(l)[1].stock = stock
         return l
     end
     powder = filled("powder_nacl", :Conical50, 100u"g" * nacl)
@@ -13,8 +13,8 @@ using Pourfecto, CHESSCore, CHESSProtocols, Unitful
     wanted = filled("stock", :Bottle1L, 5u"g" * nacl + 400u"mL" * water)
     # A Pourcast with a given transfer matrix (rows are sources, columns targets), as a solved schedule would hold:
     # 5000 mg of powder and 400000 µL of water into the one target.
-    sources = [stock(children(powder)[1]), stock(children(wat)[1])]
-    targets = [stock(children(wanted)[1])]
+    sources = [stock(wells(powder)[1]), stock(wells(wat)[1])]
+    targets = [stock(wells(wanted)[1])]
     pc = Pourcast(sources, targets, [powder, wat], [wanted], Pourfecto.Configuration[],
                   Pourfecto.ParameterDict(:min_vol_threshold => 0.1), Dict{Symbol,Any}(:V => reshape([5000.0, 400000.0], 2, 1)), 0.0)
 
@@ -35,7 +35,7 @@ using Pourfecto, CHESSCore, CHESSProtocols, Unitful
     # the same transfers, applied to an empty target through a protocol step
     CHESSProtocols.clear_pourcasts!()
     register_pourcast!("nacl stock", pc)
-    roles = Dict("powder_nacl" => powder, "water" => wat, "stock" => build_location(location_kinds[:Bottle1L], "stock"))
+    roles = Dict("powder_nacl" => powder, "water" => wat, "stock" => build_location(loc"Bottle1L", "stock"))
     c = CHESSProtocols.compile(Protocol("cast", [Step("cast", "pourcast", 1, Dict{String,Any}("cast" => "nacl stock"))]; roles = collect(keys(roles))),
                                MemoryTarget(roles))
     @test succeeded(c)
@@ -48,18 +48,18 @@ end
 @testset "CHESSProtocols: a solved Pourcast as pourcast steps" begin
     water = string_to_component("water", Liquid)
     nacl = string_to_component("NaCl", Solid)
-    src = build_location(location_kinds[:DeepWP96], "src")
-    for (i, w) in enumerate(children(src)[1:2])
+    src = build_location(loc"DeepWP96", "src")
+    for (i, w) in enumerate(wells(src)[1:2])
         w.stock = i == 1 ? 2u"mL" * water : 2u"mL" * water + 20u"mg" * nacl
     end
-    tgt = build_location(location_kinds[:WP96], "tgt")
-    for (i, w) in enumerate(children(tgt)[1:4])
+    tgt = build_location(loc"WP96", "tgt")
+    for (i, w) in enumerate(wells(tgt)[1:4])
         w.stock = 100u"µL" * water + (i - 1) * 1u"mg" * nacl
     end
     pc = pourfecto(Labware[src], Labware[tgt], ["cobra"]; solver_timelimit = 30)
 
-    handler = build_location(location_kinds[:Cobra], "cobra")
-    bench = build_location(location_kinds[:Bench], "bench")
+    handler = build_location(loc"Cobra", "cobra")
+    bench = build_location("bench")
     roles = Dict("src" => src, "tgt" => tgt, "cobra" => handler, "bench" => bench)
     steps = CHESSProtocols.pourcast_steps(pc, roles; id_prefix = "t")
     @test !isempty(steps)

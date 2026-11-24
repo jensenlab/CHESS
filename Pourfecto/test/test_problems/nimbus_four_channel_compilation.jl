@@ -12,25 +12,25 @@ solids4 = [A4,B4,C4]
 
 conicals4 = Labware[]
 for sol in solids4
-    con = build_location(location_kinds[:Conical50],"$(CHESSCore.name(sol))")
+    con = build_location(loc"Conical50","$(CHESSCore.name(sol))")
     st = Empty()
     st += 20u"g" * sol
     st += 50u"ml" * water4
-    deposit!(children(con)[1],st)
+    deposit!(wells(con)[1],st)
     push!(conicals4,con)
 end
 
-con4 = build_location(location_kinds[:Conical50],"water4ch")
+con4 = build_location(loc"Conical50","water4ch")
 st4 = 50u"ml" * water4
-deposit!(children(con4)[1],st4)
+deposit!(wells(con4)[1],st4)
 push!(conicals4,con4)
 
-target_plate4 = build_location(location_kinds[:DeepWP96])
+target_plate4 = build_location(loc"DeepWP96")
 # rows close together (adjacent letters) throughout -- exercises the minimum row-spacing
 # constraint for cross-channel merge opportunities
 for row in 1:8
     for col in 1:12
-        children(target_plate4)[row,col].stock = row *u"mg" * A4 + (9-row) * u"mg" * B4 + col * u"mg" * C4 + 200u"µl" * water4
+        wells(target_plate4)[row,col].stock = row *u"mg" * A4 + (9-row) * u"mg" * B4 + col * u"mg" * C4 + 200u"µl" * water4
     end
 end
 

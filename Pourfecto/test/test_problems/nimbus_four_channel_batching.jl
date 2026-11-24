@@ -119,8 +119,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "convert_design_four_channel / batch_design_four_channel: single reagent, full plate" begin
-        source = build_location(location_kinds[:Conical50],"nimbus4ch_batch_test_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_batch_test_target")
+        source = build_location(loc"Conical50","nimbus4ch_batch_test_source")
+        target = build_location(loc"DeepWP96","nimbus4ch_batch_test_target")
         sources = Labware[source]
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
@@ -168,8 +168,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "four reagents with perfectly aligned demand fully merge" begin
-        sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_align_src$i") for i in 1:4]
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_align_target")
+        sources = Labware[build_location(loc"Conical50","nimbus4ch_align_src$i") for i in 1:4]
+        target = build_location(loc"DeepWP96","nimbus4ch_align_target")
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
         R,C = size(target)
@@ -209,8 +209,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "cross-channel action merging: TipPickup/TipDisposal/Blowout always merge, Aspirate only same-labware" begin
-        sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_merge_src$i") for i in 1:2]
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_merge_target")
+        sources = Labware[build_location(loc"Conical50","nimbus4ch_merge_src$i") for i in 1:2]
+        target = build_location(loc"DeepWP96","nimbus4ch_merge_target")
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
         slotting = slotting_greedy(vcat(sources,targets),config)
@@ -282,8 +282,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
 
     @testset "synchronized reload trips: back-loaded channel pulled forward, finished channel's disposal deferred" begin
         @testset "a channel whose own first item comes much later still loads at the earlier channel's trigger" begin
-            sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_syncA_src$i") for i in 1:2]
-            target = build_location(location_kinds[:DeepWP96],"nimbus4ch_syncA_target")
+            sources = Labware[build_location(loc"Conical50","nimbus4ch_syncA_src$i") for i in 1:2]
+            target = build_location(loc"DeepWP96","nimbus4ch_syncA_target")
             targets = Labware[target]
             config = configurations["nimbus_four_channel"]
             slotting = slotting_greedy(vcat(sources,targets),config)
@@ -326,8 +326,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         end
 
         @testset "a finished channel's disposal is deferred to a later channel's own reload, not fired immediately" begin
-            sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_syncB_src$i") for i in 1:2]
-            target = build_location(location_kinds[:DeepWP96],"nimbus4ch_syncB_target")
+            sources = Labware[build_location(loc"Conical50","nimbus4ch_syncB_src$i") for i in 1:2]
+            target = build_location(loc"DeepWP96","nimbus4ch_syncB_target")
             targets = Labware[target]
             config = configurations["nimbus_four_channel"]
             slotting = slotting_greedy(vcat(sources,targets),config)
@@ -366,8 +366,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     @testset "placement: channels follow tube position, tubes placed to match the head" begin
         @testset "default place_labware leaves other instruments' slotting unchanged" begin
             config = configurations["nimbus"]
-            sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_place_default_src")]
-            targets = Labware[build_location(location_kinds[:DeepWP96],"nimbus4ch_place_default_target")]
+            sources = Labware[build_location(loc"Conical50","nimbus4ch_place_default_src")]
+            targets = Labware[build_location(loc"DeepWP96","nimbus4ch_place_default_target")]
             slotting = slotting_greedy(vcat(sources,targets),config)
             design = DataFrame(zeros(1,length(targets[1])),:auto)
             design[1,1] = 30.0
@@ -394,8 +394,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             @test_throws ArgumentError batch_design_four_channel(df,config;channel_order=[("RackX","A1")])
         end
 
-        sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_place_src$i") for i in 1:4]
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_place_target")
+        sources = Labware[build_location(loc"Conical50","nimbus4ch_place_src$i") for i in 1:4]
+        target = build_location(loc"DeepWP96","nimbus4ch_place_target")
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
         R,C = size(target)
@@ -428,7 +428,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             # rack, whose A3 holds the waste conical -- so no rack can host all 4 tubes aligned
             fillers = Labware[]
             for p in racks, slot in (1,3)
-                f = build_location(location_kinds[:Conical50],"nimbus4ch_place_fill_$(p.name)_$slot")
+                f = build_location(loc"Conical50","nimbus4ch_place_fill_$(p.name)_$slot")
                 base[f] = (p,slot)
                 push!(fillers,f)
             end
@@ -493,8 +493,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         end
 
         @testset "$n reagents compile: volume conserved, one tip session per group, whole head-aligned columns" for n in (5,7,8,13,24)
-            sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_group_$(n)_src$i") for i in 1:n]
-            target = build_location(location_kinds[:DeepWP96],"nimbus4ch_group_$(n)_target")
+            sources = Labware[build_location(loc"Conical50","nimbus4ch_group_$(n)_src$i") for i in 1:n]
+            target = build_location(loc"DeepWP96","nimbus4ch_group_$(n)_target")
             targets = Labware[target]
             R,C = size(target)
             Random.seed!(n)
@@ -532,8 +532,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "oversized transfer forces multiple aspirate cycles for one reagent" begin
-        source = build_location(location_kinds[:Conical50],"nimbus4ch_oversized_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_oversized_target")
+        source = build_location(loc"Conical50","nimbus4ch_oversized_source")
+        target = build_location(loc"DeepWP96","nimbus4ch_oversized_target")
         sources = Labware[source]
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
@@ -557,8 +557,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "priming step defaults off, opt-in via kwarg" begin
-        source = build_location(location_kinds[:Conical50],"nimbus4ch_priming_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_priming_target")
+        source = build_location(loc"Conical50","nimbus4ch_priming_source")
+        target = build_location(loc"DeepWP96","nimbus4ch_priming_target")
         sources = Labware[source]
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
@@ -584,8 +584,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "every dispensed volume preserved exactly on real 50%-coverage-style random demand" begin
-        sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_random_src$i") for i in 1:4]
-        target = build_location(location_kinds[:DeepWP96],"nimbus4ch_random_target")
+        sources = Labware[build_location(loc"Conical50","nimbus4ch_random_src$i") for i in 1:4]
+        target = build_location(loc"DeepWP96","nimbus4ch_random_target")
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
         slotting = slotting_greedy(vcat(sources,targets),config)
@@ -654,8 +654,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         end
 
         @testset "per-channel tip volume stays within [0, capacity] when replaying the compiled protocol" begin
-            sources = Labware[build_location(location_kinds[:Conical50],"nimbus4ch_replay_src$i") for i in 1:4]
-            target = build_location(location_kinds[:DeepWP96],"nimbus4ch_replay_target")
+            sources = Labware[build_location(loc"Conical50","nimbus4ch_replay_src$i") for i in 1:4]
+            target = build_location(loc"DeepWP96","nimbus4ch_replay_target")
             targets = Labware[target]
             config = configurations["nimbus_four_channel"]
             slotting = slotting_greedy(vcat(sources,targets),config)

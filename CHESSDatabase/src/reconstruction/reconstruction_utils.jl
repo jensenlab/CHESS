@@ -3,7 +3,7 @@
     get_location_info(id::Integer;sequence_id=nothing,time=Dates.now()) -> (name, constructor)
 
 Look up location `id` in the database. Returns its name (as renamed by `rename!`, as of `sequence_id` and `time`; the latest name by default) and a function `constructor(id, name)` that
-builds a bare location of the right kind (no parent, children, or contents yet). Throws an error if `id` is not in
+builds a bare location of the right type (no parent, children, or contents yet). Throws an error if `id` is not in
 the database.
 """
 function get_location_info(id::Integer;sequence_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now())
@@ -17,8 +17,8 @@ function get_location_info(id::Integer;sequence_id::Union{Integer,Nothing}=nothi
     if nrow(query_db("SELECT 1 FROM Names WHERE LocationID = ? LIMIT 1",(id,))) > 0
         name=location_name(id,something(sequence_id,get_last_sequence_id()),time)
     end
-    k=location_kinds[Symbol(out["Type"])]
-    constructor(location_id,nm)=concretetype(k)(location_id,nm,k)
+    type_name=String(out["Type"])
+    constructor(location_id,nm)=location_from_type_name(type_name,location_id,nm)
     return name, constructor
 end
 

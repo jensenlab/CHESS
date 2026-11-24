@@ -113,7 +113,7 @@ end
     MaskRule(kinds, direction, archetype, kwargs)
 
 One declarative rule in an instrument's admissibility/geometry table: `kinds` (a `Set{Symbol}` of
-`LocationKind` names, or the sentinel `:all` for an instrument with no kind-based restriction, e.g.
+product names, or the sentinel `:all` for an instrument with no kind-based restriction, e.g.
 `SingleChannel`) may be used in `direction` (`:aspirate`/`:dispense`) via `archetype`
 (`:sliding_window`/`:blanket`), built with `kwargs` (spacing/overhang kwargs for `:sliding_window`;
 ignored for `:blanket`). An instrument's full admissibility+geometry definition is a
@@ -132,12 +132,12 @@ end
     build_mask_from_rules(h::Head,l::Labware,rules::Vector{MaskRule}) -> Mask
 
 Build a real `Mask` for `(h,l)` by finding, per direction, the first rule in `rules` whose `kinds`
-admits `kind(l).name` (or is `:all`) and building that rule's archetype. A direction with no matching
+admits `kindname(l)` (or is `:all`) and building that rule's archetype. A direction with no matching
 rule defaults to the trivial always-false mask, exactly matching every instrument's existing
 "unsupported kind" fallback.
 """
 function build_mask_from_rules(h::Head,l::Labware,rules::Vector{MaskRule})
-    k = kind(l).name
+    k = kindname(l)
     asp, asp_positions = (x,y,z)->false, (0,0)
     disp, disp_positions = (x,y,z)->false, (0,0)
     for rule in rules

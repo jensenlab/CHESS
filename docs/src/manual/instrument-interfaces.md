@@ -95,7 +95,7 @@ julia> get_instrument_settings(CHESSCore.location_id(reader))
 ```
 
 `performable_operations`, `actuatable_attributes`, and `readable_types` are fixed capability data
-on a `LocationKind`. Only the first is checked at call time, and none is persisted as changing
+on an instrument product. Only the first is checked at call time, and none is persisted as changing
 state. `InstrumentSettings` is the opposite: it is persisted in ledger order and has no capability
 meaning.
 

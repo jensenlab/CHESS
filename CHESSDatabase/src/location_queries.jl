@@ -31,7 +31,7 @@ const _location_state_cte = """
         LEFT JOIN Containment c ON c.WellID = loc.ID)
 """
 
-_kind_name(k::LocationKind) = string(k.name)
+_kind_name(k::RegistryEntry) = string(k.name)
 _kind_name(k::Symbol) = string(k)
 _kind_name(k::AbstractString) = String(k)
 
@@ -43,7 +43,7 @@ _kind_name(k::AbstractString) = String(k)
 Find locations that match every filter given, ordered by ID, with columns `ID`, `Name`, `Kind`,
 `ParentID` (`missing` for none) and `IsActive`, as of `sequence_id` and `time`.
 
-- `kind`: a [`LocationKind`](@ref), or its name as a `Symbol` or string.
+- `kind`: a product, or its name as a `Symbol` or string (`"Well:200.0"` for a well of 200 µL, `"GenericLocation"` for a generic location).
 - `name`: the exact name, or any case when `ignorecase = true`.
 - `parent`: a location ID, or `nothing` for locations with no parent.
 - `barcode`: a barcode string that is attached to the location.
@@ -78,7 +78,7 @@ end
 
 Every location inside `location_id`, at any depth, as of `sequence_id` and `time`, with columns `ID`,
 `Name`, `Kind`, `ParentID`, `IsActive` and `Depth` (1 for a direct child). `kinds` keeps only locations
-of those kinds (a list of kind names or [`LocationKind`](@ref)s), though the search still passes through
+of those kinds (a list of kind names or products), though the search still passes through
 the others, and `max_depth` limits how far down the search goes. Wells are included as the children of
 their labware.
 """

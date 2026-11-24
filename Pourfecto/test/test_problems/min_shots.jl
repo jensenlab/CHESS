@@ -4,11 +4,11 @@ using Pourfecto, CHESSCore, Unitful
 water = string_to_component("water",Liquid)
 
 function water_problem(volumes)
-    source = build_location(location_kinds[:Conical50],"min_shots_source")
-    deposit!(children(source)[1],50u"ml" * water)
-    target = build_location(location_kinds[:DeepWP96],"min_shots_target")
+    source = build_location(loc"Conical50","min_shots_source")
+    deposit!(wells(source)[1],50u"ml" * water)
+    target = build_location(loc"DeepWP96","min_shots_target")
     for (i,v) in enumerate(volumes)
-        children(target)[i].stock = v * u"µL" * water
+        wells(target)[i].stock = v * u"µL" * water
     end
     return source, target
 end

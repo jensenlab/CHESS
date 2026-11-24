@@ -83,18 +83,18 @@ end
     # physical plate must be two separate Labware objects sharing the same name -- same_well_pairs
     # matches by (labware name, well name), not object identity, which is exactly what lets these
     # two objects be recognized as the same physical plate.
-    source_plate = build_location(location_kinds[:WP96],"in_place_plate")
-    target_plate = build_location(location_kinds[:WP96],"in_place_plate")
+    source_plate = build_location(loc"WP96","in_place_plate")
+    target_plate = build_location(loc"WP96","in_place_plate")
 
-    for w in vec(children(source_plate))
+    for w in vec(wells(source_plate))
         w.stock = 150u"µL"*water + 50u"µL"*X
     end
-    for w in vec(children(target_plate))
+    for w in vec(wells(target_plate))
         w.stock = 150u"µL"*water + 50u"µL"*X + 5u"µL"*NaOH
     end
 
-    reservoir = build_location(location_kinds[:DeepReservoir])
-    children(reservoir)[1].stock = 100u"mL"*NaOH
+    reservoir = build_location(loc"DeepReservoir")
+    wells(reservoir)[1].stock = 100u"mL"*NaOH
 
     c = [configurations["p200"],configurations["plate_master"]]
 
@@ -113,18 +113,18 @@ end
     # invalid instrument pairings, and source overdraft with dead-volume padding) so that a solver's
     # conflict/IIS analysis can attribute a scheduling-stage infeasibility to something a user can act
     # on, not just an opaque MOI.INFEASIBLE.
-    source_plate = build_location(location_kinds[:WP96],"registry_check_plate")
-    target_plate = build_location(location_kinds[:WP96],"registry_check_plate")
+    source_plate = build_location(loc"WP96","registry_check_plate")
+    target_plate = build_location(loc"WP96","registry_check_plate")
 
-    for w in vec(children(source_plate))
+    for w in vec(wells(source_plate))
         w.stock = 150u"µL"*water + 50u"µL"*X
     end
-    for w in vec(children(target_plate))
+    for w in vec(wells(target_plate))
         w.stock = 150u"µL"*water + 50u"µL"*X + 5u"µL"*NaOH
     end
 
-    reservoir = build_location(location_kinds[:DeepReservoir])
-    children(reservoir)[1].stock = 100u"mL"*NaOH
+    reservoir = build_location(loc"DeepReservoir")
+    wells(reservoir)[1].stock = 100u"mL"*NaOH
 
     c = [configurations["p200"],configurations["plate_master"]]
 
@@ -156,16 +156,16 @@ end
     # makes the *joint* planning+scheduling model infeasible, not just a downstream scheduling detail.
     # Previously this surfaced only as an opaque MOI.INFEASIBLE with no attribution; it must now come
     # back as an InfeasibleSolveError naming the priority-0/mass-balance conflict on the affected well.
-    target_plate = build_location(location_kinds[:WP96],"min_shot_target")
-    for w in vec(children(target_plate))
+    target_plate = build_location(loc"WP96","min_shot_target")
+    for w in vec(wells(target_plate))
         w.stock = 150u"µL"*water + 50u"µL"*X + 0.1u"µL"*NaOH # 0.1µL is below plate_master's 1µL minimum shot
     end
-    source_plate = build_location(location_kinds[:WP96],"min_shot_source")
-    for w in vec(children(source_plate))
+    source_plate = build_location(loc"WP96","min_shot_source")
+    for w in vec(wells(source_plate))
         w.stock = 150u"µL"*water + 50u"µL"*X
     end
-    reservoir = build_location(location_kinds[:DeepReservoir])
-    children(reservoir)[1].stock = 100u"mL"*NaOH
+    reservoir = build_location(loc"DeepReservoir")
+    wells(reservoir)[1].stock = 100u"mL"*NaOH
 
     c = [configurations["plate_master"]]
 

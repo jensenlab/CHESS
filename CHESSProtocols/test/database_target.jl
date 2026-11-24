@@ -23,7 +23,7 @@ recorded_volume(loc, id) = volume_estimate(stock(reconstruct_location(location_i
         exp_id = upload_experiment("compiler", "test")
         src = generate_location(ProtocolTestLab.PPlate96, "db source")
         dst = generate_location(ProtocolTestLab.PPlate96, "db target")
-        bench = generate_location(ProtocolTestLab.PBench, "db bench")
+        bench = generate_location("db bench")
         reader = generate_location(ProtocolTestLab.PReader, "db reader")
         upload(observe!, src[1, 1], rgt"water", 1000u"µL")
         ids = Dict("src" => src, "dst" => dst)

@@ -2,8 +2,8 @@ import Pourfecto: effective_capacity, compiler_reserve, compute_flow_nodes, AspN
     convert_design, batch_design, four_channel_capacities, NIMBUS_ASPIRATE_BUFFER, NIMBUS_DEAD_VOLUME_BUFFER, nimbus_rounding_margin
 
 @testset "effective_capacity" begin
-    source = build_location(location_kinds[:Conical50],"effective_capacity_source")
-    target = build_location(location_kinds[:DeepWP96],"effective_capacity_target")
+    source = build_location(loc"Conical50","effective_capacity_source")
+    target = build_location(loc"DeepWP96","effective_capacity_target")
 
     @testset "instruments without a compiler reserve keep their maximum shot" begin
         for name in ["single_channel","eight_channel_vertical","plate_master"]

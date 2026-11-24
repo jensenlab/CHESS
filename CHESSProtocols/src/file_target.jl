@@ -14,7 +14,7 @@ struct FileTarget <: LoweringTarget
 end
 
 function _describe(loc::Location)
-    d = Dict{String,Any}("name" => name(loc), "kind" => String(kind(loc).name))
+    d = Dict{String,Any}("name" => name(loc), "kind" => location_type_name(loc))
     ch = children(loc)
     isempty(ch) || (d["children"] = length(ch))
     return d

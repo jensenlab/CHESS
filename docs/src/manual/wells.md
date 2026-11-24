@@ -5,7 +5,7 @@ DocTestSetup = :(using CHESS)
 ```
 
 A `Well` holds exactly one [`Stock`](@ref), accessed with [`stock(w)`](@ref). Its capacity is fixed
-by its `LocationKind` ([`wellcapacity`](@ref)):
+by the labware product it was built from ([`wellcapacity`](@ref)):
 
 ```jldoctest wells
 julia> plate = build_location(loc"WP96", "Plate 1");

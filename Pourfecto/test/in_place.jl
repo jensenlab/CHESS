@@ -1,8 +1,8 @@
 using Pourfecto, CHESSCore, Unitful
 
 @testset "in-place labware name gating and same_well_pairs" begin
-    plate_a = build_location(location_kinds[:WP96])
-    plate_b = build_location(location_kinds[:WP96]) # independently built -> distinct random name
+    plate_a = build_location(loc"WP96")
+    plate_b = build_location(loc"WP96") # independently built -> distinct random name
 
     # distinct labware: unaffected by in-place gating either way
     @test Pourfecto.all_unique_labware_names([plate_a],[plate_b])
@@ -17,17 +17,17 @@ using Pourfecto, CHESSCore, Unitful
     @test !Pourfecto.unambiguous_labware_names([plate_a],[plate_b,plate_b])
 
     swp = Pourfecto.same_well_pairs([plate_a],[plate_a])
-    @test length(swp) == length(vec(children(plate_a)))
+    @test length(swp) == length(vec(wells(plate_a)))
     @test all(p -> p[1] == p[2], swp) # same object queried on both sides -> identity mapping
 
     @test isempty(Pourfecto.same_well_pairs([plate_a],[plate_b])) # no shared labware name -> nothing pinned
 
     caps = Pourfecto.target_well_capacities([plate_a])
-    @test length(caps) == length(vec(children(plate_a)))
+    @test length(caps) == length(vec(wells(plate_a)))
 end
 
 @testset "scheduler rejects shared labware names unless allow_in_place" begin
-    plate = build_location(location_kinds[:WP96])
+    plate = build_location(loc"WP96")
     c = [configurations["p200"],configurations["plate_master"]]
 
     @test_throws ErrorException Pourfecto.scheduler([plate],[plate],c)

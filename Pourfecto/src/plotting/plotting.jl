@@ -1,7 +1,7 @@
 
 
 # Pourfecto-owned, explicit set governing a purely cosmetic choice (square vs. circle well markers) --
-# deliberately decoupled from CHESSCore.LocationKind's `categories` field (a different-purpose,
+# deliberately decoupled from the product's categories (a different-purpose,
 # externally-owned field with no exclusivity enforced between tags). Same membership as the
 # EightChannel/PlateMaster admissibility sets today, independently defined and independently named --
 # this one is cosmetic, not a capability decision, so a future divergence from those sets would be
@@ -23,7 +23,7 @@ collision, not just duplication.
 """
 function plot_labware(l::Labware;well_heatmap::Bool=false,kwargs...)
     plt = plot(l;kwargs...)
-    if !(kind(l).name in plotting_wellplate_kinds)
+    if !(kindname(l) in plotting_wellplate_kinds)
         nrow,ncol = CHESSCore.shape(l)
         shape = labware_plotting_shape(l)
         for r in 1:nrow, c in 1:ncol
@@ -36,7 +36,7 @@ end
 
 function labware_plotting_shape(l::Labware)
 
-    if kind(l).name in plotting_wellplate_kinds
+    if kindname(l) in plotting_wellplate_kinds
         return square
     else
         return circle
@@ -54,8 +54,8 @@ function plot(a::FlowNode;shape::Function = circle ,kwargs...)
     wells= well_connections(a)
     names= map(x->x[2],wells)
 
-    for idx in CartesianIndices(children(l))
-        if CHESSCore.name(children(l)[idx]) in names
+    for idx in CartesianIndices(wells(l))
+        if CHESSCore.name(wells(l)[idx]) in names
             place_shape!(a_plt,shape,idx[2],idx[1],1;fill="red")
         end
 

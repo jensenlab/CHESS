@@ -15,7 +15,7 @@ mkpath(OUTPUT_ROOT) # write_instrument_files uses mkdir (not mkpath), so the par
 
 Column index into a `design` DataFrame (S x T, one column per destination well) for grid position
 `(r,c)` on an `R`-row target plate, matching the column-major well ordering `convert_design` uses
-via `CartesianIndices(children(target))`.
+via `CartesianIndices(wells(target))`.
 """
 well_col(R::Int, r::Int, c::Int) = (c - 1) * R + r
 

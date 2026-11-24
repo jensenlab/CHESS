@@ -5,14 +5,14 @@ using Pourfecto, CHESSCore, Unitful
 A = string_to_component("A",Solid)
 water = string_to_component("water",Liquid)
 
-source = build_location(location_kinds[:Conical15],"A source")
+source = build_location(loc"Conical15","A source")
 st = Empty()
 st += 1u"g" * A
 st += 5u"ml" * water
-deposit!(children(source)[1],st)
+deposit!(wells(source)[1],st)
 
-target = build_location(location_kinds[:Conical15],"A target")
-children(target)[1].stock = 100u"mg" * A + 500u"µL" * water
+target = build_location(loc"Conical15","A target")
+wells(target)[1].stock = 100u"mg" * A + 500u"µL" * water
 
 pc = pourfecto([source],[target],["single_channel"];optimizer=SCIP.Optimizer,enforce_minimum_shot=true)
 

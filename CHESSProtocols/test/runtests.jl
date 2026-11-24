@@ -1,14 +1,15 @@
 using Test, CHESSProtocols, CHESSCore, Unitful
 
+include("product_fixtures.jl")
+
 module ProtocolTestLab
 using CHESSCore, Unitful
+import ..protocol_grid_labware, ..protocol_reader_instrument
 @reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@location_kind PWell2000 Symbol[] nothing nothing 2000u"µL" nothing nothing
-@location_kind PPlate96 [:Plate] (8,12) :PWell2000 nothing "Test" "1"
-@location_kind PBench Symbol[] nothing nothing nothing nothing nothing
-@location_kind PReader Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}([record_read!, transfer!]) Set([:PAbsorbance]) true
 @attribute PHumidity u"percent"
 @read PAbsorbance u"percent"
+const PPlate96 = protocol_grid_labware("PPlate96", 8, 12, "2000 µL"; interface = true)
+const PReader = protocol_reader_instrument("PReader", "PReaderHead"; operations = ["record_read!", "transfer!"], reads = ["PAbsorbance"])
 end
 CHESSCore.register_lab(ProtocolTestLab)
 
@@ -138,7 +139,10 @@ end
     @test_throws RoleError resolve_role(t, "src", ["Z99"])
 
     # a duplicate name under one parent is ambiguous
-    dup = build_location(ProtocolTestLab.PPlate96, "dup", (r, c) -> "same")
+    dup = build_location("dup")
+    for _ in 1:2
+        move_into!(dup, build_location(ProtocolTestLab.PPlate96, "same"))
+    end
     @test_throws RoleError resolve_role(MemoryTarget(Dict("dup" => dup)), "dup", ["same"])
 
     i = accept!(t, Instruction(:transfer; source = LocRef("src", ["A1"]), destination = LocRef("dst", ["B2"]),
@@ -270,7 +274,7 @@ opstep(id, kind; args...) = Step(id, "placeholder_op", 1,
 function op_roles()
     src = build_location(ProtocolTestLab.PPlate96, "source plate")
     dst = build_location(ProtocolTestLab.PPlate96, "target plate")
-    bench = build_location(ProtocolTestLab.PBench, "bench")
+    bench = build_location("bench")
     reader = build_location(ProtocolTestLab.PReader, "reader")
     deposit!(src[1, 1], 1000u"µL" * rgt"water")
     return Dict("src" => src, "dst" => dst, "bench" => bench, "reader" => reader), src, dst, bench, reader

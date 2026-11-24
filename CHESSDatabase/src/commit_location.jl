@@ -38,8 +38,8 @@ end
 # committed copies in `new_locs`
 function _commit_tree!(loc::Well,new_locs::Vector{Location})
     is_committed(loc) && return loc
-    real_id = upload_new_location(name(loc),kind(loc))
-    real = Well(real_id,name(loc),kind(loc);stock=stock(loc),attributes=attributes(loc),
+    real_id = upload_new_location(name(loc),loc)
+    real = Well(real_id,name(loc),wellcapacity(loc);stock=stock(loc),attributes=attributes(loc),
         is_active=is_active(loc),sterile=loc.sterile)
     push!(new_locs,real)
     return real
@@ -47,10 +47,10 @@ end
 
 function _commit_tree!(loc::Labware,new_locs::Vector{Location})
     is_committed(loc) && return loc
-    real_id = upload_new_location(name(loc),kind(loc))
+    real_id = upload_new_location(name(loc),loc)
     cs = _commit_tree!.(children(loc),Ref(new_locs))
-    real = Labware(real_id,name(loc),kind(loc);children=cs,attributes=attributes(loc),
-        is_locked=is_locked(loc),is_active=is_active(loc),lot=CHESSCore.lot(loc))
+    real = Labware(real_id,name(loc),product(loc);configuration=configuration(loc),children=cs,attributes=attributes(loc),
+        is_locked=is_locked(loc),is_active=is_active(loc),lot=CHESSCore.lot(loc),slot=CHESSCore.slot(loc),placement=CHESSCore.placement(loc))
     for c in cs
         c.parent = real
     end
@@ -61,9 +61,9 @@ end
 
 function _commit_tree!(loc::GenericLocation,new_locs::Vector{Location})
     is_committed(loc) && return loc
-    real_id = upload_new_location(name(loc),kind(loc))
+    real_id = upload_new_location(name(loc),loc)
     cs = _commit_tree!.(children(loc),Ref(new_locs))
-    real = GenericLocation(real_id,name(loc),kind(loc);children=cs,attributes=attributes(loc),
+    real = GenericLocation(real_id,name(loc);children=cs,attributes=attributes(loc),
         is_locked=is_locked(loc),is_active=is_active(loc))
     for c in cs
         c.parent = real
@@ -76,7 +76,7 @@ end
 """
     release_location(loc::Location) -> Location
 
-Build an uncommitted copy of `loc`'s subtree -- same name/kind/structure/attributes/lock/active
+Build an uncommitted copy of `loc`'s subtree -- same name/product/structure/attributes/lock/active
 state (and, for Wells, stock), but with `location_id === nothing` throughout. The inverse of
 [`commit_location!`](@ref). Never touches the database -- operates purely on `loc`'s already-
 materialized in-memory state (e.g. from [`reconstruct_location`](@ref)).
@@ -90,14 +90,14 @@ result.
 See also: [`commit_location!`](@ref), [`reconstruct_location`](@ref), [`build_location`](@ref).
 """
 function release_location(loc::Well)
-    return Well(nothing,name(loc),kind(loc);stock=stock(loc),attributes=attributes(loc),
+    return Well(nothing,name(loc),wellcapacity(loc);stock=stock(loc),attributes=attributes(loc),
         is_active=is_active(loc),sterile=loc.sterile)
 end
 
 function release_location(loc::Labware)
     cs = release_location.(children(loc))
-    eph = Labware(nothing,name(loc),kind(loc);children=cs,attributes=attributes(loc),
-        is_locked=is_locked(loc),is_active=is_active(loc),lot=CHESSCore.lot(loc))
+    eph = Labware(nothing,name(loc),product(loc);configuration=configuration(loc),children=cs,attributes=attributes(loc),
+        is_locked=is_locked(loc),is_active=is_active(loc),lot=CHESSCore.lot(loc),slot=CHESSCore.slot(loc),placement=CHESSCore.placement(loc))
     for c in cs
         c.parent = eph
     end
@@ -106,7 +106,7 @@ end
 
 function release_location(loc::GenericLocation)
     cs = release_location.(children(loc))
-    eph = GenericLocation(nothing,name(loc),kind(loc);children=cs,attributes=attributes(loc),
+    eph = GenericLocation(nothing,name(loc);children=cs,attributes=attributes(loc),
         is_locked=is_locked(loc),is_active=is_active(loc))
     for c in cs
         c.parent = eph

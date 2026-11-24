@@ -8,8 +8,8 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 
-source = build_location(location_kinds[:Conical50], "lab_test_ordering_source")
-target = build_location(location_kinds[:DeepWP96], "lab_test_ordering_target")
+source = build_location(loc"Conical50", "lab_test_ordering_source")
+target = build_location(loc"DeepWP96", "lab_test_ordering_target")
 R, C = size(target)
 
 scattered = [(1,1), (8,12), (1,12), (8,1), (4,6), (5,7), (2,3), (7,10)]

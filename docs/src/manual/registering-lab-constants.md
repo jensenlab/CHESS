@@ -4,8 +4,7 @@
 DocTestSetup = :(using CHESS)
 ```
 
-Seven macros register lab constants: [`@location_kind`](@ref), [`@attribute`](@ref),
-[`@read`](@ref), [`@species`](@ref), [`@reagent`](@ref), [`@organism`](@ref), and
+Six macros register lab constants: [`@attribute`](@ref), [`@species`](@ref), [`@reagent`](@ref), [`@organism`](@ref), and
 [`@stock`](@ref). Each defines a constant in the calling module and records it in a registry so
 that it can be found by name. The pattern follows
 [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units and dimensions
@@ -15,7 +14,6 @@ machinery using a small lab module:
 ```jldoctest registering
 julia> module MyLab
        using CHESS
-       @location_kind Flask Symbol[] nothing nothing nothing nothing nothing
        @attribute Turbidity u"percent"
        @organism EC_K12 "Escherichia" "coli" "K-12"
        @reagent ethanol "ethanol" Liquid 46.07u"g/mol" 0.789u"g/mL" 702
@@ -27,13 +25,14 @@ julia> CHESSCore.register_lab(MyLab);
 ## Per-module registries and the central merge
 
 Each registration macro keeps a private dictionary scoped to the module that calls it. For
-example, `@location_kind` stores every kind it defines in a dictionary kept in hidden storage that
-user code cannot reference by accident. The central `location_kinds` registry of `CHESSCore` is a
-dictionary of the same kind, scoped to `CHESSCore`.
+example, `@attribute` stores every attribute kind it defines in a dictionary kept in hidden storage
+that user code cannot reference by accident. The central `attribute_kinds` registry of `CHESSCore`
+is a dictionary of the same kind, scoped to `CHESSCore`. Labware, instruments, and heads are not
+registered by macros; they are product entries described in [Products](core-concepts.md).
 
 [`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
 `CHESSCore.labmodules` and, unless `lab_module` is `CHESSCore`, merges the module's registries into
-the central ones: `chemprops`, `orgprops`, `location_kinds`, `attribute_kinds`, `read_kinds`, and
+the central ones: `chemprops`, `orgprops`, `attribute_kinds`, `read_kinds`, and
 `stock_recipes`. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
 module can therefore be developed and tested alone, because its own dictionary works before
 `register_lab` is called, and is merged into the shared namespace once, typically from the module's
@@ -41,13 +40,13 @@ module can therefore be developed and tested alone, because its own dictionary w
 
 ## Duplicate registration
 
-[`@location_kind`](@ref), [`@attribute`](@ref), [`@read`](@ref), and [`@stock`](@ref) throw
+[`@attribute`](@ref), [`@read`](@ref), and [`@stock`](@ref) throw
 `ArgumentError` when a name is registered twice, checked against the central registry. `MyLab`
-already registered `Flask`, so registering it again fails:
+already registered `Turbidity`, so registering it again fails:
 
 ```jldoctest registering
-julia> @location_kind Flask Symbol[] nothing nothing nothing nothing nothing
-ERROR: ArgumentError: LocationKind Flask already exists
+julia> @attribute Turbidity u"percent"
+ERROR: ArgumentError: Attribute kind Turbidity already exists
 ```
 
 [`@organism`](@ref), [`@reagent`](@ref), and [`@species`](@ref) have no such check. Registering a
@@ -56,9 +55,9 @@ name again with these macros rebinds it to the new value without a warning.
 ## Namespaces
 
 A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the seven macros exports the names it defines. The constant
+namespace of the loading code. None of the six macros exports the names it defines. The constant
 exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
-paired string macro that looks a name up safely: `@loc_str`, `@attr_str`, `@read_str`, `@spc_str`,
+paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
 `@rgt_str`, `@org_str`, and `@stock_str`.
 
 ## How the string macros resolve a name
@@ -76,9 +75,9 @@ All string macros use the same lookup:
    ```jldoctest registering
    julia> module OtherModule
           using CHESS
-          flask_kind() = loc"Flask"
+          turbidity() = attr"Turbidity"
           end
-   ERROR: LoadError: ArgumentError: Symbol `Flask` was found in the globally registered lab module MyLab
+   ERROR: LoadError: ArgumentError: Symbol `Turbidity` was found in the globally registered lab module MyLab
    but was not in the provided list of lab modules CHESSCore, CHESSLabConstants.
 
    (Consider `using MyLab` in your module?)

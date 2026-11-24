@@ -169,9 +169,9 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
     end
 
     @testset "convert_design / batch_design / write_instrument_files integration" begin
-        source1 = build_location(location_kinds[:Conical50],"nimbus_batch_test_source1")
-        source2 = build_location(location_kinds[:Conical50],"nimbus_batch_test_source2")
-        target = build_location(location_kinds[:DeepWP96],"nimbus_batch_test_target")
+        source1 = build_location(loc"Conical50","nimbus_batch_test_source1")
+        source2 = build_location(loc"Conical50","nimbus_batch_test_source2")
+        target = build_location(loc"DeepWP96","nimbus_batch_test_target")
         sources = Labware[source1,source2]
         targets = Labware[target]
         config = configurations["nimbus"]
@@ -234,8 +234,8 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
     end
 
     @testset "insert_blowouts" begin
-        source = build_location(location_kinds[:Conical50],"nimbus_blowout_test_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus_blowout_test_target")
+        source = build_location(loc"Conical50","nimbus_blowout_test_source")
+        target = build_location(loc"DeepWP96","nimbus_blowout_test_target")
         sources = Labware[source]
         targets = Labware[target]
         config = configurations["nimbus"]
@@ -304,8 +304,8 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
     end
 
     @testset "aspirate_buffer" begin
-        source = build_location(location_kinds[:Conical50],"nimbus_aspirate_buffer_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus_aspirate_buffer_target")
+        source = build_location(loc"Conical50","nimbus_aspirate_buffer_source")
+        target = build_location(loc"DeepWP96","nimbus_aspirate_buffer_target")
         sources = Labware[source]
         targets = Labware[target]
         config = configurations["nimbus"]
@@ -365,7 +365,7 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
         config = configurations["nimbus"]
 
         # always present and pinned, regardless of what other labware is being slotted
-        source = build_location(location_kinds[:Conical50],"nimbus_waste_reservation_source")
+        source = build_location(loc"Conical50","nimbus_waste_reservation_source")
         slotting = slotting_greedy(Labware[source],config)
         @test nimbus_waste_conical in keys(slotting)
         @test slotting[nimbus_waste_conical] == (tuberack50mL_0006,nimbus_waste_slot)
@@ -378,7 +378,7 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
 
         # exactly 35 of the 36 Conical50 slots remain available -- nothing else can ever land on
         # the reserved slot, even when every other slot is requested
-        many_sources = [build_location(location_kinds[:Conical50],"nimbus_waste_reservation_src_$i") for i in 1:36]
+        many_sources = [build_location(loc"Conical50","nimbus_waste_reservation_src_$i") for i in 1:36]
         full_slotting = slotting_greedy(Labware[many_sources...],config)
         placed = filter(lw -> lw in keys(full_slotting),many_sources)
         @test length(placed) == 35
@@ -387,7 +387,7 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
         # the generic slotting_greedy's new `pinned` kwarg defaults to empty and is a no-op for a
         # non-Nimbus config -- confirms the shared function's behavior is unchanged for everyone else
         other_config = configurations["single_channel"]
-        plain_source = build_location(location_kinds[:WP96],"nimbus_waste_reservation_unrelated")
+        plain_source = build_location(loc"WP96","nimbus_waste_reservation_unrelated")
         other_slotting = slotting_greedy(Labware[plain_source],other_config)
         @test !(nimbus_waste_conical in keys(other_slotting))
     end
@@ -401,8 +401,8 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
         # compiled design -- this is the fix for the physical mis-pipetting bug caused by an
         # undocumented row-major/column-major convention on the old integer slot
         config = configurations["nimbus"]
-        source = build_location(location_kinds[:Conical50],"nimbus_well_translation_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus_well_translation_target")
+        source = build_location(loc"Conical50","nimbus_well_translation_source")
+        target = build_location(loc"DeepWP96","nimbus_well_translation_target")
         slotting = slotting_greedy(Labware[source,target],config)
         design = zeros(1,96); design[1,1] = 10.0
         df = convert_design(DataFrame(design,:auto),[source],[target],slotting,config)
@@ -411,9 +411,9 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
     end
 
     @testset "polish_clustering integration" begin
-        source1 = build_location(location_kinds[:Conical50],"nimbus_polish_test_source1")
-        source2 = build_location(location_kinds[:Conical50],"nimbus_polish_test_source2")
-        target = build_location(location_kinds[:DeepWP96],"nimbus_polish_test_target")
+        source1 = build_location(loc"Conical50","nimbus_polish_test_source1")
+        source2 = build_location(loc"Conical50","nimbus_polish_test_source2")
+        target = build_location(loc"DeepWP96","nimbus_polish_test_target")
         sources = Labware[source1,source2]
         targets = Labware[target]
         config = configurations["nimbus"]
@@ -473,8 +473,8 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
     end
 
     @testset "Bug 2 guard: capacity exceeded throws" begin
-        source = build_location(location_kinds[:Conical50],"nimbus_capacity_guard_source")
-        target = build_location(location_kinds[:DeepWP96],"nimbus_capacity_guard_target")
+        source = build_location(loc"Conical50","nimbus_capacity_guard_source")
+        target = build_location(loc"DeepWP96","nimbus_capacity_guard_target")
         sources = Labware[source]
         targets = Labware[target]
         config = configurations["nimbus"]

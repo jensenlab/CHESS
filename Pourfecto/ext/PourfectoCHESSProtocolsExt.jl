@@ -36,9 +36,9 @@ end
 One `pourcast` step per configuration and deck layout of `p`, built the way `Pourfecto.compile` lays out its
 protocols: the labware that must share a deck are packed with `packing_method`, and every source and target
 pair of a layout is transferred in the first layout that holds it. `roles` maps role names to the labware
-`p` was solved for (matched by identity), and holds the handler of each configuration that has a location
-kind (matched by kind), with deck positions mapped to the handler's slots in order. A configuration without
-a location kind, such as a hand pipette, has no handler.
+`p` was solved for (matched by identity), and holds the handler of each configuration that has an
+instrument product (matched by product name), with each deck position checked against the handler's open slots (the handler picks the slot a labware sits in). A
+configuration without an instrument product, such as a hand pipette, has no handler.
 
 Each step loads the labware onto the handler and, with `bench`, returns it there. The step ID is
 `id_prefix_configuration_layout`.
@@ -63,11 +63,11 @@ function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDic
         pairs = Tuple{Pourfecto.Labware,Pourfecto.Labware}[(sources[i], targets[j]) for i in eachindex(sources), j in eachindex(targets) if reqs[c][i, j]]
         isempty(pairs) && continue
         cname = String(nameof(Pourfecto.get_config_type(cfg)))
-        k = CHESSCore.kind(cfg)
+        k = CHESSCore.product(cfg)
         handler = nothing
         if !isnothing(k)
-            hits = [r for (r, l) in roles if CHESSCore.kind(l) == k]
-            length(hits) == 1 || throw(CHESSProtocols.StepError("configuration $cname needs exactly one role of kind $(k.name), found $(length(hits))"))
+            hits = [r for (r, l) in roles if l isa Labware && CHESSCore.product(l).name == k.name]
+            length(hits) == 1 || throw(CHESSProtocols.StepError("configuration $cname needs exactly one role of product $(k.name), found $(length(hits))"))
             handler = only(hits)
         end
         layouts = packing_method(pairs, cfg)
@@ -94,9 +94,9 @@ function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDic
                 else
                     idx = findfirst(==(pos.name), deck_names)
                     isnothing(idx) && throw(CHESSProtocols.StepError("deck position \"$(pos.name)\" is not on the $cname deck"))
-                    slots = vec(CHESSCore.children(roles[handler]))
-                    idx <= length(slots) || throw(CHESSProtocols.StepError("$handler has no slot for deck position \"$(pos.name)\""))
-                    CHESSProtocols.locref_string(CHESSProtocols.LocRef(handler, [CHESSCore.name(slots[idx])]))
+                    open_slots = count(s -> !s.fused, CHESSCore.slots(CHESSCore.product(roles[handler])))
+                    idx <= open_slots || throw(CHESSProtocols.StepError("$handler has no slot for deck position \"$(pos.name)\""))
+                    CHESSProtocols.locref_string(CHESSProtocols.LocRef(handler, String[]))
                 end
                 isnothing(parent) && continue
                 it = Dict{String,Any}("child" => rolename(l), "parent" => parent)

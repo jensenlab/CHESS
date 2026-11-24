@@ -7,15 +7,15 @@ reagents = [string_to_component("R$i",Solid) for i in 1:48]
 water = string_to_component("water",Liquid)
 
 
-source_deep_well = build_location(location_kinds[:DeepWP96])
+source_deep_well = build_location(loc"DeepWP96")
 
 
 
 for r in eachindex(reagents)
     st = 2u"ml" * water  + 2u"g" * reagents[r] 
-    well = children(source_deep_well)[r]
+    well = wells(source_deep_well)[r]
     well.stock = st
-    well2 = children(source_deep_well)[r+length(reagents)]
+    well2 = wells(source_deep_well)[r+length(reagents)]
     well2.stock =2u"ml" * water 
 end 
 
@@ -24,8 +24,8 @@ n_plates = 2
 target_plates = Labware[]
 
 for p in 1:n_plates 
-    plt = build_location(location_kinds[:WP96])
-    for well in children(plt) 
+    plt = build_location(loc"WP96")
+    for well in wells(plt) 
         well.stock = 200u"µL" * water 
         for r in reagents 
             if rand() <= 0.5

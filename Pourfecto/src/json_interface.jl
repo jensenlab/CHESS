@@ -26,9 +26,7 @@ const REPEATER_TYPES = Dict{String,DataType}(
     "MultiRepeater"  => MultiRepeater,
 )
 
-# Labware is no longer one Julia type per kind (see CHESSCore.LocationKind) -- ConstrainedPosition's
-# `labware` field holds LocationKind names (Symbol) directly, so there's no type registry to
-# maintain here anymore (previously LABWARE_TYPES mapped JSON strings to Julia labware types).
+# ConstrainedPosition's `labware` field holds product names (Symbol) directly, so no type registry is needed.
 
 
 # ----------------------------
@@ -160,7 +158,7 @@ function JSON.lower(c::Configuration{I}) where {I<:InstrumentModel}
         "head" => c.head,
         "deck" => lower_deck(c.deck),
         "settings" => c.settings,  # you must implement JSON.lower + raise_settings for InstrumentSettings
-        "kind" => isnothing(c.kind) ? nothing : string(c.kind.name),
+        "instrument" => isnothing(c.instrument) ? nothing : c.instrument.name,
     )
 end
 
@@ -239,9 +237,9 @@ function raise_configuration(d::JSON.Object{String,Any})
     head = raise_head(d["head"])                 # already encodes instrument_type; registry must match
     deck = raise_deck(d["deck"])
     settings = raise_settings(d["settings"])
-    kn = get(d,"kind",nothing)
-    kind = isnothing(kn) ? nothing : CHESSCore.location_kinds[Symbol(kn)]
-    return Configuration{I}(head, deck, settings; kind=kind)
+    name = get(d,"instrument",nothing)
+    instrument = isnothing(name) ? nothing : CHESSCore.lookup_product(name)
+    return Configuration{I}(head, deck, settings; instrument)
 end
 
 # ----------------------------

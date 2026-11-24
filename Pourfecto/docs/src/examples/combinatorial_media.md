@@ -48,19 +48,19 @@ wells, so the scheduler has more flexibility in which physical well it
 draws from.
 
 ```julia
-source_deep_well = build_location(location_kinds[:DeepWP96])
+source_deep_well = build_location(loc"DeepWP96")
 
 for r in eachindex(reagents)
     st = 2u"ml" * water + 1u"g" * reagents[r]
-    children(source_deep_well)[r].stock = st
-    children(source_deep_well)[r+length(reagents)].stock = st
+    wells(source_deep_well)[r].stock = st
+    wells(source_deep_well)[r+length(reagents)].stock = st
 end
 
-water_deep_reservoir = build_location(location_kinds[:DeepReservoir])
-children(water_deep_reservoir)[1].stock = 100u"mL" * water
+water_deep_reservoir = build_location(loc"DeepReservoir")
+wells(water_deep_reservoir)[1].stock = 100u"mL" * water
 
-water_bottle = build_location(location_kinds[:Bottle1L])
-children(water_bottle)[1].stock = 1u"L" * water
+water_bottle = build_location(loc"Bottle1L")
+wells(water_bottle)[1].stock = 1u"L" * water
 ```
 
 ## Randomized target plates
@@ -74,8 +74,8 @@ n_plates = 5
 target_plates = Labware[]
 
 for p in 1:n_plates
-    plt = build_location(location_kinds[:WP96])
-    for well in children(plt)
+    plt = build_location(loc"WP96")
+    for well in wells(plt)
         well.stock = 200u"µL" * water
         for r in reagents
             if rand() <= 0.5

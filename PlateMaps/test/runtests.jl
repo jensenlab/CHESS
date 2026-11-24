@@ -347,12 +347,49 @@ end
     @test length(nodes(pm2)) == length(RunMaps.runs(dup_map))
 end
 
-@testset "CHESSCore extension" begin
-    kind = CHESSCore.LocationKind(:TestPlate;shape=(4,6))
-    @test wells_from_locationkind(kind) == trues(4,6)
+# A labware product with a fused `rows` x `cols` well grid, or no wells (`rows == 0`).
+function test_plate_product(name,rows,cols)
+    estimate = "kind = \"estimate\"\norigin = \"PlateMaps test fixture\"\n"
+    slots = rows == 0 ? "" : """
+[[layout.slots]]
+builder = "grid"
+origin_x = "10 mm"
+origin_y = "10 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = $rows
+cols = $cols
+fused = true
+"""
+    layout = rows == 0 ? "" : "[layout]\n$slots\n[layout.source]\n$estimate"
+    well = rows == 0 ? "" : "[well]\ncapacity = \"200 µL\"\n[well.source]\n$estimate"
+    mktempdir() do dir
+        file = joinpath(dir,name*".toml")
+        write(file,"""
+vendor = "Test"
+catalog_number = "$name"
+product_name = "$name"
+[body]
+[body.shape]
+kind = "box"
+length = "127 mm"
+width = "85 mm"
+height = "14 mm"
+[body.source]
+$estimate
+$layout
+$well
+""")
+        return CHESSCore.register!(CHESSCore.load_entry(CHESSCore.LabwareProduct,file))
+    end
+end
 
-    shapeless = CHESSCore.LocationKind(:NotLabware)
-    @test_throws ArgumentError wells_from_locationkind(shapeless)
+@testset "CHESSCore extension" begin
+    kind = test_plate_product("PMTestPlate",4,6)
+    @test wells_from_product(kind) == trues(4,6)
+
+    shapeless = test_plate_product("PMNotLabware",0,0)
+    @test_throws ArgumentError wells_from_product(shapeless)
 
     run_nodes = [Symbol("run$i") for i in 1:4]
     edges = [mkedge(Symbol("run$i"),:pos1,:positive) for i in 1:4]
@@ -380,7 +417,7 @@ end
 
     # multi-plate composition through both extensions at once: a RunMap with 2 disjoint groups on a
     # small kind should come back as 2 PlateMaps, exercising the "one interface generalizes" claim
-    small_kind = CHESSCore.LocationKind(:SmallPlate;shape=(2,2))
+    small_kind = test_plate_product("PMSmallPlate",2,2)
     rm2 = RunMaps.RunMap{Symbol}()
     RunMaps.link!(rm2,:x1,:x2,:positive); RunMaps.link!(rm2,:x2,:x3,:positive)
     RunMaps.link!(rm2,:y1,:y2,:positive); RunMaps.link!(rm2,:y2,:y3,:positive)

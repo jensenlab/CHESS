@@ -7,8 +7,8 @@ DocTestSetup = :(using CHESS)
 ## Registering what an instrument can measure
 
 A [`ReadKind`](@ref) is either quantitative, with units, or qualitative, with string values that can
-be limited to a fixed set. [`@read`](@ref) registers one, as [`@attribute`](@ref) and
-[`@location_kind`](@ref) do for their kinds:
+be limited to a fixed set. [`@read`](@ref) registers one, as [`@attribute`](@ref)
+does for its kinds:
 
 ```jldoctest reads
 julia> @read Conductivity u"mS/cm"
@@ -103,8 +103,7 @@ missing
 
 ## Instrument capability gating
 
-CHESS has no separate instrument type. An instrument is a `GenericLocation` or `Labware`, whichever
-fits its physical shape, whose `LocationKind` is flagged `is_instrument`. The kind carries the
+An instrument is a `Labware` built from an instrument product. The product carries the
 capability data for the model: [`performable_operations`](@ref), [`actuatable_attributes`](@ref),
 and [`readable_types`](@ref).
 
@@ -124,7 +123,7 @@ julia> record_read!(a1, read"Absorbance"(0.5u"OD"); instrument=autoclave)
 ERROR: ArgumentError: Autoclave 1 cannot perform record_read!
 ```
 
-[`is_capable`](@ref) reports whether a location, or a location kind, is capability-bearing. It does
+[`is_capable`](@ref) reports whether a location is capability-bearing. It does
 not depend on the type of the location. The plate reader is capable and a plate is not:
 
 ```jldoctest reads

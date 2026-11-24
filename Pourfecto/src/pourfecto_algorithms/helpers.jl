@@ -43,7 +43,7 @@ end
 
 Physical well capacity (via [`CHESSCore.wellcapacity`](@ref)) for each well in
 `target_labware`, in the same flattened order as `stocks(target_labware)`. Entries are `missing`
-when the well's [`LocationKind`](@ref) doesn't define a capacity.
+when the well's product doesn't define a capacity.
 """
 function target_well_capacities(target_labware::Vector{<:Labware};unit=u"µL")
     wells = vcat(map(lw->vec(CHESSCore.children(lw)),target_labware)...)

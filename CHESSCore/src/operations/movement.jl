@@ -100,8 +100,8 @@ end
 
 Move `child` into `parent`, if allowed.
 
-When `parent` is a [`Labware`](@ref), `child` goes into its open slot `slot` (which may be left out when there
-is only one) at `placement` (a [`Placement`](@ref): anchor cell, rotation and stack end), and the move is
+When `parent` is a [`Labware`](@ref), `child` goes into its open slot `slot` (when left out, the first open slot
+that allows the placement) at `placement` (a [`Placement`](@ref): anchor cell, rotation and stack end), and the move is
 allowed only if [`fit`](@ref) allows it, otherwise [`PlacementError`](@ref) is thrown. A
 [`GenericLocation`](@ref) takes any child.
 

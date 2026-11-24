@@ -59,7 +59,8 @@ function _well_layout_full(p::_Product)
     end
 end
 _well_layout(p::_Product) = _well_layout_full(p)[3]
-shape(x::Labware) = (l = _well_layout_full(product(x)); (l[1],l[2]))
+shape(p::_Product) = (l = _well_layout_full(p); (l[1],l[2]))
+shape(x::Labware) = shape(product(x))
 
 vendor(x::Labware) = product(x).vendor
 catalog(x::Labware) = product(x).catalog_number
@@ -104,12 +105,9 @@ function _taken(parent::Labware,s::Slot)
     cells, n
 end
 
-function _find_slot(parent::Labware,slot)
+# The open slot named `slot`.
+function _named_slot(parent::Labware,slot)
     open = _open_slots(product(parent))
-    if isnothing(slot)
-        length(open) == 1 && return only(open)
-        throw(ArgumentError("$(name(parent)) has $(length(open)) open slots; name the slot: $(join(first([s.name for s in open],20),", "))"))
-    end
     i = findfirst(s -> s.name == String(slot) && !s.fused,product(parent).slots)
     isnothing(i) && throw(ArgumentError("$(name(parent)) has no open slot \"$slot\"; open slots: $(join(first([s.name for s in open],20),", "))"))
     product(parent).slots[i]
@@ -120,14 +118,31 @@ end
 
 Whether `child` may be placed in the open slot `slot` of `parent` at `placement`: the same checks as
 [`fit`](@ref) (`holds`, allowed rotation, `clears`, free cells and matching pitch in a cell grid, capacity and
-end of a stack). `slot` may be left out when `parent` has one open slot. Throws [`PlacementError`](@ref) with
-the reasons when the placement is not allowed.
+end of a stack). When `slot` is left out, the first open slot, in the product's slot order, that allows the
+placement is used. Throws [`PlacementError`](@ref) with the reasons when the placement is not allowed, and an
+`ArgumentError` for a `slot` that is not an open slot of `parent`.
 """
 function can_move_into(parent::Labware,child::Location;slot=nothing,placement::Placement=Placement())
     is_locked(child) && throw(LockedLocationError(child))
     AbstractTrees.ischild(child,parent) && throw(AlreadyLocatedInError())
     child isa Labware || throw(PlacementError(parent,child,["$(name(child)) is not labware, so no slot holds it"]))
-    s = _find_slot(parent,slot)
+    isnothing(slot) || return _check_slot(parent,child,_named_slot(parent,slot),placement)
+    open = _open_slots(product(parent))
+    isempty(open) && throw(PlacementError(parent,child,["$(name(parent)) has no open slots"]))
+    reasons = String[]
+    for s in open
+        try
+            return _check_slot(parent,child,s,placement)
+        catch e
+            e isa PlacementError || rethrow()
+            length(reasons) < 3 && append!(reasons,e.reasons)
+        end
+    end
+    throw(PlacementError(parent,child,vcat(["no open slot of $(name(parent)) takes $(name(child))"],reasons)))
+end
+
+# `s` when `child` may be placed in it at `placement`, a `PlacementError` otherwise.
+function _check_slot(parent::Labware,child::Labware,s::Slot,placement::Placement)
     occupied, n = _taken(parent,s)
     s.form isa Single && n >= 1 &&
         throw(PlacementError(parent,child,["slot \"$(s.name)\" already holds an occupant"]))
