@@ -103,6 +103,68 @@ function read_table(r::Fields,key::AbstractString;required::Bool=false)
 end
 
 """
+    read_tables(fields, key; required=false)
+
+The array of tables at `key` (`[[key]]` in the data file) as a vector of [`Fields`](@ref), or `missing` if
+absent and not `required`. Element `i` reports its path as `key[i]`.
+"""
+function read_tables(r::Fields,key::AbstractString;required::Bool=false)
+    v = _take(r,key)
+    if v === missing
+        required && fail(r,key,"required array of tables is missing")
+        return missing
+    end
+    (v isa AbstractVector && all(x -> x isa AbstractDict,v)) || fail(r,key,"must be an array of tables ([[$key]]), got $(repr(v))")
+    map(enumerate(v)) do (i,t)
+        child = Fields(r.file,String[r.path;"$key[$i]"],Dict{String,Any}(t),Set{String}(),Fields[])
+        push!(r.children,child)
+        child
+    end
+end
+
+"""
+    read_integer(fields, key; required=false, default=missing)
+
+The integer at `key`; `default` (or `missing`) when absent and not `required`.
+"""
+function read_integer(r::Fields,key::AbstractString;required::Bool=false,default=missing)
+    v = _take(r,key)
+    if v === missing
+        required && fail(r,key,"required field is missing")
+        return default
+    end
+    v isa Integer || fail(r,key,"must be an integer, got $(repr(v))")
+    Int(v)
+end
+
+"""
+    read_bool(fields, key; default=false)
+
+The boolean at `key`, or `default` when absent.
+"""
+function read_bool(r::Fields,key::AbstractString;default::Bool=false)
+    v = _take(r,key)
+    v === missing && return default
+    v isa Bool || fail(r,key,"must be true or false, got $(repr(v))")
+    v
+end
+
+"""
+    read_strings(fields, key; required=false)
+
+The array of non-empty strings at `key`; an empty vector when absent and not `required`.
+"""
+function read_strings(r::Fields,key::AbstractString;required::Bool=false)
+    v = _take(r,key)
+    if v === missing
+        required && fail(r,key,"required field is missing")
+        return String[]
+    end
+    (v isa AbstractVector && all(x -> x isa AbstractString && !isempty(strip(x)),v)) || fail(r,key,"must be an array of non-empty strings, got $(repr(v))")
+    String.(v)
+end
+
+"""
     read_source(fields)
 
 The [`Source`](@ref) given in the `source` sub-table of `fields`. The table has `kind` `"document"` (with

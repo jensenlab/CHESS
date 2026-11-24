@@ -4,6 +4,7 @@ import Plots
 include("core_fixtures.jl")
 include("elemental_formula.jl")
 include("registry.jl")
+include("geometry.jl")
 
 # test new unit parsing
 @testset "NewUnitParsing" begin

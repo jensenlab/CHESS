@@ -100,6 +100,9 @@ include("./registry/families.jl")
 include("./registry/loader.jl")
 include("./registry/materials.jl")
 include("./registry/interfaces.jl")
+include("./geometry/shapes.jl")
+include("./geometry/slots.jl")
+include("./geometry/fit.jl")
 define_registry!(Material)
 define_registry!(HoldingInterface)
 
@@ -166,4 +169,10 @@ export HoldingInterface, Predicate, register_predicate!, check_interface, requir
 # helpers for entry types defined in other packages; reached as CHESSCore.name
 public registry_name, parse_entry, identity_fields, validate, registry_directory, Fields, Group
 public read_string, read_quantity, read_table, read_group, read_source, read_reference, fail, parse_quantity
+public read_tables, read_integer, read_bool, read_strings
+# geometry and fit; generic names (Box, Stack, fit, grid, ...) are reached as CHESSCore.name rather than exported
+public Shape, Box, RoundedBox, Cylinder, Frustum, Composite, BoundingBox, bounding_box, dimensions, shape_height
+public Footprint, Rect, Disc, footprint, read_shape, parse_shape
+public SlotForm, Single, CellGrid, Stack, Slot, cell_centre, slot_centre, validate_slots, row_letters, grid, ring, pile, cell_grid, read_slots
+public Occupant, Placement, Fit, holds, clears, cells_covered, pitch_matches, fit, stack_in, stack_out, cell_count
 end # module CHESSCore
