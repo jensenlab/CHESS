@@ -103,8 +103,21 @@ include("./registry/interfaces.jl")
 include("./geometry/shapes.jl")
 include("./geometry/slots.jl")
 include("./geometry/fit.jl")
+include("./products/facets.jl")
+include("./products/labware.jl")
+include("./products/heads.jl")
+include("./products/instruments.jl")
+include("./products/compatibility.jl")
+include("./products/families.jl")
 define_registry!(Material)
 define_registry!(HoldingInterface)
+define_registry!(HeadProduct)
+define_registry!(LabwareProduct)
+define_registry!(InstrumentProduct)
+define_registry!(InstrumentConfiguration)
+for (key,F) in (:optics => Optics,:thermal => Thermal,:gripping => Gripping,:sealing => Sealing)
+    register_facet!(:labware,key,F)
+end
 
 export WellCapacityError, MixingError, LockedLocationError, AlreadyLocatedInError,OccupancyError #exceptions
 export FixedMembershipError, AmbiguousOccupancyRuleError, ChildNotFoundError, AmbiguousChildNameError, UncommittedLocationError
@@ -174,5 +187,10 @@ public read_tables, read_integer, read_bool, read_strings
 public Shape, Box, RoundedBox, Cylinder, Frustum, Composite, BoundingBox, bounding_box, dimensions, shape_height
 public Footprint, Rect, Disc, footprint, read_shape, parse_shape
 public SlotForm, Single, CellGrid, Stack, Slot, cell_centre, slot_centre, validate_slots, row_letters, grid, ring, pile, cell_grid, read_slots
+# product entries, facets and instruments; Head, Facet and the facet helpers are reached as CHESSCore.name
+export LabwareProduct, HeadProduct, InstrumentProduct, InstrumentConfiguration, Installation
+export Optics, Thermal, Gripping, Sealing, WellSpec, PartMaterial
+export register_facet!, compatibility_matrix, print_compatibility, physical, product_material, product_property, product_property_source
+public Head, Facet, parse_facet, read_choice, facet, facet_source, facet_keys, heads, CompatibilityMatrix, CompatibilityRow
 public Occupant, Placement, Fit, holds, clears, cells_covered, pitch_matches, fit, stack_in, stack_out, cell_count
 end # module CHESSCore

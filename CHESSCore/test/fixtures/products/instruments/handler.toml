@@ -1,0 +1,50 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-LH"
+product_name = "Fixture liquid handler"
+
+[body]
+[body.shape]
+kind = "box"
+length = "800 mm"
+width = "600 mm"
+height = "700 mm"
+[body.source]
+kind = "estimate"
+origin = "fixture"
+
+[layout]
+[[layout.slots]]
+name = "plate_position"
+x = "200 mm"
+y = "300 mm"
+accepts = ["SBSFootprint"]
+rotations = [0, 180]
+[layout.slots.envelope]
+kind = "box"
+length = "130 mm"
+width = "88 mm"
+height = "70 mm"
+[[layout.slots]]
+name = "tray"
+x = "500 mm"
+y = "300 mm"
+accepts = ["SBSFootprint"]
+[layout.slots.envelope]
+kind = "box"
+length = "130 mm"
+width = "88 mm"
+height = "20 mm"
+[[layout.slots]]
+name = "mount"
+x = "400 mm"
+y = "100 mm"
+accepts = ["P3HeadMount"]
+[layout.slots.envelope]
+kind = "box"
+length = "110 mm"
+width = "60 mm"
+height = "90 mm"
+[layout.source]
+kind = "document"
+document = "Fixture site requirements"
+revision = "5"

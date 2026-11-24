@@ -5,6 +5,7 @@ include("core_fixtures.jl")
 include("elemental_formula.jl")
 include("registry.jl")
 include("geometry.jl")
+include("products.jl")
 
 # test new unit parsing
 @testset "NewUnitParsing" begin

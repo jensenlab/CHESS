@@ -1,0 +1,12 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-TH"
+product_name = "Thermostat"
+
+[capabilities]
+actuatable_attributes = ["Temperature"]
+performable_operations = ["set_attribute!", "record_read!"]
+readable_types = ["TestpH"]
+[capabilities.source]
+kind = "document"
+document = "Fixture manual"
+revision = "1"

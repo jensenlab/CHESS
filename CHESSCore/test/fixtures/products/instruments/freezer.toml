@@ -1,0 +1,15 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-FZ"
+product_name = "Fixture freezer"
+
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "thermostat"
+[layout.source]
+kind = "estimate"
+origin = "fixture"

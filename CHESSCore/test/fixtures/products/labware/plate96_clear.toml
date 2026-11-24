@@ -1,0 +1,39 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-96-CL"
+product_name = "96-well clear plate, explicit"
+interfaces = ["SBSFootprint"]
+notes = "Written out without a family builder"
+
+[body]
+[body.shape]
+kind = "rounded_box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "14.4 mm"
+corner_radius = "3 mm"
+a1_chamfer = "5 mm"
+[body.source]
+kind = "document"
+document = "Fixture specification sheet"
+revision = "1"
+
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "14.38 mm"
+origin_y = "11.24 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+fused = true
+[layout.source]
+kind = "document"
+document = "Fixture specification sheet"
+revision = "1"
+
+[well]
+capacity = "360 µL"
+[well.source]
+kind = "estimate"
+origin = "typical 96-well plate"

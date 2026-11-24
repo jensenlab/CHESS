@@ -1,0 +1,21 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-H8"
+product_name = "8-channel head"
+interfaces = ["P3HeadMount"]
+
+[body]
+[body.shape]
+kind = "box"
+length = "100 mm"
+width = "50 mm"
+height = "80 mm"
+[body.source]
+kind = "estimate"
+origin = "fixture"
+
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "document"
+document = "Fixture manual"
+revision = "1"
