@@ -4,10 +4,10 @@
 
 Locations represent the physical objects that make up the lab. `Location` objects use the [AbstractTrees.jl](https://juliacollections.github.io/AbstractTrees.jl/stable/) interface to construct relational hierarchies.
 
-The concrete subtypes are [`GenericLocation`](@ref) (mutable membership over time), [`Labware`](@ref)
-(fixed, permanent grid membership), and [`Well`](@ref) (terminal leaf holding a [`Stock`](@ref)).
-Every distinct *kind* of location/labware (`:Room`, `:Incubator`, `:WP96`, ...) is data (a
-[`LocationKind`](@ref)), not a distinct Julia type — see [`@location_kind`](@ref).
+The concrete subtypes are [`GenericLocation`](@ref) (a place with no modeled structure and unstructured
+membership), [`Labware`](@ref) (an item built from a product, with slots) and [`Well`](@ref) (a slot occupant
+fused to its labware, holding a [`Stock`](@ref)). What a piece of labware is comes from its
+[`product`](@ref), a registry entry, not from a distinct Julia type.
 """
 abstract type Location end
 
@@ -15,8 +15,8 @@ abstract type Location end
 """
     children(x::Location)
 
-The locations directly inside `x`. For a [`GenericLocation`](@ref) this is a `Vector`; for a
-[`Labware`](@ref) it is the fixed `Matrix` of slots; a [`Well`](@ref) has none.
+The locations directly inside `x`, a `Vector`. For a [`Labware`](@ref) these are its wells (in slot order)
+followed by what is placed in its open slots; a [`Well`](@ref) has none.
 """
 AbstractTrees.children(x::Location) = x.children
 AbstractTrees.parent(x::Location) =x.parent
@@ -38,7 +38,6 @@ AbstractTrees.ParentLinks(::Type{<:Location})=StoredParent()
 The location directly containing `x`, or `nothing` if `x` is at the root of its tree.
 """
 Base.parent(x::Location) = AbstractTrees.parent(x)
-childtype(::Location)=Location
 # No generic `stock` fallback here -- only Well actually holds a Stock (see Well.jl); a fallback that
 # silently returned Empty() for every other Location subtype was indistinguishable from "this location
 # holds a Stock and it happens to be empty," which is misleading for types (GenericLocation/Labware/
@@ -79,61 +78,60 @@ function assert_all_committed(args...)
 end
 
 """
-    kind(x::Location)
-
-Access the [`LocationKind`](@ref) of a location.
-"""
-kind(x::Location)=x.kind
-
-"""
     is_capable(x::Location)
 
-Return whether `x` is capability-bearing (see [`is_capable(::LocationKind)`](@ref)) -- carried as
-data on `x`'s [`LocationKind`](@ref), independent of `x`'s concrete `Location` subtype.
+Return whether `x` is capability-bearing: it has at least one [`heads`](@ref) head, so it can perform
+operations on other locations (see [`performable_operations`](@ref)) and/or produce reads (see
+[`readable_types`](@ref)). Only a [`Labware`](@ref) built from an instrument product can be capable; every
+other location returns `false`.
 """
-is_capable(x::Location) = is_capable(kind(x))
+is_capable(::Location) = false
 
 """
     actuatable_attributes(x::Location)
 
-Return the `Set{Symbol}` of [`AttributeKind`](@ref) names `x` is associated with — descriptive data
-carried on `x`'s [`LocationKind`](@ref), not enforced anywhere (reserved for a possible future
-planning/scheduling feature). Empty for a non-capable location.
+The `Set{Symbol}` of [`AttributeKind`](@ref) names `x` is associated with, the union over its heads --
+descriptive, not enforced. Empty for a non-capable location.
 """
-actuatable_attributes(x::Location) = kind(x).actuatable_attributes
+actuatable_attributes(::Location) = Set{Symbol}()
 
 """
     performable_operations(x::Location)
 
-Return the `Set{Function}` of operation functions (e.g. `move_into!`, `transfer!`, `set_attribute!`)
-that `x` can perform on *other* locations — data carried on `x`'s [`LocationKind`](@ref). Empty for a
-non-capable location.
+The `Set{Function}` of operation functions (e.g. `move_into!`, `transfer!`, `set_attribute!`) that `x` can
+perform on *other* locations, the union over its heads. Empty for a non-capable location.
 """
-performable_operations(x::Location) = kind(x).performable_operations
+performable_operations(::Location) = Set{Function}()
 
 """
     readable_types(x::Location)
 
-Return the `Set{Symbol}` of [`ReadKind`](@ref) names that `x` can produce — data carried on `x`'s
-[`LocationKind`](@ref). Empty for a non-capable location.
+The `Set{Symbol}` of [`ReadKind`](@ref) names that `x` can produce, the union over its heads. Empty for a
+non-capable location.
 """
-readable_types(x::Location) = kind(x).readable_types
+readable_types(::Location) = Set{Symbol}()
 
 """
     shape(x::Location)
-Access the grid shape of a location's [`LocationKind`](@ref), if defined. `(0,0)` otherwise.
+
+The `(rows, cols)` grid of the wells of a [`Labware`](@ref), derived from the layout of its product's fused
+slots. `(0,0)` for every other location.
 """
-shape(x::Location) = something(kind(x).shape,(0,0))
+shape(::Location) = (0,0)
+
 """
     vendor(x::Location)
-Access the `vendor` property of a location's [`LocationKind`](@ref), if defined.
+
+The vendor of a [`Labware`](@ref)'s product, `nothing` for every other location.
 """
-vendor(x::Location)=kind(x).vendor
+vendor(::Location) = nothing
+
 """
     catalog(x::Location)
-Access the `catalog` property of a location's [`LocationKind`](@ref), if defined.
+
+The catalog number of a [`Labware`](@ref)'s product, `nothing` for every other location.
 """
-catalog(x::Location)=kind(x).catalog
+catalog(::Location) = nothing
 
 """
     name(x::Location)
@@ -281,15 +279,13 @@ end
 """
     mutable struct GenericLocation <: Location
 
-The concrete [`Location`](@ref) subtype for locations with mutable, heterogeneous membership over
-time (rooms, incubators, drawers, ...) — as opposed to [`Labware`](@ref) (fixed grid) or [`Well`](@ref)
-(terminal leaf). Every distinct kind (`:Room`, `:Incubator`, ...) is a [`LocationKind`](@ref) value
-carried in `kind`, not a distinct Julia type.
+The concrete [`Location`](@ref) subtype for a place with no modeled structure (a room, shelf, bench,
+...). Its membership is unstructured and changes over time, and it has no capacity limit. Unlike
+[`Labware`](@ref) it has no product: nothing about its geometry is modeled.
 """
 mutable struct GenericLocation <: Location
     const location_id::Union{Integer,Nothing}
     name::String
-    const kind::LocationKind
     parent::Union{Location,Nothing}
     children::Vector{Location}
     attributes::AttributeDict
@@ -298,10 +294,10 @@ mutable struct GenericLocation <: Location
     is_active::Bool
 end
 
-function GenericLocation(location_id::Union{Integer,Nothing},name::String,kind::LocationKind;
+function GenericLocation(location_id::Union{Integer,Nothing},name::String;
         parent::Union{Location,Nothing}=nothing,children::Vector{<:Location}=Location[],
         attributes::AttributeDict=AttributeDict(),reads::Vector{Read}=Read[],is_locked::Bool=false,is_active::Bool=true)
-    return GenericLocation(location_id,name,kind,parent,Location[children...],attributes,reads,is_locked,is_active)
+    return GenericLocation(location_id,name,parent,Location[children...],attributes,reads,is_locked,is_active)
 end
 
 function softequal(x::Location,y::Location)

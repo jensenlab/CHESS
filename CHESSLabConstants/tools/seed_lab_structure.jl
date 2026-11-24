@@ -3,7 +3,7 @@
 #   julia --project=<env with CHESSDatabase and CHESSLabConstants> CHESSLabConstants/tools/seed_lab_structure.jl lab.db            # dry run: checks the table
 #   julia --project=<env with CHESSDatabase and CHESSLabConstants> CHESSLabConstants/tools/seed_lab_structure.jl lab.db --write    # creates the units
 #
-# The table has the columns `What it is` (a registered kind name), `What we call it`, `Where it is` (the name of
+# The table has the columns `What it is` (a registered product name, or a plain label such as Room or Shelf for a place with no modeled structure), `What we call it`, `Where it is` (the name of
 # the parent unit, empty for the root) and `Notes`. Parents must come before their children. A parent is found by
 # its name alone, so the name must be unique among the units that can be a parent.
 
@@ -36,7 +36,7 @@ end
 """
     check_lab_structure(rows) -> Vector{String}
 
-The problems in `rows`: a kind that is not registered, a missing name, a parent that does not appear earlier
+The problems in `rows`: a missing name, a parent that does not appear earlier
 (or appears more than once), and a repeated name under one parent. An empty list means the table can be seeded.
 """
 function check_lab_structure(rows)
@@ -44,7 +44,6 @@ function check_lab_structure(rows)
     names = Dict{String,Int}()
     siblings = Set{Tuple{String,String}}()
     for (i, r) in enumerate(rows)
-        haskey(CHESSCore.location_kinds, Symbol(r.kind)) || push!(problems, "row $i ($(r.name)): kind $(r.kind) is not registered")
         isempty(r.name) && push!(problems, "row $i: no name")
         if !isempty(r.parent)
             n = get(names, r.parent, 0)
@@ -74,7 +73,13 @@ if abspath(PROGRAM_FILE) == @__FILE__
         connect_SQLite(dbpath)
         made = Dict{String,CHESSCore.Location}()
         for r in rows
-            loc = generate_location(CHESSCore.location_kinds[Symbol(r.kind)], r.name, plate_namer, plate_namer, plate_namer)  # one namer per level of sockets
+            # a registered product (instrument, labware) is built from its product; anything else (Lab, Room, Bench, Shelf, ...) is a generic location
+            loc = try
+                generate_location(CHESSCore.lookup_product(r.kind), r.name)
+            catch e
+                e isa CHESSCore.UnknownEntryError || rethrow()
+                generate_location(r.name)
+            end
             made[r.name] = loc
             isempty(r.parent) || upload(move_into!, made[r.parent], loc)
         end

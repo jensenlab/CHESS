@@ -129,19 +129,20 @@ end
     location_to_dict(x::Location) -> Dict{String,Any}
 
 Convert `x` (and, recursively, its subtree) to a plain, JSON-safe `Dict`. Common to every subtype:
-`"kind"` (registered [`LocationKind`](@ref) name), `"name"`, `"is_locked"`, `"is_active"`,
+`"type"` (`"GenericLocation"`, `"Labware"` or `"Well"`), `"name"`, `"is_locked"`, `"is_active"`,
 `"attributes"` (own [`attributes`](@ref) only, not the derived/inherited [`environment`](@ref) --
 keyed by attribute name, each an [`attribute_to_dict`](@ref) result), and `"reads"` (a `Vector` of
 [`read_to_dict`](@ref) results). `location_id`/parent are omitted -- see the module-level comment.
 
 Per-subtype: `GenericLocation` adds `"children"` (nested `location_to_dict` results, recursive). Any
-capability-bearing location ([`is_capable`](@ref), `GenericLocation` or `Labware` alike) also adds
-informational (non-authoritative -- see [`dict_to_location`](@ref))
-`"actuatable_attributes"`/`"performable_operations"`/`"readable_types"`. `Well` adds `"stock"` ([`stock_to_dict`](@ref)). `Labware` adds `"wells"` -- a `shape[1]`-row, `shape[2]`-column
-nested array of per-slot `Well` dicts, in the same `(row,col)` order as `children(x)` -- plus
-informational `"vendor"`/`"catalog"`. This is the one non-flat exception: a `Labware` and its wells
-round-trip as a single unit, matching how a human actually thinks about a plate when planning an
-experiment.
+capability-bearing location ([`is_capable`](@ref)) also adds informational (non-authoritative -- see
+[`dict_to_location`](@ref)) `"actuatable_attributes"`/`"performable_operations"`/`"readable_types"`. `Well`
+adds `"stock"` ([`stock_to_dict`](@ref)), `"sterile"` and `"capacity_uL"`. `Labware` adds `"product"` (the registered product name),
+`"configuration"` (the configuration name, when it has one), `"wells"` -- a `shape[1]`-row, `shape[2]`-column
+nested array of per-well dicts, in the same `(row,col)` order as [`wells`](@ref) -- `"occupants"` (what is
+placed in its open slots: each with `"slot"`, `"anchor"`, `"rotation"`, `"stack_end"` and the occupant's own
+`"location"`) plus informational `"vendor"`/`"catalog"`. A `Labware` and its wells round-trip as a single
+unit, matching how a human actually thinks about a plate when planning an experiment.
 
 Accepts `reagent_context`/`org_context` keywords (forwarded to [`stock_to_dict`](@ref) for any `Well`,
 nested arbitrarily deep) so a `Well`'s contents resolve to their registered reagent/organism names
@@ -153,7 +154,7 @@ See also: [`dict_to_location`](@ref)
 """
 function location_to_dict(x::Location; kwargs...)
     d = Dict{String,Any}(
-        "kind" => string(kind(x).name),
+        "type" => string(nameof(typeof(x))),
         "name" => name(x),
         "is_locked" => is_locked(x),
         "is_active" => is_active(x),
@@ -177,13 +178,19 @@ end
 function _location_to_dict!(d::Dict, x::Well; reagent_context=CHESSCore, org_context=CHESSCore, kwargs...)
     d["stock"] = stock_to_dict(stock(x); reagent_context, org_context)
     d["sterile"] = x.sterile
+    d["capacity_uL"] = ustrip(u"µL",wellcapacity(x))
     return nothing
 end
 
 function _location_to_dict!(d::Dict, x::Labware; kwargs...)
+    d["product"] = product(x).name
+    isnothing(configuration(x)) || (d["configuration"] = configuration(x).name)
     sh = shape(x)
-    ch = children(x)
-    d["wells"] = [[location_to_dict(ch[row, col]; kwargs...) for col in 1:sh[2]] for row in 1:sh[1]]
+    ws = prod(sh) == 0 ? Matrix{Location}(undef,0,0) : wells(x)
+    d["wells"] = [[location_to_dict(ws[row, col]; kwargs...) for col in 1:sh[2]] for row in 1:sh[1]]
+    d["occupants"] = [Dict{String,Any}("slot" => c.slot, "anchor" => collect(c.placement.anchor), "rotation" => c.placement.rotation,
+                                       "stack_end" => string(c.placement.stack_end), "location" => location_to_dict(c; kwargs...))
+                      for c in children(x) if c isa Labware]
     d["vendor"] = vendor(x)
     d["catalog"] = catalog(x)
     isnothing(lot(x)) || (d["lot"] = lot_to_dict(lot(x)))
@@ -239,12 +246,15 @@ end
 # parent before its own lock state (from its own dict) is applied. See _apply_locks! below, which
 # runs once, after the whole tree is built, in a separate pass.
 function _build_location_tree(d::Dict; kwargs...)
-    k = location_kinds[Symbol(d["kind"])]
-    return _build(concretetype(k), k, d; kwargs...)
+    t = d["type"]
+    t == "GenericLocation" && return _build(GenericLocation, d; kwargs...)
+    t == "Labware" && return _build(Labware, d; kwargs...)
+    t == "Well" && return _apply_well!(Well(nothing, d["name"], d["capacity_uL"] * u"µL"), d; kwargs...)
+    throw(ArgumentError("cannot build a location of type \"$t\""))
 end
 
-function _build(::Type{GenericLocation}, k::LocationKind, d::Dict; kwargs...)
-    loc = build_location(k, d["name"])
+function _build(::Type{GenericLocation}, d::Dict; kwargs...)
+    loc = build_location(d["name"])
     _apply_common!(loc, d)
     for cd in d["children"]
         move_into!(loc, _build_location_tree(cd; kwargs...))
@@ -252,21 +262,34 @@ function _build(::Type{GenericLocation}, k::LocationKind, d::Dict; kwargs...)
     return loc
 end
 
-function _build(::Type{Well}, k::LocationKind, d::Dict; kwargs...)
-    w = Well(nothing, d["name"], k; stock=dict_to_stock(d["stock"]; kwargs...), sterile=get(d, "sterile", false))
+function _apply_well!(w::Well, d::Dict; kwargs...)
+    w.stock = dict_to_stock(d["stock"]; kwargs...)
+    check_capacity(w.stock, w)
+    w.sterile = get(d, "sterile", false)
     _apply_common!(w, d)
     return w
 end
 
-function _build(::Type{Labware}, k::LocationKind, d::Dict; kwargs...)
-    sh = k.shape
-    wells_data = d["wells"]
-    ch = Matrix{Location}(undef, sh...)
-    for row in 1:sh[1], col in 1:sh[2]
-        ch[row, col] = _build_location_tree(wells_data[row][col]; kwargs...)
+function _build(::Type{Labware}, d::Dict; kwargs...)
+    lw = if haskey(d, "configuration")
+        build_location(lookup_entry(InstrumentConfiguration, d["configuration"]), d["name"])
+    else
+        build_location(lookup_product(d["product"]), d["name"])
     end
-    lw = Labware(nothing, d["name"], k; children=ch, lot = haskey(d, "lot") ? dict_to_lot(d["lot"]) : nothing)
+    isnothing(lw.location_id) || error("unexpected committed location")
+    haskey(d, "lot") && (lw.lot = dict_to_lot(d["lot"]))
+    sh = shape(lw)
+    if prod(sh) > 0
+        ws = wells(lw)
+        for row in 1:sh[1], col in 1:sh[2]
+            _apply_well!(ws[row, col], d["wells"][row][col]; kwargs...)
+        end
+    end
     _apply_common!(lw, d)
+    for od in d["occupants"]
+        move_into!(lw, _build_location_tree(od["location"]; kwargs...);
+                   slot = od["slot"], placement = Placement(anchor = Tuple(od["anchor"]), rotation = od["rotation"], stack_end = Symbol(od["stack_end"])))
+    end
     return lw
 end
 
@@ -280,12 +303,9 @@ function _apply_locks!(loc::Location, d::Dict)
         for (c, cd) in zip(children(loc), d["children"])
             _apply_locks!(c, cd)
         end
-    elseif haskey(d, "wells")
-        sh = shape(loc)
-        ch = children(loc)
-        wells_data = d["wells"]
-        for row in 1:sh[1], col in 1:sh[2]
-            _apply_locks!(ch[row, col], wells_data[row][col])
+    elseif haskey(d, "occupants")
+        for (c, od) in zip(Location[c for c in children(loc) if c isa Labware], d["occupants"])
+            _apply_locks!(c, od["location"])
         end
     end
     return nothing
@@ -295,11 +315,11 @@ end
     dict_to_location(d::Dict; reagent_context=CHESSCore, org_context=CHESSCore, kwargs...) -> Location
 
 Inverse of [`location_to_dict`](@ref). Reconstructs an uncommitted `Location` (`location_id ===
-nothing`, via [`build_location`](@ref)) and, recursively, its subtree. The `"kind"` name is resolved
-against the live [`location_kinds`](@ref) registry -- for a capability-bearing location, this means
-`"actuatable_attributes"`/`"performable_operations"`/`"readable_types"` in `d` are informational only
-and never consulted; the reconstructed location's real capabilities always come from its resolved
-`LocationKind`, exactly like `"vendor"`/`"catalog"` for a `Labware`.
+nothing`, via [`build_location`](@ref)) and, recursively, its subtree. The `"product"` (and
+`"configuration"`) name is resolved against the live registries -- for a capability-bearing location, this
+means `"actuatable_attributes"`/`"performable_operations"`/`"readable_types"` in `d` are informational only
+and never consulted; the reconstructed location's real capabilities always come from its resolved product
+or configuration, exactly like `"vendor"`/`"catalog"` for a `Labware`.
 """
 function dict_to_location(d::Dict; kwargs...)
     loc = _build_location_tree(d; kwargs...)

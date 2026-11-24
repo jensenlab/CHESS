@@ -1,13 +1,10 @@
-# Location-kind/attribute/chemical registrations plus an uncommitted (in-memory only) location tree,
-# shared by every DB-free testset in core_runtests.jl. Mirrors the registrations in
-# build_test_database.jl, but builds locations with `build_location` and plain mutating calls
-# (`move_into!`/`set_attribute!`) instead of `generate_location`/`upload(...)`, since none of the
-# properties these fixtures are used to test (occupancy, containment, kind identity, environment
-# inheritance) depend on the location being committed to a real database.
+# Product/attribute/chemical registrations plus an uncommitted (in-memory only) location tree, shared by
+# every DB-free testset in runtests.jl. Locations are built with `build_location` and plain mutating calls
+# (`move_into!`/`set_attribute!`), since none of the properties these fixtures are used to test (occupancy,
+# containment, product identity, environment inheritance) depend on the location being committed to a
+# real database.
 #
-# This file is the single source of truth for these registrations -- `@location_kind` throws if a
-# name is registered twice, so build_test_database.jl (included later, by database_runtests.jl) does
-# NOT redeclare any of these; it assumes this file has already run in the same process.
+# Registrations throw when a name is registered twice, so this file is the single place that declares them.
 
 #### set up a test lab
 module TestChemOrg
@@ -20,7 +17,6 @@ using CHESSCore, Unitful
 
 @organism SMU_UA159 "Streptococcus" "mutans" "UA159"
 @organism SSA_SK36 "Streptococcus" "sanguinis" "SK36"
-@location_kind TestWellKind Symbol[] nothing nothing 200u"µL" nothing nothing
 @attribute TestHumidity u"percent"
 @read TestpH nothing
 @species TestNa⁺ "TestNa+" 1 22.99u"g/mol"
@@ -39,81 +35,155 @@ CHESSCore.register_lab(TestChemOrg)
 @attribute Humidity u"percent"
 
 
-# Plain, policy-governed locations. Every kind of place/equipment is now a named LocationKind value
-# (data), not a distinct Julia type — see the design discussion recorded in the plan file for why.
-# The booleans from the old `@location name supertype constrained_as_parent constrained_as_child`
-# macro become explicit default_parent_cost/default_child_cost (2//1 = blocked by default, 0//1 =
-# unconstrained by default).
-@location_kind Lab            Symbol[] nothing nothing nothing nothing nothing 0//1 2//1
-@location_kind Room           Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
-@location_kind Bench          Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
-@location_kind Incubator      Symbol[] nothing nothing nothing nothing nothing 2//1 0//1
-@location_kind IncubatorShelf Symbol[] nothing nothing nothing nothing nothing 0//1 2//1
-@location_kind BioSpa         Symbol[] nothing nothing nothing nothing nothing 2//1 0//1
-@location_kind BioSpaDrawer   Symbol[] nothing nothing nothing nothing nothing 2//1 2//1
-@location_kind BioSpaSlot     Symbol[] nothing nothing nothing nothing nothing 2//1 2//1
-@location_kind AltemisSlot    Symbol[] nothing nothing nothing nothing nothing 2//1 2//1
+# Products. Labware and instruments are products in the registry; `fixture_entry` registers one from TOML text.
+function fixture_entry(E,name,text)
+    mktempdir() do dir
+        file = joinpath(dir,name*".toml")
+        write(file,text)
+        return register!(load_entry(E,file))
+    end
+end
+const _est = "kind = \"estimate\"\norigin = \"core test fixture\"\n"
+function _head(name;caps="")
+    group = isempty(caps) ? "" : "[capabilities]\n$caps\n[capabilities.source]\n$_est"
+    fixture_entry(HeadProduct,name,"vendor='Test'\ncatalog_number='$name'\nproduct_name='$name'\n$group")
+end
+# a labware product with a fused grid of wells (`fused=true`) or open single slots accepting `accepts`
+function _grid_product(E,name,rows,cols;capacity=nothing,fused=capacity!==nothing,accepts=String[],interfaces=String[],pitch=9,body=(50,50),env=(140,95),rotations=Int[],extra="",heads="")
+    acc = isempty(accepts) ? "" : "accepts = [$(join(repr.(accepts),","))]\n"
+    isempty(rotations) || (acc *= "rotations = [$(join(rotations,","))]\n")
+    fused || (acc *= "[layout.slots.envelope]\nkind = \"box\"\nlength = \"$(env[1]) mm\"\nwidth = \"$(env[2]) mm\"\nheight = \"40 mm\"\n")
+    ifc = isempty(interfaces) ? "" : "interfaces = [$(join(repr.(interfaces),","))]\n"
+    well = capacity === nothing ? "" : "[well]\ncapacity = \"$capacity\"\n[well.source]\n$_est"
+    fixed = isempty(heads) ? "" : "[layout.fixed_heads]\n$heads\n"
+    fixture_entry(E,name,"""
+vendor = "Test"
+catalog_number = "$name"
+product_name = "$name"
+$ifc
+[body]
+[body.shape]
+kind = "box"
+length = "$(body[1]) mm"
+width = "$(body[2]) mm"
+height = "14 mm"
+[body.source]
+$_est
+[layout]
+$extra
+[[layout.slots]]
+builder = "grid"
+origin_x = "10 mm"
+origin_y = "10 mm"
+pitch_x = "$(pitch) mm"
+pitch_y = "$(pitch) mm"
+rows = $rows
+cols = $cols
+fused = $fused
+$acc
+$fixed
+[layout.source]
+$_est
+$well
+""")
+end
 
-CHESSCore.set_occupancy_cost!(:BioSpa,:BioSpaDrawer,1//4)
-CHESSCore.set_occupancy_cost!(:BioSpaDrawer,:BioSpaSlot,1//2)
-CHESSCore.set_occupancy_cost!(:BioSpaSlot,:Plate,1//1) # :Plate is a category, matches any plate-tagged Labware kind
-CHESSCore.set_occupancy_cost!(:Incubator,:IncubatorShelf,1//3)
+for n in ("TSBS","TDrawerSeat","TAltemisBore")
+    register!(HoldingInterface(n,"core test interface",missing,missing,(;)))
+end
 
+const WP96 = _grid_product(LabwareProduct,"WP96",8,12;capacity="200 µL",interfaces=["TSBS"],body=(127,85))
+const WP384 = _grid_product(LabwareProduct,"WP384",16,24;capacity="80 µL",interfaces=["TSBS"],pitch=4.5,body=(127,85))
+const Bottle1L = _grid_product(LabwareProduct,"Bottle1L",1,1;capacity="1000 mL")
+const IronNitrateBottle = _grid_product(LabwareProduct,"IronNitrateBottle",1,1;capacity="1000 mL")
+const LBBottle = _grid_product(LabwareProduct,"LBBottle",1,1;capacity="1000 mL")
+const PabaBottle = _grid_product(LabwareProduct,"PabaBottle",1,1;capacity="50 mL")
+const AltemisTube = _grid_product(LabwareProduct,"AltemisTube",1,1;capacity="1 mL",interfaces=["TAltemisBore"],body=(6,6))
+const AltemisBox = _grid_product(LabwareProduct,"AltemisBox",8,12;accepts=["TAltemisBore"],env=(8,8))
+const BioSpaDrawer = _grid_product(LabwareProduct,"BioSpaDrawer",1,2;accepts=["TSBS"],interfaces=["TDrawerSeat"],pitch=130,rotations=[0,180])
 
-# Well kinds — capacity is data on the kind (`kind.capacity`), not a Well{N} type parameter.
-@location_kind Well200     Symbol[] nothing nothing 200u"µL"     nothing nothing
-@location_kind Well80      Symbol[] nothing nothing 80u"µL"      nothing nothing
-@location_kind Well1000000 Symbol[] nothing nothing 1000000u"µL" nothing nothing
-@location_kind Well50000   Symbol[] nothing nothing 50000u"µL"   nothing nothing
-@location_kind Well1000    Symbol[] nothing nothing 1000u"µL"    nothing nothing
+# instruments: a head is the controller; an instrument is a product with that head fixed in a slot
+const ThermostatHead = _head("ThermostatHead";caps="actuatable_attributes = [\"Temperature\"]")
+const GateHead = _head("GateHead";caps="performable_operations = [\"move_into!\",\"transfer!\",\"set_attribute!\",\"record_read!\"]")
+const BioSpa = _grid_product(InstrumentProduct,"BioSpa",4,1;fused=false,accepts=["TDrawerSeat"],pitch=300,
+    extra="[[layout.slots]]\nname = \"controller\"\nx = \"0 mm\"\ny = \"0 mm\"\nfused = true\n",heads="controller = \"ThermostatHead\"")
+const IncubatorModelX = fixture_entry(InstrumentProduct,"IncubatorModelX","""
+vendor = "Test"
+catalog_number = "X"
+product_name = "Incubator model X"
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "ThermostatHead"
+[layout.source]
+$_est
+""")
+_controller(name,head) = fixture_entry(InstrumentProduct,name,"""
+vendor = "Test"
+catalog_number = "$name"
+product_name = "$name"
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "$head"
+[layout.source]
+$_est
+""")
+const CapableInstrumentKind = _controller("CapableInstrument","GateHead")
+# an instrument with no head performs nothing
+const IncapableInstrumentKind = fixture_entry(InstrumentProduct,"IncapableInstrument","""
+vendor = "Test"
+catalog_number = "IncapableInstrument"
+product_name = "IncapableInstrument"
+[layout]
+[[layout.slots]]
+name = "bay"
+x = "0 mm"
+y = "0 mm"
+[layout.source]
+$_est
+""")
 
-@location_kind WP96 [:Plate] (8,12) :Well200 nothing "Thermo" "123456"
-@location_kind WP384 [:Plate] (16,24) :Well80 nothing "Thermo" "123457"
-@location_kind Bottle1L Symbol[] (1,1) :Well1000000 nothing "Corning" "1"
-@location_kind IronNitrateBottle Symbol[] (1,1) :Well1000000 nothing "Sigma" "111"
-@location_kind LBBottle Symbol[] (1,1) :Well1000000 nothing "Sigma" "123"
-@location_kind PabaBottle Symbol[] (1,1) :Well50000 nothing "Sigma" "234"
+# volumes of the wells used directly by tests
+const Well200 = 200u"µL"
+const Well80 = 80u"µL"
+const Well1000 = 1000u"µL"
+const Well10000 = 10000u"µL"
+const Well50000 = 50000u"µL"
+const Well1000000 = 1000000u"µL"
 
-@location_kind AltemisTube Symbol[] (1,1) :Well1000 nothing "Altemis" "1234"
-
-CHESSCore.set_occupancy_cost!(:AltemisSlot,:AltemisTube,1//1)
-
-@location_kind AltemisBox [:Plate] (8,12) :AltemisSlot nothing "Altemis" "4321"
-
-
-@location_kind ExamplePlateStack Symbol[] (10,1) :WP96 nothing "Testing" "testing"
-
-plate_stack_namer(row,col) = "plate $row"
-
-
-# Uncommitted location tree — same shape as build_test_database.jl's committed, DB-backed tree, built with
-# `build_location` (no database calls, `location_id === nothing`) and plain mutating calls instead of
-# `generate_location`/`upload(...)`. Only the instances actually referenced by DB-free testsets
-# (Locations, Environments, LocationKind sharing, Labware indexing, Location child lookup) are built
-# here -- build_test_database.jl builds the full, real-ID-backed tree (including barcodes,
-# experiments, runs, encumbrances) separately for the DB-dependent testsets.
-jensen_lab=build_location(Lab,"Jensen Lab")
-main_room=build_location(Room,"Main Room")
-culture_room=build_location(Room,"Culture Room")
-robot_room=build_location(Room,"Robot Room")
-incubator1=build_location(Incubator,"Upper Incubator")
-incubator2=build_location(Incubator,"Lower Incubator")
-shelf1=build_location(IncubatorShelf,"Upper Shelf")
-shelf2=build_location(IncubatorShelf,"Middle Shelf")
-shelf3=build_location(IncubatorShelf,"Lower Shelf")
+# Uncommitted location tree built with `build_location` (no database calls, `location_id === nothing`) and plain
+# mutating calls. Only the instances referenced by DB-free testsets are built here.
+jensen_lab=build_location("Jensen Lab")
+main_room=build_location("Main Room")
+culture_room=build_location("Culture Room")
+robot_room=build_location("Robot Room")
+incubator1=build_location("Upper Incubator")
+incubator2=build_location("Lower Incubator")
+shelf1=build_location("Upper Shelf")
+shelf2=build_location("Middle Shelf")
+shelf3=build_location("Lower Shelf")
 biospa1=build_location(BioSpa,"Biospa 1")
 dr1=build_location(BioSpaDrawer,"Drawer 1")
 dr2=build_location(BioSpaDrawer,"Drawer 2")
 dr3=build_location(BioSpaDrawer,"Drawer 3")
 dr4=build_location(BioSpaDrawer,"Drawer 4")
-l1=build_location(BioSpaSlot,"Left")
-l2=build_location(BioSpaSlot,"Left")
-l3=build_location(BioSpaSlot,"Left")
-l4=build_location(BioSpaSlot,"Left")
-r1=build_location(BioSpaSlot,"Right")
-r2=build_location(BioSpaSlot,"Right")
-r3=build_location(BioSpaSlot,"Right")
-r4=build_location(BioSpaSlot,"Right")
+l1=build_location(WP96,"Left")
+l2=build_location(WP96,"Left")
+l3=build_location(WP96,"Left")
+l4=build_location(WP96,"Left")
+r1=build_location(WP96,"Right")
+r2=build_location(WP96,"Right")
+r3=build_location(WP96,"Right")
+r4=build_location(WP96,"Right")
 
 plate1=build_location(WP96)
 
@@ -131,18 +201,18 @@ move_into!(incubator1,shelf1,true)
 move_into!(incubator1,shelf2,true)
 move_into!(incubator1,shelf3,true)
 move_into!(robot_room,biospa1)
-move_into!(biospa1,dr1,true)
-move_into!(biospa1,dr2,true)
-move_into!(biospa1,dr3,true)
-move_into!(biospa1,dr4,true)
-move_into!(dr1,l1,true)
-move_into!(dr1,r1,true)
-move_into!(dr2,l2,true)
-move_into!(dr2,r2,true)
-move_into!(dr3,l3,true)
-move_into!(dr3,r3,true)
-move_into!(dr4,l4,true)
-move_into!(dr4,r4,true)
+move_into!(biospa1,dr1,true;slot="A1")
+move_into!(biospa1,dr2,true;slot="B1")
+move_into!(biospa1,dr3,true;slot="C1")
+move_into!(biospa1,dr4,true;slot="D1")
+move_into!(dr1,l1,true;slot="A1")
+move_into!(dr1,r1,true;slot="A2")
+move_into!(dr2,l2,true;slot="A1")
+move_into!(dr2,r2,true;slot="A2")
+move_into!(dr3,l3,true;slot="A1")
+move_into!(dr3,r3,true;slot="A2")
+move_into!(dr4,l4,true;slot="A1")
+move_into!(dr4,r4,true;slot="A2")
 move_into!(main_room,plate1)
 
-st2 = build_location(WP96, "test single namer" , plate_namer)
+st2 = build_location(WP96, "test single namer")

@@ -30,7 +30,7 @@ isunknown(x) = x isa UnknownValue
     struct AttributeKind
 
 A named, interned, immutable value describing a *kind* of environmental attribute (e.g.
-`:Temperature`, `:Humidity`), mirroring [`LocationKind`](@ref). Registered via [`@attribute`](@ref).
+`:Temperature`, `:Humidity`), Registered via [`@attribute`](@ref).
 
 Fields:
 - `name`: the kind's unique identifier.
@@ -44,10 +44,10 @@ end
 Base.show(io::IO,k::AttributeKind) = print(io,"AttributeKind(",k.name,")")
 
 # AttributeKind is a named, interned, shared value -- deepcopy must never duplicate it (see the
-# identical rationale on LocationKind.deepcopy_internal).
+# identical rationale on ReadKind.deepcopy_internal).
 Base.deepcopy_internal(k::AttributeKind,::IdDict) = k
 
-# per-module registry, mirrors _chemprops/_orgprops/_locationkinds
+# per-module registry, mirrors _chemprops/_orgprops
 function _attributekinds(m::Module)
     attrkinds_name = Symbol("#JLIMS_attrkinds")
     if isdefined(m,attrkinds_name)
@@ -140,7 +140,7 @@ end
     @attribute name unit
 
 Define a new [`AttributeKind`](@ref) and register it under `name`, both as a `const` binding and in
-the [`attribute_kinds`](@ref) registry — mirrors [`@species`](@ref)/[`@location_kind`](@ref).
+the [`attribute_kinds`](@ref) registry — mirrors [`@species`](@ref).
 `name` is directly callable as a constructor, e.g. `Temperature(10u"°C")`.
 
 Example:

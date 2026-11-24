@@ -24,14 +24,16 @@ end
     @test CHESSCore.genus(CHESSLabConstants.SMU_UA159) == "Streptococcus"
 end
 
-@testset "Location kinds resolve, categories/occupancy translated" begin
-    @test CHESSLabConstants.WP96 isa CHESSCore.LocationKind
-    @test :WellPlate in CHESSLabConstants.WP96.categories
-    @test CHESSCore.concretetype(CHESSLabConstants.WP96) == CHESSCore.Labware
-    @test CHESSLabConstants.Nimbus.is_instrument
-    @test CHESSCore.is_capable(CHESSLabConstants.Nimbus)
-    @test CHESSCore.concretetype(CHESSLabConstants.Nimbus) == CHESSCore.Labware # is_instrument no longer overrides structure -- Nimbus has real shape data ((2,4)), previously silently discarded
-    @test CHESSCore.occupancy_rules[(:CobraSlot,:WellPlate)] == 1//1
+@testset "Products resolve" begin
+    @test loc"WP96" isa CHESSCore.LabwareProduct
+    @test CHESSCore.lookup_product("Nimbus") isa CHESSCore.InstrumentProduct
+    @test CHESSCore.is_capable(CHESSCore.lookup_entry(CHESSCore.InstrumentConfiguration,"nimbus"))
+    @test !CHESSCore.is_capable(loc"Nimbus") # the head is installed by a configuration
+    @test CHESSCore.is_capable(loc"Cobra") # a fixed head
+    plate = build_location(loc"WP96","plate")
+    @test CHESSCore.shape(plate) == (8,12)
+    @test CHESSCore.wellcapacity(plate["A1"]) == 400u"µL"
+    @test_throws CHESSCore.PlacementError move_into!(build_location(loc"Cobra","cobra"),build_location(loc"Conical15","tube"),false;slot="source")
 end
 
 @testset "Attribute/Read kind registry resolves and reaches CHESSCore's central registries" begin
@@ -61,47 +63,22 @@ end
     @test read"Absorbance" === CHESSLabConstants.Absorbance
 end
 
-@testset "Instrument performable_operations wired up correctly" begin
-    @test CHESSLabConstants.Freezer.performable_operations == Set([CHESSCore.set_attribute!])
-    @test :Incubator in CHESSLabConstants.Freezer.categories
-    @test CHESSLabConstants.Freezer.actuatable_attributes == Set([:Temperature])
-
-    @test CHESSLabConstants.Autoclave.actuatable_attributes == Set([:Temperature,:Pressure])
-
-    @test CHESSLabConstants.BioSpa.performable_operations == Set([CHESSCore.move_into!,CHESSCore.set_attribute!])
-    @test :Incubator in CHESSLabConstants.BioSpa.categories
-    @test CHESSLabConstants.BioSpa.actuatable_attributes == Set([:Temperature,:Humidity,:CO2,:LinearShaking])
-
-    @test CHESSLabConstants.Epoch2.performable_operations == Set([CHESSCore.record_read!])
-    @test CHESSLabConstants.Epoch2.readable_types == Set([:Absorbance,:Fluorescence])
-    @test CHESSLabConstants.Cobra.performable_operations == Set([CHESSCore.transfer!])
-    @test isempty(CHESSLabConstants.Cobra.actuatable_attributes) # no attribute kinds defined for liquid handlers yet
-
-    @test CHESSLabConstants.PlateCrane.performable_operations == Set([CHESSCore.move_into!])
-    @test CHESSCore.transfer! ∉ CHESSLabConstants.PlateCrane.performable_operations
-
-    @test CHESSLabConstants.Mantis.shape == (24,1)
-    @test CHESSLabConstants.Mantis.vendor == "Formulatrix"
-    @test !haskey(CHESSCore.location_kinds,:LC3)
-
-    @test !haskey(CHESSCore.location_kinds,:Panopticon)
-    @test CHESSLabConstants.AnaerobicChamber.is_instrument
-    @test :Incubator in CHESSLabConstants.AnaerobicChamber.categories
-    @test CHESSLabConstants.AnaerobicChamber.performable_operations == Set([CHESSCore.set_attribute!])
-
-    @test !haskey(CHESSCore.location_kinds,:Gilson) && !haskey(CHESSCore.location_kinds,:GilsonSlot)
-    @test CHESSLabConstants.PlateMaster.shape == (2,2)
-    @test CHESSLabConstants.PlateMaster.socket == :PlateMasterSlot
-    @test CHESSLabConstants.PlateCarousel.shape == (15,10)
-    @test CHESSLabConstants.PlateStack.shape == (15,2)
-    @test !haskey(CHESSCore.location_kinds,:CarouselBase) && !haskey(CHESSCore.location_kinds,:StackBase)
-
-    @test CHESSLabConstants.Balance.readable_types == Set([:GrossMass])
-    @test CHESSLabConstants.pHMeter.readable_types == Set([:pH])
-    @test CHESSLabConstants.CO2Incubator.actuatable_attributes == Set([:Temperature,:Humidity,:CO2])
-    @test CHESSLabConstants.HeatStirPlate.actuatable_attributes == Set([:Temperature])
-    @test all(k->k.is_instrument,[CHESSLabConstants.Microwave,CHESSLabConstants.StirPlate,CHESSLabConstants.MilliQStation])
-    @test !CHESSLabConstants.BiosafetyCabinet.is_instrument && !CHESSLabConstants.FumeHood.is_instrument
+@testset "Instrument capabilities come from heads" begin
+    P = CHESSCore.lookup_entry
+    @test CHESSCore.performable_operations(loc"Freezer") == Set([CHESSCore.set_attribute!])
+    @test CHESSCore.actuatable_attributes(loc"Freezer") == Set([:Temperature])
+    @test CHESSCore.actuatable_attributes(loc"Autoclave") == Set([:Temperature,:Pressure])
+    @test CHESSCore.performable_operations(loc"BioSpa") == Set([CHESSCore.set_attribute!,CHESSCore.move_into!])
+    @test CHESSCore.performable_operations(loc"Epoch2") == Set([CHESSCore.record_read!])
+    @test CHESSCore.readable_types(loc"Epoch2") == Set([:Absorbance,:Fluorescence])
+    @test CHESSCore.performable_operations(loc"Cobra") == Set([CHESSCore.transfer!])
+    @test isempty(CHESSCore.actuatable_attributes(loc"Cobra"))
+    @test CHESSCore.performable_operations(P(CHESSCore.InstrumentConfiguration,"nimbus")) == Set([CHESSCore.transfer!])
+    @test CHESSCore.performable_operations(loc"PlateCrane") == Set([CHESSCore.move_into!])
+    @test CHESSCore.readable_types(loc"pHMeter") == Set([:pH])
+    @test CHESSCore.actuatable_attributes(loc"CO2Incubator") == Set([:Temperature,:Humidity,:CO2])
+    @test CHESSCore.actuatable_attributes(loc"HeatStirPlate") == Set([:Temperature])
+    @test !haskey(CHESSCore.registry(CHESSCore.InstrumentProduct).entries,"LC3")
 end
 
 @testset "Standard stocks compile and compose" begin
@@ -123,7 +100,7 @@ end
     @test any(c -> c.name === Symbol("Na⁺") && c.module_ === CHESSLabConstants, summary.species)
     @test any(s -> s.name === :thy_350mL && s.module_ === CHESSLabConstants, summary.stocks)
     @test any(o -> o.name === :SMU_UA159 && o.genus == "Streptococcus", summary.organisms)
-    @test any(l -> l.name === :WP96, summary.locations)
+    @test any(l -> l.name == "WP96", summary.locations)
     @test any(a -> a.name === :Temperature && a.unit == u"°C", summary.attributes)
     @test any(r -> r.name === :Absorbance, summary.reads)
 end
@@ -746,5 +723,5 @@ end
     rows = read_lab_structure(joinpath(@__DIR__,"..","src","locations","lab-structure.md"))
     @test length(rows) > 40
     @test isempty(check_lab_structure(rows))
-    @test !isempty(check_lab_structure([(kind="Nope",name="x",parent="",notes="")]))
+    @test !isempty(check_lab_structure([(kind="Room",name="",parent="",notes="")]))
 end

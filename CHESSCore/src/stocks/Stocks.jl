@@ -469,7 +469,7 @@ end
     @stock name expr
 
 Register `expr` (a [`Stock`](@ref)-producing expression) under `name`, both as a `const` binding
-and in the [`stock_recipes`](@ref) registry -- mirrors [`@location_kind`](@ref). This is what makes
+and in the [`stock_recipes`](@ref) registry. This is what makes
 a recipe reachable via [`@stock_str`](@ref); a plain `const` binding of a `Stock` is not.
 
 Example:

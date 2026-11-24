@@ -19,7 +19,7 @@ function Plots.plot(l::Labware; kwargs...)
 end
 
 function CHESSCore.plot_well_heatmap!(plt, l::Labware; kwargs...)
-    stocks = stock.(children(l))
+    stocks = stock.(CHESSCore.wells(l))
     quants = map(s -> s isa Empty ? 0 : ustrip(uconvert(u"µL",quantity(s))), stocks)
     LabwarePlotting.plot_heatmap!(plt, quants; kwargs...)
     return plt

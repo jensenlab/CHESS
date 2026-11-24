@@ -255,8 +255,8 @@ Reconstruct labware (and deposited well contents) from a dataframe representatio
 ## Required columns in `df`
 `df` must include the following columns:
 
-- `labware`: `LocationKind` name registered in [`location_kinds`](@ref) (e.g. `"WP96"`), used to
-  look up the kind and call [`build_location`](@ref). Valid codes are `keys(location_kinds)`.
+- `labware`: name of a registered product (e.g. `"WP96"`), used to look up the product with
+  [`lookup_product`](@ref) and call [`build_location`](@ref).
 - `name`: Name/identifier of the labware instance. Multiple rows may share the same
   `name` (and `labware`) to indicate multiple wells on the same physical item.
 - `well`: Well identifier in row/column form (e.g. `"A1"`, `"H2"`, `"B12"`)
@@ -265,7 +265,7 @@ All remaining columns are treated as stock data and are passed to [`df_to_stock`
 
 ## Behavior
 - Creates one labware instance per unique `(labware, name)` pair, via
-  `build_location(location_kinds[Symbol(labware)], name)` -- these are uncommitted (no database
+  `build_location(lookup_product(labware), name)` -- these are uncommitted (no database
   connection needed, `location_id` is `nothing`); commit the result yourself (e.g. via
   `commit_location!` in CHESSDatabase) if you want it tracked.
 - Parses a `Stock` per row from the stock columns using `df_to_stock`.
@@ -287,7 +287,7 @@ function df_to_labware(df::DataFrame,units::DataFrame;kwargs...)
     lw_data =df[:,labware_cols]
     lw_params = map((x,y)-> (x,y),lw_data.labware,lw_data.name)
     lw_idx = map(x -> findfirst(y->y==x,unique(lw_params)),lw_params)
-    lw = map(x-> build_location(location_kinds[Symbol(x[1])],x[2]),unique(lw_params))
+    lw = map(x-> build_location(lookup_product(x[1]),x[2]),unique(lw_params))
     stocks = df_to_stock(stock_data,units;kwargs...)
     for i in 1:nrow(stock_data)
         well_name = lw_data[i,"well"]
@@ -305,9 +305,8 @@ Convert labware into a dataframe representation suitable for serialization
 The output contains one row per *non-empty* well and includes three labware
 descriptor columns plus the stock columns:
 
-- `labware`: `string(kind(lw).name)` -- the registered [`LocationKind`](@ref) name for the labware
-  containing the well (not `typeof(lw)`; every `Labware` shares one concrete type, so the model/kind
-  lives in `kind(lw)`, not the Julia type).
+- `labware`: `product(lw).name` -- the registered product name of the labware containing the well
+  (not `typeof(lw)`; every `Labware` shares one concrete type, so the model lives in `product(lw)`).
 - `name`: `CHESSCore.name(lw)` labware instance name
 - `well`: `CHESSCore.name(w)` well identifier (e.g., `"A1"`)
 
@@ -329,7 +328,7 @@ function labware_to_df(lws::Vector{<:Labware},format="vc";kwargs...)
     lw_df = DataFrame()
     for lw in lws
         wellnames = String[]
-        wells = CHESSCore.children(lw)
+        wells = filter(c -> c isa Well,CHESSCore.children(lw))
         for w in wells
             st = stock(w)
             if st == CHESSCore.Empty()
@@ -340,7 +339,7 @@ function labware_to_df(lws::Vector{<:Labware},format="vc";kwargs...)
             end
         end
         n = length(wellnames)
-        append!(lw_df,DataFrame( labware = fill(string(kind(lw).name),n), name= fill(CHESSCore.name(lw),n),well=wellnames))
+        append!(lw_df,DataFrame( labware = fill(product(lw).name,n), name= fill(CHESSCore.name(lw),n),well=wellnames))
     end
 
     stock_df,units_df = stock_to_df(stocks,format;kwargs...)
@@ -369,7 +368,7 @@ Collect the `Stock` held in every well of `lw` (or every well of every labware i
 order.
 """
 function stocks(lw::Labware)
-    return Stock[stock(w) for w in vec(children(lw))]
+    return Stock[stock(w) for w in vec(wells(lw))]
 end
 
 function stocks(lws::Vector{<:Labware})

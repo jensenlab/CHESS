@@ -7,7 +7,7 @@ Assemble every registered constant across `context` (a `Module` or list of `Modu
 category: `reagents`, `species`, `organisms`, `locations`, `attributes`, `reads`, `stocks`.
 
 `organisms`/`locations`/`attributes`/`reads` are read directly from CHESSCore's central registries
-(`orgprops`/[`location_kinds`](@ref)/[`attribute_kinds`](@ref)/[`read_kinds`](@ref)), which
+(`orgprops`/[`products`](@ref)/[`attribute_kinds`](@ref)/[`read_kinds`](@ref)), which
 already hold everything needed. `reagents`/`species` have no such registry, and `stocks`'
 registry ([`stock_recipes`](@ref)) only reflects `Stock`s explicitly registered via
 [`@stock`](@ref) -- so like [`symbol`](@ref)'s own reverse lookup, all three are instead found here
@@ -40,7 +40,8 @@ function registry_summary(context=vcat([CHESSCore],CHESSCore.labmodules))
     end
 
     organisms = [(name=k,genus=v[1],species=v[2],strain=v[3]) for (k,v) in CHESSCore.orgprops]
-    locations = [(name=k,categories=v.categories,shape=v.shape,capacity=v.capacity,is_instrument=v.is_instrument) for (k,v) in CHESSCore.location_kinds]
+    locations = vcat([(name=v.name,kind=:labware,vendor=v.vendor,catalog_number=v.catalog_number,capacity=wellcapacity(v),is_instrument=false) for v in values(registry(LabwareProduct).entries)],
+                     [(name=v.name,kind=:instrument,vendor=v.vendor,catalog_number=v.catalog_number,capacity=missing,is_instrument=is_capable(v)) for v in values(registry(InstrumentProduct).entries)])
     attributes = [(name=k,unit=v.unit) for (k,v) in CHESSCore.attribute_kinds]
     reads = [(name=k,unit=v.unit,allowed_values=v.allowed_values) for (k,v) in CHESSCore.read_kinds]
 

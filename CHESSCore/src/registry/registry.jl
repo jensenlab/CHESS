@@ -20,6 +20,10 @@ its `__init__`.
 """
 abstract type RegistryEntry end
 
+# An entry is a named, interned, shared value: deepcopy never duplicates it, so a copied location still holds
+# the registered product (compare Attribute and Read kinds).
+Base.deepcopy_internal(e::RegistryEntry,::IdDict) = e
+
 """
     registry_name(E)
 

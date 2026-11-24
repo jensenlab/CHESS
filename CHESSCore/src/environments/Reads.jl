@@ -3,11 +3,11 @@
     struct ReadKind
 
 A named, interned, immutable value describing a *kind* of instrument measurement (e.g.
-`:Absorbance`, `:ColorimetricResult`), mirroring [`AttributeKind`](@ref)/[`LocationKind`](@ref).
+`:Absorbance`, `:ColorimetricResult`), mirroring [`AttributeKind`](@ref).
 Registered via [`@read`](@ref).
 
 A `ReadKind` is either **quantitative** or **qualitative** — mode is data, not a distinct type
-(mirroring how `LocationKind` avoids a type per kind):
+(avoiding a type per kind):
 - Quantitative: `unit` is set (e.g. `u"percent"`) — values are `Real`, converted to `unit` on
   construction. See [`is_quantitative`](@ref).
 - Qualitative: `unit` is `nothing` — values are `String`. `allowed_values`, if set, constrains them to
@@ -43,10 +43,10 @@ is_qualitative(k::ReadKind) = isnothing(k.unit)
 Base.show(io::IO,k::ReadKind) = print(io,"ReadKind(",k.name,")")
 
 # ReadKind is a named, interned, shared value -- deepcopy must never duplicate it (see the identical
-# rationale on AttributeKind.deepcopy_internal/LocationKind.deepcopy_internal).
+# rationale on AttributeKind.deepcopy_internal).
 Base.deepcopy_internal(k::ReadKind,::IdDict) = k
 
-# per-module registry, mirrors _attributekinds/_locationkinds
+# per-module registry, mirrors _attributekinds
 function _readkinds(m::Module)
     readkinds_name = Symbol("#JLIMS_readkinds")
     if isdefined(m,readkinds_name)

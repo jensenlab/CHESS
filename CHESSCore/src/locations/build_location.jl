@@ -1,47 +1,53 @@
 """
-    _build_location(kind::LocationKind,name::String,next_id::Function,child_namer::Vararg{Function})
+    _build_location(product,name::String,next_id::Function)
 
-Recursively build a [`Location`](@ref)/[`Labware`](@ref)/[`Well`](@ref) object graph for `kind`,
-obtaining each node's `location_id` from `next_id(name,kind)`. This is the shared, pure (no database
-calls) graph-construction logic behind both `generate_location` (real, DB-backed, in
-CHESSDatabase) and [`build_location`](@ref) (no `location_id`, in-memory only).
+Build a [`Labware`](@ref) object graph for `product`, with a [`Well`](@ref) in each fused slot named after the
+slot, obtaining each node's `location_id` from `next_id(name,what)`, where `what` is `Well` for a well and the
+product for the labware. This is the shared, pure (no database calls) graph-construction logic behind both
+`generate_location` (real, DB-backed, in CHESSDatabase) and [`build_location`](@ref) (no `location_id`,
+in-memory only).
 """
-function _build_location(kind::LocationKind,name::String,next_id::Function,child_namer::Vararg{Function})
-    T=concretetype(kind)
-    loc_id=next_id(name,kind)
-    lw=T(loc_id,name,kind)
-    if T == Labware
-        sh=shape(lw)
-        socket_kind=location_kinds[kind.socket]
-        for col in 1:sh[2]
-            for row in 1:sh[1]
-                well=_build_location(socket_kind,child_namer[1](row,col),next_id,child_namer[2:end]...)
-                well.parent=lw
-                lw.children[row,col]=well
+function _build_location(product::_Product,name::String,next_id::Function;configuration=nothing)
+    lw = Labware(next_id(name,product),name,product;configuration)
+    if product isa LabwareProduct
+        fused = _fused_slots(product)
+        if !isempty(fused)
+            ismissing(product.well) && throw(ArgumentError("product \"$(product.name)\" has fused slots but no well specification, so its wells have no capacity"))
+            for s in fused
+                w = Well(next_id(s.name,Well),s.name,product.well.capacity)
+                w.parent = lw
+                push!(lw.children,w)
             end
         end
     end
     return lw
 end
 
-
 _next_ephemeral_id(nm,k) = nothing
 
 """
-    build_location(kind::LocationKind,name::String=string(UUIDs.uuid4()),child_namer::Vararg{Function}=plate_namer)
+    build_location(product::Union{LabwareProduct,InstrumentProduct},name::String=string(UUIDs.uuid4()))
+    build_location(configuration::InstrumentConfiguration,name::String=string(UUIDs.uuid4()))
+    build_location(name::String=string(UUIDs.uuid4()))
 
-Build a `kind` Location entirely in memory — no database calls are made, and `location_id` is
-`nothing` (see [`is_committed`](@ref)). This is the default, ordinary way to get a `Location`: a
-plain in-memory Julia object, nothing exceptional about it. Useful for reasoning about hypothetical
-arrangements without minting real database rows, and it's the building block CHESSCore's own tests
-and fixtures use throughout. A location built this way cannot be passed to `upload`/`cache`
-(CHESSDatabase) until it's committed — see [`UncommittedLocationError`](@ref). To commit a subtree
-to a database, see `commit_location!` (CHESSDatabase); to strip a committed location back down to
-an uncommitted one (e.g. to merge subtrees from separate databases), see `release_location`
-(CHESSDatabase).
+Build a location entirely in memory -- no database calls are made, and `location_id` is `nothing` (see
+[`is_committed`](@ref)). This is the default, ordinary way to get a `Location`: a plain in-memory Julia
+object, nothing exceptional about it.
+
+With a product it builds a [`Labware`](@ref), with a [`Well`](@ref) in each fused slot named after the slot
+and the capacity of the product's well specification (for example `build_location(loc"WP96","Plate 1")`);
+open slots start empty. With an [`InstrumentConfiguration`](@ref) it builds the configuration's instrument
+and records the configuration, so the instrument has the capabilities of the heads the configuration
+installs; the fixtures the configuration installs are not built. With only a name it builds a
+[`GenericLocation`](@ref).
+
+A location built this way cannot be passed to `upload`/`cache` (CHESSDatabase) until it's committed -- see
+[`UncommittedLocationError`](@ref). To commit a subtree to a database, see `commit_location!`
+(CHESSDatabase); to strip a committed location back down to an uncommitted one (e.g. to merge subtrees from
+separate databases), see `release_location` (CHESSDatabase).
 
 **Previewing hypothetical arrangements**: since nothing here is ever committed unless you choose to,
-this is already the preview mechanism for anything that doesn't exist yet — build it, mutate it
+this is already the preview mechanism for anything that doesn't exist yet -- build it, mutate it
 freely (`move_into!`, `drain!`, `lock!`, ...), inspect it, and simply never call `upload`/`cache` if
 you decide not to keep it. There's no "restore" step, because nothing was ever committed. For
 previewing a change to an already-committed location instead, see `reconstruct_location`
@@ -50,8 +56,16 @@ previewing a change to an already-committed location instead, see `reconstruct_l
 See also: `generate_location`, `reconstruct_location`, `commit_location!`, `release_location` (all
 CHESSDatabase).
 """
-function build_location(kind::LocationKind,name::AbstractString=string(UUIDs.uuid4()),child_namer::Vararg{Function}=plate_namer)
-    return _build_location(kind,String(name),_next_ephemeral_id,child_namer...)
+function build_location(product::_Product,name::AbstractString=string(UUIDs.uuid4()))
+    return _build_location(product,String(name),_next_ephemeral_id)
+end
+
+function build_location(configuration::InstrumentConfiguration,name::AbstractString=string(UUIDs.uuid4()))
+    return _build_location(configuration.instrument,String(name),_next_ephemeral_id;configuration)
+end
+
+function build_location(name::AbstractString=string(UUIDs.uuid4()))
+    return GenericLocation(nothing,String(name))
 end
 
 

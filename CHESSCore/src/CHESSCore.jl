@@ -57,9 +57,19 @@ include("./environments/Attributes.jl")
 include("./environments/Reads.jl")
 
 
-include("./locations/LocationKind.jl")
+include("./registry/errors.jl")
+include("./registry/source.jl")
+include("./registry/registry.jl")
+include("./registry/hash.jl")
+include("./registry/reader.jl")
+include("./registry/families.jl")
+include("./registry/loader.jl")
+include("./registry/materials.jl")
+include("./registry/interfaces.jl")
+include("./geometry/shapes.jl")
+include("./geometry/slots.jl")
+include("./geometry/fit.jl")
 include("./locations/Location.jl")
-include("./locations/Occupancy.jl")
 include("./environments/Environment.jl")
 include("./operations/capability.jl")
 include("./locations/Lot.jl")
@@ -75,7 +85,6 @@ include("./stocks/AcidBase.jl")
 include("./stocks/Composition.jl")
 include("./locations/Well.jl")
 include("./locations/LocationDisplay.jl")
-include("./locations/build_location.jl")
 include("./locations/plotting.jl")
 
 include("./operations/movement.jl")
@@ -91,24 +100,15 @@ include("./interop/dataframe_interface.jl")
 include("./interop/location_interchange.jl")
 include("./interop/registry_summary.jl")
 
-include("./registry/errors.jl")
-include("./registry/source.jl")
-include("./registry/registry.jl")
-include("./registry/hash.jl")
-include("./registry/reader.jl")
-include("./registry/families.jl")
-include("./registry/loader.jl")
-include("./registry/materials.jl")
-include("./registry/interfaces.jl")
-include("./geometry/shapes.jl")
-include("./geometry/slots.jl")
-include("./geometry/fit.jl")
 include("./products/facets.jl")
 include("./products/labware.jl")
 include("./products/heads.jl")
 include("./products/instruments.jl")
 include("./products/compatibility.jl")
 include("./products/families.jl")
+include("./locations/placement.jl")
+include("./locations/Occupancy.jl")
+include("./locations/build_location.jl")
 define_registry!(Material)
 define_registry!(HoldingInterface)
 define_registry!(HeadProduct)
@@ -119,15 +119,15 @@ for (key,F) in (:optics => Optics,:thermal => Thermal,:gripping => Gripping,:sea
     register_facet!(:labware,key,F)
 end
 
-export WellCapacityError, MixingError, LockedLocationError, AlreadyLocatedInError,OccupancyError #exceptions
-export FixedMembershipError, AmbiguousOccupancyRuleError, ChildNotFoundError, AmbiguousChildNameError, UncommittedLocationError
+export WellCapacityError, MixingError, LockedLocationError, AlreadyLocatedInError,PlacementError #exceptions
+export FixedMembershipError, ChildNotFoundError, AmbiguousChildNameError, UncommittedLocationError
 export JensenLabUnits # custom units
 export Attribute, AttributeDict,set_attribute! ,attribute_unit, attribute_kind
 export AttributeKind, attribute_kinds, Unknown, UnknownValue, isunknown
 export Read, ReadKind, read_kinds, @read, @read_str, read_kind, read_unit, read_time, reads, record_read!
 export observe!, set_component
 export is_quantitative, is_qualitative
-export LocationKind, location_kinds, concretetype, @location_kind, @loc_str
+export @loc_str, product, lookup_product
 export StockComponent # common dispatch/gathering ancestor for Reagent and Organism
 export Reagent,Solid,Liquid,Gas # physical-form types
 export Species,H⁺,OH⁻ # chemical-identity types
@@ -139,7 +139,7 @@ export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
 export @species, @reagent, @organism , @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
-export set_occupancy_cost!, occupancy_rules, kind, is_committed, build_location, plate_namer, childtype
+export is_committed, build_location, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents
 export molecular_weight, density, pubchemid , speciesparse, reagentparse, symbol
 # Organisms
@@ -155,7 +155,7 @@ export ion_parameters, set_ion_parameters!
 export set_default_water_correction!, default_water_correction
 # locations
 export location_id, name, is_locked, unlock!,lock!,toggle_lock!, ancestors, get_all_within, environment,attributes , is_active, activate!, deactivate!, toggle_activity!, rename!
-export parent_cost, child_cost, occupancy, occupancy_cost , children, children_named
+export occupancy, children, children_named
 # `parent` is deliberately not exported here -- Base.parent (extended for Location in Location.jl)
 # is already visible everywhere by default; exporting it too collides with Base's own unrelated
 # `parent` generic (see the comment above Base.parent(x::Location) in Location.jl).

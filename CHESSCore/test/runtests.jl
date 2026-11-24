@@ -22,7 +22,7 @@ y="SMU_UA159"
     @test reagentparse(x,reagent_context=[CHESSCore,TestChemOrg]) == rgt"water"
     @test org"SMU_UA159" isa Organism
     @test orgparse(y,org_context=[CHESSCore,TestChemOrg]) == org"SMU_UA159"
-    @test loc"TestWellKind" === TestChemOrg.TestWellKind # loc"..." mirrors rgt"..."'s lab-module search
+    @test loc"WP96" === WP96 # loc"..." looks a product up in the registry
     @test attr"TestHumidity" === TestChemOrg.TestHumidity # attr"..." mirrors loc"..."'s lab-module search
     @test read"TestpH" === TestChemOrg.TestpH # read"..." mirrors loc"..."'s lab-module search
     @test stock"test_stock_recipe" === TestChemOrg.test_stock_recipe # stock"..." mirrors loc"..."'s lab-module search
@@ -66,7 +66,8 @@ end
     @test any(c -> c.name === Symbol("TestNa⁺") && c.module_ === TestChemOrg, summary.species)
     @test any(s -> s.name === :test_stock_recipe && s.module_ === TestChemOrg, summary.stocks)
     @test any(o -> o.name === :SMU_UA159 && o.genus == "Streptococcus", summary.organisms)
-    @test any(l -> l.name === :TestWellKind, summary.locations)
+    @test any(l -> l.name == "WP96" && l.kind == :labware, summary.locations)
+    @test any(l -> l.name == "BioSpa" && l.kind == :instrument && l.is_instrument, summary.locations)
     @test any(a -> a.name === :TestHumidity && a.unit == u"percent", summary.attributes)
     @test any(r -> r.name === :TestpH, summary.reads)
 end
@@ -168,10 +169,10 @@ end
 
 
 @testset "Locations" begin
-    @test CHESSCore.kind(jensen_lab) === Lab
-    @test occupancy(jensen_lab) == 0//1
-    @test occupancy(biospa1)==1//1
-    @test_throws CHESSCore.OccupancyError can_move_into(biospa1,jensen_lab)
+    @test CHESSCore.slot(l1) == "A1"
+    @test occupancy(biospa1)==1//1 # four drawers in the four drawer seats
+    @test occupancy(dr1)==1//1 # two plates in the two plate seats
+    @test_throws CHESSCore.PlacementError can_move_into(biospa1,main_room)
     @test_throws CHESSCore.LockedLocationError can_move_into(main_room,dr1)
     @test_throws CHESSCore.AlreadyLocatedInError can_move_into(jensen_lab,main_room)
     @test in(main_room, jensen_lab) == true
@@ -180,8 +181,6 @@ end
     @test CHESSCore.softequal(l1,deepcopy(l1)) == true
 end
 
-
-@location_kind Well10000 Symbol[] nothing nothing 10000u"µL" nothing nothing
 
 w1=Well(1,"testwell1",Well1000000;stock=a)
 w2=Well(2,"testwell2",Well10000;stock=b)
@@ -229,92 +228,241 @@ end
 end
 
 
-@testset "LocationKind sharing" begin
-    # every WP96 instance shares the SAME LocationKind object -- the whole point of the redesign
-    @test CHESSCore.kind(plate1) === WP96
-    @test CHESSCore.kind(st2) === WP96
-    @test CHESSCore.kind(plate1) === CHESSCore.kind(st2)
-    @test CHESSCore.location_kinds[:WP96] === WP96 # loc"WP96" itself is exercised in the ChemicalTypes-style
-                                                # lab-module search context; WP96 here is a plain
-                                                # top-level binding (like the test script's chemicals),
-                                                # not inside a registered lab module, so loc"..." (which
-                                                # mirrors spc"..."'s lab-module search) wouldn't find it.
-    @test CHESSCore.concretetype(WP96) === Labware
-    @test CHESSCore.concretetype(Well200) === Well
-    @test CHESSCore.concretetype(Room) === CHESSCore.GenericLocation
+@testset "Products are shared" begin
+    # every WP96 instance holds the same product entry
+    @test CHESSCore.product(plate1) === WP96
+    @test CHESSCore.product(st2) === WP96
+    @test CHESSCore.lookup_product("WP96") === WP96
+    @test loc"WP96" === WP96
+    @test_throws UnknownEntryError CHESSCore.lookup_product("NoSuchProduct")
+    @test build_location(WP96,"another") isa Labware
+    @test build_location("a room") isa CHESSCore.GenericLocation
+    @test CHESSCore.wellcapacity(WP96) == 200u"µL"
+    @test CHESSCore.wellcapacity(plate1[1,1]) == 200u"µL"
+    @test CHESSCore.wellcapacity(AltemisBox) === missing
 end
 
-@location_kind ShapelessInstrumentKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
-@location_kind ShapedInstrumentKind Symbol[] (2,3) :Bench nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
-
-@testset "concretetype is purely structural -- is_instrument no longer overrides shape" begin
-    # a capability-bearing kind with no shape/capacity still concretizes as GenericLocation ...
-    @test CHESSCore.concretetype(ShapelessInstrumentKind) === CHESSCore.GenericLocation
-    @test CHESSCore.is_capable(ShapelessInstrumentKind)
-    # ... but a capability-bearing kind WITH shape now concretizes as Labware (grid-addressable
-    # children), not a 4th "Instrument" type -- this is the concrete regression test for the
-    # BioSpa/Cobra/Nimbus/etc. fix: their real shape data used to be silently discarded.
-    @test CHESSCore.concretetype(ShapedInstrumentKind) === Labware
-    @test CHESSCore.is_capable(ShapedInstrumentKind)
-    shaped_inst = build_location(ShapedInstrumentKind,"Shaped Instrument")
-    @test shaped_inst isa Labware
-    @test size(shaped_inst) == (2,3)
-    @test is_capable(shaped_inst)
+@testset "Capability comes from the heads of a product" begin
+    inst = build_location(CapableInstrumentKind,"capable instrument")
+    @test inst isa Labware
+    @test is_capable(inst)
+    @test CHESSCore.performable_operations(inst) == Set([move_into!,transfer!,set_attribute!,record_read!])
+    @test !is_capable(build_location(IncapableInstrumentKind,"incapable instrument"))
+    @test isempty(CHESSCore.performable_operations(build_location(IncapableInstrumentKind,"i")))
+    @test CHESSCore.actuatable_attributes(build_location(IncubatorModelX,"x")) == Set([:Temperature])
+    @test !is_capable(plate1)
+    @test !is_capable(jensen_lab)
+    @test isempty(CHESSCore.actuatable_attributes(jensen_lab))
+    @test isnothing(CHESSCore.configuration(inst))
 end
 
-@location_kind CatA [:Shared] nothing nothing nothing nothing nothing
-@location_kind CatB [:Shared] nothing nothing nothing nothing nothing
-@location_kind CatC Symbol[] nothing nothing nothing nothing nothing
-CHESSCore.set_occupancy_cost!(:CatA,:CatC,1//2)
-CHESSCore.set_occupancy_cost!(:Shared,:CatC,1//3)
+@testset "Placement into open slots" begin
+    drawer = build_location(BioSpaDrawer,"placement drawer")
+    p1 = build_location(WP96,"placed 1")
+    p2 = build_location(WP96,"placed 2")
+    @test_throws ArgumentError can_move_into(drawer,p1) # two open slots: name one
+    @test_throws ArgumentError can_move_into(drawer,p1;slot="Z9")
+    move_into!(drawer,p1;slot="A1")
+    @test CHESSCore.slot(p1) == "A1"
+    @test CHESSCore.placement(p1) == CHESSCore.Placement()
+    @test p1.parent === drawer
+    @test occupancy(drawer) == 1//2
+    @test_throws CHESSCore.PlacementError move_into!(drawer,p2;slot="A1") # taken
+    move_into!(drawer,p2;slot="A2")
+    @test occupancy(drawer) == 1//1
+    msg = sprint(showerror,CHESSCore.PlacementError(drawer,p2,["slot A1 is taken"]))
+    @test occursin("Placement Error",msg) && occursin("slot A1 is taken",msg)
+    # a slot holds only what it declares: the drawer fits plates, not a bottle
+    @test_throws CHESSCore.PlacementError can_move_into(drawer,build_location(Bottle1L,"bottle");slot="A1")
+    # leaving the drawer frees the slot and forgets the placement
+    CHESSCore.remove_from_parent!(p1)
+    @test isnothing(CHESSCore.slot(p1)) && isnothing(CHESSCore.placement(p1))
+    @test occupancy(drawer) == 1//2
+    move_into!(drawer,p1;slot="A1")
+    @test occupancy(drawer) == 1//1
+    # moving to another labware releases the old slot
+    other = build_location(BioSpaDrawer,"other drawer")
+    move_into!(other,p1;slot="A2")
+    @test p1.parent === other && CHESSCore.slot(p1) == "A2"
+    @test occupancy(drawer) == 1//2
+    # a non-labware child has no slot to take
+    @test_throws CHESSCore.PlacementError can_move_into(drawer,build_location("a room");slot="A1")
+    # a generic location takes any child, with no limit
+    room = build_location("capacity-free room")
+    for i in 1:30
+        move_into!(room,build_location("child $i"))
+    end
+    @test length(children(room)) == 30
+end
 
-@testset "Structural vs policy movement errors" begin
-    @test_throws FixedMembershipError CHESSCore.add_to!(plate1,CHESSCore.GenericLocation(nothing,"x",Room))
-    @test_throws FixedMembershipError CHESSCore.add_to!(w1,CHESSCore.GenericLocation(nothing,"x",Room))
+@testset "Many open slots" begin
+    box = build_location(AltemisBox,"cell box")
+    tube = build_location(AltemisTube,"tube")
+    @test CHESSCore.slots(box) == CHESSCore.slots(AltemisBox)
+    @test occupancy(box) == 0//1
+    @test_throws ArgumentError can_move_into(box,tube) # 96 open slots: name one
+    move_into!(box,tube;slot="A1")
+    @test occupancy(box) == 1//96
+end
 
-    # remove! mirrors add_to! -- Labware's own docstring already claimed this, but only add_to! had
-    # the override; without it, remove!(plate1,...) would throw a bare MethodError (filter! has no
-    # method for a Matrix) and remove!(w1,...) a field-access error (Well has no `children` field),
-    # instead of the documented, structural FixedMembershipError
-    @test_throws FixedMembershipError CHESSCore.remove!(plate1,children(plate1)[1,1])
-    @test_throws FixedMembershipError CHESSCore.remove!(w1,CHESSCore.GenericLocation(nothing,"x",Room))
+@testset "Stack slots are reached at their ends" begin
+    magazine = fixture_entry(InstrumentProduct,"TStackMagazine","""
+vendor = "Test"
+catalog_number = "TStackMagazine"
+product_name = "TStackMagazine"
+[layout]
+[[layout.slots]]
+name = "pile"
+x = "0 mm"
+y = "0 mm"
+form = "stack"
+capacity = 2
+ends = ["top"]
+accepts = ["TSBS"]
+[layout.slots.envelope]
+kind = "box"
+length = "140 mm"
+width = "95 mm"
+height = "40 mm"
+[layout.source]
+$_est
+""")
+    stack = build_location(magazine,"magazine")
+    a, b, c = (build_location(WP96,"stacked $i") for i in 1:3)
+    move_into!(stack,a;slot="pile")
+    move_into!(stack,b;slot="pile")
+    @test occupancy(stack) == 1//1
+    @test_throws CHESSCore.PlacementError move_into!(stack,c;slot="pile") # full
+    # only the top of the pile can leave
+    @test_throws FixedMembershipError CHESSCore.remove_from_parent!(a)
+    @test_throws FixedMembershipError move_into!(main_room,a)
+    CHESSCore.remove_from_parent!(b)
+    @test occupancy(stack) == 1//2
+    CHESSCore.remove_from_parent!(a)
+    @test occupancy(stack) == 0//1
+    @test_throws CHESSCore.PlacementError move_into!(stack,c;slot="pile",placement=CHESSCore.Placement(stack_end=:bottom)) # not reached at the bottom
+end
 
-    p=CHESSCore.GenericLocation(nothing,"p",CatA)
-    ch=CHESSCore.GenericLocation(nothing,"ch",CatC)
-    @test CHESSCore.occupancy_cost(p,ch) == 1//2 # exact kind rule wins over category rule
+@testset "Cell-grid slots take a block of cells" begin
+    block = fixture_entry(InstrumentProduct,"TCellBlock","""
+vendor = "Test"
+catalog_number = "TCellBlock"
+product_name = "TCellBlock"
+[layout]
+[[layout.slots]]
+name = "block"
+x = "0 mm"
+y = "0 mm"
+form = "cell_grid"
+rows = 2
+cols = 4
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["TAltemisBore"]
+[layout.slots.envelope]
+kind = "box"
+length = "40 mm"
+width = "20 mm"
+height = "40 mm"
+[layout.source]
+$_est
+""")
+    bk = build_location(block,"block")
+    t1, t2, t3 = (build_location(AltemisTube,"cell tube $i") for i in 1:3)
+    @test occupancy(bk) == 0//1
+    move_into!(bk,t1;placement=CHESSCore.Placement(anchor=(1,1)))
+    @test occupancy(bk) == 1//8
+    @test_throws CHESSCore.PlacementError move_into!(bk,t2;placement=CHESSCore.Placement(anchor=(1,1))) # taken
+    @test_throws CHESSCore.PlacementError move_into!(bk,t2;placement=CHESSCore.Placement(anchor=(3,1))) # outside the grid
+    move_into!(bk,t2;placement=CHESSCore.Placement(anchor=(2,4)))
+    @test occupancy(bk) == 2//8
+    CHESSCore.remove_from_parent!(t1)
+    @test occupancy(bk) == 1//8
+    move_into!(bk,t3;placement=CHESSCore.Placement(anchor=(1,1)))
+    @test occupancy(bk) == 2//8
+end
 
-    p2=CHESSCore.GenericLocation(nothing,"p2",CatB)
-    @test CHESSCore.occupancy_cost(p2,ch) == 1//3 # single category-rule match resolves without ambiguity
+@testset "Mounted heads come from the configuration" begin
+    register!(HoldingInterface("TMount","core test head mount",missing,missing,(;)))
+    fixture_entry(HeadProduct,"TMountedHead","""
+vendor = "Test"
+catalog_number = "TMountedHead"
+product_name = "TMountedHead"
+interfaces = ["TMount"]
+[body]
+[body.shape]
+kind = "box"
+length = "50 mm"
+width = "50 mm"
+height = "50 mm"
+[body.source]
+$_est
+[capabilities]
+performable_operations = ["transfer!"]
+actuatable_attributes = ["Temperature"]
+[capabilities.source]
+$_est
+""")
+    bare = fixture_entry(InstrumentProduct,"TBareInstrument","""
+vendor = "Test"
+catalog_number = "TBareInstrument"
+product_name = "TBareInstrument"
+[layout]
+[[layout.slots]]
+name = "mount"
+x = "0 mm"
+y = "0 mm"
+accepts = ["TMount"]
+[layout.slots.envelope]
+kind = "box"
+length = "60 mm"
+width = "60 mm"
+height = "60 mm"
+[layout.source]
+$_est
+""")
+    config = fixture_entry(InstrumentConfiguration,"TMountedConfig","""
+description = "bare instrument with a mounted head"
+instrument = "TBareInstrument"
+[[installed]]
+slot = "mount"
+head = "TMountedHead"
+""")
+    plain = build_location(bare,"no head")
+    @test !is_capable(plain)
+    @test isempty(CHESSCore.performable_operations(plain))
+    mounted = build_location(config,"with head")
+    @test CHESSCore.product(mounted) === bare
+    @test CHESSCore.configuration(mounted) === config
+    @test is_capable(mounted)
+    @test CHESSCore.performable_operations(mounted) == Set([transfer!])
+    @test CHESSCore.actuatable_attributes(mounted) == Set([:Temperature])
+    # the configuration survives the dict interchange and deepcopy
+    mounted2 = dict_to_location(location_to_dict(mounted))
+    @test CHESSCore.configuration(mounted2) === config
+    @test CHESSCore.performable_operations(mounted2) == Set([transfer!])
+    @test CHESSCore.configuration(deepcopy(mounted)) === config
+end
 
-    # a Well can never be independently relocated -- unconditional, even into a plain Room with no
-    # occupancy rules configured at all (regression: this used to be enforced only as a side effect
-    # of a parent_cost/child_cost hack that also corrupted occupancy() reporting for every Labware)
-    real_well = children(plate1)[1,1]
+@testset "Structural movement errors" begin
+    @test_throws CHESSCore.PlacementError CHESSCore.add_to!(plate1,CHESSCore.GenericLocation(nothing,"x")) # a plate has no open slot
+    @test_throws FixedMembershipError CHESSCore.add_to!(w1,CHESSCore.GenericLocation(nothing,"x"))
+
+    # remove! mirrors add_to!: the wells of a labware are fixed, a well holds no children
+    @test_throws FixedMembershipError CHESSCore.remove!(plate1,plate1[1,1])
+    @test_throws FixedMembershipError CHESSCore.remove!(w1,CHESSCore.GenericLocation(nothing,"x"))
+
+    # a Well can never be independently relocated, even into a plain room with nothing configured
+    real_well = plate1[1,1]
     @test_throws FixedMembershipError can_move_into(main_room,real_well)
     @test_throws FixedMembershipError move_into!(main_room,real_well)
 
-    # a populated Labware is always considered 100% occupied -- its wells are fixed at construction
-    # and can never be gained or lost, so there's no "how full" question the way there is for a
-    # GenericLocation/Instrument (mirrors occupancy(::Well), also always 1//1)
-    @test occupancy(plate1) == 1//1
-
-    # occupancy doesn't fluctuate with well contents -- use a disposable plate, not the shared
-    # plate1 fixture (later testsets deposit into plate1's own wells and rely on them starting Empty)
+    # a plate has no open slots, so its occupancy is 0 and does not change with well contents
     occ_check_plate = build_location(WP96,"occupancy check plate")
-    @test occupancy(occ_check_plate) == 1//1
+    @test occupancy(occ_check_plate) == 0//1
     deposit!(occ_check_plate[1,1],1u"µL"*rgt"water")
-    @test occupancy(occ_check_plate) == 1//1
-end
-
-@location_kind AmbA [:Tag1,:Tag2] nothing nothing nothing nothing nothing
-@location_kind AmbChild Symbol[] nothing nothing nothing nothing nothing
-CHESSCore.set_occupancy_cost!(:Tag1,:AmbChild,1//2)
-CHESSCore.set_occupancy_cost!(:Tag2,:AmbChild,1//3)
-
-@testset "Ambiguous occupancy rules" begin
-    p=CHESSCore.GenericLocation(nothing,"p",AmbA)
-    ch=CHESSCore.GenericLocation(nothing,"ch",AmbChild)
-    @test_throws AmbiguousOccupancyRuleError CHESSCore.occupancy_cost(p,ch)
+    @test occupancy(occ_check_plate) == 0//1
+    @test occupancy(real_well) == 1//1
 end
 
 @testset "Uncommitted locations" begin
@@ -333,9 +481,8 @@ end
 end
 
 @testset "Environment caching and Unknown" begin
-    room=CHESSCore.GenericLocation(nothing,"room",Room)
-    shelf=CHESSCore.GenericLocation(nothing,"shelf",Bench)
-    CHESSCore.set_occupancy_cost!(:Room,:Bench,1//1)
+    room=CHESSCore.GenericLocation(nothing,"room")
+    shelf=CHESSCore.GenericLocation(nothing,"shelf")
     move_into!(room,shelf)
     set_attribute!(room,Temperature(20u"°C"))
     @test environment(shelf)[:Temperature] == Temperature(20u"°C")
@@ -351,8 +498,10 @@ end
 end
 
 @testset "Labware indexing" begin
-    @test plate1[1,1] === children(plate1)[1,1]
-    @test plate1[5] === children(plate1)[5]
+    @test plate1[1,1] === CHESSCore.wells(plate1)[1,1]
+    @test plate1[5] === CHESSCore.wells(plate1)[5] # linear indexing follows the well matrix, column by column
+    @test plate1[1,2] === children(plate1)[2] # children are in slot order, row by row
+    @test all(w -> w isa Well,children(plate1))
     @test size(plate1) == (8,12)
     @test length(plate1) == 96
     @test length(collect(plate1)) == 96
@@ -363,19 +512,17 @@ end
     @test dr1["Right"] === r1
     @test_throws ChildNotFoundError dr1["Nope"]
 
-    dup_parent=CHESSCore.GenericLocation(nothing,"dup",BioSpaDrawer)
-    dup1=CHESSCore.GenericLocation(nothing,"Left",BioSpaSlot)
-    dup2=CHESSCore.GenericLocation(nothing,"Left",BioSpaSlot)
+    dup_parent=CHESSCore.GenericLocation(nothing,"dup")
+    dup1=CHESSCore.GenericLocation(nothing,"Left")
+    dup2=CHESSCore.GenericLocation(nothing,"Left")
     move_into!(dup_parent,dup1)
     move_into!(dup_parent,dup2)
     @test_throws AmbiguousChildNameError dup_parent["Left"]
     @test length(children_named(dup_parent,"Left")) == 2
 end
 
-@location_kind IncubatorModelX Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set([:Temperature]) Set{Function}() Set{Symbol}() true
-
 @testset "Instrument: set_attribute! via any Location; capability gate" begin
-    inc=CHESSCore.GenericLocation(nothing,"Inc X",IncubatorModelX)
+    inc=CHESSCore.build_location(IncubatorModelX,"Inc X")
     set_attribute!(inc,Temperature(37u"°C")) # any Location can have attributes set -- no instrument-specific mechanism needed
     @test environment(inc)[:Temperature] == Temperature(37u"°C")
     set_attribute!(inc,Humidity(40u"percent")) # not in actuatable_attributes, but that's descriptive-only now -- still succeeds
@@ -385,18 +532,15 @@ end
 @read TestAbsorbance u"percent"
 @read TestFluorescence u"percent"
 
-@location_kind CapableInstrumentKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set([move_into!,transfer!,set_attribute!,record_read!]) Set{Symbol}() true
-@location_kind IncapableInstrumentKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
-
 @testset "Capability gate: move_into!/transfer!/set_attribute!/record_read!" begin
-    capable=CHESSCore.GenericLocation(nothing,"Capable",CapableInstrumentKind)
-    incapable=CHESSCore.GenericLocation(nothing,"Incapable",IncapableInstrumentKind)
+    capable=CHESSCore.build_location(CapableInstrumentKind,"Capable")
+    incapable=CHESSCore.build_location(IncapableInstrumentKind,"Incapable")
 
-    parent=GenericLocation(nothing,"gate parent",Room)
-    child=GenericLocation(nothing,"gate child",Room)
+    parent=GenericLocation(nothing,"gate parent")
+    child=GenericLocation(nothing,"gate child")
     @test_nowarn move_into!(parent,child;instrument=capable)
-    @test_throws ArgumentError move_into!(parent,GenericLocation(nothing,"gate child 2",Room);instrument=incapable)
-    @test_nowarn move_into!(parent,GenericLocation(nothing,"gate child 3",Room)) # instrument=nothing never gates
+    @test_throws ArgumentError move_into!(parent,GenericLocation(nothing,"gate child 2");instrument=incapable)
+    @test_nowarn move_into!(parent,GenericLocation(nothing,"gate child 3")) # instrument=nothing never gates
 
     @test_nowarn set_attribute!(child,Temperature(20u"°C");instrument=capable)
     @test_throws ArgumentError set_attribute!(child,Temperature(21u"°C");instrument=incapable)
@@ -414,7 +558,7 @@ end
     # a plain, non-capable Location (Room has no performable_operations) is a valid `instrument=`
     # *type* now -- it's rejected by the capability check (ArgumentError), not by Julia dispatch
     # (TypeError), regardless of concrete type.
-    non_instrument=GenericLocation(nothing,"not an instrument",Room)
+    non_instrument=GenericLocation(nothing,"not an instrument")
     @test !is_capable(non_instrument)
     @test_throws ArgumentError set_attribute!(child,Temperature(22u"°C");instrument=non_instrument)
 end
@@ -435,7 +579,7 @@ end
     @test ismissing(CHESSCore.value(r_missing))
     @test isnothing(read_time(r3))
 
-    loc = GenericLocation(nothing,"reads test loc",Room)
+    loc = GenericLocation(nothing,"reads test loc")
     @test isempty(reads(loc))
     record_read!(loc,r2)
     record_read!(loc,r1) # recorded out of chronological order -- reads(loc,kind) must still sort by read_time
@@ -1107,29 +1251,29 @@ end
     # labware_to_df / df_to_labware round-trip, "q" format -- build_location, not generate_location:
     # this exercises exactly the fix df_to_labware itself relies on (no database needed)
     bottle = build_location(Bottle1L,"df interop test bottle")
-    deposit!(bottle.children[1,1],10u"g"*rgt"paba")
+    deposit!(bottle[1,1],10u"g"*rgt"paba")
     df_q,units_q = labware_to_df(bottle,"q";reagent_context=[CHESSCore,TestChemOrg])
-    @test df_q.labware[1] == string(kind(bottle).name) # kind-based, not typeof(lw)
+    @test df_q.labware[1] == CHESSCore.product(bottle).name # product-based, not typeof(lw)
     lws_q = df_to_labware(df_q,units_q;reagent_context=[CHESSCore,TestChemOrg])
-    @test kind(lws_q[1]) == kind(bottle)
-    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1,1])
+    @test CHESSCore.product(lws_q[1]) === CHESSCore.product(bottle)
+    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle[1,1])
     @test !CHESSCore.is_committed(lws_q[1]) # df_to_labware never commits to a database by design
 
     # "vc" format round-trip on a Solution-derived stock (fits vc's volume/concentration model)
     bottle2 = build_location(Bottle1L,"df interop test bottle vc")
-    deposit!(bottle2.children[1,1],100u"mL"*rgt"water")
+    deposit!(bottle2[1,1],100u"mL"*rgt"water")
     df_vc,units_vc = labware_to_df(bottle2,"vc";reagent_context=[CHESSCore,TestChemOrg])
     lws_vc = df_to_labware(df_vc,units_vc;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1,1])
+    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2[1,1])
     @test !CHESSCore.is_committed(lws_vc[1])
 
     # "vc" format also works on a Mixture-derived stock (cross-dimension branch: mass/volume)
     bottle3 = build_location(Bottle1L,"df interop test bottle vc mixture")
-    deposit!(bottle3.children[1,1],10u"g"*rgt"paba")
+    deposit!(bottle3[1,1],10u"g"*rgt"paba")
     df_vc3,units_vc3 = labware_to_df(bottle3,"vc";reagent_context=[CHESSCore,TestChemOrg])
     @test units_vc3[1,"paba"] == "%"
     lws_vc3 = df_to_labware(df_vc3,units_vc3;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3.children[1,1])
+    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3[1,1])
 
     # df_to_stock / stock_to_df auto-detect format via the "volume" column (stock columns only --
     # df_to_labware strips the labware/name/well columns before calling df_to_stock internally)
@@ -1161,25 +1305,24 @@ end
     @test occursin("Well Capacity Error",sprint(showerror,WellCapacityError(10u"mL",5u"mL")))
     @test occursin("Mixing Error",sprint(showerror,MixingError(rgt"paba","too little")))
     @test occursin("Already-Located-In Error",sprint(showerror,AlreadyLocatedInError()))
-    @test occursin("Occupancy Error",sprint(showerror,OccupancyError(3//2,"over capacity")))
     @test occursin("Locked Location Error",sprint(showerror,LockedLocationError(jensen_lab)))
     @test occursin("Fixed Membership Error",sprint(showerror,FixedMembershipError(plate1,"fixed slots")))
-    @test occursin("Ambiguous Occupancy Rule Error",sprint(showerror,AmbiguousOccupancyRuleError(:A,:B,[:r1,:r2])))
+    @test occursin("Placement Error",sprint(showerror,PlacementError(dr1,plate1,["the slot is taken"])))
     @test occursin("Child Not Found Error",sprint(showerror,ChildNotFoundError(jensen_lab,"nope")))
     @test occursin("Ambiguous Child Name Error",sprint(showerror,AmbiguousChildNameError(jensen_lab,"dup",[l1,l2])))
     @test occursin("Uncommitted Location Error",sprint(showerror,UncommittedLocationError(build_location(WP96,"x"))))
 end
 
 @testset "Labware misc accessors" begin
-    @test CHESSCore.childtype(plate1) === Well # WP96's :Well200 socket
-    @test CHESSCore.wells(plate1) == children(plate1)
-    @test CHESSCore.parent_cost(plate1) == kind(plate1).default_parent_cost # no Labware-specific override -- purely kind-data-driven
-    @test collect(eachindex(plate1)) == collect(eachindex(children(plate1)))
+    @test vec(permutedims(CHESSCore.wells(plate1))) == children(plate1)
+    @test CHESSCore.vendor(plate1) == "Test"
+    @test CHESSCore.catalog(plate1) == "WP96"
+    @test collect(eachindex(plate1)) == collect(eachindex(CHESSCore.wells(plate1)))
 end
 
 @testset "stock() is Well-only, no misleading Location fallback" begin
     @test_throws MethodError stock(plate1) # Labware can't hold a Stock at all
-    generic = GenericLocation(nothing,"generic loc",Room)
+    generic = GenericLocation(nothing,"generic loc")
     @test_throws MethodError stock(generic)
 end
 
@@ -1275,7 +1418,7 @@ end
 
 @testset "Location primitives: lock/activity/re-parenting" begin
     # lock!/unlock!/toggle_lock! directly, on a standalone (non-shared) fixture
-    standalone = build_location(Room,"lock test room")
+    standalone = build_location("lock test room")
     @test !is_locked(standalone)
     lock!(standalone)
     @test is_locked(standalone)
@@ -1298,9 +1441,9 @@ end
     @test is_active(standalone)
 
     # rename!: any location but a well, to any non-empty name (a sibling's name included)
-    rn_parent = build_location(Room,"rename parent")
-    rn_child = build_location(Room,"rename child")
-    rn_sibling = build_location(Room,"rename sibling")
+    rn_parent = build_location("rename parent")
+    rn_child = build_location("rename child")
+    rn_sibling = build_location("rename sibling")
     move_into!(rn_parent,rn_child)
     move_into!(rn_parent,rn_sibling)
     rename!(rn_child,"renamed child")
@@ -1318,9 +1461,9 @@ end
     @test_throws ArgumentError rename!(children(rn_plate)[1,1],"Z9")
 
     # re-parenting: move_into! removes the child from its OLD parent, not just adds it to the new one
-    parentA = build_location(Room,"parent A")
-    parentB = build_location(Room,"parent B")
-    child = build_location(Room,"reparented child")
+    parentA = build_location("parent A")
+    parentB = build_location("parent B")
+    child = build_location("reparented child")
     move_into!(parentA,child)
     @test child in children(parentA)
     @test CHESSCore.parent(child) === parentA
@@ -1334,15 +1477,15 @@ end
     @test CHESSCore.parent(child) === nothing
 
     # softequal's type-mismatch branch (existing tests only compare same-typed locations)
-    @test !CHESSCore.softequal(build_location(Room,"x"),build_location(WP96,"y"))
+    @test !CHESSCore.softequal(build_location("x"),build_location(WP96,"y"))
     @test CHESSCore.softequal(nothing,nothing)
 
     # ancestors(...;rev=true) -- read-only against the shared core_fixtures.jl tree
-    real_well = children(plate1)[1,1]
+    real_well = plate1[1,1]
     @test ancestors(real_well;rev=true) == reverse(ancestors(real_well))
 
     # get_all_within -- plate1 (96 wells) is already moved into main_room, itself in jensen_lab
-    @test length(get_all_within(jensen_lab,Well)) == 96
+    @test length(get_all_within(jensen_lab,Well)) == 9*96 # plate1 and the eight plates in the BioSpa drawers
 
     # Nothing-argument defensive overloads (root locations have no parent)
     @test location_id(nothing) === nothing
@@ -1370,29 +1513,28 @@ end
     # GenericLocation: jensen_lab has children and inherited+own attributes
     generic_report = sprint(show,MIME("text/plain"),jensen_lab)
     @test occursin("Jensen Lab",generic_report)
-    @test occursin("Lab",generic_report)
     @test occursin("Children:",generic_report)
     @test occursin("Attributes:",generic_report)
     @test occursin("Temperature",generic_report)
-    @test occursin("Room: 3",generic_report) # 3 direct Room children (main/culture/robot)
+    @test occursin("GenericLocation: 3",generic_report) # 3 direct children (main/culture/robot room)
 
     # Labware: plate1 has 96 wells -- must summarize, never enumerate every well's own name
     labware_report = sprint(show,MIME("text/plain"),plate1)
     @test occursin("Labware:",labware_report)
     @test occursin("Children:",labware_report)
     @test occursin("96 total",labware_report)
-    @test !occursin(name(children(plate1)[1,1]),labware_report)
+    @test !occursin(name(plate1[1,1]),labware_report)
 
     # Well: delegates to Stock's own detailed display
-    well = children(plate1)[1,1]
+    well = plate1[1,1]
     deposit!(well,1u"µL"*rgt"water")
     well_report = sprint(show,MIME("text/plain"),well)
     @test occursin("Well:",well_report)
     @test occursin("capacity",well_report)
     @test occursin("water",well_report) # delegated Stock report shows its reagent table
 
-    # Instrument: capability data from kind(x), plus a read grouped-by-kind/most-recent-few summary
-    inst = CHESSCore.GenericLocation(nothing,"Test Incubator",IncubatorModelX)
+    # Instrument: capability data from its heads, plus a read grouped-by-kind/most-recent-few summary
+    inst = CHESSCore.build_location(IncubatorModelX,"Test Incubator")
     record_read!(inst,read"TestpH"("5.0",DateTime(2024,1,1)))
     record_read!(inst,read"TestpH"("6.0",DateTime(2024,1,2)))
     record_read!(inst,read"TestpH"("7.0",DateTime(2024,1,3)))
@@ -1444,8 +1586,8 @@ end
     @test d_r_unknown["state"] == "unknown" && isunknown(CHESSCore.value(dict_to_read(d_r_unknown)))
 
     # Location <-> Dict: GenericLocation tree with nested children + attributes + reads
-    root = CHESSCore.GenericLocation(nothing,"interchange root",Room)
-    child = CHESSCore.GenericLocation(nothing,"interchange child",Bench)
+    root = CHESSCore.GenericLocation(nothing,"interchange root")
+    child = CHESSCore.GenericLocation(nothing,"interchange child")
     move_into!(root,child)
     set_attribute!(root,Temperature(22u"°C"))
     set_attribute!(child,Humidity(30u"percent")) # a `missing`-valued Attribute makes Attribute's own
@@ -1458,16 +1600,36 @@ end
     root2 = dict_to_location(d_root)
     @test CHESSCore.softequal(root,root2)
 
-    # Instrument, with a locked child to exercise the deferred is_locked application
-    inst2 = CHESSCore.GenericLocation(nothing,"interchange instrument",IncubatorModelX)
-    locked_child = CHESSCore.GenericLocation(nothing,"locked child",Room)
-    move_into!(inst2,locked_child,true) # lock=true
+    # a generic location with a locked child exercises the deferred is_locked application
+    locked_root = CHESSCore.GenericLocation(nothing,"locked root")
+    move_into!(locked_root,CHESSCore.GenericLocation(nothing,"locked child"),true) # lock=true
+    locked_root2 = dict_to_location(location_to_dict(locked_root))
+    @test CHESSCore.softequal(locked_root,locked_root2)
+    @test is_locked(children(locked_root2)[1]) # the deferred-lock reconstruction actually took effect
+
+    # Instrument: capabilities in the dict are informational; the product decides on the way back
+    inst2 = CHESSCore.build_location(IncubatorModelX,"interchange instrument")
     record_read!(inst2,r_qual)
     d_inst = location_to_dict(inst2)
     @test d_inst["actuatable_attributes"] == ["Temperature"]
+    @test d_inst["product"] == "IncubatorModelX"
     inst2b = dict_to_location(d_inst)
     @test CHESSCore.softequal(inst2,inst2b)
-    @test is_locked(children(inst2b)[1]) # the deferred-lock reconstruction actually took effect
+    @test CHESSCore.actuatable_attributes(inst2b) == Set([:Temperature])
+
+    # Occupants round-trip with their slot and placement
+    bs = build_location(BioSpa,"interchange biospa")
+    dr = build_location(BioSpaDrawer,"interchange drawer")
+    pl = build_location(WP96,"interchange plate")
+    move_into!(bs,dr;slot="C1")
+    move_into!(dr,pl;slot="A2",placement=CHESSCore.Placement(rotation=180))
+    bs2 = dict_to_location(location_to_dict(bs))
+    dr2b = only(filter(c -> c isa Labware,children(bs2)))
+    pl2 = only(filter(c -> c isa Labware,children(dr2b)))
+    @test CHESSCore.slot(dr2b) == "C1"
+    @test CHESSCore.slot(pl2) == "A2"
+    @test CHESSCore.placement(pl2).rotation == 180
+    @test occupancy(bs2) == occupancy(bs) == 1//4
 
     # standalone Well (not attached to any Labware)
     standalone_well = CHESSCore.Well(nothing,"standalone",Well1000000;stock=b)
@@ -1482,7 +1644,7 @@ end
     @test _is_json_safe(d_plate)
     @test length(d_plate["wells"]) == shape(plate1)[1] && length(d_plate["wells"][1]) == shape(plate1)[2]
     plate2 = dict_to_location(d_plate; reagent_context=[CHESSCore,TestChemOrg])
-    @test kind(plate2) === kind(plate1)
+    @test CHESSCore.product(plate2) === CHESSCore.product(plate1)
     @test name(plate2) == name(plate1)
     for row in 1:shape(plate1)[1], col in 1:shape(plate1)[2]
         @test stock(plate2[row,col]) == stock(plate1[row,col])
@@ -1534,8 +1696,8 @@ end
     @test_throws ArgumentError observe!(w,:cost,1.0) # cost is a property of the lots that went in, not of a well
 
     # attributes are own attributes; missing defers to the parent
-    room=GenericLocation(nothing,"observed room",Room)
-    bench=GenericLocation(nothing,"observed bench",Bench)
+    room=GenericLocation(nothing,"observed room")
+    bench=GenericLocation(nothing,"observed bench")
     move_into!(room,bench)
     set_attribute!(room,Temperature(37u"°C"))
     observe!(bench,Temperature(30u"°C"))
@@ -1544,7 +1706,7 @@ end
     @test environment(bench)[:Temperature] == Temperature(37u"°C")
 
     # position: moves like move_into!, ignores the child's lock, and is a no-op if already there
-    bench2=GenericLocation(nothing,"other bench",Bench)
+    bench2=GenericLocation(nothing,"other bench")
     lock!(bench)
     observe!(bench,bench2)
     @test parent(bench) === bench2
@@ -1592,8 +1754,8 @@ end
     other = Lot("Sigma-Aldrich","258148","MKCS9056")
     observe!(bottle,other)
     @test lot(bottle) == other # a new lot replaces the earlier one
-    @test isnothing(lot(bottle.children[1,1]))
-    @test_throws ArgumentError observe!(bottle.children[1,1],l) # only labware is received as a lot
+    @test isnothing(lot(bottle[1,1]))
+    @test_throws ArgumentError observe!(bottle[1,1],l) # only labware is received as a lot
 
     d = location_to_dict(bottle)
     @test dict_to_lot(d["lot"]) == other
@@ -1706,7 +1868,7 @@ end
     observe!(plate,:sterile,true)
     @test all(is_sterile,get_all_within(plate,Well))
     @test_throws ArgumentError observe!(Well(nothing,"x",Well200),:bogus,true)
-    @test_throws ArgumentError observe!(GenericLocation(nothing,"g",Main.Lab),:sterile,true)
+    @test_throws ArgumentError observe!(GenericLocation(nothing,"g"),:sterile,true)
 end
 
 @testset "volume_estimate warns once per reagent" begin

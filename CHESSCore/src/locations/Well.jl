@@ -4,52 +4,34 @@
 
 Wells are special [`Location`](@ref) subtypes that contain a single [`Stock`](@ref) object.
 
-A well's [`LocationKind`](@ref) (`kind`) determines its volume capacity in `kind.capacity`. `kind` is
-a required, explicit constructor argument (not derived from the parent), so a well's capacity is
-known immediately at construction, whether or not it has a parent yet.
-
-Wells are only allowed to be located in [`Labware`](@ref) objects and cannot be moved from the
-labware — they are physically fused to it.
+A well's volume `capacity` is a constant field, set at construction from the well specification of its
+labware's product (see [`WellSpec`](@ref)); other geometry of the well (depth, bottom shape, diameter) is read
+from that product. Wells are built with their labware by [`build_location`](@ref), one per fused slot, named
+after the slot, and cannot be moved from the labware: they are physically fused to it.
 """
 mutable struct Well <: Location
     const location_id::Union{Integer,Nothing}
     name::String
-    const kind::LocationKind
+    const capacity::Unitful.Volume
     parent::Union{Labware,Nothing}
     stock::Stock
     attributes::AttributeDict
     reads::Vector{Read}
     is_active::Bool
     sterile::Bool
-    function Well(location_id::Union{Integer,Nothing},name::String,kind::LocationKind;
+    function Well(location_id::Union{Integer,Nothing},name::String,capacity::Unitful.Volume;
             parent::Union{Labware,Nothing}=nothing,stock::Stock=Empty(),
             attributes::AttributeDict=AttributeDict(),reads::Vector{Read}=Read[],is_active::Bool=true,sterile::Bool=false)
-        cap=wellcapacity(kind)
-        if !isnothing(cap)
-            (CHESSCore.volume_estimate(stock) <= cap) || throw(WellCapacityError(CHESSCore.volume_estimate(stock),cap))
-        end
-        new(location_id,name,kind,parent,stock,attributes,reads,is_active,sterile)
+        (CHESSCore.volume_estimate(stock) <= capacity) || throw(WellCapacityError(CHESSCore.volume_estimate(stock),capacity))
+        new(location_id,name,capacity,parent,stock,attributes,reads,is_active,sterile)
     end
 end
 
 
 AbstractTrees.ParentLinks(::Type{<:Well})=StoredParents()
-# No parent_cost/child_cost overrides here -- Well uses the generic, kind-data-driven definitions
-# (Occupancy.jl) like any other Location. The two real structural rules ("a Well never accepts
-# children" and "a Well can't be independently relocated") are enforced directly, not by hijacking
-# the occupancy-cost fallback: see add_to!(parent::Well,...) (movement.jl) for the former and
-# can_move_into(::Location,child::Well) (movement.jl) for the latter.
-
-
-"""
-    wellcapacity(k::LocationKind)
-
-Return the capacity of a well [`LocationKind`](@ref) as a `Unitful.Volume` quantity, or `nothing` if
-`k` is not a well-shaped kind.
-"""
-function wellcapacity(k::LocationKind)
-    return k.capacity
-end
+# The two structural rules ("a Well never accepts children" and "a Well can't be independently relocated")
+# are enforced directly: see add_to!(parent::Well,...) and can_move_into(::Location,child::Well)
+# (movement.jl).
 
 """
     wellcapacity(w::Well)
@@ -57,10 +39,7 @@ end
 Return the capacity of a well as a Unitful.Volume quantity
 
 """
-function wellcapacity(w::Well)
-    return wellcapacity(kind(w))
-end
-
+wellcapacity(w::Well) = w.capacity
 
 AbstractTrees.children(::Well) = ()
 
@@ -87,15 +66,11 @@ whatever its sterile flag says. The flag is set by `observe!(well, :sterile, tru
 """
 is_sterile(w::Well)=w.sterile && isempty(organisms(stock(w)))
 
-occupancy(::Well) = 1//1
-
 
 function check_capacity(s::Stock,w::Well)
     a=volume_estimate(s)
     b=wellcapacity(w)
-    if !isnothing(b)
-        a <= b || throw(WellCapacityError(a,b))
-    end
+    a <= b || throw(WellCapacityError(a,b))
     nothing
 end
 
