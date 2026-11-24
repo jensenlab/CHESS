@@ -1,0 +1,8 @@
+vendor = "ARI"
+catalog_number = "Cobra"
+product_name = "Cobra 4-channel dispensing head"
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

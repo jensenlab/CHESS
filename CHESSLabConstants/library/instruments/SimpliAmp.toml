@@ -1,0 +1,25 @@
+vendor = "Thermo"
+catalog_number = "SimpliAmp"
+product_name = "SimpliAmp thermal cycler"
+notes = "The former registry declared three blocks; the instrument has one 96-well block."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "block"
+x = "100 mm"
+y = "100 mm"
+form = "cell_grid"
+rows = 8
+cols = 12
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["PCRBlockWell"]
+[layout.fixed_heads]
+controller = "temperature_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

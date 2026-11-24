@@ -1,0 +1,5 @@
+vendor = "Hamilton"
+catalog_number = "n/a"
+product_name = "Nimbus tip rack"
+notes = "Fixture of the Nimbus deck; presence only, tips are not tracked."
+interfaces = ["NimbusRackFootprint"]

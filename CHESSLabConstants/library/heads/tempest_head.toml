@@ -1,0 +1,8 @@
+vendor = "Formulatrix"
+catalog_number = "Tempest"
+product_name = "Tempest 8-nozzle dispensing head"
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

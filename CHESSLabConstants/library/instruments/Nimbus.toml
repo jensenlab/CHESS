@@ -1,0 +1,52 @@
+vendor = "Hamilton"
+catalog_number = "Nimbus"
+product_name = "Nimbus"
+[layout]
+[[layout.slots]]
+name = "position_1"
+x = "150 mm"
+y = "200 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_2"
+x = "300 mm"
+y = "200 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_3"
+x = "450 mm"
+y = "200 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_4"
+x = "600 mm"
+y = "200 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_5"
+x = "150 mm"
+y = "400 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_6"
+x = "300 mm"
+y = "400 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_7"
+x = "450 mm"
+y = "400 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "position_8"
+x = "600 mm"
+y = "400 mm"
+accepts = ["NimbusRackFootprint"]
+[[layout.slots]]
+name = "head"
+x = "300 mm"
+y = "0 mm"
+accepts = ["NimbusChannelMount"]
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

@@ -1,0 +1,34 @@
+vendor = "Gilson"
+catalog_number = "PlateMaster"
+product_name = "PlateMaster"
+[layout]
+[[layout.slots]]
+name = "head"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "A1"
+x = "100 mm"
+y = "100 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "A2"
+x = "300 mm"
+y = "100 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "B1"
+x = "100 mm"
+y = "300 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "B2"
+x = "300 mm"
+y = "300 mm"
+accepts = ["SBSFootprint"]
+[layout.fixed_heads]
+head = "plate_master_head"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

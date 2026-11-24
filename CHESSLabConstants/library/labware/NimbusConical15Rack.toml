@@ -1,0 +1,17 @@
+vendor = "Hamilton"
+catalog_number = "Nimbus"
+product_name = "Nimbus 15 mL conical tube rack, 4 x 6"
+interfaces = ["NimbusRackFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "20 mm"
+pitch_y = "20 mm"
+rows = 4
+cols = 6
+accepts = ["Conical15Bore"]
+[layout.source]
+kind = "estimate"
+origin = "4 x 6 grid from the former registry; pitch is a placeholder"

@@ -1,0 +1,23 @@
+vendor = "n/a"
+catalog_number = "n/a"
+product_name = "150 mL deep reservoir with SBS footprint"
+notes = "Vendor catalog number is 'N/A' in the former registry."
+interfaces = ["SBSFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "63.88 mm"
+origin_y = "42.74 mm"
+pitch_x = "1 mm"
+pitch_y = "1 mm"
+rows = 1
+cols = 1
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "trough positions at the standard well pitch of ANSI/SLAS 4-2004 along the plate; troughs are centred on the plate"
+[well]
+capacity = "150000 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

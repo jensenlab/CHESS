@@ -1,0 +1,19 @@
+vendor = "BioTek"
+catalog_number = "Synergy H1"
+product_name = "SynergyH1"
+[layout]
+[[layout.slots]]
+name = "optics"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "plate"
+x = "200 mm"
+y = "200 mm"
+accepts = ["SBSFootprint"]
+[layout.fixed_heads]
+optics = "plate_reader_optics"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

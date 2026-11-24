@@ -1,0 +1,9 @@
+vendor = "Generic"
+catalog_number = "n/a"
+product_name = "8-channel pipette, P10"
+interfaces = ["PipetteMount"]
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

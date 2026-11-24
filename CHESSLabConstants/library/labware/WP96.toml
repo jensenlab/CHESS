@@ -1,0 +1,33 @@
+vendor = "Thermo"
+catalog_number = "n/a"
+product_name = "96-well microplate"
+notes = "The former registry named catalog 123456, which is a placeholder; the specific product is not known."
+interfaces = ["SBSFootprint"]
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "14.35 mm"
+[body.source]
+kind = "estimate"
+origin = "footprint of ANSI/SLAS 1-2004; height is the nominal plate height of ANSI/SLAS 2-2004 (14.35 mm), not this product's drawing"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "14.38 mm"
+origin_y = "11.24 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+fused = true
+[layout.source]
+kind = "document"
+document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
+revision = "2004"
+[well]
+capacity = "400 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

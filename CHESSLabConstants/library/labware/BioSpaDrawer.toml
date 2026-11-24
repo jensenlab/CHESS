@@ -1,0 +1,17 @@
+vendor = "Agilent"
+catalog_number = "n/a"
+product_name = "BioSpa plate drawer, 2 plates"
+interfaces = ["BioSpaDrawerSeat"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "130 mm"
+pitch_y = "90 mm"
+rows = 1
+cols = 2
+accepts = ["SBSFootprint"]
+[layout.source]
+kind = "estimate"
+origin = "1 x 2 grid from the former registry; one SBS plate per cell, spacing not measured"

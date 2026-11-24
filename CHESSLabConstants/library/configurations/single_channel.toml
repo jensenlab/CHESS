@@ -1,0 +1,6 @@
+description = "Benchtop with the single_channel hand-held pipette."
+instrument = "BenchDeck"
+
+[[installed]]
+slot = "pipette"
+head = "single_channel"

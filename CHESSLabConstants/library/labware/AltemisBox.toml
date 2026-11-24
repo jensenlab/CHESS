@@ -1,0 +1,16 @@
+vendor = "Altemis"
+catalog_number = "AlteBox"
+product_name = "Cryo box, 8 x 12"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+accepts = ["CryoTubeBore"]
+[layout.source]
+kind = "estimate"
+origin = "8 x 12 cell grid from the former registry; pitch is the standard 9 mm well pitch, not a vendor drawing"

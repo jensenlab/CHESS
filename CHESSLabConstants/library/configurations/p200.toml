@@ -1,0 +1,6 @@
+description = "Benchtop with the p200 hand-held pipette."
+instrument = "BenchDeck"
+
+[[installed]]
+slot = "pipette"
+head = "p200"

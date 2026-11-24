@@ -1,0 +1,19 @@
+vendor = "USA Scientific"
+catalog_number = "200 ul tip"
+product_name = "Tip reservoir"
+notes = "Catalog field of the former registry reads '200 ul tip'."
+interfaces = ["TipReservoirSeat"]
+[layout]
+[[layout.slots]]
+name = "1"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well, centre at the origin of the body by convention; body not modelled"
+[well]
+capacity = "200 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

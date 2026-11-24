@@ -1,0 +1,23 @@
+vendor = "Generic"
+catalog_number = "n/a"
+product_name = "Benchtop with a hand-held pipette"
+[layout]
+[[layout.slots]]
+name = "benchtop_1"
+x = "200 mm"
+y = "100 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "benchtop_2"
+x = "200 mm"
+y = "300 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "pipette"
+x = "0 mm"
+y = "0 mm"
+accepts = ["PipetteMount"]
+rotations = [0, 90]
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

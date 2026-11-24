@@ -1,0 +1,8 @@
+vendor = "Gilson"
+catalog_number = "PlateMaster"
+product_name = "PlateMaster 96-channel head"
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

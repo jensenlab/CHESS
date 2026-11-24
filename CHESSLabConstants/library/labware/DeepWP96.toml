@@ -1,0 +1,24 @@
+vendor = "VWR"
+catalog_number = "76329-998"
+product_name = "96-well deep-well plate with automation notches"
+notes = "Well volume 2.2 mL, square wells with V bottom, per the vendor listing; the registry capacity of 2000 uL is kept."
+interfaces = ["SBSFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "14.38 mm"
+origin_y = "11.24 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+fused = true
+[layout.source]
+kind = "document"
+document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
+revision = "2004"
+[well]
+capacity = "2000 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

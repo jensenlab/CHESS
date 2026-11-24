@@ -1,0 +1,33 @@
+vendor = "Formulatrix"
+catalog_number = "Mantis"
+product_name = "Mantis"
+[layout]
+[[layout.slots]]
+name = "head"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "plate"
+x = "200 mm"
+y = "100 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "conical_holder"
+x = "200 mm"
+y = "300 mm"
+accepts = ["MantisConicalHolderSeat"]
+[[layout.slots]]
+builder = "grid"
+origin_x = "600 mm"
+origin_y = "100 mm"
+pitch_x = "20 mm"
+pitch_y = "20 mm"
+rows = 24
+cols = 1
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+[layout.fixed_heads]
+head = "mantis_head"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

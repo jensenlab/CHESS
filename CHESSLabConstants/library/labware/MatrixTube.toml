@@ -1,0 +1,18 @@
+vendor = "Thermo"
+catalog_number = "MatrixTube"
+product_name = "Matrix 2D tube"
+interfaces = ["CryoTubeBore"]
+[layout]
+[[layout.slots]]
+name = "1"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well, centre at the origin of the body by convention; body not modelled"
+[well]
+capacity = "1000 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

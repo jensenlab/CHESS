@@ -1,0 +1,54 @@
+vendor = "Corning"
+catalog_number = "430791"
+product_name = "15 mL PP centrifuge tube, CentriStar cap, sterile, bulk"
+interfaces = ["Conical15Bore"]
+[body]
+[body.shape]
+kind = "cylinder"
+diameter = "17.5 mm"
+height = "118.5 mm"
+[body.source]
+kind = "document"
+document = "Corning product page 430791 (O.D. 17.5 mm, length 118.5 mm, both approximate)"
+revision = "retrieved 2026-11"
+[layout]
+[[layout.slots]]
+name = "1"
+x = "8.75 mm"
+y = "8.75 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well at the axis of the tube"
+[well]
+capacity = "15000 µL"
+[well.source]
+kind = "document"
+document = "Corning product page 430791 (capacity 15 mL)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polypropylene"
+[materials.body.source]
+kind = "document"
+document = "Corning product page 430791 (clear polypropylene body)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Corning product page 430791 (sterile)"
+revision = "retrieved 2026-11"
+[[materials.body.overrides]]
+property = "max_temperature"
+value = "120 °C"
+[materials.body.overrides.source]
+kind = "document"
+document = "Corning product page 430791 (temperature range -80 to 120 °C)"
+revision = "retrieved 2026-11"
+[[materials.body.overrides]]
+property = "min_temperature"
+value = "-80 °C"
+[materials.body.overrides.source]
+kind = "document"
+document = "Corning product page 430791 (temperature range -80 to 120 °C)"
+revision = "retrieved 2026-11"

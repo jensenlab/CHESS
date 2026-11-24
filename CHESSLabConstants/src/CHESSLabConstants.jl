@@ -2,6 +2,9 @@ module CHESSLabConstants
 
 using CHESSCore, Unitful, DataFrames, SQLite, DBInterface, HTTP, JSON
 
+# Product data (materials, holding interfaces, labware, heads, instruments and configurations), one TOML file per entry.
+CHESSCore.@library_data "../library"
+
 include("./pubchem.jl")
 include("./chemicals/chemical_utils.jl")
 include("./pubchem_audit.jl")

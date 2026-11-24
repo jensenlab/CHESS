@@ -1,0 +1,9 @@
+vendor = "Generic"
+catalog_number = "n/a"
+product_name = "Temperature controller"
+[capabilities]
+actuatable_attributes = ["Temperature"]
+performable_operations = ["set_attribute!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

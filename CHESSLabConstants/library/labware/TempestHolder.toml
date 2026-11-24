@@ -1,0 +1,17 @@
+vendor = "Formulatrix"
+catalog_number = "Tempest"
+product_name = "Tempest bottle and tube holder, 6 positions"
+interfaces = ["TempestHolderSeat"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "40 mm"
+pitch_y = "40 mm"
+rows = 1
+cols = 6
+accepts = ["Conical15Bore", "Conical50Bore", "CultureTubeBore", "CryoTubeBore", "BottleSeat"]
+[layout.source]
+kind = "estimate"
+origin = "1 x 6 grid from the former registry; pitch is a placeholder"

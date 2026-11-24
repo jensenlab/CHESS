@@ -1,0 +1,6 @@
+description = "Jensen lab Tempest with its bottle and tube holder."
+instrument = "Tempest"
+
+[[installed]]
+slot = "holder"
+labware = "TempestHolder"

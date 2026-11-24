@@ -1,0 +1,34 @@
+vendor = "Fisher"
+catalog_number = "FB-800-1000"
+product_name = "Fisherbrand reusable glass media bottle with cap, 1000 mL"
+interfaces = ["BottleSeat"]
+[body]
+[body.shape]
+kind = "cylinder"
+diameter = "101 mm"
+height = "225 mm"
+[body.source]
+kind = "document"
+document = "Fisher Scientific / Thermo Fisher catalog listing FB8001000 via distributor listings (diameter 3.9 in, height 225 mm); not a vendor drawing"
+revision = "retrieved 2026-11"
+[layout]
+[[layout.slots]]
+name = "1"
+x = "50.5 mm"
+y = "50.5 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well at the axis of the bottle"
+[well]
+capacity = "1000000 µL"
+[well.source]
+kind = "document"
+document = "Fisher Scientific catalog listing FB8001000 (1000 mL)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "borosilicate_glass"
+[materials.body.source]
+kind = "document"
+document = "Fisher Scientific catalog listing FB8001000 (borosilicate glass, GL 45)"
+revision = "retrieved 2026-11"

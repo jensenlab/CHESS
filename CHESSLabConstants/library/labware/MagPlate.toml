@@ -1,0 +1,14 @@
+vendor = "n/a"
+catalog_number = "n/a"
+product_name = "Magnetic plate base"
+notes = "The former registry has no vendor, catalog number or dimensions for it; it takes any SBS plate, and geometry decides which actually fit."
+interfaces = ["SBSFootprint"]
+[layout]
+[[layout.slots]]
+name = "plate"
+x = "63.88 mm"
+y = "42.74 mm"
+accepts = ["SBSFootprint"]
+[layout.source]
+kind = "estimate"
+origin = "one open slot at the centre of the standard footprint; no vendor drawing"

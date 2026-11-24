@@ -1,0 +1,19 @@
+vendor = "Fisher"
+catalog_number = "149569C"
+product_name = "10 mL culture tube"
+notes = "No listing for this catalog number was found; borosilicate 16 x 100 mm culture tubes of Fisher Scientific hold about 12 mL."
+interfaces = ["CultureTubeBore"]
+[layout]
+[[layout.slots]]
+name = "1"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well; position not modelled"
+[well]
+capacity = "10000 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

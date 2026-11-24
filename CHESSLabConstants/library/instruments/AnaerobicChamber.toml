@@ -1,0 +1,15 @@
+vendor = "n/a"
+catalog_number = "n/a"
+product_name = "Anaerobic chamber (Panopticon enclosure)"
+notes = "Holds the plate readers, PlateCarousel, PlateStack and PlateCrane; containment of instruments is a location relation, not a slot."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "climate_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

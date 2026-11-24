@@ -1,0 +1,9 @@
+vendor = "Hamilton"
+catalog_number = "Nimbus"
+product_name = "Nimbus 1-channel head"
+interfaces = ["NimbusChannelMount"]
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

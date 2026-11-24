@@ -1,0 +1,17 @@
+vendor = "Hamilton"
+catalog_number = "Nimbus"
+product_name = "Nimbus 50 mL conical tube rack, 2 x 3"
+interfaces = ["NimbusRackFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "30 mm"
+pitch_y = "30 mm"
+rows = 2
+cols = 3
+accepts = ["Conical50Bore"]
+[layout.source]
+kind = "estimate"
+origin = "2 x 3 grid from the former registry; pitch is a placeholder"

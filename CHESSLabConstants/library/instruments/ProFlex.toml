@@ -1,0 +1,44 @@
+vendor = "Thermo"
+catalog_number = "ProFlex"
+product_name = "ProFlex 3 x 32-well PCR system"
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "block_1"
+x = "150 mm"
+y = "100 mm"
+form = "cell_grid"
+rows = 8
+cols = 4
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["PCRBlockWell"]
+[[layout.slots]]
+name = "block_2"
+x = "300 mm"
+y = "100 mm"
+form = "cell_grid"
+rows = 8
+cols = 4
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["PCRBlockWell"]
+[[layout.slots]]
+name = "block_3"
+x = "450 mm"
+y = "100 mm"
+form = "cell_grid"
+rows = 8
+cols = 4
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["PCRBlockWell"]
+[layout.fixed_heads]
+controller = "temperature_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

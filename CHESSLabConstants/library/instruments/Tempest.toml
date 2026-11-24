@@ -1,0 +1,34 @@
+vendor = "Formulatrix"
+catalog_number = "Tempest"
+product_name = "Tempest"
+notes = "Magazines are stacks of 12 plates (1/12 each in the former rules)."
+[layout]
+[[layout.slots]]
+name = "head"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "holder"
+x = "100 mm"
+y = "100 mm"
+accepts = ["TempestHolderSeat"]
+[[layout.slots]]
+name = "input_stack"
+x = "300 mm"
+y = "100 mm"
+form = "stack"
+capacity = 12
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "output_stack"
+x = "500 mm"
+y = "100 mm"
+form = "stack"
+capacity = 12
+accepts = ["SBSFootprint"]
+[layout.fixed_heads]
+head = "tempest_head"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

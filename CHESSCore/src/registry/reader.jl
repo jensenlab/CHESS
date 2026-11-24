@@ -42,6 +42,24 @@ function read_string(r::Fields,key::AbstractString;required::Bool=true)
     String(v)
 end
 
+# Evaluates a unit expression (`mm`, `mL/s`, `m^2`) by lookup. `Unitful.uparse` is avoided because it `eval`s into
+# `Unitful`, which is an error when a registry loads from a module `__init__` during another package's precompilation.
+function _unit_value(ex)
+    if ex isa Symbol
+        for mod in (Unitful,JensenLabUnits)
+            isdefined(mod,ex) && (v = getfield(mod,ex); v isa Unitful.Units && return v)
+        end
+        error("unknown unit $ex")
+    elseif ex isa Number
+        ex
+    elseif ex isa Expr && ex.head === :call && ex.args[1] in (:*,:/,:^)
+        f = getfield(Base,ex.args[1])
+        foldl(f,map(_unit_value,ex.args[2:end]))
+    else
+        error("unsupported unit expression $ex")
+    end
+end
+
 """
     parse_quantity(text)
 
@@ -52,7 +70,7 @@ function parse_quantity(text::AbstractString)
     m = match(r"^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+(\S.*?)\s*$",text)
     m === nothing && throw(ArgumentError("\"$text\" is not a quantity; write a number, a space and a unit, as in \"127.76 mm\""))
     unit = try
-        Unitful.uparse(m[2];unit_context=[Unitful,JensenLabUnits])
+        _unit_value(Meta.parse(m[2]))
     catch
         throw(ArgumentError("unknown unit \"$(m[2])\" in \"$text\""))
     end

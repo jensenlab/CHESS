@@ -1,0 +1,16 @@
+vendor = "Hudson"
+catalog_number = "Stack Base"
+product_name = "Plate stack, 2 stacks of 15 plates"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "130 mm"
+pitch_y = "90 mm"
+rows = 15
+cols = 2
+accepts = ["SBSFootprint"]
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

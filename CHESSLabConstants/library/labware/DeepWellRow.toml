@@ -1,0 +1,23 @@
+vendor = "n/a"
+catalog_number = "n/a"
+product_name = "8-trough reservoir with SBS footprint"
+notes = "Eight horizontal troughs, each a whole plate row."
+interfaces = ["SBSFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "63.88 mm"
+origin_y = "11.24 mm"
+pitch_x = "1 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 1
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "trough positions at the standard well pitch of ANSI/SLAS 4-2004 along the plate; troughs are centred on the plate"
+[well]
+capacity = "20000 µL"
+[well.source]
+kind = "estimate"
+origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"

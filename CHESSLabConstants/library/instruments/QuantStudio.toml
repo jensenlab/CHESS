@@ -1,0 +1,20 @@
+vendor = "Thermo"
+catalog_number = "QuantStudio"
+product_name = "QuantStudio real-time PCR system"
+notes = "Model within the QuantStudio line not recorded in the former registry."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "block"
+x = "100 mm"
+y = "100 mm"
+accepts = ["SBSFootprint"]
+[layout.fixed_heads]
+controller = "temperature_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

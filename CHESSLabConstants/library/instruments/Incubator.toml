@@ -1,0 +1,27 @@
+vendor = "Thermo"
+catalog_number = "n/a"
+product_name = "Incubator with 3 shelves"
+notes = "The former registry declares three shelves and no occupancy rule for them, so the shelves accept nothing here."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "shelf_1"
+x = "0 mm"
+y = "0 mm"
+[[layout.slots]]
+name = "shelf_2"
+x = "0 mm"
+y = "400 mm"
+[[layout.slots]]
+name = "shelf_3"
+x = "0 mm"
+y = "800 mm"
+[layout.fixed_heads]
+controller = "climate_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

@@ -1,0 +1,17 @@
+vendor = "Formulatrix"
+catalog_number = "Mantis"
+product_name = "Mantis 50 mL conical holder, 4 positions"
+interfaces = ["MantisConicalHolderSeat"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "30 mm"
+pitch_y = "30 mm"
+rows = 4
+cols = 1
+accepts = ["Conical50Bore"]
+[layout.source]
+kind = "estimate"
+origin = "4 x 1 grid from the former registry; pitch is a placeholder"

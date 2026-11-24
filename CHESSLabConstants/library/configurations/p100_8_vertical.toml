@@ -1,0 +1,6 @@
+description = "Benchtop with the p100_8 8-channel head held vertically (8 x 1)."
+instrument = "BenchDeck"
+
+[[installed]]
+slot = "pipette"
+head = "p100_8"
