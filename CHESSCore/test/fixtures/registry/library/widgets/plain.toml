@@ -1,0 +1,9 @@
+description = "A widget with explicit values only"
+height = "3 cm"
+material = "polystyrene"
+
+[colour_group]
+colour = "red"
+[colour_group.source]
+kind = "estimate"
+origin = "fixture"

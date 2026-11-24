@@ -5,7 +5,8 @@
     register_lab(lab_module::Module)
 
 Makes CHESSCore aware of lab objects defined in a new lab module and allows the string macros [`@spc_str`](@ref) and [`@org_str`](@ref) to work with the objects.
-When defining new lab objects, make sure to call `register_lab`.
+When defining new lab objects, make sure to call `register_lab`. Data-file libraries the module declares with
+[`@library_data`](@ref) are loaded into the registries (see [`load_library`](@ref)).
 
 Example:
 
@@ -36,6 +37,7 @@ function register_lab(lab_module::Module)
         merge!(CHESSCore.attribute_kinds,_attributekinds(lab_module))
         merge!(CHESSCore.read_kinds,_readkinds(lab_module))
         merge!(CHESSCore.stock_recipes,_stockrecipes(lab_module))
+        foreach(load_library,_library_dirs(lab_module))
     end
 
 

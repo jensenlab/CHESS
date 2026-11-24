@@ -9,6 +9,7 @@ using
     Dates, # Read's own recorded time
     Printf, # fixed-precision number formatting for stock displays
     StringDistances # used for computing chemical and organism hints
+import SHA, TOML # content hashes; data-file registries
 import PeriodicTable # atomic masses for elemental formulas; used qualified so its `elements` and `Element` names stay out of this module
 import Base: +,-,*,/,convert, show ,sort , promote_rule,round , in, ==,empty!, hash, isapprox # all overloaded by this package
 import AbstractTrees: children,parent,nodevalue
@@ -90,6 +91,18 @@ include("./interop/dataframe_interface.jl")
 include("./interop/location_interchange.jl")
 include("./interop/registry_summary.jl")
 
+include("./registry/errors.jl")
+include("./registry/source.jl")
+include("./registry/registry.jl")
+include("./registry/hash.jl")
+include("./registry/reader.jl")
+include("./registry/families.jl")
+include("./registry/loader.jl")
+include("./registry/materials.jl")
+include("./registry/interfaces.jl")
+define_registry!(Material)
+define_registry!(HoldingInterface)
+
 export WellCapacityError, MixingError, LockedLocationError, AlreadyLocatedInError,OccupancyError #exceptions
 export FixedMembershipError, AmbiguousOccupancyRuleError, ChildNotFoundError, AmbiguousChildNameError, UncommittedLocationError
 export JensenLabUnits # custom units
@@ -143,4 +156,14 @@ export lot_to_dict, dict_to_lot, attribute_to_dict, dict_to_attribute, read_to_d
 export string_to_component, component_to_string, reagent_df, component_df, all_reagents, all_components, concentration
 export vc_to_stock, stock_to_vc, q_to_stock, stock_to_q
 export registry_summary
+# data-file registries
+export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, entries, content_hash, entry_identity
+export RegistryLoadError, DuplicateEntryError, UnknownEntryError
+export Source, DocumentSource, MeasuredSource, EstimateSource
+export load_entry, load_directory, load_library, @library_data, register_family!, family_names
+export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff
+export HoldingInterface, Predicate, register_predicate!, check_interface, require_interfaces
+# helpers for entry types defined in other packages; reached as CHESSCore.name
+public registry_name, parse_entry, identity_fields, validate, registry_directory, Fields, Group
+public read_string, read_quantity, read_table, read_group, read_source, read_reference, fail, parse_quantity
 end # module CHESSCore

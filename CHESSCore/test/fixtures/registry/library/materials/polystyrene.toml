@@ -1,0 +1,9 @@
+# Only the temperature range is supported by a source; the optical cutoff is left out and reads as unknown.
+description = "General purpose polystyrene"
+
+[temperature]
+max = "70 °C"
+[temperature.source]
+kind = "measured"
+by = "Fixture Lab"
+date = 2025-03-01

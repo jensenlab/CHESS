@@ -1,0 +1,10 @@
+family = "round"
+
+[family_args]
+diameter = "10 mm"
+
+[colour_group]
+colour = "blue"
+[colour_group.source]
+kind = "estimate"
+origin = "fixture"
