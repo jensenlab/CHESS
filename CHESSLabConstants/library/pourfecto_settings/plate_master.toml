@@ -1,0 +1,33 @@
+description = "Plate master with four plate positions."
+configuration = "plate_master"
+
+[deck]
+size = [2, 2]
+
+[[position]]
+name = "Position A1"
+slots = ["A1"]
+role = "both"
+shape = "rectangle"
+cell = [1, 1]
+
+[[position]]
+name = "Position A2"
+slots = ["A2"]
+role = "both"
+shape = "rectangle"
+cell = [1, 2]
+
+[[position]]
+name = "Position B1"
+slots = ["B1"]
+role = "both"
+shape = "rectangle"
+cell = [2, 1]
+
+[[position]]
+name = "Position B2"
+slots = ["B2"]
+role = "both"
+shape = "rectangle"
+cell = [2, 2]

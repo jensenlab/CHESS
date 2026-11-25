@@ -1,48 +1,13 @@
 abstract type Nimbus <: InstrumentModel end
 
-piston_nimbus = Piston{ContinuousActuator, MultiRepeater}(
-    (25u"µL",1000u"µL"),
-    (25u"µL",1000u"µL"),
-    1
-)
-
-nimbus_head_mask = trues(1,1) 
-
-nimbus_channels = [Channel(1000u"µL")]
-
-nimbus_head = Head{Nimbus}([piston_nimbus],nimbus_channels, nimbus_head_mask)
-
 # Headroom batch_design keeps free of every channel load at its default settings; see effective_capacity.
 compiler_reserve(::Type{Nimbus}) = NIMBUS_ASPIRATE_BUFFER + NIMBUS_DEAD_VOLUME_BUFFER + nimbus_rounding_margin()
 
-# Define our available racks
-#15 mL tube
-tuberack15mL_0001=ConstrainedPosition("TubeRack15ML_WellNames_0001",Set([:Conical15]),(4,6),true,true,"circle")
-# 50 mL tube
-tuberack50mL_0001=ConstrainedPosition("TubeRack50ML_WellNames_0001",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0002=ConstrainedPosition("TubeRack50ML_WellNames_0002",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0003=ConstrainedPosition("TubeRack50ML_WellNames_0003",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0004=ConstrainedPosition("TubeRack50ML_WellNames_0004",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0005=ConstrainedPosition("TubeRack50ML_WellNames_0005",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0006=ConstrainedPosition("TubeRack50ML_WellNames_0006",Set([:Conical50]),(2,3),true,true,"circle")
-
-# 2 mL deep well plate
-# Explicit kind names, not product categories. This constant removes a literal-Set
-# duplication (used below twice) and also feeds nimbus_admissible_kinds further down, which Mask uses.
+# Explicit kind names, not product categories. The union of every kind a Nimbus deck position admits;
+# a position admits the kinds its slot holds (see `LiquidHandling`/`Configuration(::PourfectoSettings)`) that
+# the mask rules below operate on.
 const nimbus_deep_well_kinds = Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow])
-Cos_96_DW_2mL_0001=ConstrainedPosition("Cos_96_DW_2mL_0001",nimbus_deep_well_kinds,(1,1),true,true,"rectangle")
-Cos_96_DW_2mL_0002=ConstrainedPosition("Cos_96_DW_2mL_0002",nimbus_deep_well_kinds,(1,1),true,true,"rectangle")
-
-# The union of every kind admitted by any of Nimbus's deck slots -- Mask represents head capability,
-# independent of which physical slot a given instance sits in, so it gates on the union, while each
-# ConstrainedPosition above keeps its own narrower, slot-specific set unchanged.
 const nimbus_admissible_kinds = union(Set([:Conical15,:Conical50]), nimbus_deep_well_kinds)
-
-
-nimbus_deck = [Cos_96_DW_2mL_0001 tuberack50mL_0001 tuberack50mL_0002 EmptyPosition("tip rack"); tuberack50mL_0003 tuberack50mL_0004 tuberack50mL_0005 tuberack50mL_0006]
-
-
-register_instrument!(Configuration{Nimbus}(nimbus_head,nimbus_deck,InstrumentSettings("max_tip_use" => 10);instrument=CHESSCore.lookup_product("Nimbus")); name="nimbus")
 
 ## Nimbus Masks
 
@@ -51,56 +16,7 @@ const nimbus_mask_rules = [
     MaskRule(nimbus_admissible_kinds, :dispense, :sliding_window, (;)),
 ]
 Mask(h::Head{Nimbus},l::Labware) = build_mask_from_rules(h,l,nimbus_mask_rules)
-mask_rules_for(::Configuration{Nimbus}) = nimbus_mask_rules
-
-
-
-"""
-    nimbus_well(position::DeckPosition, slot::Int) -> String
-
-Translate a bare linear slot index (as produced by the shared, `Int`-typed
-[`slotting_greedy`](@ref)/`SlottingDict` machinery) into an unambiguous well-name string (`"A1"`,
-`"B3"`, ...) using `position`'s `(rows,cols)` grid shape. This is the fix for a physical
-mis-pipetting bug: a bare integer slot number had no documented row-major/column-major convention
-tying it to a real tube position on the deck, so it could mean different physical slots to
-Pourfecto than to a human reading the Nimbus software/deck layout. Uses the same
-`CartesianIndices`/[`cartesian_to_well`](@ref) convention already applied to plate wells elsewhere
-in this file (`convert_design`'s `CartesianIndices(CHESSCore.wells(...))`), so a rack slot `i`
-and a plate well `i` are numbered consistently.
-"""
-nimbus_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slots(position))[slot])
-
-## Nimbus Waste Conical
-#
-# One slot on the physical Nimbus deck permanently holds a Conical50 tube used as liquid waste for
-# the Blowout path (see batch_design's insert_blowouts) -- a real, always-present piece of hardware,
-# not something chosen per-protocol. TubeRack50ML_WellNames_0006, well A3 is the slot nearest the tip
-# rack and waste area on the real deck. This is reserved unconditionally (every Nimbus compile,
-# whether or not that particular protocol uses insert_blowouts), since the tube is physically there
-# regardless.
-#
-# nimbus_waste_slot stays a plain Int: it's only used to pin the reserved slot in the shared,
-# Int-typed SlottingDict (see slotting_greedy override below). nimbus_waste_target is the value that
-# actually reaches the compiled CSV (as a Blowout row's position), so it's translated to a well
-# string via nimbus_well.
-const nimbus_waste_conical = build_location(CHESSCore.lookup_product("Conical50"),"NimbusWasteConical")
-const nimbus_waste_slot = 5
-const nimbus_waste_target = (tuberack50mL_0006.name,nimbus_well(tuberack50mL_0006,nimbus_waste_slot))
-
-"""
-    slotting_greedy(labware::Vector{<:Labware}, config::Configuration{Nimbus}) -> SlottingDict
-
-Nimbus-specific override: pins [`nimbus_waste_conical`](@ref) to its fixed physical slot
-(`TubeRack50ML_WellNames_0006`, well `$(nimbus_well(tuberack50mL_0006,nimbus_waste_slot))`, nearest the tip rack) before delegating
-everything else to the generic [`slotting_greedy`](@ref). That slot is a permanent fixture on the
-real Nimbus deck -- excluded from ordinary source/target slotting on every compile, independent of
-whether the protocol actually uses the Blowout path, exactly like [`Cobra`](@ref)'s
-`packing_greedy` override reflects its own instrument-specific deck constraints.
-"""
-function slotting_greedy(labware::Vector{<:Labware},config::Configuration{Nimbus})
-    pinned = SlottingDict(nimbus_waste_conical => (tuberack50mL_0006,nimbus_waste_slot))
-    return slotting_greedy(vcat(labware,[nimbus_waste_conical]),config;pinned)
-end
+mask_rules(::Type{Nimbus}) = nimbus_mask_rules
 
 
 
@@ -132,7 +48,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
             end 
             push!(source_id,s_slot.name)
             if length(source) ==1
-                push!(source_position,nimbus_well(s_slot,s_pos))
+                push!(source_position,slot_well(s_slot,s_pos))
             else
                 pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[with_src_index[row]])
                 push!(source_position,pos)
@@ -142,7 +58,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
             d_slot,d_pos = slotting[destination]
             push!(destination_id,d_slot.name)
             if length(destination) == 1
-                push!(destination_position,nimbus_well(d_slot,d_pos))
+                push!(destination_position,slot_well(d_slot,d_pos))
             else
                 pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(destination))[within_tgt_index[col]])
                 push!(destination_position,pos)
@@ -164,7 +80,7 @@ end
 """
     batch_design(df::DataFrame, config::Configuration{Nimbus}; batch_ordering::Symbol=:greedy,
                  volume_precision::Int=1, insert_blowouts::Bool=true,
-                 waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_waste_target,
+                 waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=waste_location(config),
                  dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01, polish_clustering::Bool=false,
                  polish_max_iterations::Int=1000) -> DataFrame
 
@@ -209,9 +125,9 @@ When `insert_blowouts=true`, a batch that's immediately followed by a re-aspirat
 tip (no tip change between them) gets a trailing `Blowout` row at `waste_target`, sized to drain
 `dead_volume_buffer` before the next aspirate -- that batch's own aspirate volume is then sized to
 cover its dispenses *plus* the buffer (the blowout is the last value in its cycle, so it absorbs
-the rounding remainder). `waste_target` defaults to [`nimbus_waste_target`](@ref) -- the
-permanently-reserved waste conical (`TubeRack50ML_WellNames_0006`, well `$(nimbus_well(tuberack50mL_0006,nimbus_waste_slot))`, see
-[`slotting_greedy`](@ref)'s `Configuration{Nimbus}` override) -- so callers using the default deck
+the rounding remainder). `waste_target` defaults to [`waste_location`](@ref) -- the
+permanently-reserved waste conical of the configuration, see
+[`slotting_greedy`](@ref)) -- so callers using the default deck
 layout don't need to supply it; pass a different `(labware id, position)` tuple to target something
 else. A positive `dead_volume_buffer` (in µL, `< capacity`, default `20.0`) is required when
 `insert_blowouts=true`. Batch formation reserves headroom for `dead_volume_buffer` for *every*
@@ -230,7 +146,7 @@ behavior exactly.
 """
 function batch_design(df::DataFrame, config::Configuration{Nimbus}; batch_ordering::Symbol=:greedy,
     volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
-    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_waste_target,
+    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=waste_location(config),
     dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER, polish_clustering::Bool=false, polish_max_iterations::Int=1000)
 
     capacity = ustrip(uconvert(u"µL", dispense_channels(head(config))[1].capacity))
@@ -324,7 +240,7 @@ end
 """
     write_instrument_files(directory, design, source, target, config::Configuration{Nimbus}, slotting=slotting_greedy(...);
                             batch_ordering::Symbol=:greedy, volume_precision::Int=1, insert_blowouts::Bool=true,
-                            waste_target=nimbus_waste_target, dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01,
+                            waste_target=waste_location(config), dead_volume_buffer::Real=20.0, aspirate_buffer::Real=0.01,
                             polish_clustering::Bool=false, polish_max_iterations::Int=1000, kwargs...)
 
 Compile a `design` into a Nimbus protocol CSV written to `directory`. Unlike the generic
@@ -353,8 +269,8 @@ that aspirate: always on a source change, and periodically thereafter per the in
 -- see [`batch_design`](@ref). **`insert_blowouts` defaults to `true`, with `dead_volume_buffer`
 defaulting to `20.0` µL** -- compiling with none of these three kwargs supplied still inserts
 `Blowout` rows wherever a re-aspirate happens under the same tip. `waste_target` defaults to the
-permanently-reserved waste conical ([`nimbus_waste_target`](@ref)) automatically excluded from
-ordinary source/target slotting (see `slotting_greedy`'s `Configuration{Nimbus}` override), so it
+permanently-reserved waste conical ([`waste_location`](@ref)) automatically excluded from
+ordinary source/target slotting (see [`slotting_greedy`](@ref)), so it
 doesn't need to be supplied explicitly either. Pass `insert_blowouts=false` to disable the path
 entirely.
 
@@ -365,7 +281,7 @@ behavior exactly.
 """
 function write_instrument_files(directory::AbstractString,design::DataFrame,source::Vector{<:Labware},target::Vector{<:Labware},config::Configuration{Nimbus},slotting::SlottingDict=slotting_greedy(vcat(source,target),config);
     batch_ordering::Symbol=:greedy, volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
-    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_waste_target,
+    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=waste_location(config),
     dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER, polish_clustering::Bool=false, polish_max_iterations::Int=1000, kwargs...)
     # input error handling
     S,T = size(design)

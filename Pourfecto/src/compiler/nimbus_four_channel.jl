@@ -43,33 +43,6 @@
 # become intractable past ~100 jobs (our own protocols already exceed that).
 
 """
-    nimbus_4ch_well(position::DeckPosition, slot::Int) -> String
-
-Translate a bare linear slot index into a well-name string ("A1", "B3", ...), same convention as
-[`nimbus_well`](@ref) in `instruments/Nimbus.jl` -- reimplemented independently here rather than
-called into, per this module's "no shared code paths with Nimbus.jl" design decision.
-"""
-nimbus_4ch_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slots(position))[slot])
-
-## Waste conical -- same physical reserved slot as single-channel Nimbus (same real hardware),
-## defined independently so this file has no reference into Nimbus.jl's own bindings.
-const nimbus_4ch_waste_conical = build_location(CHESSCore.lookup_product("Conical50"),"NimbusFourChannelWasteConical")
-const nimbus_4ch_waste_slot = 5
-const nimbus_4ch_waste_target = (tuberack50mL_0006_4ch.name,nimbus_4ch_well(tuberack50mL_0006_4ch,nimbus_4ch_waste_slot))
-
-"""
-    slotting_greedy(labware::Vector{<:Labware}, config::Configuration{NimbusFourChannel}) -> SlottingDict
-
-Pins [`nimbus_4ch_waste_conical`](@ref) to its fixed physical slot before delegating to the generic
-`slotting_greedy`, mirroring single-channel Nimbus's own override (reimplemented independently, per
-this module's design decisions).
-"""
-function slotting_greedy(labware::Vector{<:Labware},config::Configuration{NimbusFourChannel})
-    pinned = SlottingDict(nimbus_4ch_waste_conical => (tuberack50mL_0006_4ch,nimbus_4ch_waste_slot))
-    return slotting_greedy(vcat(labware,[nimbus_4ch_waste_conical]),config;pinned)
-end
-
-"""
     convert_design_four_channel(design, sources, targets, slotting, config::Configuration{NimbusFourChannel}) -> DataFrame
 
 Flatten `design` (a source-well x destination-well volume matrix) into a per-transfer row list,
@@ -101,7 +74,7 @@ function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware
             design[row,col] == 0 && continue
             push!(source_id,s_slot.name)
             if length(source) == 1
-                push!(source_position,nimbus_4ch_well(s_slot,s_pos))
+                push!(source_position,slot_well(s_slot,s_pos))
             else
                 pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[within_src_index[row]])
                 push!(source_position,pos)
@@ -111,7 +84,7 @@ function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware
             d_slot,d_pos = slotting[destination]
             push!(destination_id,d_slot.name)
             if length(destination) == 1
-                push!(destination_position,nimbus_4ch_well(d_slot,d_pos))
+                push!(destination_position,slot_well(d_slot,d_pos))
             else
                 pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(destination))[within_tgt_index[col]])
                 push!(destination_position,pos)
@@ -602,7 +575,7 @@ See each function's docstring for the full pipeline detail.
 function batch_design_four_channel(df::DataFrame, config::Configuration{NimbusFourChannel};
     n_channels::Int=settings(config)["n_channels"],
     volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
-    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_4ch_waste_target,
+    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=waste_location(config),
     dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER,
     priming::Bool=false, priming_volume::Real=50.0, priming_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nothing,
     channel_order::Union{Nothing,AbstractVector}=nothing, synchronize_reloads::Bool=true)
@@ -641,7 +614,7 @@ end
 # (channel capacity, effective capacity) in µL: the effective capacity reserves headroom for the
 # aspirate buffer, the dead volume drained by blowouts, and rounding
 function four_channel_capacities(config::Configuration{NimbusFourChannel}; volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
-    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_4ch_waste_target,
+    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=waste_location(config),
     dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER)
     capacity = ustrip(uconvert(u"µL", dispense_channels(head(config))[1].capacity))
     if insert_blowouts
@@ -697,7 +670,7 @@ function source_position_order(key::Tuple)
     return (string(key[1]), rc[2], rc[1])
 end
 
-slot_position_order(s::Tuple{DeckPosition,Int}) = source_position_order((s[1].name, nimbus_4ch_well(s[1],s[2])))
+slot_position_order(s::Tuple{DeckPosition,Int}) = source_position_order((s[1].name, slot_well(s[1],s[2])))
 
 function four_channel_permutations(v::AbstractVector)
     length(v) <= 1 && return [collect(v)]
@@ -803,7 +776,7 @@ function place_labware(slotting::SlottingDict,design::DataFrame,sources::Vector{
     reload_weight::Real=8.0)
     all(s -> kindname(s) == :Conical50, sources) || return slotting
     df = convert_design_four_channel(design,sources,targets,slotting,config)
-    key_of(lw) = (slotting[lw][1].name, nimbus_4ch_well(slotting[lw][1],slotting[lw][2]))
+    key_of(lw) = (slotting[lw][1].name, slot_well(slotting[lw][1],slotting[lw][2]))
     rows_of = Dict{Tuple{String,String},Vector{Int}}()
     for r in 1:nrow(df)
         push!(get!(rows_of,(df[r,"Source Labware ID"],string(df[r,"Source Position ID"])),Int[]),r)
@@ -914,7 +887,7 @@ without a catch-all here, a solve-only keyword like `optimizer` would otherwise 
 function write_instrument_files(directory::AbstractString,design::DataFrame,source::Vector{<:Labware},target::Vector{<:Labware},config::Configuration{NimbusFourChannel},slotting::SlottingDict=place_labware(slotting_greedy(vcat(source,target),config),design,source,target,config);
     n_channels::Int=settings(config)["n_channels"],
     volume_precision::Int=NIMBUS_VOLUME_PRECISION, insert_blowouts::Bool=true,
-    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_4ch_waste_target,
+    waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=waste_location(config),
     dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER,
     priming::Bool=false, priming_volume::Real=50.0, priming_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nothing,
     kwargs...)

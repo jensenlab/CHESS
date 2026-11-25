@@ -54,6 +54,41 @@ end
 
 
 """
+    slot_well(position::DeckPosition, slot::Int) -> String
+
+Translate a bare linear slot index (as produced by the `Int`-typed [`slotting_greedy`](@ref)/`SlottingDict`
+machinery) into an unambiguous well name (`"A1"`, `"B3"`, ...) using `position`'s `(rows,cols)` grid shape.
+A bare integer has no row-major or column-major meaning on a real deck, so instrument files that name a
+tube position write this string. It uses the `CartesianIndices`/[`cartesian_to_well`](@ref) convention
+applied to plate wells elsewhere, so a rack slot `i` and a plate well `i` are numbered consistently.
+"""
+slot_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slots(position))[slot])
+
+"""
+    waste_location(config::Configuration) -> Union{Nothing,Tuple{String,String}}
+
+The `(deck position name, well)` of the `config`'s reserved waste fixture, where blowouts are discarded, or
+`nothing` if it has none. This is the default `waste_target` of the Nimbus batching functions. See [`Reserved`](@ref).
+"""
+function waste_location(config::Configuration)
+    i = findfirst(r -> r.waste,reserved(config))
+    isnothing(i) && return nothing
+    r = reserved(config)[i]
+    (r.position.name,slot_well(r.position,r.slot))
+end
+
+"""
+    deck_position(config::Configuration, name::AbstractString) -> DeckPosition
+
+The position of `config`'s deck called `name`.
+"""
+function deck_position(config::Configuration,name::AbstractString)
+    i = findfirst(p -> p.name == name,vec(deck(config)))
+    isnothing(i) && throw(ArgumentError("the deck of $(CHESSCore.name(config)) has no position \"$name\"; positions: $(join([p.name for p in deck(config)],", "))"))
+    vec(deck(config))[i]
+end
+
+"""
     slotting_greedy(labware::Vector{<:Labware}, config::Configuration; pinned::SlottingDict=SlottingDict()) -> SlottingDict
 
 Greedily assign each piece of `labware` to an open, admissible deck slot on `config`'s deck. Labware
@@ -63,19 +98,17 @@ shares that slot. Errors if any labware can't be placed on `config`'s deck at al
 in the `not_placed` local (not currently surfaced -- see [`packing_greedy`](@ref), which calls this
 repeatedly to produce one or more slotting solutions covering everything).
 
-`pinned` pre-seeds the result with fixed `labware => (position,slot)` assignments -- e.g. a
-permanently-mounted fixture that always occupies the same physical deck slot -- before the greedy
-loop runs; those slots are removed from consideration for every other piece of labware, and pinned
-labware is skipped by the ordinary placement loop. Empty by default, so existing callers see no
-behavior change. See `Nimbus.jl`'s `slotting_greedy(::Vector{<:Labware},::Configuration{Nimbus})`
-override for a worked example (a reserved waste-conical slot).
+The [`reserved`](@ref) fixtures of `config` (installed hardware such as a waste conical) occupy their slots
+in every result, and no other labware is placed there. `pinned` adds further fixed `labware => (position,slot)`
+assignments, which are removed from consideration the same way. Pinned and reserved labware is skipped by
+the ordinary placement loop.
 """
 function slotting_greedy(labware::Vector{<:Labware},config::Configuration;pinned::SlottingDict=SlottingDict())
-
+    pinned = merge(SlottingDict(r.labware => (r.position,r.slot) for r in reserved(config)),pinned)
     for lw in labware
+        CHESSCore.name(lw) in CHESSCore.name.(collect(keys(pinned))) && continue
         can_place(lw,config) || error("labware type $(typeof(lw)) cannot be placed on a $(CHESSCore.name(config)) deck")
     end
-
     slotting = SlottingDict()
     open_slots = Set{Tuple{DeckPosition,Int}}()
 

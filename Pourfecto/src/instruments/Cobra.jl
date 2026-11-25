@@ -7,41 +7,34 @@ non-trivial instrument integration -- a real `Mask`/`MaskRule` table, deck layou
 compiler output (SoftLinx XML protocol files plus a `.slvp` workflow file) -- but it is genuinely
 lab-specific and will **not** function correctly in another lab without reconfiguration:
 
-- `cobra_settings["cobra_path"]` (the on-instrument-PC protocol directory) must be set via
-  [`set_cobra_path!`](@ref) before compiling -- [`JENSENLAB_COBRA_PATH`](@ref) is only a convenience
-  seed value for the Jensen Lab's own path, not a usable default anywhere else.
-- `cobra_names` maps labware kinds to this lab's specific SoftLinx plate-type names (e.g.
+- `settings["cobra_path"]` (the on-instrument-PC protocol directory) is set in the lab settings entry
+  (`pourfecto_settings/cobra.toml` of the lab library) and replaced by [`set_cobra_path!`](@ref) when a
+  path has been persisted; compiling without a path is an error.
+- `settings["plate_names"]` maps labware kinds to this lab's specific SoftLinx plate-type names (e.g.
   `"96 Costar"`) -- these must match your own SoftLinx installation's configured plate library, which
   may use different names even for physically identical plates.
 - The XML protocol/`.slvp` workflow templates target Art Robbins' **SoftLinx** scheduling software
   specifically -- a different Cobra deployment (or a different liquid handler entirely) needs its own
   `write_instrument_files` method producing whatever file format its own control software expects.
-- Deck geometry (`cobra_deck`) and mask rules (`cobra_mask_rules`) reflect the physical layout of this
-  lab's specific Cobra unit and may not generalize even to a different Cobra unit with a different
-  deck configuration.
+- The deck is read from the Cobra's CHESS instrument product and the head from its `liquid_handling` facet;
+  the mask rules (`cobra_mask_rules`) reflect the physical layout of this lab's specific Cobra unit and may
+  not generalize even to a different Cobra unit with a different deck configuration.
+
+Settings keys (the `[settings]` table of the lab settings entry):
+
+- `pause=true`: pause over each well before dispensing. If false, the instrument moves continuously while dispensing.
+- `predispenses=0`: force the instrument to predispense a shot of liquid before starting the run.
+- `cobra_path`: the local path the cobra should look for protocol files on the machine running the instrument.
+- `washtime`: how long the wash system should flush the nozzles for.
+- `AspPad`: force the cobra to overaspirate by this factor. Pourfecto takes this into account when planning.
+  Defaults to the `dead_pad` of the head's pistons.
+- `AspDistance=1.5`: how many millimeters above the bottom of the labware the cobra should aspirate from.
+- `maxShot=40`: the maximum single-shot dispense volume, in µL.
 
 See the instrument-authoring guide (`docs/src/manual/instruments.md`) for how to define your own
 instrument in your own package, using this file as a template, rather than modifying it directly.
 """
 abstract type Cobra <: InstrumentModel end
-
-piston_cobra = Piston{ContinuousActuator,MultiRepeater}(
-    (25u"µL",800u"µL"),
-    (0.3u"µL",800u"µL"),
-    1.125
-)
-
-
-cobra_head_mask = falses(4,4) 
-for i in 1:4 
-    cobra_head_mask[i,i] = true 
-end 
-
-
-
-cobra_channels = fill(Channel(1000u"µL"),4) 
-
-cobra_head = Head{Cobra}(fill(piston_cobra,4),cobra_channels, cobra_head_mask)
 
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
@@ -57,55 +50,6 @@ const cobra_mask_rules = [
 ]
 const cobra_wellplate_kinds = union((r.kinds for r in cobra_mask_rules)...)
 
-cobra_deck = [
-    ConstrainedPosition("Cobra Source Position",cobra_wellplate_kinds,(1,1),true,false,"rectangle")
-    ConstrainedPosition("Cobra Destination Position",cobra_wellplate_kinds,(1,1),false,true,"rectangle")# Only two positions allowed to force new protocols for each pair of labware when slotting
-    ]
-
-
-
-
-
-
-"""
-    cobra_settings 
-
-A dictionary with settings for the cobra 
-
-dictionary keys: 
-
-- `pause=true`: pause over each well before dispensing. If false, the instrument moves continuously while dispensing. 
-- `predispenses=0`: force the instrument to predispense a shot of liquid before starting the run. 
-- `cobra_path`: the local path the cobra should look for protocol files on the machine running the instrument. Defaults to a persisted Preferences.jl setting if one has been set with [`set_cobra_path!`](@ref), otherwise `nothing`; must be set (via `set_cobra_path!` or directly with `cobra_settings["cobra_path"] = "..."`) before compiling a protocol.
-- `washtime`: set how long the wash system should flush the nozzles for 
-- `AspPad = 1.125`: Force the cobra to overaspirate by a factor of AspPad. Pourfecto takes this into account when planning
-- `AspDistance = 1.5`: set how many millimeters above the bottom of the labware the cobra should aspirate from.
-- `maxShot = 40`: the maximum single-shot dispense volume, in µL.
-
-
-"""
-cobra_settings=InstrumentSettings(
-    "pause" => true, # pause over each well when dispensing. If false, the instrument sweeps 
-    "predispenses" => 0,
-    "cobra_path" => @load_preference("cobra_path", nothing),
-    "washtime" => 8000, 
-    "AspPad" => piston_cobra.deadPad,
-    "AspDistance" => 1.5 , 
-    "maxShot" => 40
-)
-
-
-register_instrument!(Configuration{Cobra}(cobra_head,cobra_deck,cobra_settings;instrument=CHESSCore.lookup_product("Cobra")); name="cobra")
-
-"""
-    JENSENLAB_COBRA_PATH
-
-The local path to protocol files on the JensenLab's Cobra instrument machine.
-Pass this to [`set_cobra_path!`](@ref) to configure `cobra_path` for that machine,
-e.g. `set_cobra_path!(JENSENLAB_COBRA_PATH)`. Other labs should use their own path instead.
-"""
-const JENSENLAB_COBRA_PATH = "C:\\Users\\Dell\\University of Michigan Dropbox\\Benjamin David\\JensenLab\\Cobra\\"
-
 """
     set_cobra_path!(path)
 
@@ -118,15 +62,16 @@ function set_cobra_path!(path::AbstractString)
     return path
 end
 
-
-const cobra_names=Dict{Symbol,AbstractString}(
-  :DeepWP96=>"Deep Well 2 ml",
-  :WP96=>"96 Costar",
-  :WP384=>"384 Well p/n 3575 3576")
+# a path persisted with `set_cobra_path!` replaces the one of the settings entry
+function apply_preferences!(::Type{Cobra},settings::InstrumentSettings)
+    path = @load_preference("cobra_path",nothing)
+    isnothing(path) || (settings["cobra_path"] = path)
+    return settings
+end
 
 ## Cobra Masks
 Mask(h::Head{Cobra},l::Labware) = build_mask_from_rules(h,l,cobra_mask_rules)
-mask_rules_for(::Configuration{Cobra}) = cobra_mask_rules
+mask_rules(::Type{Cobra}) = cobra_mask_rules
 
 
 ## Cobra Compiling Functions 
@@ -453,7 +398,7 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
   maxASP=ustrip.(uconvert.(u"µL",map(x->x.asp[2],pistons(head(config))) ))
   maxShot=settings(config)["maxShot"]
   cobra_location=settings(config)["cobra_path"]
-  cobra_location === nothing && throw(ArgumentError("cobra_settings[\"cobra_path\"] is not set. Call Pourfecto.set_cobra_path!(\"...\") to set and persist it, or set cobra_settings[\"cobra_path\"] directly for this session only."))
+  cobra_location === nothing && throw(ArgumentError("the \"cobra_path\" setting of the cobra configuration is not set. Call Pourfecto.set_cobra_path!(\"...\") to set and persist it, or set settings(configurations[\"cobra\"])[\"cobra_path\"] directly for this session only."))
   # Check for issues with the design
 
     r_in,c_in=CHESSCore.shape(source)
@@ -511,8 +456,8 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
         ASPCol=positions[set][2]
         ASPVol=vec(sum(to_dispense,dims=1))*pad
         liquidclasses=fill("Water",4)
-        src=cobra_names[kindname(source)]
-        dst=cobra_names[kindname(destination)]
+        src=plate_name(config,source)
+        dst=plate_name(config,destination)
         protocol_name=basename(directory)
         path=[cobra_location*"$(protocol_name)\\DispenseFile$(k).csv" for k in fileidxs]
         protocol_settings=CobraProtocolSettings(src,dst,ASPRow,ASPCol,ASPVol,path,liquidclasses)

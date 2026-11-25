@@ -1,17 +1,5 @@
 abstract type Mantis <: InstrumentModel end
 
-piston_mantis = Piston{ContinuousActuator, MultiRepeater}(
-    (0.1u"µL",100u"mL"),
-    (0.1u"µL",100u"mL"),
-    1
-)
-
-mantis_head_mask = trues(1,1) 
-
-mantis_channels = [Channel(100u"mL")]
-
-mantis_head = Head{Mantis}([piston_mantis],mantis_channels, mantis_head_mask)
-
 # Pourfecto-owned, explicit admissibility sets -- deliberately decoupled from product's
 # `categories` field (a different-purpose, externally-owned field with no exclusivity enforced
 # between tags). Used for both the deck positions below and the Mask branches further down, so the
@@ -22,22 +10,6 @@ mantis_head = Head{Mantis}([piston_mantis],mantis_channels, mantis_head_mask)
 const mantis_aspirate_kinds = Set([:Conical15,:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L,:MantisBottle])
 const mantis_dispense_kinds = Set([:WP96,:WP384,:brPCR96])
 
-const mantis_lc3_position =ConstrainedPosition("LC3",mantis_aspirate_kinds,(1,24),true,false,"circle")
-const mantis_hv_position =ConstrainedPosition("High Volume Position",mantis_aspirate_kinds,(1,4),true,false,"circle")
-const mantis_main=ConstrainedPosition("Main",mantis_dispense_kinds,(1,1),false,true,"rectangle")
-mantis_deck = [mantis_hv_position  mantis_main mantis_lc3_position]
-
-
-register_instrument!(Configuration{Mantis}(mantis_head,mantis_deck,InstrumentSettings();instrument=CHESSCore.lookup_product("Mantis")); name="mantis")
-
-const mantis_names = Dict(
-
-   :WP96 => "PT3-96-Assay.pd.txt",
-   :WP384 => "PT9-384-Assay.pd.txt",
-   :brPCR96 => "breakaway_pcr_96.pd.txt"
-)
-
-
 ## Mantis Masks
 
 const mantis_mask_rules = [
@@ -45,7 +17,7 @@ const mantis_mask_rules = [
     MaskRule(mantis_dispense_kinds, :dispense, :sliding_window, (;)), # mantis can only dispense into these labware
 ]
 Mask(h::Head{Mantis},l::Labware) = build_mask_from_rules(h,l,mantis_mask_rules)
-mask_rules_for(::Configuration{Mantis}) = mantis_mask_rules
+mask_rules(::Type{Mantis}) = mantis_mask_rules
 
 
 
@@ -103,7 +75,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
         delay_header=vcat(S,repeat([0,""],S))
         outfile=open(filename,"w")
         tgt_plate = targets[1] # convert_design checks that targets is of length 1 
-        platefilename=mantis_names[kindname(tgt_plate)]
+        platefilename=plate_name(config,tgt_plate)
         R,C = CHESSCore.shape(tgt_plate)
         print(outfile,join(["[ Version: 5 ]"],'\t'),"\r\n")
         print(outfile,platefilename,"\r\n")

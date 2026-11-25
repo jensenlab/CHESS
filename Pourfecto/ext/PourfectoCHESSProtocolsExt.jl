@@ -74,7 +74,7 @@ function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDic
         assigned = falses(size(V[c]))
         deck_names = [d.name for d in vec(Pourfecto.deck(cfg))]
         for (n, layout) in enumerate(layouts)
-            placed = collect(keys(layout))
+            placed = filter(l -> l in sources || l in targets, collect(keys(layout)))   # not the fixtures of the deck, such as the Nimbus waste tube
             ss = filter(l -> l in sources, placed); ts = filter(l -> l in targets, placed)
             transfers = Dict{String,Any}[]
             for l in ts, t in tgt_idx[l], m in ss, s in src_idx[m]

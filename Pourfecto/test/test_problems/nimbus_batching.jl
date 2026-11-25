@@ -1,4 +1,12 @@
-import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_waste_slot, nimbus_waste_target, nimbus_well, tuberack50mL_0006
+import Pourfecto: convert_design, batch_design, waste_location, deck_position, slot_well
+
+# the waste conical of the Nimbus: a fixture its settings entry reserves in a rack
+nimbus_waste = only(filter(r -> r.waste,reserved(configurations["nimbus"])))
+nimbus_waste_conical = nimbus_waste.labware
+nimbus_waste_slot = nimbus_waste.slot
+tuberack50mL_0006 = nimbus_waste.position
+nimbus_waste_target = waste_location(configurations["nimbus"])
+nimbus_well(position,slot) = slot_well(position,slot)
 
 @testset "Nimbus Batching" begin
 
@@ -395,6 +403,7 @@ import Pourfecto: convert_design, batch_design, nimbus_waste_conical, nimbus_was
     @testset "nimbus_well translation" begin
         # slot 5 on a (2,3) rack is column-major CartesianIndex(1,3) -> well "A3"
         @test nimbus_well(tuberack50mL_0006,nimbus_waste_slot) == "A3"
+        @test tuberack50mL_0006 === deck_position(configurations["nimbus"],"TubeRack50ML_WellNames_0006")
         @test nimbus_waste_target == ("TubeRack50ML_WellNames_0006","A3")
 
         # a tube-rack source/destination surfaces as a well string, not a bare integer, in the

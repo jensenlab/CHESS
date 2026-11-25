@@ -17,43 +17,12 @@ assignment and parallelism are a compile-time secondary optimization (see
 """
 abstract type NimbusFourChannel <: InstrumentModel end
 
-piston_nimbus_4ch = Piston{ContinuousActuator, MultiRepeater}(
-    (25u"µL",1000u"µL"),
-    (25u"µL",1000u"µL"),
-    1
-)
-
-# Deliberately the same trivial single-point mask/channel shape as single-channel Nimbus's own
-# `nimbus_head` -- the MILP-facing scheduling layer must not be able to tell the two modes apart.
-nimbus_4ch_head_mask = trues(1,1)
-
-nimbus_4ch_channels = [Channel(1000u"µL")]
-
-nimbus_4ch_head = Head{NimbusFourChannel}([piston_nimbus_4ch],nimbus_4ch_channels,nimbus_4ch_head_mask)
-
 # Headroom batch_design_four_channel keeps free of every channel load at its default settings; see effective_capacity.
 compiler_reserve(::Type{NimbusFourChannel}) = NIMBUS_ASPIRATE_BUFFER + NIMBUS_DEAD_VOLUME_BUFFER + nimbus_rounding_margin()
 
-# Deck layout: the same physical Nimbus robot/deck as single-channel mode, so the same slot names
-# and admissible kinds are used -- defined independently here (own bindings, not references into
-# Nimbus.jl) since Nimbus.jl must remain completely untouched.
-tuberack15mL_0001_4ch=ConstrainedPosition("TubeRack15ML_WellNames_0001",Set([:Conical15]),(4,6),true,true,"circle")
-tuberack50mL_0001_4ch=ConstrainedPosition("TubeRack50ML_WellNames_0001",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0002_4ch=ConstrainedPosition("TubeRack50ML_WellNames_0002",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0003_4ch=ConstrainedPosition("TubeRack50ML_WellNames_0003",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0004_4ch=ConstrainedPosition("TubeRack50ML_WellNames_0004",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0005_4ch=ConstrainedPosition("TubeRack50ML_WellNames_0005",Set([:Conical50]),(2,3),true,true,"circle")
-tuberack50mL_0006_4ch=ConstrainedPosition("TubeRack50ML_WellNames_0006",Set([:Conical50]),(2,3),true,true,"circle")
-
+# The deck is the same physical Nimbus deck as single-channel mode, built from the lab data like every deck.
 const nimbus_4ch_deep_well_kinds = Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow])
-Cos_96_DW_2mL_0001_4ch=ConstrainedPosition("Cos_96_DW_2mL_0001",nimbus_4ch_deep_well_kinds,(1,1),true,true,"rectangle")
-Cos_96_DW_2mL_0002_4ch=ConstrainedPosition("Cos_96_DW_2mL_0002",nimbus_4ch_deep_well_kinds,(1,1),true,true,"rectangle")
-
 const nimbus_4ch_admissible_kinds = union(Set([:Conical15,:Conical50]), nimbus_4ch_deep_well_kinds)
-
-nimbus_4ch_deck = [Cos_96_DW_2mL_0001_4ch tuberack50mL_0001_4ch tuberack50mL_0002_4ch EmptyPosition("tip rack"); tuberack50mL_0003_4ch tuberack50mL_0004_4ch tuberack50mL_0005_4ch tuberack50mL_0006_4ch]
-
-register_instrument!(Configuration{NimbusFourChannel}(nimbus_4ch_head,nimbus_4ch_deck,InstrumentSettings("max_tip_use" => 10, "n_channels" => 4); instrument=CHESSCore.lookup_product("Nimbus")); name="nimbus_four_channel")
 
 ## Masks -- deliberately identical in shape/coverage to single-channel Nimbus's, per the instrument's
 ## own docstring above: channel parallelism is a compile-time concern, invisible to the MILP.
@@ -62,7 +31,7 @@ const nimbus_4ch_mask_rules = [
     MaskRule(nimbus_4ch_admissible_kinds, :dispense, :sliding_window, (;)),
 ]
 Mask(h::Head{NimbusFourChannel},l::Labware) = build_mask_from_rules(h,l,nimbus_4ch_mask_rules)
-mask_rules_for(::Configuration{NimbusFourChannel}) = nimbus_4ch_mask_rules
+mask_rules(::Type{NimbusFourChannel}) = nimbus_4ch_mask_rules
 
 """
     four_channel_row_spacing(kind_name::Symbol) -> Int

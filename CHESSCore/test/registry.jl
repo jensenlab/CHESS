@@ -266,6 +266,13 @@ end
         # loading the same library again is a no-op
         Base.invokelatest(CHESSCore.register_lab,lab)
         @test count(e -> e.name == "polypropylene",entries(Material)) == 1
+        # a registry defined after the lab registered loads from the registered libraries on request
+        delete!(registry(Widget).entries,"blue")
+        @test_throws UnknownEntryError lookup_entry(Widget,"blue")
+        @test load_registered_libraries(Widget) === nothing
+        @test lookup_entry(Widget,"blue").colour == "blue"
+        @test load_registered_libraries(Widget) === nothing
+        @test count(e -> e.name == "blue",entries(Widget)) == 1
         # the macro declares the directory and every file in it as precompile dependencies
         ex = macroexpand(@__MODULE__,:(CHESSCore.@library_data "fixtures/registry/library"))
         deps = [a.args[2] for a in filter(a -> a isa Expr && a.head === :call && a.args[1] == :(Base.include_dependency),ex.args)]

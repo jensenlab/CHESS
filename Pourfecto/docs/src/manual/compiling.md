@@ -155,14 +155,14 @@ remainder can share a batch with other destinations.
 
 ### Reserved waste conical
 
-One slot on the Nimbus deck, `TubeRack50ML_0006` slot 5, is reserved for a Conical50 tube that
+One slot on the Nimbus deck, `TubeRack50ML_WellNames_0006` slot 5, is reserved for a Conical50 tube that
 holds liquid waste. It is the slot nearest the tip rack and waste area. The reservation is a fixture
-of the physical deck, not a per-protocol choice. The `Configuration{Nimbus}` method of
-`slotting_greedy` places a waste-conical `Labware` in that slot on every Nimbus compile, whether or
-not the protocol uses `insert_blowouts`, and excludes the slot from ordinary source and target
-slotting. The other 35 of the 36 `Conical50` rack slots remain available for reagents. The waste
-conical appears in `loading_table.csv` and in the deck diagram drawn by `plot_slotting`, so whoever
-loads the deck can see it.
+of the physical deck, not a per-protocol choice: the `reserved` table of the `nimbus` entry in the
+lab's `pourfecto_settings/` names it, and `reserved(config)` lists it. `slotting_greedy` places every
+reserved fixture of any configuration in its slot on every compile, whether or not the protocol uses
+`insert_blowouts`, and excludes the slot from ordinary source and target slotting. The other 35 of the 36
+`Conical50` rack slots remain available for reagents. The waste conical appears in `loading_table.csv`
+and in the deck diagram drawn by `plot_slotting`, so whoever loads the deck can see it.
 
 ### Dead-volume blowout
 

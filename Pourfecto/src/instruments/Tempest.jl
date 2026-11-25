@@ -1,30 +1,5 @@
 abstract type Tempest <: InstrumentModel end
 
-piston_tempest = Piston{ContinuousActuator, MultiRepeater}(
-    (0.1u"µL",100u"mL"),
-    (0.1u"µL",100u"mL"),
-    1
-)
-tempest_head_mask = falses(8,8) 
-for i in 1:8
-    tempest_head_mask[i,i] = true 
-end 
-
-
-
-# Aspirate and dispense are genuinely different topologies on the real instrument: while aspirating,
-# all 8 pistons draw through one shared intake (behaves like a single H=(1,1) channel -- this is why
-# it fits into a bottle/conical neck at all); while dispensing, the plumbing fans out so each piston
-# independently controls its own nozzle (H=(8,1), tempest_head_mask). The 800mL intake capacity is a
-# modeling upper bound (the real intake is unconstrained in principle, limited only by the source
-# well) chosen as the sum of the 8 downstream 100mL nozzle channels it feeds.
-tempest_head = Head{Tempest}(
-    fill(piston_tempest,8),
-    [Channel(800u"mL")], trues(8,1),               # aspirate: 8 pistons -> 1 shared intake
-    fill(Channel(100u"mL"),8), tempest_head_mask;  # dispense: 8 pistons -> 8 independent nozzles
-    channel_routing = trues(1,8),  # the single shared intake is physically plumbed to all 8 dispense nozzles
-)
-
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). tempest_aspirate_kinds includes :FilterBottle1L (tagged
@@ -40,24 +15,10 @@ const tempest_mask_rules = [
 ]
 const tempest_dispense_kinds = union((r.kinds for r in tempest_mask_rules if r.direction==:dispense)...)
 
-const tempest_input =ConstrainedPosition("Tempest Input Slots",tempest_aspirate_kinds,(1,6),true,false,"circle")
-const tempest_main=ConstrainedPosition("Main Tempest Position",tempest_dispense_kinds,(1,1),false,true,"rectangle")
-tempest_deck = vcat(tempest_input,tempest_main)
-
-
-register_instrument!(Configuration{Tempest}(tempest_head,tempest_deck,InstrumentSettings();instrument=CHESSCore.lookup_product("Tempest")); name="tempest")
-
-
-const tempest_names=Dict(
-    :WP96=>"PT3-96-Assay.pd.txt",
-    :WP384=>"PT9-384-Assay.pd.txt"
-)
-
-
 ## Tempest Masks
 
 Mask(h::Head{Tempest},l::Labware) = build_mask_from_rules(h,l,tempest_mask_rules)
-mask_rules_for(::Configuration{Tempest}) = tempest_mask_rules
+mask_rules(::Type{Tempest}) = tempest_mask_rules
 
 ## Compiling Functions 
 
@@ -110,10 +71,10 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
 end 
 
 
-function write_tempest_dl(filename::String,design::DataFrame,target::Labware,source_names::Vector{String})
+function write_tempest_dl(filename::String,design::DataFrame,target::Labware,source_names::Vector{String},config::Configuration{Tempest})
     n_stocks=nrow(design)
     outfile=open(filename,"w")
-    platefilename=tempest_names[kindname(target)]
+    platefilename=plate_name(config,target)
     print(outfile,join(["Version            :", 6],'\t'),"\r\n")
     print(outfile,join(["Plate type name    :", platefilename],'\t'),"\r\n")
     print(outfile,join(["Priority Delays    :", 0],'\t'),"\r\n")
@@ -147,7 +108,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
     end 
     if N == 1  # single dispense file 
         filename=joinpath(directory,protocol_name*".dl.txt")
-        write_tempest_dl(filename,dispenses,targets[1],source_names)
+        write_tempest_dl(filename,dispenses,targets[1],source_names,config)
     else  # multidispense 
 
         allequal(kind.(targets)) || error("all targets must be the same plate type for a tempest multidispense protocol")
@@ -155,12 +116,12 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
         protocol_names = [protocol_name*i for i in 1:N]
         for i in 1:N 
             filename=joinpath(directory,protocol_names[i]*".dl.txt")
-            write_tempest_dl(filename,dispenses[i],targets[i],source_names)
+            write_tempest_dl(filename,dispenses[i],targets[i],source_names,config)
         end 
         mdlbasename=protocol_name*".mdl.txt"
         outpath=joinpath(directory,mdlbasename)
         outfile=open(outpath,"w")
-        print(outfile,join(["LP:$(tempest_names[kindname(targets[1])]).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
+        print(outfile,join(["LP:$(plate_name(config,targets[1])).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
         for i in 1:n
             print(outfile,join(["P:$i","TP:1","DL:$(protocol_names[i])"],'\t'),"\r\n")
         end

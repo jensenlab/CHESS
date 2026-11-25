@@ -62,6 +62,21 @@ function load_library(root::AbstractString)
     nothing
 end
 
+"""
+    load_registered_libraries(E)
+
+Load the data directory of the registry of `E` from every registered lab module's library. A package that
+defines a registry after the lab module registered (so the module's library load skipped it) calls this
+from its `__init__` once the registry is defined.
+"""
+function load_registered_libraries(::Type{E}) where {E<:RegistryEntry}
+    for m in labmodules, root in _library_dirs(m)
+        dir = joinpath(root,registry_directory(E))
+        isdir(dir) && load_directory(E,dir)
+    end
+    nothing
+end
+
 # Each lab module keeps the library directories it declares in its own constant, like `_chemprops`;
 # `register_lab` reads them.
 function _library_dirs(m::Module)

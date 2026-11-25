@@ -6,3 +6,27 @@ performable_operations = ["transfer!"]
 [capabilities.source]
 kind = "estimate"
 origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"
+
+[liquid_handling]
+model = "Tempest"
+routing = "all"
+[[liquid_handling.pistons]]
+count = 8
+actuator = "continuous"
+repeater = "multi"
+aspirate_min = "0.1 µL"
+aspirate_max = "100 mL"
+dispense_min = "0.1 µL"
+dispense_max = "100 mL"
+dead_pad = 1
+[liquid_handling.aspirate]
+shape = [1]
+capacity = "800 mL"
+connects = "all"
+[liquid_handling.dispense]
+shape = [8]
+capacity = "100 mL"
+connects = "identity"
+[liquid_handling.source]
+kind = "estimate"
+origin = "values of the former Pourfecto head definition"

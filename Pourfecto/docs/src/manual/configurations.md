@@ -24,13 +24,33 @@ A `Configuration` is not the same as a capability-bearing instrument location in
 
 ## Using pre-defined Configurations 
 
-The [`configurations`](@ref) dictionary holds pre-defined instrument configurations. They are the defaults commonly used on the Jensen Lab's liquid handling platform.
+The [`configurations`](@ref) dictionary holds the instrument configurations of the lab libraries. Pourfecto
+builds each one when it loads, from three pieces of lab data:
+
+- the CHESS instrument configuration, whose instrument product gives the deck slots and whose mounted head
+  gives the head,
+- the [`LiquidHandling`](@ref) facet of that head product, which holds the pistons, channels and plumbing,
+- a [`PourfectoSettings`](@ref) entry, which maps the slots to Pourfecto's deck positions, names the fixtures
+  a deck reserves (such as the Nimbus waste conical) and holds the instrument settings and plate names.
 
 ```julia 
 configurations 
 ``` 
+
+An 8-channel pipette has one head product. The orientation of an `_horizontal` or `_vertical` configuration
+is the mount rotation of its CHESS configuration. A lab adds an instrument by adding a head product with a
+`[liquid_handling]` table and a `pourfecto_settings/` entry to its library, then calling
+[`register_lab_configurations!`](@ref) if its module registers after Pourfecto loads. The mask rules, the
+algorithms, slotting, batching and the file writers of an instrument model stay in code.
+
+```@docs
+LiquidHandling
+PourfectoSettings
+register_lab_configurations!
+```
+
 !!! warning 
-    Pre-defined configurations may need changes for other labs or workflows. For example, the ARI Cobra configuration contains Jensen Lab file paths in its settings.
+    Pre-defined configurations may need changes for other labs or workflows. For example, the ARI Cobra settings entry contains Jensen Lab file paths.
 
 ## Creating New Configurations 
 

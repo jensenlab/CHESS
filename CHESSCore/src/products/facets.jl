@@ -15,15 +15,44 @@ abstract type Facet end
 
 # registry name => (facet key => facet type)
 const facet_types = Dict{Symbol,Dict{Symbol,DataType}}()
+# registry name => facet keys whose entries keep the data table (see `RawFacet`)
+const lazy_facets = Dict{Symbol,Set{Symbol}}()
 
 """
-    register_facet!(registry, key, F)
+    RawFacet(key, file, table)
+
+The data table of a facet that no registered facet type has claimed, or that its package registered with
+`lazy=true`. A library loads when its lab module registers, which can be before the package that owns a
+facet has defined its type, so the table is kept as read and an entry's hash covers the table itself. The
+owner's type reads it with [`facet`](@ref), which parses it on each call.
+"""
+struct RawFacet <: Facet
+    key::Symbol
+    file::String
+    table::Dict{String,Any}
+end
+
+canonical(f::RawFacet) = "raw("*canonical(f.key)*","*canonical(f.table)*")" # the file path is not identity
+
+"""
+    register_facet!(registry, key, F; lazy=false)
 
 Allow entries of the registry called `registry` (such as `:labware` or `:heads`) to carry a facet of type
 `F <: Facet` under the data file table `[key]`. Registering a key twice replaces it.
+
+With `lazy=true` entries keep the table as a [`RawFacet`](@ref) and [`facet`](@ref) parses it on use. A
+package that defines a facet for data in another package's library registers it this way, because that
+library loads before the package's `__init__` runs. Entries already loaded are parsed once to check them,
+so a table that does not fit the type is an error at registration.
 """
-function register_facet!(registry::Symbol,key::Symbol,::Type{F}) where {F<:Facet}
+function register_facet!(registry::Symbol,key::Symbol,::Type{F};lazy::Bool=false) where {F<:Facet}
     get!(facet_types,registry,Dict{Symbol,DataType}())[key] = F
+    lazy ? push!(get!(lazy_facets,registry,Set{Symbol}()),key) : delete!(get!(lazy_facets,registry,Set{Symbol}()),key)
+    if lazy && haskey(registries,registry)
+        for e in values(registries[registry].entries)
+            get(e.facets,key,nothing) isa RawFacet && facet(e,key)
+        end
+    end
     nothing
 end
 
@@ -57,6 +86,18 @@ function read_choice(r::Fields,key::AbstractString,choices;required::Bool=false)
 end
 
 # Read the facets registered for `rname` out of the entry table `r`: the facets by key, and the source of each.
+function _parse_facet(F::Type,g::Group)
+    facet = parse_facet(F,g.fields)
+    facet isa F || throw(ArgumentError("parse_facet for $F returned a $(typeof(facet))"))
+    try
+        validate(facet)
+    catch e
+        e isa ArgumentError || rethrow()
+        fail(g.fields,nothing,e.msg)
+    end
+    facet
+end
+
 function _read_facets(rname::Symbol,r::Fields)
     facets = (;)
     sources = (;)
@@ -64,18 +105,52 @@ function _read_facets(rname::Symbol,r::Fields)
         g = read_group(r,string(key))
         g === missing && continue
         F = facet_types[rname][key]
-        facet = parse_facet(F,g.fields)
-        facet isa F || throw(ArgumentError("parse_facet for $F returned a $(typeof(facet))"))
-        try
-            validate(facet)
-        catch e
-            e isa ArgumentError || rethrow()
-            fail(g.fields,nothing,e.msg)
+        facet = _parse_facet(F,g)
+        if key in get(lazy_facets,rname,Set{Symbol}())
+            # the table is kept as read, with no source of its own, so the entry's identity is the same
+            # whether its library loaded before or after the facet type registered
+            facets = merge(facets,NamedTuple{(key,)}((RawFacet(key,r.file,Dict{String,Any}(g.fields.table)),)))
+            continue
         end
         facets = merge(facets,NamedTuple{(key,)}((facet,)))
         sources = merge(sources,NamedTuple{(key,)}((g.source,)))
     end
+    # tables no facet type claims belong to a package that has not registered its facet yet
+    for k in sort!(collect(setdiff(keys(r.table),r.used)))
+        r.table[k] isa AbstractDict || continue
+        push!(r.used,k)
+        facets = merge(facets,NamedTuple{(Symbol(k),)}((RawFacet(Symbol(k),r.file,Dict{String,Any}(r.table[k])),)))
+    end
     facets, sources
+end
+
+# The facet of a raw table, parsed by the registered type; `missing` when no type is registered for it.
+function _resolve_facet(e::RegistryEntry,f::RawFacet)
+    rname = registry_name(typeof(e))
+    F = get(get(facet_types,rname,Dict{Symbol,DataType}()),f.key,nothing)
+    F === nothing && return missing, missing
+    t = Fields(f.file,String[string(f.key)],Dict{String,Any}(f.table),Set{String}(),Fields[])
+    g = Group(t,read_source(t))
+    parsed = _parse_facet(F,g)
+    _check_unused(t)
+    parsed, g.source
+end
+
+"""
+    unclaimed_facets()
+
+The facet tables of registered entries that no registered facet type claims, as `(registry, entry, key)`
+tuples. A misspelt facet name shows up here.
+"""
+function unclaimed_facets()
+    out = Tuple{Symbol,String,Symbol}[]
+    for (rname,reg) in registries, (n,e) in reg.entries
+        hasproperty(e,:facets) || continue
+        for (k,f) in pairs(e.facets)
+            f isa RawFacet && !haskey(get(facet_types,rname,Dict{Symbol,DataType}()),k) && push!(out,(rname,n,k))
+        end
+    end
+    sort!(out)
 end
 
 """
@@ -176,11 +251,17 @@ parse_facet(::Type{Sealing},r::Fields) =
 
 The facet stored under `key` (such as `:optics`) in a product, or `missing` when the product has none.
 """
-facet(e::RegistryEntry,key::Symbol) = get(e.facets,key,missing)
+function facet(e::RegistryEntry,key::Symbol)
+    f = get(e.facets,key,missing)
+    f isa RawFacet ? first(_resolve_facet(e,f)) : f
+end
 
 """
     facet_source(entry, key)
 
 The [`Source`](@ref) of the facet `key`, or `missing` when the product has none.
 """
-facet_source(e::RegistryEntry,key::Symbol) = get(e.sources,key,missing)
+function facet_source(e::RegistryEntry,key::Symbol)
+    f = get(e.facets,key,missing)
+    f isa RawFacet ? last(_resolve_facet(e,f)) : get(e.sources,key,missing)
+end

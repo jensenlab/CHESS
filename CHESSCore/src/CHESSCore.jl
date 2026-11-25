@@ -176,7 +176,7 @@ export registry_summary
 export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, entries, content_hash, entry_identity
 export RegistryLoadError, DuplicateEntryError, UnknownEntryError
 export Source, DocumentSource, MeasuredSource, EstimateSource
-export load_entry, load_directory, load_library, @library_data, register_family!, family_names
+export load_entry, load_directory, load_library, load_registered_libraries, @library_data, register_family!, family_names
 export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff
 export HoldingInterface, Predicate, register_predicate!, check_interface, require_interfaces
 # helpers for entry types defined in other packages; reached as CHESSCore.name
@@ -191,6 +191,6 @@ public SlotForm, Single, CellGrid, Stack, Slot, cell_centre, slot_centre, valida
 export LabwareProduct, HeadProduct, InstrumentProduct, InstrumentConfiguration, Installation
 export Optics, Thermal, Gripping, Sealing, WellSpec, PartMaterial
 export register_facet!, compatibility_matrix, print_compatibility, physical, product_material, product_property, product_property_source
-public Head, Facet, parse_facet, read_choice, facet, facet_source, facet_keys, heads, CompatibilityMatrix, CompatibilityRow
+public Head, Facet, RawFacet, unclaimed_facets, parse_facet, read_choice, facet, facet_source, facet_keys, heads, CompatibilityMatrix, CompatibilityRow
 public Occupant, Placement, Fit, holds, clears, cells_covered, pitch_matches, fit, stack_in, stack_out, cell_count
 end # module CHESSCore

@@ -1,0 +1,13 @@
+description = "8-channel pipette eight_channel_horizontal on the benchtop."
+configuration = "eight_channel_horizontal"
+tracked = false
+
+[deck]
+size = [1, 1]
+
+[[position]]
+name = "benchtop"
+slots = ["benchtop_1", "benchtop_2"]
+role = "both"
+shape = "rectangle"
+cell = [1, 1]

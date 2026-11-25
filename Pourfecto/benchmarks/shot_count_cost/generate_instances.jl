@@ -73,9 +73,8 @@ function nimbus_plate_instance(volume::Real; n_wells::Int=24)
             note="$n_wells wells of a DeepWP96, one reagent from two interchangeable conicals")
 end
 
-# The registered "p200"/"p20"/"p2" configurations all carry the p1000 head (see SingleChannel.jl), so the
-# small pipette is built here from the real 200 uL head.
-const BENCH_P200 = Pourfecto.Configuration{Pourfecto.SingleChannel}(Pourfecto.head_p200, Pourfecto.single_channel_deck, Pourfecto.single_channel_settings)
+# the registered p200 has the 200 uL head
+const BENCH_P200 = configurations["p200"]
 
 """
     manual_instance(volume; enforce_minimum_shot) -> NamedTuple

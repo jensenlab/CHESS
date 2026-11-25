@@ -161,7 +161,7 @@ See Also [`Configuration`](@ref)
 
 
 """
-  struct Head{I<:InstrumentModel}
+  struct Head{I<:InstrumentModel} <: CHESSCore.Head
     pistons::AbstractArray{<:Piston}
     aspirate_channels::AbstractArray{Channel}
     aspirate_mask::BitMatrix
@@ -196,7 +196,7 @@ julia> head = Head{ExSingleChannel}(
 See Also [`Piston`](@ref), [`Channel`](@ref)
 
 """
-struct Head{I<:InstrumentModel}
+struct Head{I<:InstrumentModel} <: CHESSCore.Head
     pistons::AbstractArray{<:Piston}
     aspirate_channels::AbstractArray{Channel}
     aspirate_mask::BitMatrix
@@ -209,14 +209,16 @@ struct Head{I<:InstrumentModel}
     # instrument like Tempest, whose single shared aspirate intake physically connects to all 8
     # independent dispense nozzles.
     channel_routing::BitMatrix
-    function Head{I}(pistons,aspirate_channels,aspirate_mask,dispense_channels,dispense_mask,channel_routing) where I<:InstrumentModel
+    # The head product this head was built from (see `Configuration(settings)`); `nothing` for a head built in code.
+    product::Union{Nothing,CHESSCore.HeadProduct}
+    function Head{I}(pistons,aspirate_channels,aspirate_mask,dispense_channels,dispense_mask,channel_routing,product::Union{Nothing,CHESSCore.HeadProduct}=nothing) where I<:InstrumentModel
       p = length(pistons)
       na = length(aspirate_channels)
       nd = length(dispense_channels)
       size(aspirate_mask) == (p,na) || error("aspirate mask size $(size(aspirate_mask)) must match pistons ($p) and aspirate channels ($na)")
       size(dispense_mask) == (p,nd) || error("dispense mask size $(size(dispense_mask)) must match pistons ($p) and dispense channels ($nd)")
       size(channel_routing) == (na,nd) || error("channel_routing size $(size(channel_routing)) must match aspirate channels ($na) and dispense channels ($nd)")
-      new{I}(pistons,aspirate_channels,aspirate_mask,dispense_channels,dispense_mask,channel_routing)
+      new{I}(pistons,aspirate_channels,aspirate_mask,dispense_channels,dispense_mask,channel_routing,product)
     end
 end
 
@@ -236,6 +238,13 @@ end
 function Head{I}(pistons,aspirate_channels,aspirate_mask,dispense_channels,dispense_mask;channel_routing::BitMatrix) where {I<:InstrumentModel}
     return Head{I}(pistons,aspirate_channels,aspirate_mask,dispense_channels,dispense_mask,channel_routing)
 end
+
+CHESSCore.product(h::Head) = h.product
+CHESSCore.name(h::Head{I}) where I = isnothing(h.product) ? string(I) : h.product.name
+CHESSCore.actuatable_attributes(h::Head) = isnothing(h.product) ? Set{Symbol}() : CHESSCore.actuatable_attributes(h.product)
+CHESSCore.performable_operations(h::Head) = isnothing(h.product) ? Set{Function}() : CHESSCore.performable_operations(h.product)
+CHESSCore.readable_types(h::Head) = isnothing(h.product) ? Set{Symbol}() : CHESSCore.readable_types(h.product)
+CHESSCore.is_capable(::Head) = true
 
 pistons(h::Head) = h.pistons
 aspirate_channels(h::Head) = h.aspirate_channels
@@ -347,11 +356,32 @@ InstrumentSettings = Dict{String,Any}
 
 
 """
+    struct Reserved
+        labware::Labware
+        position::DeckPosition
+        slot::Int
+        waste::Bool
+    end
+
+A fixture that always occupies one slot of a deck position, such as the waste conical of a Nimbus (a tube in a
+rack that a CHESS configuration cannot install). Slotting treats the slot as occupied and assigns the
+`labware` to it. At most one reserved fixture of a configuration is the `waste` target of blowouts, see
+[`waste_target`](@ref).
+"""
+struct Reserved
+    labware::Labware
+    position::DeckPosition
+    slot::Int
+    waste::Bool
+end
+
+"""
     struct Configuration{I<:InstrumentModel}
       head::Head{I}
       deck::Deck
       settings::InstrumentSettings
       instrument::Union{CHESSCore.InstrumentProduct,Nothing}
+      reserved::Vector{Reserved}
     end
 
 An instance of a liquid handler instrument with definitions for the head, deck, and other settings.
@@ -359,6 +389,9 @@ An instance of a liquid handler instrument with definitions for the head, deck, 
 `CHESSCore.lookup_product("Nimbus")`) when one exists -- `nothing` for configurations with no
 database-trackable physical counterpart (e.g. a handheld pipette: `SingleChannel`/`EightChannel`
 configs have no stable individual identity/location the way a `Nimbus`/`Cobra` robot does).
+`reserved` lists the fixtures that always occupy deck slots.
+
+The configurations of a lab are built from its data by [`Configuration(::PourfectoSettings)`](@ref).
 
 See Also: [`Head`](@ref), [`Deck`](@ref), [`InstrumentSettings`](@ref)
 
@@ -368,12 +401,15 @@ struct Configuration{I<:InstrumentModel}
     deck::Deck
     settings::InstrumentSettings
     instrument::Union{CHESSCore.InstrumentProduct,Nothing}
+    reserved::Vector{Reserved}
 end
 
 function Configuration{I}(head::Head{I},deck::Deck,settings::InstrumentSettings=InstrumentSettings();
-        instrument::Union{CHESSCore.InstrumentProduct,Nothing}=nothing) where {I<:InstrumentModel}
-    return Configuration{I}(head,deck,settings,instrument)
+        instrument::Union{CHESSCore.InstrumentProduct,Nothing}=nothing,reserved::Vector{Reserved}=Reserved[]) where {I<:InstrumentModel}
+    return Configuration{I}(head,deck,settings,instrument,reserved)
 end
+
+reserved(C::Configuration) = C.reserved
 
 head(C::Configuration) = C.head
 deck(C::Configuration) = C.deck

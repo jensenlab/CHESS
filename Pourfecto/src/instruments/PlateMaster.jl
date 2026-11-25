@@ -1,25 +1,6 @@
 abstract type PlateMaster <: InstrumentModel end
 
 
-## Pistons
-
-pm_piston = Piston{ContinuousActuator,SingleRepeater}(
-    (1u"µL",220u"µL"),
-    (1u"µL",220u"µL"),
-    1
-)
-
-
-## Head
-
-pm_head_mask = fill(true,1,96)
-
-pm_head = Head{PlateMaster}(
-[pm_piston],
-fill(Channel(200u"µL"),8,12),
-pm_head_mask
-)
-
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). Same membership as EightChannel.jl's table today --
@@ -39,24 +20,6 @@ const platemaster_mask_rules = [
     MaskRule(Set([:DeepWellColumn,:DeepWellRow]), :dispense, :sliding_window, (;)),
 ]
 const platemaster_wellplate_kinds = union((r.kinds for r in platemaster_mask_rules)...)
-
-pm_position(name) = ConstrainedPosition(name,platemaster_wellplate_kinds,(1,1),true,true,"rectangle")
-
-## Deck
-
-pm_deck = [
-    pm_position("Position A1") pm_position("Position A2") ;
-    pm_position("Position B1") pm_position("Position B2")
-    ]
-
-## Settings
-
-pm_settings= InstrumentSettings()
-
-## Configuration
-
-register_instrument!(Configuration{PlateMaster}(pm_head,pm_deck,pm_settings;instrument=CHESSCore.lookup_product("PlateMaster")); name="plate_master")
-
 
 ## Masks
 
@@ -82,4 +45,4 @@ end
 
 
 Mask(h::Head{PlateMaster},l::Labware) = build_mask_from_rules(h,l,platemaster_mask_rules)
-mask_rules_for(::Configuration{PlateMaster}) = platemaster_mask_rules
+mask_rules(::Type{PlateMaster}) = platemaster_mask_rules

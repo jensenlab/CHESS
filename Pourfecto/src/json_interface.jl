@@ -7,9 +7,12 @@ const INSTRUMENT_TYPES = Dict{String,DataType}(
     "Cobra" => Cobra ,
     "EightChannel"=> EightChannel,
     "Human" => Human,
+    "Mantis" => Mantis,
     "Nimbus" => Nimbus,
+    "NimbusFourChannel" => NimbusFourChannel,
     "PlateMaster" => PlateMaster,
     "SingleChannel" => SingleChannel,
+    "Tempest" => Tempest,
 )
 
 for T in subtypes(InstrumentModel)
@@ -116,8 +119,19 @@ function JSON.lower(h::Head{I}) where {I<:InstrumentModel}
         "dispense_channels" => lower_channels(h.dispense_channels),
         "dispense_mask" => lower_bitmatrix(h.dispense_mask),
         "channel_routing" => lower_bitmatrix(h.channel_routing),
+        "product" => isnothing(h.product) ? nothing : h.product.name,
     )
 end
+
+# A reserved fixture is rebuilt from its product, name and the name of its deck position.
+JSON.lower(r::Reserved) = Dict(
+    TYPEKEY => "Reserved",
+    "product" => CHESSCore.product(r.labware).name,
+    "name" => CHESSCore.name(r.labware),
+    "position" => r.position.name,
+    "slot" => r.slot,
+    "waste" => r.waste,
+)
 
 JSON.lower(p::EmptyPosition) = Dict(TYPEKEY=>"EmptyPosition", "name"=>p.name)
 
@@ -159,6 +173,7 @@ function JSON.lower(c::Configuration{I}) where {I<:InstrumentModel}
         "deck" => lower_deck(c.deck),
         "settings" => c.settings,  # you must implement JSON.lower + raise_settings for InstrumentSettings
         "instrument" => isnothing(c.instrument) ? nothing : c.instrument.name,
+        "reserved" => c.reserved,
     )
 end
 
@@ -197,7 +212,9 @@ function raise_head(d::JSON.Object{String,Any})
     dispense_channels = raise_channels(d["dispense_channels"])
     dispense_mask     = raise_bitmatrix(d["dispense_mask"])
     channel_routing   = raise_bitmatrix(d["channel_routing"])
-    Head{I}(pistons, aspirate_channels, aspirate_mask, dispense_channels, dispense_mask, channel_routing)
+    name = get(d,"product",nothing)
+    product = isnothing(name) ? nothing : CHESSCore.lookup_entry(CHESSCore.HeadProduct,name)
+    Head{I}(pistons, aspirate_channels, aspirate_mask, dispense_channels, dispense_mask, channel_routing, product)
 end
 
 function raise_deckpos(d::JSON.Object{String,Any})::DeckPosition
@@ -239,7 +256,10 @@ function raise_configuration(d::JSON.Object{String,Any})
     settings = raise_settings(d["settings"])
     name = get(d,"instrument",nothing)
     instrument = isnothing(name) ? nothing : CHESSCore.lookup_product(name)
-    return Configuration{I}(head, deck, settings; instrument)
+    positions = Dict(p.name => p for p in deck)
+    reserved = Reserved[Reserved(build_location(CHESSCore.lookup_product(r["product"]),r["name"]),positions[r["position"]],r["slot"],r["waste"])
+                        for r in get(d,"reserved",[])]
+    return Configuration{I}(head, deck, settings; instrument, reserved)
 end
 
 # ----------------------------

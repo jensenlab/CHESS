@@ -58,7 +58,7 @@ const human_mask_rules = [
     MaskRule(:all, :dispense, :sliding_window, (;)),
 ]
 Mask(h::Head{Human},l::Labware) = build_mask_from_rules(h,l,human_mask_rules)
-mask_rules_for(::Configuration{Human}) = human_mask_rules
+mask_rules(::Type{Human}) = human_mask_rules
 
 
 """

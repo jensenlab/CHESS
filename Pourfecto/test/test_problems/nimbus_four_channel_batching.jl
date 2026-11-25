@@ -1,8 +1,7 @@
 import Pourfecto: convert_design_four_channel, batch_design_four_channel, channel_row,
     four_channel_row_spacing, compute_dispense_windows, order_windows, DispenseWindow,
     channel_event_sequence, compute_synchronized_cycles, assemble_windows,
-    nimbus_4ch_waste_conical, nimbus_4ch_waste_slot, nimbus_4ch_waste_target, nimbus_4ch_well,
-    tuberack50mL_0006_4ch, place_labware, four_channel_permutations, source_position_order,
+    deck_position, place_labware, four_channel_permutations, source_position_order,
     slot_position_order, group_reagents, group_window_count, four_channel_capacities
 
 # reagents in transfer-list order (design row order), for tests that pin reagent i -> channel i
@@ -10,6 +9,7 @@ import Pourfecto: convert_design_four_channel, batch_design_four_channel, channe
 reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Position ID"])))
 
 @testset "NimbusFourChannel Batching" begin
+    waste_conical = only(filter(r -> r.waste,reserved(configurations["nimbus_four_channel"]))).labware
 
     @testset "four_channel_row_spacing" begin
         @test four_channel_row_spacing(:DeepWP96) == 2
@@ -216,8 +216,8 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         slotting = slotting_greedy(vcat(sources,targets),config)
         # slotting_greedy takes slots in the iteration order of a Set, which is not guaranteed, so pin
         # the two conicals into two different racks instead of relying on its choice
-        slotting[sources[1]] = (Pourfecto.tuberack50mL_0001_4ch,1)
-        slotting[sources[2]] = (Pourfecto.tuberack50mL_0002_4ch,1)
+        slotting[sources[1]] = (deck_position(config,"TubeRack50ML_WellNames_0001"),1)
+        slotting[sources[2]] = (deck_position(config,"TubeRack50ML_WellNames_0002"),1)
         R,C = size(target)
         well_col(letter_row,col) = (col-1)*R + letter_row
 
@@ -412,7 +412,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
 
             @test length(unique(placed[s][1] for s in sources)) == 1
             @test sort([placed[s][2] for s in sources]) == [1,2,3,4] # A1,B1,A2,B2
-            @test placed[nimbus_4ch_waste_conical] == base[nimbus_4ch_waste_conical]
+            @test placed[waste_conical] == base[waste_conical]
             @test placed[target] == base[target]
 
             df = convert_design_four_channel(design,sources,targets,placed,config)

@@ -8,7 +8,7 @@
 #
 # waste_target is left unspecified below, so it uses the default: the permanently-reserved waste
 # conical at TubeRack50ML_0006, slot 5 (nearest the tip rack), excluded from ordinary
-# source/target slotting on every Nimbus compile -- see Pourfecto.nimbus_waste_target and
+# source/target slotting on every Nimbus compile -- see Pourfecto.waste_location and
 # slotting_greedy's Configuration{Nimbus} override. The Blowout path itself is still opt-in and
 # not yet validated end-to-end against real instrument hardware (the instrument-side .hsl support
 # and a RunControl smoke test remain open -- see csv_generation_refactor_notes.md's Bug 3 section).

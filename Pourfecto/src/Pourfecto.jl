@@ -93,6 +93,7 @@ include("./instruments/NimbusFourChannel.jl")
 include("./instruments/Mantis.jl")
 include("./instruments/Tempest.jl")
 include("json_interface.jl")
+include("library.jl")
 include("./compiler/nimbus_four_channel.jl")
 include("./compiler/compile.jl")
 include("test_utils.jl")
@@ -170,7 +171,10 @@ export register_instrument! # instrument registration
 
 export configurations, objectives # constants
 
-export set_cobra_path!, JENSENLAB_COBRA_PATH # persistent instrument-specific settings
+export set_cobra_path! # persistent instrument-specific settings
+
+export LiquidHandling, PistonGroup, ChannelBank, PourfectoSettings, register_lab_configurations!, plate_name # lab data: head facet and settings entries
+export Reserved, reserved, waste_location, slot_well, deck_position # fixtures reserved in a deck
 
 export component_to_string, string_to_component # string interface for reagents/organisms
 

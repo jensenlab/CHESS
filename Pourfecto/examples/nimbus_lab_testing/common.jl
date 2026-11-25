@@ -5,7 +5,9 @@
 # needed to run them.
 
 using Pourfecto, CHESSCore, Unitful, DataFrames, CSV
-import Pourfecto: well_to_cartesian, cartesian_to_well, nimbus_waste_target
+import Pourfecto: well_to_cartesian, cartesian_to_well, waste_location
+
+nimbus_waste_target = waste_location(configurations["nimbus"])
 
 const OUTPUT_ROOT = joinpath(@__DIR__, "..", "..", "data", "nimbus_lab_testing")
 mkpath(OUTPUT_ROOT) # write_instrument_files uses mkdir (not mkpath), so the parent must already exist

@@ -74,6 +74,53 @@ end
     end
 end
 
+@testset "LazyAndUnclaimedFacets" begin
+    struct P3Lazy <: Facet
+        gain::Float64
+    end
+    CHESSCore.parse_facet(::Type{P3Lazy},r::Fields) = P3Lazy(parse(Float64,CHESSCore.read_string(r,"gain")))
+    struct P3Strict <: Facet
+        n::Int
+    end
+    CHESSCore.parse_facet(::Type{P3Strict},r::Fields) = P3Strict(CHESSCore.read_integer(r,"n";required=true))
+    head = "vendor='v'\ncatalog_number='1'\nproduct_name='p'\n"
+    mktempdir() do dir
+        # a table no facet type claims is kept as read, shows up as unclaimed and is part of the hash
+        write(joinpath(dir,"lazy_one.toml"),head*grp("p3_lazy","gain = '2.5'"))
+        write(joinpath(dir,"lazy_two.toml"),head*grp("p3_lazy","gain = '3.5'"))
+        one = load_entry(LabwareProduct,joinpath(dir,"lazy_one.toml"))
+        two = load_entry(LabwareProduct,joinpath(dir,"lazy_two.toml"))
+        @test one.facets.p3_lazy isa CHESSCore.RawFacet
+        @test ismissing(facet(one,:p3_lazy)) && ismissing(CHESSCore.facet_source(one,:p3_lazy))
+        @test content_hash(one) != content_hash(two)
+        register!(one); register!(two)
+        @test ("labware" |> Symbol,"lazy_one",:p3_lazy) in CHESSCore.unclaimed_facets()
+        # registering the type with lazy=true parses the loaded tables once and resolves them on use
+        register_facet!(:labware,:p3_lazy,P3Lazy;lazy=true)
+        @test !(("labware" |> Symbol,"lazy_one",:p3_lazy) in CHESSCore.unclaimed_facets())
+        @test facet(one,:p3_lazy) == P3Lazy(2.5)
+        @test facet(two,:p3_lazy) == P3Lazy(3.5)
+        @test facet_source(one,:p3_lazy) isa DocumentSource
+        @test one.facets.p3_lazy isa CHESSCore.RawFacet
+        # entries loaded afterwards also keep the table, and the hash does not depend on the file path
+        write(joinpath(dir,"lazy_three.toml"),head*grp("p3_lazy","gain = '2.5'"))
+        three = load_entry(LabwareProduct,joinpath(dir,"lazy_three.toml"))
+        @test three.facets.p3_lazy isa CHESSCore.RawFacet
+        @test facet(three,:p3_lazy) == P3Lazy(2.5)
+        mktempdir() do other
+            write(joinpath(other,"lazy_one.toml"),head*grp("p3_lazy","gain = '2.5'"))
+            @test content_hash(load_entry(LabwareProduct,joinpath(other,"lazy_one.toml"))) == content_hash(one)
+        end
+        # a table that does not fit the type is refused when the entry loads
+        write(joinpath(dir,"lazy_bad.toml"),head*grp("p3_lazy","gain = 'x'"))
+        @test_throws Exception load_entry(LabwareProduct,joinpath(dir,"lazy_bad.toml"))
+        # a table registered lazily for entries already loaded and invalid is refused at registration
+        write(joinpath(dir,"lazy_strict.toml"),head*grp("p3_strict","other = 1"))
+        register!(load_entry(LabwareProduct,joinpath(dir,"lazy_strict.toml")))
+        @test_throws Exception register_facet!(:labware,:p3_strict,P3Strict;lazy=true)
+    end
+end
+
 @testset "ProductLibrary" begin
     mktempdir() do dir
         lib = joinpath(dir,"lib")

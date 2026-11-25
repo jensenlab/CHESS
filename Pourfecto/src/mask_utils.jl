@@ -157,15 +157,15 @@ function build_mask_from_rules(h::Head,l::Labware,rules::Vector{MaskRule})
 end
 
 """
+    mask_rules(I::Type{<:InstrumentModel}) -> Union{Vector{MaskRule},Nothing}
     mask_rules_for(config::Configuration) -> Union{Vector{MaskRule},Nothing}
 
-Return the `MaskRule` table backing `config`'s instrument, for generic (test-time) inspection --
-e.g. `Pourfecto/test/masks.jl`'s single generic Mask-coverage testset walks this to independently
-verify any registered instrument's `Mask` output, including a new instrument added later, as long as
-it defines its own `mask_rules_for(::Configuration{X}) = x_mask_rules` method alongside its `Mask`.
-Defaults to `nothing` for instruments with no kind-based rule table (e.g. `SingleChannel`, which is
-deliberately unconstrained -- see its own `Mask` method).
+Return the `MaskRule` table backing the instrument model `I` (or `config`'s model), for generic inspection --
+e.g. the deck of a configuration admits the labware kinds these rules operate on, and
+`Pourfecto/test/masks.jl`'s single generic Mask-coverage testset walks the table to independently verify any
+registered instrument's `Mask` output, including a new instrument added later, as long as it defines its own
+`mask_rules(::Type{X}) = x_mask_rules` method alongside its `Mask`.
+Defaults to `nothing` for instruments with no kind-based rule table.
 """
-mask_rules_for(::Configuration) = nothing
-
-
+mask_rules(::Type{<:InstrumentModel}) = nothing
+mask_rules_for(::Configuration{I}) where {I<:InstrumentModel} = mask_rules(I)
