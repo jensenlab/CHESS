@@ -36,7 +36,7 @@ end
 """
     observe!(well::Well, component::StockComponent, quant; instrument=nothing)
     observe!(loc::Location, attribute::Attribute; instrument=nothing)
-    observe!(child::Location, parent::Union{Location,Nothing}; instrument=nothing)
+    observe!(child::Location, parent::Union{Location,Nothing}; slot=nothing, placement=Placement(), instrument=nothing)
     observe!(loc::Location, facet::Symbol, value; instrument=nothing)
     observe!(labware::Labware, lot::Lot; instrument=nothing)
 
@@ -49,7 +49,8 @@ state is.
 - **Attribute:** `loc`'s own attribute is `attribute`, as with [`set_attribute!`](@ref). A `missing`
   value means `loc` has no local value and defers to its parent.
 - **Parent:** `child` is located in `parent` (or nowhere, for `nothing`). This moves `child` like
-  [`move_into!`](@ref) but ignores `child`'s lock. Occupancy rules still apply.
+  [`move_into!`](@ref), taking the same `slot` and `placement` for a [`Labware`](@ref) parent, but ignores
+  `child`'s lock. The slot and fit rules still apply.
 - **Lot:** `labware` was received as `lot` (see [`Lot`](@ref)): its product, lot number, purchased
   quantity, cost and arrival date. Only a [`Labware`](@ref), such as a reagent bottle, has a lot.
   Observing a new lot replaces the earlier one.
@@ -75,14 +76,14 @@ function observe!(loc::Location,attribute::Attribute;instrument::Union{Location,
     return nothing
 end
 
-function observe!(child::Location,newparent::Union{Location,Nothing};instrument::Union{Location,Nothing}=nothing)
+function observe!(child::Location,newparent::Union{Location,Nothing};slot=nothing,placement::Placement=Placement(),instrument::Union{Location,Nothing}=nothing)
     _check_capability(instrument,observe!)
     oldparent=parent(child)
     oldparent === newparent && return nothing
     was_locked=hasproperty(child,:is_locked) && is_locked(child)
     was_locked && unlock!(child)
     try
-        add_to!(newparent,child)
+        newparent isa Labware ? add_to!(newparent,child;slot,placement) : add_to!(newparent,child)
     finally
         was_locked && lock!(child)
     end

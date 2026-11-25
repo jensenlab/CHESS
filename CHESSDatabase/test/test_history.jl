@@ -7,9 +7,9 @@ hx_plan(sql,params=()) = [String(d) for d in query_db("EXPLAIN QUERY PLAN " * sq
 hx_time(lid) = CHESSDatabase.julia_time(query_db("SELECT Time FROM Ledger WHERE ID = ?",(lid,)).Time[1])
 hx_tick() = sleep(0.02)
 
-hx_lab = generate_location(Lab,"hx lab")
-hx_a = generate_location(Room,"hx room a")
-hx_b = generate_location(Room,"hx room b")
+hx_lab = generate_location("hx lab")
+hx_a = generate_location("hx room a")
+hx_b = generate_location("hx room b")
 upload(move_into!,hx_lab,hx_a); upload(move_into!,hx_lab,hx_b)
 hx_plate = generate_location(WP96,"hx plate")
 hx_well = hx_plate[1,1]

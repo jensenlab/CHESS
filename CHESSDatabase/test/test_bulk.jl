@@ -76,8 +76,8 @@ end
 end
 
 @testset "bulk: many keys read in chunks agree with the original queries" begin
-    room = generate_location(Room,"bk room")
-    rooms = [room; [generate_location(Room,"bk room $i") for i in 1:3]]
+    room = generate_location("bk room")
+    rooms = [room; [generate_location("bk room $i") for i in 1:3]]
     upload(set_attribute!,room,Temperature(20u"°C"))
     upload(lock!,room)
     upload(deactivate!,rooms[2])

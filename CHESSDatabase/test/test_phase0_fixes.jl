@@ -4,7 +4,7 @@
 @testset "phase 0: reconstruct_parent! on a single location" begin
     # the single-location method called a misspelled `reconstrut_parent`
     with_scratch_db() do _
-        room = generate_location(Room,"p0 room")
+        room = generate_location("p0 room")
         plate = generate_location(WP96,"p0 plate")
         upload(move_into!,room,plate)
         n,t = CHESSDatabase.get_location_info(location_id(plate))
@@ -18,7 +18,7 @@ end
 @testset "phase 0: reconstruct_attributes! on a single location" begin
     # the single-location method called a misspelled `locaton_id`
     with_scratch_db() do _
-        room = generate_location(Room,"p0 room")
+        room = generate_location("p0 room")
         upload(set_attribute!,room,Temperature(21u"°C"))
         n,t = CHESSDatabase.get_location_info(location_id(room))
         bare = t(location_id(room),n)
@@ -40,9 +40,9 @@ end
 
 @testset "phase 0: get_child_movements honours its time argument" begin
     with_scratch_db() do _
-        room = generate_location(Room,"p0 room")
-        shelf = generate_location(IncubatorShelf,"p0 shelf")
-        inc = generate_location(Incubator,"p0 incubator")
+        room = generate_location("p0 room")
+        shelf = generate_location("p0 shelf")
+        inc = generate_location("p0 incubator")
         upload(move_into!,room,inc)
         sleep(0.02)
         lid = upload(move_into!,inc,shelf)
@@ -65,7 +65,7 @@ end
 
 @testset "phase 0: validate_transfer reconstructs the destination" begin
     with_scratch_db() do _
-        room = generate_location(Room,"p0 room")
+        room = generate_location("p0 room")
         bottle = generate_location(Bottle1L,"p0 bottle")
         other = generate_location(Bottle1L,"p0 other bottle")
         plate = generate_location(WP96,"p0 plate")

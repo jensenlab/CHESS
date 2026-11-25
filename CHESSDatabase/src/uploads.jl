@@ -53,14 +53,20 @@ end
 _operation_kwargs(aseptic::Nothing)=NamedTuple()
 _operation_kwargs(aseptic::Bool)=(aseptic=aseptic,)
 
+# the keywords that place a moved labware (`move_into!`, `observe!` of a parent): given to the operation only,
+# since the writer reads the slot and placement the operation set on the child
+_placement_kwargs(slot,placement)=merge(isnothing(slot) ? NamedTuple() : (slot=slot,),isnothing(placement) ? NamedTuple() : (placement=placement,))
+
 """
-    upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing,aseptic=nothing,class=nothing)
+    upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing,aseptic=nothing,class=nothing,slot=nothing,placement=nothing)
 
 Execute and upload a CHESS operation to a CHESS Database. If an error occurs in either execution or uploading, [`upload`](@ref) will return an error and rollback any changes to the database
 
 `aseptic` (`transfer!` and `discard!` only) is passed to the operation and recorded with it; left out, the operation's own default (`true`) applies.
 
 `class` (`transfer!` and `discard!` only) is `Liquid`, `Solid`, `Organism` or `Solution`: the operation takes only that class of component (see [`withdraw!`](@ref)) and the class is recorded with it. Left out, every component is taken.
+
+`slot` and `placement` (`move_into!` and the parent form of `observe!` only) are passed to the operation as in [`move_into!`](@ref). The slot and [`CHESSCore.Placement`](@ref) the child then holds (the anchor cell, rotation and stack end) are recorded with the movement.
 
 See [`upload_operation`](@ref) for the list of supported operations. If `instrument` is given, it's
 passed to `fun` itself (which gates capability, e.g. via `CHESSCore._check_capability`, for the four
@@ -77,8 +83,10 @@ julia> upload(set_attribute!,locA,Temperature(10u"°C"))
 ```
 """
 function upload(fun::Function,args...;ledger_id::Union{Integer,Nothing}=nothing,time::DateTime=Dates.now(),
-        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Union{Bool,Nothing}=nothing,class=nothing)
+        instrument::Union{Location,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,aseptic::Union{Bool,Nothing}=nothing,class=nothing,
+        slot=nothing,placement=nothing)
     op_kwargs=_operation_kwargs(aseptic,class)
+    place_kwargs=_placement_kwargs(slot,placement)
     CHESSCore.assert_all_committed(args...)
     instrument_id = isnothing(instrument) ? nothing : location_id(instrument)
     up_fun=upload_operation(fun)
@@ -87,7 +95,7 @@ function upload(fun::Function,args...;ledger_id::Union{Integer,Nothing}=nothing,
         # the ledger slot is allocated inside the transaction (and first in it), so a failure rolls it back
         # and two writers cannot both take the same sequence ID
         l_id = isnothing(ledger_id) ? append_ledger() : ledger_id
-        fun(args...;instrument=instrument,op_kwargs...)
+        fun(args...;instrument=instrument,op_kwargs...,place_kwargs...)
         up_fun(args...;ledger_id=l_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time,op_kwargs...)
         check_tick(l_id)
         return l_id
@@ -138,9 +146,10 @@ function upload_location_type(k)
 end
 
 
-function upload_new_location(name::String,k)
+function upload_new_location(name::String,k;configuration=nothing)
     upload_location_type(k)
-    execute_db("INSERT INTO Locations(Name,Type) Values(?,?)",(name,location_type_name(k)))
+    execute_db("INSERT INTO Locations(Name,Type,TypeHash,Capacity,CapacityUnit,ConfigurationName,ConfigurationHash) Values(?,?,?,?,?,?,?)",
+        (name,_location_row(k;configuration)...))
     id=query_db("SELECT Max(ID) FROM Locations")
     return id[1,1]
 end
@@ -304,12 +313,14 @@ end
 
 
 
+# the slot and placement are those `move_into!` set on `child`; `slot` and `placement` are accepted so that a tick can pass the
+# keywords of the operation on to the writer
 function upload_movement(parent::Location,child::Location,lock::Bool=false;ledger_id::Integer=append_ledger(),time::DateTime=now(),
-        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing)
+        instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing,slot=nothing,placement=nothing)
     upload_time=db_time(time)
     instrument_upload_time = isnothing(instrument_time) ? nothing : db_time(instrument_time)
-    execute_db("INSERT OR IGNORE INTO Movements(LedgerID,Parent,Child,Time,InstrumentID,InstrumentTime) Values(?,?,?,?,?,?)",
-        (ledger_id,location_id(parent),location_id(child),upload_time,instrument_id,instrument_upload_time))
+    execute_db("INSERT OR IGNORE INTO Movements(LedgerID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd,Time,InstrumentID,InstrumentTime) Values(?,?,?,?,?,?,?,?,?,?,?)",
+        (ledger_id,location_id(parent),location_id(child),_placement_values(child)...,upload_time,instrument_id,instrument_upload_time))
     if lock
         upload_lock(child;time=time) # only needed if the lock flag is true. This means that the lock state has changed (you had to be unlocked to move in the first place)
     end

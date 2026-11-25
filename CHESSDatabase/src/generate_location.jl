@@ -12,7 +12,7 @@ See also: [`build_location`](@ref).
 function generate_location(product::Union{LabwareProduct,InstrumentProduct},name::String=string(UUIDs.uuid4());configuration=nothing)
     function next_id(nm,k)
         upload_location_type(k)
-        return upload_new_location(nm,k)
+        return upload_new_location(nm,k;configuration=k === product ? configuration : nothing)
     end
     lw=CHESSCore._build_location(product,name,next_id;configuration)
     cache(lw)

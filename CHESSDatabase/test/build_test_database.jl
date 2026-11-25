@@ -19,7 +19,6 @@ using CHESSCore, Unitful
 
 @organism SMU_UA159 "Streptococcus" "mutans" "UA159"
 @organism SSA_SK36 "Streptococcus" "sanguinis" "SK36"
-@location_kind TestWellKind Symbol[] nothing nothing 200u"µL" nothing nothing
 end
 
 CHESSCore.register_lab(TestChemOrg)
@@ -31,78 +30,37 @@ CHESSCore.register_lab(TestChemOrg)
 @attribute Humidity u"percent"
 
 
-# Plain, policy-governed locations. Every kind of place/equipment is now a named LocationKind value
-# (data), not a distinct Julia type — see the design discussion recorded in the plan file for why.
-# The booleans from the old `@location name supertype constrained_as_parent constrained_as_child`
-# macro become explicit default_parent_cost/default_child_cost (2//1 = blocked by default, 0//1 =
-# unconstrained by default).
-@location_kind Lab            Symbol[] nothing nothing nothing nothing nothing 0//1 2//1
-@location_kind Room           Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
-@location_kind Bench          Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
-@location_kind Incubator      Symbol[] nothing nothing nothing nothing nothing 2//1 0//1
-@location_kind IncubatorShelf Symbol[] nothing nothing nothing nothing nothing 0//1 2//1
-@location_kind BioSpa         Symbol[] nothing nothing nothing nothing nothing 2//1 0//1
-@location_kind BioSpaDrawer   Symbol[] nothing nothing nothing nothing nothing 2//1 2//1
-@location_kind BioSpaSlot     Symbol[] nothing nothing nothing nothing nothing 2//1 2//1
-@location_kind AltemisSlot    Symbol[] nothing nothing nothing nothing nothing 2//1 2//1
+# Products are test fixtures; places with no modeled structure are plain locations.
+include("product_fixtures.jl")
+const WP96 = test_grid_labware("WP96",8,12,"200 µL")
+const Bottle1L = test_grid_labware("Bottle1L",1,1,"1000 mL")
+const PabaBottle = test_grid_labware("PabaBottle",1,1,"50 mL")
+const Well200 = 200u"µL"
+const Well1000000 = 1000u"mL"
 
-CHESSCore.set_occupancy_cost!(:BioSpa,:BioSpaDrawer,1//4)
-CHESSCore.set_occupancy_cost!(:BioSpaDrawer,:BioSpaSlot,1//2)
-CHESSCore.set_occupancy_cost!(:BioSpaSlot,:Plate,1//1) # :Plate is a category, matches any plate-tagged Labware kind
-CHESSCore.set_occupancy_cost!(:Incubator,:IncubatorShelf,1//3)
-
-
-# Well kinds — capacity is data on the kind (`kind.capacity`), not a Well{N} type parameter.
-@location_kind Well200     Symbol[] nothing nothing 200u"µL"     nothing nothing
-@location_kind Well80      Symbol[] nothing nothing 80u"µL"      nothing nothing
-@location_kind Well1000000 Symbol[] nothing nothing 1000000u"µL" nothing nothing
-@location_kind Well50000   Symbol[] nothing nothing 50000u"µL"   nothing nothing
-@location_kind Well1000    Symbol[] nothing nothing 1000u"µL"    nothing nothing
-
-@location_kind WP96 [:Plate] (8,12) :Well200 nothing "Thermo" "123456"
-@location_kind WP384 [:Plate] (16,24) :Well80 nothing "Thermo" "123457"
-@location_kind Bottle1L Symbol[] (1,1) :Well1000000 nothing "Corning" "1"
-@location_kind IronNitrateBottle Symbol[] (1,1) :Well1000000 nothing "Sigma" "111"
-@location_kind LBBottle Symbol[] (1,1) :Well1000000 nothing "Sigma" "123"
-@location_kind PabaBottle Symbol[] (1,1) :Well50000 nothing "Sigma" "234"
-
-@location_kind AltemisTube Symbol[] (1,1) :Well1000 nothing "Altemis" "1234"
-
-CHESSCore.set_occupancy_cost!(:AltemisSlot,:AltemisTube,1//1)
-
-@location_kind AltemisBox [:Plate] (8,12) :AltemisSlot nothing "Altemis" "4321"
-
-
-@location_kind ExamplePlateStack Symbol[] (10,1) :WP96 nothing "Testing" "testing"
-
-plate_stack_namer(row,col) = "plate $row"
-
-
-
-
-jensen_lab=generate_location(Lab,"Jensen Lab")
-main_room=generate_location(Room,"Main Room")
-culture_room=generate_location(Room,"Culture Room")
-robot_room=generate_location(Room,"Robot Room")
-incubator1=generate_location(Incubator,"Upper Incubator")
-incubator2=generate_location(Incubator,"Lower Incubator")
-shelf1=generate_location(IncubatorShelf,"Upper Shelf")
-shelf2=generate_location(IncubatorShelf,"Middle Shelf")
-shelf3=generate_location(IncubatorShelf,"Lower Shelf")
-shelf4=generate_location(IncubatorShelf,"Middle Shelf")
-biospa1=generate_location(BioSpa,"Biospa 1")
-dr1=generate_location(BioSpaDrawer,"Drawer 1")
-dr2=generate_location(BioSpaDrawer,"Drawer 2")
-dr3=generate_location(BioSpaDrawer,"Drawer 3")
-dr4=generate_location(BioSpaDrawer,"Drawer 4")
-l1=generate_location(BioSpaSlot,"Left")
-l2=generate_location(BioSpaSlot,"Left")
-l3=generate_location(BioSpaSlot,"Left")
-l4=generate_location(BioSpaSlot,"Left")
-r1=generate_location(BioSpaSlot,"Right")
-r2=generate_location(BioSpaSlot,"Right")
-r3=generate_location(BioSpaSlot,"Right")
-r4=generate_location(BioSpaSlot,"Right")
+jensen_lab=generate_location("Jensen Lab")
+main_room=generate_location("Main Room")
+culture_room=generate_location("Culture Room")
+robot_room=generate_location("Robot Room")
+incubator1=generate_location("Upper Incubator")
+incubator2=generate_location("Lower Incubator")
+shelf1=generate_location("Upper Shelf")
+shelf2=generate_location("Middle Shelf")
+shelf3=generate_location("Lower Shelf")
+shelf4=generate_location("Middle Shelf")
+biospa1=generate_location("Biospa 1")
+dr1=generate_location("Drawer 1")
+dr2=generate_location("Drawer 2")
+dr3=generate_location("Drawer 3")
+dr4=generate_location("Drawer 4")
+l1=generate_location("Left")
+l2=generate_location("Left")
+l3=generate_location("Left")
+l4=generate_location("Left")
+r1=generate_location("Right")
+r2=generate_location("Right")
+r3=generate_location("Right")
+r4=generate_location("Right")
 
 
 
@@ -110,7 +68,7 @@ r4=generate_location(BioSpaSlot,"Right")
 b1=generate_location(Bottle1L)
 b2=generate_location(PabaBottle,"Paba")
 plate1=generate_location(WP96)
-box1=generate_location(AltemisBox,"Freezer Box 1")
+box1=generate_location(DbTestRack,"Freezer Box 1")
 
 
 upload(set_attribute!,jensen_lab,Temperature(25u"°C"))
@@ -229,7 +187,8 @@ CHESSDatabase.upload_encumbrance_completion(1,get_last_ledger_id())
 @read Fluorescence u"percent"
 @read ColorimetricResult nothing Set(["Positive","Negative"]) # qualitative, constrained
 
-@location_kind PlateReaderModelX Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set([move_into!,transfer!,set_attribute!,record_read!]) Set([:Absorbance]) true
+# A plate reader whose head performs the operations the tests attribute to an instrument and reads Absorbance.
+PlateReaderModelX = test_instrument("PlateReaderModelX","PlateReaderHeadX";operations=["move_into!","transfer!","set_attribute!","record_read!"],reads=["Absorbance"])
 
 reader1 = generate_location(PlateReaderModelX,"Plate Reader 1")
 
@@ -248,11 +207,9 @@ upload_instrument_setting(reader1,"Gain",2.0) # second revision of the same sett
 upload_instrument_setting(reader1,"Filter","GFP") # non-numeric setting value
 
 
-st1 = generate_location(ExamplePlateStack,"test stack",plate_stack_namer, plate_namer)
+st2 = generate_location(WP96, "test single namer")
 
-st2 = generate_location(WP96, "test single namer" , plate_namer)
-
-well_check = get_all_within(st1, Well)
+well_check = get_all_within(st2, Well)
 
 println("n_wells = $(length(well_check))")
 

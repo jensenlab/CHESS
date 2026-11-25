@@ -1,7 +1,7 @@
 # Ledgered rename. Every location is new (prefixed `rn`).
 
-rn_room = generate_location(Room,"rn room")
-rn_bench = generate_location(Bench,"rn bench")
+rn_room = generate_location("rn room")
+rn_bench = generate_location("rn bench")
 rn_sib = generate_location(Bottle1L,"rn sibling")
 rn_bottle = generate_location(Bottle1L,"rn bottle typo")
 rn_plate = generate_location(WP96,"rn plate")
@@ -113,7 +113,7 @@ l_first_rename(id) = query_db("SELECT LedgerID FROM Names WHERE LocationID = ? O
     @test name(rn_bottle) == "rn bottle two"
     @test name(reconstruct_location(id)) == "rn bottle two"
     # an uncommitted location cannot be renamed through the ledger
-    @test_throws Exception upload(rename!,build_location(Room,"rn uncommitted"),"x")
+    @test_throws Exception upload(rename!,build_location("rn uncommitted"),"x")
 end
 
 @testset "rename!: rollback when the upload fails" begin
@@ -121,7 +121,7 @@ end
     n_ledger = get_last_ledger_id()
     n_names = nrow(query_db("SELECT 1 FROM Names"))
     # the writer fails after the operation ran: the ledger slot and any row go with it
-    ghost = CHESSCore.GenericLocation(10^9,"rn ghost",CHESSCore.location_kinds[:Room])
+    ghost = CHESSCore.GenericLocation(10^9,"rn ghost")
     @test_throws Exception upload(rename!,ghost,"rn ghost renamed") # no such location: the foreign key refuses the row
     @test get_last_ledger_id() == n_ledger
     @test nrow(query_db("SELECT 1 FROM Names")) == n_names
@@ -155,7 +155,7 @@ end
         @test !CHESSDatabase._table_exists("Names")
         connect_SQLite(path)
         @test CHESSDatabase._table_exists("Names")
-        r = generate_location(Room,"rn fresh room")
+        r = generate_location("rn fresh room")
         upload(rename!,r,"rn fresh room renamed")
         @test name(reconstruct_location(location_id(r))) == "rn fresh room renamed"
     end

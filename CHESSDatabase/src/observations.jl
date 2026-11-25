@@ -55,9 +55,10 @@ function upload_observation(loc::Location,attr::Attribute,inherited::Bool;ledger
         (location_id(loc),string(attribute_kind(attr).name),val,string(attribute_unit(attr)),Int(inherited));ledger_id=ledger_id,kwargs...)
 end
 
-function upload_observation(child::Location,newparent::Union{Location,Nothing};ledger_id::Integer=append_ledger(),kwargs...)
+function upload_observation(child::Location,newparent::Union{Location,Nothing};ledger_id::Integer=append_ledger(),slot=nothing,placement=nothing,kwargs...)
     parent_id=isnothing(newparent) ? missing : location_id(newparent)
-    _insert_observation("ObservedParents",["Parent","Child"],(parent_id,location_id(child));ledger_id=ledger_id,kwargs...)
+    _insert_observation("ObservedParents",["Parent","Child","Slot","AnchorRow","AnchorCol","Rotation","StackEnd"],
+        (parent_id,location_id(child),_placement_values(child)...);ledger_id=ledger_id,kwargs...)
 end
 
 function upload_observation(loc::Location,facet::Symbol,value;ledger_id::Integer=append_ledger(),kwargs...)

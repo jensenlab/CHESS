@@ -4,7 +4,7 @@
 
 import CHESSDatabase: _fetch_content_cache, _fetch_content_caches, _global_id_chunk, reconstruction_mode
 
-bc_room = generate_location(Room,"bc room")
+bc_room = generate_location("bc room")
 bc_bottle(name) = (b = generate_location(Bottle1L,name); upload(move_into!,bc_room,b); b[1,1])
 bc_wait() = sleep(0.05)   # the database keeps time to the millisecond
 

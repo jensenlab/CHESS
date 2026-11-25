@@ -33,9 +33,13 @@ const EQV_REDUCE_TRIALS = parse(Int,get(ENV,"CHESS_EQUIV_REDUCE_TRIALS","120"))
 
 # ---------------------------------------------------------------------------------------------- comparison
 
+# the sorted ids of the children, wells and occupants alike, however the original and the current code lay them out
+eqv_child_ids(c) = sort!([location_id(c[i]) for i in eachindex(c) if isassigned(c,i)])
+
 # a hashable, order-insensitive picture of a result
 # the frozen legacy queries predate the `Aseptic` and `ComponentClass` columns of the transfer rows, so it is left out of the comparison
-eqv_canon(x::DataFrame) = eqv_canon_frame(select(x,Not(intersect(["Aseptic","ComponentClass"],names(x)))))
+# and to the slot and placement columns of the movement rows
+eqv_canon(x::DataFrame) = eqv_canon_frame(select(x,Not(intersect(["Aseptic","ComponentClass","Slot","AnchorRow","AnchorCol","Rotation","StackEnd"],names(x)))))
 eqv_canon_frame(x::DataFrame) = (names(x),sort!([join(string.(Tuple(r)),"\u1f") for r in eachrow(x)]))
 # `trace_contents` is compared by what the frozen oracle still defines: which events the replay counts, as the total
 # of each component and the purchased lots it is traced to. How an observed increase or a lot-less material is
@@ -60,6 +64,7 @@ function eqv_try(f)
         return (:ok,f())
     catch err
         err isa InterruptException && rethrow()
+        haskey(ENV,"EQV_TRACE") && err isa BoundsError && showerror(stderr,err,catch_backtrace())
         return (:err,string(typeof(err)))
     end
 end
@@ -115,7 +120,7 @@ function eqv_snapshot(loc)
         depth += 1
     end
     c = children(loc)
-    push!(parts,(:children,c isa AbstractMatrix ? [isassigned(c,i) ? location_id(c[i]) : nothing for i in eachindex(c)] : sort!(location_id.(collect(c)))))
+    push!(parts,(:children,eqv_child_ids(c)))
     if loc isa CHESSCore.Well
         push!(parts,(:stock,eqv_stock_summary(CHESSCore.stock(loc))))
     end
@@ -145,7 +150,7 @@ function eqv_depth_view(loc,d::Int)
     end
     if d >= 3
         c = children(loc)
-        push!(parts,(:children,c isa AbstractMatrix ? [isassigned(c,i) ? location_id(c[i]) : nothing for i in eachindex(c)] : sort!(location_id.(collect(c)))))
+        push!(parts,(:children,eqv_child_ids(c)))
         loc isa CHESSCore.Well && push!(parts,(:stock,eqv_stock_summary(CHESSCore.stock(loc))))
     end
     d >= 5 && push!(parts,(:reads,sort!(string.(collect(CHESSCore.reads(loc))))))
@@ -342,14 +347,14 @@ const EQV_FUNCTION_CHECKS = Tuple{String,Function,Function}[
     ("reconstruct_cost",eqv_canon,(M,p)->M.reconstruct_cost(p.loc,p.seq,eqv_time(p))),
     ("find_locations()",eqv_canon,(M,p)->M.find_locations(;sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(parent)",eqv_canon,(M,p)->M.find_locations(;parent=p.loc,sequence_id=p.seq,time=eqv_time(p))),
-    ("find_locations(kind, active)",eqv_canon,(M,p)->M.find_locations(;kind=p.enc ? :WP96 : :Well200,active=p.loc2 % 2 == 0,sequence_id=p.seq,time=eqv_time(p))),
+    ("find_locations(kind, active)",eqv_canon,(M,p)->M.find_locations(;kind=p.enc ? :WP96 : Symbol("Well:200.0"),active=p.loc2 % 2 == 0,sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(no parent)",eqv_canon,(M,p)->M.find_locations(;parent=nothing,kind=:WP96,sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(name)",eqv_canon,(M,p)->M.find_locations(;name=query_db("SELECT Name FROM Locations WHERE ID = ?",(p.loc,)).Name[1],sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(name, ignorecase)",eqv_canon,(M,p)->M.find_locations(;name=uppercase(query_db("SELECT Name FROM Locations WHERE ID = ?",(p.loc,)).Name[1]),ignorecase=true,sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(barcode)",eqv_canon,(M,p)->M.find_locations(;barcode=get(query_db("SELECT Barcode FROM Barcodes WHERE LocationID = ?",(p.loc,)).Barcode,1,"none"),sequence_id=p.seq,time=eqv_time(p))),
     ("find_locations(parent, limit)",eqv_canon,(M,p)->M.find_locations(;parent=p.loc,limit=3,offset=1,sequence_id=p.seq,time=eqv_time(p))),
     ("descendants",eqv_canon,(M,p)->M.descendants(p.loc;sequence_id=p.seq,time=eqv_time(p))),
-    ("descendants(kinds, depth)",eqv_canon,(M,p)->M.descendants(p.loc;kinds=[:Well200],max_depth=2,sequence_id=p.seq,time=eqv_time(p))),
+    ("descendants(kinds, depth)",eqv_canon,(M,p)->M.descendants(p.loc;kinds=[Symbol("Well:200.0")],max_depth=2,sequence_id=p.seq,time=eqv_time(p))),
     ("get_last_sequence_id",eqv_canon,(M,p)->M.get_last_sequence_id(eqv_time(p))),
     ("get_last_ledger_id(time)",eqv_canon,(M,p)->M.get_last_ledger_id(eqv_time(p))),
     ("get_last_ledger_id(slot,time)",eqv_canon,(M,p)->M.get_last_ledger_id(p.seq,eqv_time(p))),
@@ -384,13 +389,13 @@ function eqv_check_point(p::EqvPoint;end_to_end::Bool=true,only::Union{Nothing,S
         isnothing(only) || name == only || continue
         name in skip && continue
         new = eqv_try(()->call(CHESSDatabase,p)); old = eqv_try(()->call(Legacy,p))
-        eqv_same(new,old;canon=canon) || push!(out,EqvMismatch(name,p))
+        eqv_same(new,old;canon=canon) || (push!(out,EqvMismatch(name,p)); haskey(ENV,"EQV_DEBUG") && println(stderr,"DBGMISMATCH ",name," ",p,"\n new=",new,"\n old=",old))
     end
     if end_to_end
         for (name,call) in EQV_END_TO_END
             isnothing(only) || name == only || continue
             new = eqv_try(()->call(CHESSDatabase,p)); old = eqv_try(()->call(Legacy,p))
-            eqv_same(new,old;canon=identity) || push!(out,EqvMismatch(name,p))
+            eqv_same(new,old;canon=identity) || (push!(out,EqvMismatch(name,p)); haskey(ENV,"EQV_DEBUG") && println(stderr,"DBGMISMATCH ",name," ",p,"\n new=",new,"\n old=",old))
         end
         if isnothing(only) || startswith(only,"reconstruct_location(depth")
             full = nothing   # the full reconstruction, made once and only when a depth is compared with it
@@ -739,7 +744,7 @@ end
                     catch err
                         "(reduction failed: $err)"
                     end
-                    @error "reconstruction differs from the original" seed clock nops=EQV_OPS mismatching_checks=unique(m.check for m in mismatches) first_point=first_mismatch.point
+                    @error "reconstruction differs from the original: $(join(unique(m.check for m in mismatches),", "))" seed clock nops=EQV_OPS mismatching_checks=string.(unique(m.check for m in mismatches)) first_point=first_mismatch.point
                     println(stderr,reduced)
                 end
                 @test isempty(mismatches)

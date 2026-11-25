@@ -5,7 +5,7 @@
     # The original picked an arbitrary row when one ledger entry held several events for one key. The
     # lookups now take the operation table before its observation table, and the lowest row ID within a table.
     with_scratch_db() do _
-        room_a,room_b,room_c = (generate_location(Room,"tie room $i") for i in 1:3)
+        room_a,room_b,room_c = (generate_location("tie room $i") for i in 1:3)
         plate = generate_location(WP96,"tie plate")
         tick = append_ledger()
         execute_db("INSERT INTO ObservedParents(LedgerID,Parent,Child,Time) Values(?,?,?,?)",(tick,location_id(room_c),location_id(plate),db_time(Dates.now())))

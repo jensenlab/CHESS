@@ -64,7 +64,7 @@ end
 end
 
 @testset "void!: movements" begin
-    room = generate_location(Room,"vd room")
+    room = generate_location("vd room")
     bottle = generate_location(Bottle1L,"vd bottle")
     l = upload(move_into!,room,bottle)
     @test location_id(CHESSCore.parent(reconstruct_parent(location_id(bottle)))) == location_id(room)
@@ -74,7 +74,7 @@ end
 end
 
 @testset "void!: a slot of several operations is voided whole" begin
-    inc = generate_location(Room,"vd incubator")
+    inc = generate_location("vd incubator")
     l = upload_tick((set_attribute!,inc,Temperature(30u"°C")),(set_attribute!,inc,Humidity(50u"percent")))
     seq = get_sequence_id(l)
     update(void!;replace=seq)

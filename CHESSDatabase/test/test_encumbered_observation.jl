@@ -2,7 +2,7 @@
 # well holds a component at an amount. Encumbered reconstruction applies it in encumbrance order, as it applies an
 # encumbered transfer. Every location here is new (prefixed `eo_`).
 
-eo_room = generate_location(Room,"eo room")
+eo_room = generate_location("eo room")
 eo_bottle(name) = (b = generate_location(Bottle1L,name); upload(move_into!,eo_room,b); b[1,1])
 eo_contents(w;kw...) = stock(reconstruct_location(location_id(w);kw...))
 eo_liquid(w,r;kw...) = get(liquids(eo_contents(w;kw...)),r,0u"mL")

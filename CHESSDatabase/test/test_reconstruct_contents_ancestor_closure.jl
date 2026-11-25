@@ -14,8 +14,8 @@
 @testset "get_transfer_ancestors accounts for interim withdrawals (Bug B)" begin
 
     @testset "real transfers: partial withdrawal to an unrelated well" begin
-        bacl_lab = generate_location(Lab,"bacl lab 1")
-        bacl_room = generate_location(Room,"bacl room 1")
+        bacl_lab = generate_location("bacl lab 1")
+        bacl_room = generate_location("bacl room 1")
         upload(move_into!,bacl_lab,bacl_room)
         bacl_bottleA = generate_location(Bottle1L,"bacl A")
         bacl_bottleC = generate_location(Bottle1L,"bacl C")
@@ -53,8 +53,8 @@
     end
 
     @testset "encumbrances=true: the same interim-withdrawal scenario, built from encumbrances" begin
-        bacl_lab2 = generate_location(Lab,"bacl lab 2")
-        bacl_room2 = generate_location(Room,"bacl room 2")
+        bacl_lab2 = generate_location("bacl lab 2")
+        bacl_room2 = generate_location("bacl room 2")
         upload(move_into!,bacl_lab2,bacl_room2)
         bacl_bottleA2 = generate_location(Bottle1L,"bacl A2")
         bacl_bottleC2 = generate_location(Bottle1L,"bacl C2")
@@ -89,8 +89,8 @@
     end
 
     @testset "a cycle in the transfer graph reconstructs correctly (and terminates)" begin
-        bacl_lab3 = generate_location(Lab,"bacl lab 3")
-        bacl_room3 = generate_location(Room,"bacl room 3")
+        bacl_lab3 = generate_location("bacl lab 3")
+        bacl_room3 = generate_location("bacl room 3")
         upload(move_into!,bacl_lab3,bacl_room3)
         bacl_bottleD = generate_location(Bottle1L,"bacl D")
         upload(move_into!,bacl_room3,bacl_bottleD)

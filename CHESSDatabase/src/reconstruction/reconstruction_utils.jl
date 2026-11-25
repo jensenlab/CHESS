@@ -17,8 +17,7 @@ function get_location_info(id::Integer;sequence_id::Union{Integer,Nothing}=nothi
     if nrow(query_db("SELECT 1 FROM Names WHERE LocationID = ? LIMIT 1",(id,))) > 0
         name=location_name(id,something(sequence_id,get_last_sequence_id()),time)
     end
-    type_name=String(out["Type"])
-    constructor(location_id,nm)=location_from_type_name(type_name,location_id,nm)
+    constructor(location_id,nm)=_location_from_row(out,location_id,nm)
     return name, constructor
 end
 
@@ -102,7 +101,8 @@ end
 # activity): each unions an operation table with its observation table, so an observation replays
 # exactly like the operation it declares the outcome of. Observed attributes that only confirmed an
 # inherited value (IsInherited = 1) never become own attributes, so they're left out.
-const movement_events = "(SELECT LedgerID,Parent,Child FROM Movements UNION ALL SELECT LedgerID,Parent,Child FROM ObservedParents)"
+# a movement or observed parent with the slot and placement it records (all `NULL` outside a labware slot)
+const movement_events = "(SELECT LedgerID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd FROM Movements UNION ALL SELECT LedgerID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd FROM ObservedParents)"
 const transfer_events = "(SELECT LedgerID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass FROM Transfers UNION ALL SELECT LedgerID,Source,NULL AS Destination,Quantity,Unit,Aseptic,ComponentClass FROM Discards)"
 const attribute_events = "(SELECT LedgerID,LocationID,Attribute,Value,Unit FROM EnvironmentAttributes UNION ALL SELECT LedgerID,LocationID,Attribute,Value,Unit FROM ObservedAttributes WHERE IsInherited = 0)"
 const lock_events = "(SELECT LedgerID,LocationID,IsLocked FROM Locks UNION ALL SELECT LedgerID,LocationID,IsLocked FROM ObservedLocks)"

@@ -14,8 +14,8 @@ function tk_throws_naming(f,fragments...)
 end
 
 @testset "ticks: the rule, enforced when a tick is written" begin
-    room = generate_location(Room,"tk rule room")
-    other = generate_location(Room,"tk rule other")
+    room = generate_location("tk rule room")
+    other = generate_location("tk rule other")
 
     # attributes of different kinds, and a read, share a tick
     l = upload(set_attribute!,room,Temperature(20u"°C"))
@@ -59,7 +59,7 @@ end
 end
 
 @testset "ticks: upload_tick and update_tick" begin
-    room = generate_location(Room,"tk tick room")
+    room = generate_location("tk tick room")
     l = upload_tick((set_attribute!,room,Temperature(30u"°C")),(set_attribute!,room,Pressure(2u"atm")),(record_read!,room,Observation("tk r1")))
     @test nrow(tick_operations(l)) == 3
     @test get_sequence_id(l) == get_last_sequence_id()
@@ -117,7 +117,7 @@ end
 
 @testset "ticks: the audit query" begin
     clean = with_scratch_db() do _
-        room = generate_location(Room,"tk audit room")
+        room = generate_location("tk audit room")
         upload_tick((set_attribute!,room,Temperature(30u"°C")),(set_attribute!,room,Pressure(2u"atm")))
         a = generate_location(Bottle1L,"tk audit a")[1,1]; b = generate_location(Bottle1L,"tk audit b")[1,1]
         observe(a,rgt"water",100u"mL")
@@ -128,7 +128,7 @@ end
     @test names(clean) == ["LedgerID","SequenceID","Current","First","Second","Reason","Operations"]
 
     dirty = with_scratch_db() do _
-        room = generate_location(Room,"tk audit room")
+        room = generate_location("tk audit room")
         a = generate_location(Bottle1L,"tk audit a")[1,1]; b = generate_location(Bottle1L,"tk audit b")[1,1]; c = generate_location(Bottle1L,"tk audit c")[1,1]
         observe(a,rgt"water",100u"mL")
         local t,s,m,r,u
@@ -230,7 +230,7 @@ end
     end
     @test tk_water(d) ≈ 70u"mL"
     @test validate(dd) === nothing && cache_repair(dd) === nothing
-    room = generate_location(Room,"tk multi room"); room2 = generate_location(Room,"tk multi room 2")
+    room = generate_location("tk multi room"); room2 = generate_location("tk multi room 2")
     x = generate_location(Bottle1L,"tk multi x"); y = generate_location(Bottle1L,"tk multi y")
     old = tick_rule_enforcement!(false)
     local mv

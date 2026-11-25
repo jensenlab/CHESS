@@ -62,10 +62,10 @@ end
 function eqv_setup(rng_seed::Integer)
     w = EqvWorld(Location[],Location[],Location[],Location[],Location[],generate_location(PlateReaderModelX,"eqv reader"),
         Well[],Well[],Dict{Int,Float64}(),Dict{Int,Int}(),0,Any[],Dict{Int,Int}(),Any[],Int[],Dict{Int,Any}())
-    lab = generate_location(Lab,"eqv lab")
-    w.rooms = Location[generate_location(Room,"eqv room $i") for i in 1:3]
-    w.incubators = Location[generate_location(Incubator,"eqv incubator $i") for i in 1:2]
-    w.shelves = Location[generate_location(IncubatorShelf,"eqv shelf $i") for i in 1:4]
+    lab = generate_location("eqv lab")
+    w.rooms = Location[generate_location("eqv room $i") for i in 1:3]
+    w.incubators = Location[generate_location("eqv incubator $i") for i in 1:2]
+    w.shelves = Location[generate_location("eqv shelf $i") for i in 1:4]
     w.plates = Location[generate_location(WP96,"eqv plate $i") for i in 1:2]
     w.bottles = Location[generate_location(Bottle1L,"eqv bottle $i") for i in 1:2]
     push!(w.bottles,generate_location(PabaBottle,"eqv paba"))

@@ -42,6 +42,7 @@ include("test_phase0_fixes.jl")
 include("test_ledger_indexes.jl")
 include("test_reagent_type_string.jl")
 include("test_lot_expiry_untraced.jl")
+include("test_placements.jl")
 
 # Fixtures used by testsets below that originally relied on core_runtests.jl's script-level bindings
 # (b = a Mixture stock; Cl⁻ = a test-local dissociation Species) -- now that CHESSCore and
@@ -54,7 +55,7 @@ const Cl⁻=CHESSCore.Species("Cl-",-1,"Cl")
     # so append_ledger()'s ledger write already happened by the time UncommittedLocationError fired --
     # confirm no ledger row is left behind now that the check runs first.
     before = get_last_sequence_id()
-    @test_throws UncommittedLocationError upload(set_attribute!,build_location(Room,"eph upload test"),Temperature(1u"°C"))
+    @test_throws UncommittedLocationError upload(set_attribute!,build_location("eph upload test"),Temperature(1u"°C"))
     @test get_last_sequence_id() == before
     # cache()'s commit check runs before its DB-touching default argument is resolved, so this
     # throws UncommittedLocationError -- not a raw "use connect_SQLite" error.
@@ -62,7 +63,7 @@ const Cl⁻=CHESSCore.Species("Cl-",-1,"Cl")
 end
 
 @testset "commit_location! / release_location" begin
-    eph_root = build_location(Room,"merge test room")
+    eph_root = build_location("merge test room")
     eph_plate = build_location(WP96,"merge test plate")
     move_into!(eph_root,eph_plate)
     set_attribute!(eph_root,Temperature(19u"°C"))
@@ -83,7 +84,7 @@ end
     # committed tree's deeply-populated children
     preview = reconstruct_location(location_id(committed))
     @test location_id(preview) == location_id(committed)
-    @test CHESSCore.kind(preview) === CHESSCore.kind(committed)
+    @test preview isa CHESSCore.GenericLocation && committed isa CHESSCore.GenericLocation
     @test environment(preview)[:Temperature] == environment(committed)[:Temperature]
     @test location_id(children(preview)[1]) == location_id(committed_plate)
 
@@ -96,7 +97,7 @@ end
     # committed together into the (same, for this test) database with fresh non-colliding IDs
     piece1 = release_location(commit_location!(build_location(WP96,"merge piece 1")))
     piece2 = release_location(commit_location!(build_location(WP96,"merge piece 2")))
-    merged_root = build_location(Room,"merged room")
+    merged_root = build_location("merged room")
     move_into!(merged_root,piece1)
     move_into!(merged_root,piece2)
     committed_merge = commit_location!(merged_root)
@@ -142,28 +143,28 @@ end
 
     # labware_to_df / df_to_labware round-trip, "q" format
     bottle = generate_location(Bottle1L,"df interop test bottle")
-    deposit!(bottle.children[1,1],10u"g"*rgt"paba")
+    deposit!(bottle.children[1],10u"g"*rgt"paba")
     df_q,units_q = labware_to_df(bottle,"q";reagent_context=[CHESSCore,TestChemOrg])
-    @test df_q.labware[1] == string(kind(bottle).name) # kind-based, not typeof(lw)
+    @test df_q.labware[1] == string(product(bottle).name) # product-based, not typeof(lw)
     lws_q = df_to_labware(df_q,units_q;reagent_context=[CHESSCore,TestChemOrg])
-    @test kind(lws_q[1]) == kind(bottle)
-    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1,1])
+    @test product(lws_q[1]) == product(bottle)
+    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1])
 
     # "vc" format round-trip on a Solution-derived stock (fits vc's volume/concentration model)
     bottle2 = generate_location(Bottle1L,"df interop test bottle vc")
-    deposit!(bottle2.children[1,1],100u"mL"*rgt"water")
+    deposit!(bottle2.children[1],100u"mL"*rgt"water")
     df_vc,units_vc = labware_to_df(bottle2,"vc";reagent_context=[CHESSCore,TestChemOrg])
     lws_vc = df_to_labware(df_vc,units_vc;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1,1])
+    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1])
 
     # "vc" format now also works on a Mixture-derived stock -- previously crashed (MethodError) since
     # the exported concentration unit was always g/µL regardless of the total's dimension
     bottle3 = generate_location(Bottle1L,"df interop test bottle vc mixture")
-    deposit!(bottle3.children[1,1],10u"g"*rgt"paba")
+    deposit!(bottle3.children[1],10u"g"*rgt"paba")
     df_vc3,units_vc3 = labware_to_df(bottle3,"vc";reagent_context=[CHESSCore,TestChemOrg])
     @test units_vc3[1,"paba"] == "%"
     lws_vc3 = df_to_labware(df_vc3,units_vc3;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3.children[1,1])
+    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3.children[1])
 
     # volume_estimate(::Mixture): a solid with unknown density no longer poisons the whole estimate
     # to 0 -- it's excluded, and a warning is emitted, but known-density solids still contribute
@@ -563,7 +564,7 @@ end
     @test status[status.EncumbranceID.==enc_move2,:IsComplete][1] == false
 end
 
-@location_kind IncapableReaderKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+IncapableReaderKind = test_instrument("IncapableReaderX") # no head, so it performs nothing
 
 @testset "Instrument: capability gate lives in CHESSCore, attribution in CHESSDatabase" begin
     @test location_id(reader1) isa Integer
@@ -624,7 +625,7 @@ end
     @test julia_time(1700000000) == DateTime(2023,11,14,22,13,20)
     @test julia_time(1700000000) == julia_time(1700000000.0)
 
-    w = generate_location(Well200, "whole-second read well")
+    w = generate_location(WP96, "whole-second read well")[1,1]
     upload(record_read!, w, JensenUnitsOD(0.1u"OD", DateTime(2024,1,1,12,0,0)))
     CHESSDatabase.execute_db("UPDATE Reads SET InstrumentTime = CAST(InstrumentTime AS INTEGER) WHERE LocationID = ?", (location_id(w),))
     fresh = reconstruct_location(location_id(w))
@@ -632,7 +633,7 @@ end
 end
 
 @testset "Reads and attributes in JensenLabUnits reconstruct" begin
-    w = generate_location(Well200, "jensen units well")
+    w = generate_location(WP96, "jensen units well")[1,1]
     upload(record_read!, w, JensenUnitsOD(0.42u"OD"))
     upload(record_read!, w, JensenUnitsRFU(1500u"RFU"))
     upload(set_attribute!, w, JensenUnitsCentrifugation(3000u"xg"))
@@ -703,15 +704,15 @@ end
     @test nrow(old_settings[old_settings.Setting.=="Filter",:]) == 0 # Filter didn't exist yet at this point
 end
 
-@testset "Instrument capability persists through reconstruction, independent of concrete type" begin
-    # PlateReaderModelX has no shape/capacity, so reader1 concretizes as a plain GenericLocation --
-    # there is no separate "Instrument" type to reconstruct as. Capability is data on the resolved
-    # LocationKind, not a distinct Julia type, so it survives reconstruction regardless.
+@testset "Instrument capability persists through reconstruction" begin
+    # An instrument is a Labware of an instrument product; its capability is data on the product's heads, so it
+    # survives reconstruction.
     n,t = get_location_info(location_id(reader1))
-    @test t(location_id(reader1),n) isa CHESSCore.GenericLocation
+    @test t(location_id(reader1),n) isa CHESSCore.Labware
 
     reconstructed = reconstruct_location(location_id(reader1))
-    @test reconstructed isa CHESSCore.GenericLocation
+    @test reconstructed isa CHESSCore.Labware
+    @test product(reconstructed) === product(reader1)
     @test name(reconstructed) == "Plate Reader 1"
     @test is_capable(reconstructed)
     @test move_into! in performable_operations(reconstructed)

@@ -6,7 +6,7 @@ ob_solid(id,r) = get(solids(ob_contents(id)),r,0u"g")
 ob_liquid(id,r) = get(liquids(ob_contents(id)),r,0u"mL")
 ob_drop_content_caches(id) = execute_db("DELETE FROM CachedContents WHERE LocationID = ?",(id,))
 
-ob_room = generate_location(Room,"ob room")
+ob_room = generate_location("ob room")
 
 @testset "observe: a bottle appears out of thin air" begin
     bottle = generate_location(Bottle1L,"ob new bottle")
@@ -95,8 +95,8 @@ end
 end
 
 @testset "attribute observations: own vs confirmed inherited" begin
-    room = generate_location(Room,"ob attr room")
-    bench = generate_location(Bench,"ob attr bench")
+    room = generate_location("ob attr room")
+    bench = generate_location("ob attr bench")
     upload(move_into!,room,bench)
     upload(set_attribute!,room,Temperature(37u"°C"))
 
@@ -116,9 +116,9 @@ end
 end
 
 @testset "position, lock and activity observations" begin
-    room1 = generate_location(Room,"ob room 1")
-    room2 = generate_location(Room,"ob room 2")
-    bench = generate_location(Bench,"ob moved bench")
+    room1 = generate_location("ob room 1")
+    room2 = generate_location("ob room 2")
+    bench = generate_location("ob moved bench")
     upload(move_into!,room1,bench)
     upload(lock!,bench)
 
@@ -145,8 +145,9 @@ end
     a2 = reconstruct_location(location_id(plate[1,2]))
     a1.stock = 100u"µL"*rgt"water"
     a2.stock = 20u"µL"*rgt"water"
-    p.children[1,1] = a1; a1.parent = p
-    p.children[1,2] = a2; a2.parent = p
+    i1 = findfirst(c->location_id(c)==location_id(a1),p.children); i2 = findfirst(c->location_id(c)==location_id(a2),p.children)
+    p.children[i1] = a1; a1.parent = p
+    p.children[i2] = a2; a2.parent = p
     before = get_last_sequence_id()
     observe(p)
     @test get_last_sequence_id() == before + 1

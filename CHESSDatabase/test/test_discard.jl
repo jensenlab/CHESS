@@ -54,7 +54,7 @@ end
 end
 
 @testset "remove_from_parent!: in-memory operation" begin
-    room = build_location(Room,"dc mem room")
+    room = build_location("dc mem room")
     b = build_location(Bottle1L,"dc mem bottle")
     move_into!(room,b)
     remove_from_parent!(b)
@@ -67,8 +67,8 @@ end
     @test_throws FixedMembershipError remove_from_parent!(b[1,1])
 end
 
-dc_room = generate_location(Room,"dc room")
-dc_shelf = generate_location(Room,"dc shelf")
+dc_room = generate_location("dc room")
+dc_shelf = generate_location("dc shelf")
 dc_bottle = generate_location(Bottle1L,"dc bottle")
 upload(move_into!,dc_room,dc_bottle)
 dc_m2 = upload(remove_from_parent!,dc_bottle)

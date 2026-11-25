@@ -14,10 +14,12 @@ function reconstruct_children(location_ids::Vector{<:Integer},sequence_id::Integ
     all_locs=Dict{Integer,Location}() 
     cache_feet=[]
     current_children=Dict{Integer,Integer}() # dict mapping child_id to parent_id
+    cache_foot_of=Dict{Integer,Integer}()
     for loc_id in location_ids
         loc,cache_foot = fetch_child_cache(loc_id,0,max_cache,time;encumbrances=encumbrances)
         all_locs[loc_id]=loc
         push!(cache_feet,cache_foot)
+        cache_foot_of[loc_id]=cache_foot
         for child in children(loc)
             all_locs[location_id(child)]=child
             current_children[location_id(child)]=location_id(loc)
@@ -37,11 +39,13 @@ function reconstruct_children(location_ids::Vector{<:Integer},sequence_id::Integ
             end
             # the cache this started from may already hold the child: a movement or observation on
             # the cache's own ledger entry is already reflected in it
-            any(c -> c === all_locs[row.Child],children(all_locs[row.Parent])) && continue
-            move_into!(all_locs[row.Parent],all_locs[row.Child])
+            # (a movement after the cache, such as one back into the same labware, is replayed)
+            row.SequenceID <= cache_foot_of[row.Parent] && any(c -> c === all_locs[row.Child],children(all_locs[row.Parent])) && continue
+            _replay_move!(all_locs[row.Parent],all_locs[row.Child],row)
         elseif (row.Child in keys(current_children)) && row.Parent != current_children[row.Child]
             p_id=location_id(CHESSCore.parent(all_locs[row.Child]))
-            remove!(all_locs[p_id],all_locs[row.Child])
+            CHESSCore.remove!(all_locs[p_id],all_locs[row.Child])
+            CHESSCore._clear_placement!(all_locs[row.Child])
         end
     end
 
@@ -84,6 +88,9 @@ function reconstruct_children!(location::Location,sequence_id::Integer=get_last_
     elseif location isa CHESSCore.Labware 
         empty!(location.children)
         append!(location.children,children(parallel_loc))
+        for c in location.children
+            c.parent=location
+        end
 
     else 
         location.children = children(parallel_loc)
@@ -103,18 +110,24 @@ function fetch_child_cache(location_id::Integer,starting::Integer=0,ending::Inte
     if nrow(caches) > 0 
         foot=caches[end,"SequenceID"]
         children_id=caches[end,"ChildSetID"]
-        childset=query_db("SELECT * FROM CachedChildren WHERE CachedChildSetID= ?",(children_id,))
+        childset=query_db("SELECT * FROM CachedChildren WHERE CachedChildSetID= ? ORDER BY ID",(children_id,))
         if loc isa CHESSCore.Labware
             layout=CHESSCore._well_layout(product(loc))
             cs=Vector{Location}(undef,length(layout))
+            occupants=[]
             for i in 1:nrow(childset)
                 child_id=childset[i,"ChildID"]
-                row=childset[i,"RowIdx"]
-                col=childset[i,"ColIdx"]
                 n,t=get_location_info(child_id)
-                cs[layout[row,col]]=t(child_id,n)
+                if ismissing(childset[i,"RowIdx"])
+                    push!(occupants,(t(child_id,n),childset[i,:])) # in an open slot, with the slot and placement recorded
+                else
+                    cs[layout[childset[i,"RowIdx"],childset[i,"ColIdx"]]]=t(child_id,n)
+                end
             end
             loc.children=cs
+            for (occupant,row) in occupants
+                _replay_move!(loc,occupant,row;in_order=true)
+            end
         else # for other locations 
             for i in 1:nrow(childset)
                 child_id=childset[i,"ChildID"]
@@ -188,14 +201,14 @@ function _get_last_movements_as_parent_global(locs::Vector{<:Integer},starting::
             FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN ledger_subset ON ProtocolEnforcement.LedgerID = ledger_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
 
         ),
-                 y (LedgerID,SequenceID,EncumbranceID, Parent,Child)
-        AS(SELECT 0,$(get_last_sequence_id())+v.EncumbranceID, v.EncumbranceID, v.Parent,v.Child
+                 y (LedgerID,SequenceID,EncumbranceID, Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd)
+        AS(SELECT 0,$(get_last_sequence_id())+v.EncumbranceID, v.EncumbranceID, v.Parent,v.Child,v.Slot,v.AnchorRow,v.AnchorCol,v.Rotation,v.StackEnd
             FROM encumbrance_subset e INNER JOIN EncumberedMovements v ON e.EncumbranceID = v.EncumbranceID
         UNION ALL 
-            SELECT c.LedgerID,l.SequenceID,0, c.Parent,c.Child
+            SELECT c.LedgerID,l.SequenceID,0, c.Parent,c.Child,c.Slot,c.AnchorRow,c.AnchorCol,c.Rotation,c.StackEnd
             FROM $(movement_events) c INNER JOIN ledger_subset l ON c.LedgerID = l.ID) ,
-        z( LedgerID, SequenceID,EncumbranceID,Parent,Child) 
-        As(SELECT  LedgerID,Max(SequenceID),EncumbranceID, Parent,Child FROM y  GROUP BY Child  ORDER BY   SequenceID 
+        z( LedgerID, SequenceID,EncumbranceID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd) 
+        As(SELECT  LedgerID,Max(SequenceID),EncumbranceID, Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd FROM y  GROUP BY Child  ORDER BY   SequenceID 
         )
         SELECT * FROM z WHERE Parent in $entry 
         """
@@ -206,9 +219,9 @@ function _get_last_movements_as_parent_global(locs::Vector{<:Integer},starting::
         AS(
             SELECT Max(ID), SequenceID,Time FROM Ledger WHERE Time <= $ledger_time AND SequenceID BETWEEN $starting AND $ending GROUP BY SequenceID
             ) ,
-             y(LedgerID, SequenceID,EncumbranceID,Parent,Child) 
+             y(LedgerID, SequenceID,EncumbranceID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd) 
              AS( 
-             SELECT  LedgerID,Max(SequenceID),0,Parent,Child FROM $(movement_events) AS Movements INNER JOIN ledger_subset ON Movements.LedgerID = ledger_subset.ID GROUP BY Child   ORDER BY SequenceID 
+             SELECT  LedgerID,Max(SequenceID),0,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd FROM $(movement_events) AS Movements INNER JOIN ledger_subset ON Movements.LedgerID = ledger_subset.ID GROUP BY Child   ORDER BY SequenceID 
              )
         Select * FROM y WHERE Parent in $entry
         """

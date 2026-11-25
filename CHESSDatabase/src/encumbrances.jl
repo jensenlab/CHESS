@@ -29,11 +29,12 @@ applied to `args` in memory immediately, and the reservation is recorded in the 
 the real operation later happens; see [`upload_encumbrance_completion`](@ref). `aseptic` and `class` (for `transfer!` and `discard!`) are
 recorded with the planned operation.
 """
-function encumber(protocol_id::Integer,fun::Function,args...;aseptic::Union{Bool,Nothing}=nothing,class=nothing)
+function encumber(protocol_id::Integer,fun::Function,args...;aseptic::Union{Bool,Nothing}=nothing,class=nothing,slot=nothing,placement=nothing)
     encumber_op=encumber_operation(fun) 
     op_kwargs=_operation_kwargs(aseptic,class)
+    place_kwargs=_placement_kwargs(slot,placement)
     function encumber_transaction()
-    fun(args...;op_kwargs...)
+    fun(args...;op_kwargs...,place_kwargs...)
     e_id=upload_encumbrance(protocol_id)
     encumber_op(e_id,args...;op_kwargs...)
     end 
@@ -194,8 +195,8 @@ end
 
 
 function encumber_movement(encumberid::Integer,parent::Location,child::Location,lock::Bool=false)
-    execute_db("""INSERT INTO EncumberedMovements(EncumbranceID,Parent,Child) Values(?,?,?)""",
-        (encumberid,location_id(parent),location_id(child)))
+    execute_db("""INSERT INTO EncumberedMovements(EncumbranceID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd) Values(?,?,?,?,?,?,?,?)""",
+        (encumberid,location_id(parent),location_id(child),_placement_values(child)...))
     if lock
         encumber_lock(encumberid,child) # only needed if the lock flag is true. This means that the lock state has changed (you had to be unlocked to move in the first place)
     end
