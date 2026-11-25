@@ -1,0 +1,18 @@
+display_name = "D-glucose"
+phase = "solid"
+density = "1.2 g/mL"
+
+[composition]
+formula = "C6H12O6"
+pubchemid = 5793
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "BP350500"
+product_name = "Dextrose Anhydrous (Crystalline Granules/Molecular Biology), Fisher BioReagents"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "G7021"
+product_name = "D-(+)-GLUCOSE, POWDER, BIOREAGENT, SUITA"
+notes = "Product name is cut off in the stocklist"

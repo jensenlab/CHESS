@@ -1,0 +1,11 @@
+display_name = "adenosine"
+phase = "solid"
+
+[composition]
+formula = "C10H13N5O4"
+pubchemid = 60961
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A4036"
+product_name = "ADENOSINE BIOREAGENT"

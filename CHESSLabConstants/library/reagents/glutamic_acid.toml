@@ -1,0 +1,17 @@
+display_name = "L-glutamic_acid"
+phase = "solid"
+density = "1.538 g/mL"
+
+[composition]
+formula = "C5H9NO4"
+pubchemid = 33032
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "G1251"
+product_name = "L-GLUTAMIC ACID, REAGENTPLUS™, >=99%"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["GlutamateCation", "@identity", "GlutamateAnion", "GlutamateDianion"]
+pka = [2.19, 4.25, 9.67]

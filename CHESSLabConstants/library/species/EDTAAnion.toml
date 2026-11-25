@@ -1,0 +1,13 @@
+# Tier-1: common acids. pyruvate/butyrate/tartrate turned out to be real sodium salts (confirmed
+# against the lab's actual stocklist, Reagent_StockList.xlsx -- see electrolytes.jl), so their
+# reagent's own identity is charged (the anion/dianion), not neutral: `_identity(reagent)` always
+# constructs charge 0 (matching dissolution()'s own default fallback), so it cannot be used for
+# these three -- each instead gets an explicit, correctly-charged Species matching the stored MW
+# exactly (their Dissolution, registered in electrolytes.jl, adds the real Na+ counter-ion).
+# ascorbate, by contrast, is the plain free acid (also confirmed against the stocklist -- both
+# catalog lines there are "L-ASCORBIC ACID") once its stored name/MW/PubChem CID are corrected, so
+# it uses the ordinary `_identity(ascorbate)` trick like citric_acid/lactic_acid, no Dissolution.
+
+display_name = "EDTA(anion)"
+charge = -1
+formula = "C10H15N2O8"

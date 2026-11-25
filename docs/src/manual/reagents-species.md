@@ -68,7 +68,8 @@ atoms. The description is one of three kinds:
 - the marker `opaque`, for a species whose atoms are intentionally not described (see
   [Opaque reagents](#Opaque-reagents)).
 
-CHESS registers common ions such as Na⁺, Cl⁻, and Ca²⁺. [`@species`](@ref) registers a new species
+CHESS registers common ions such as Na⁺, Cl⁻, and Ca²⁺ from the data files of `CHESSLabConstants` (see
+[Registering Lab Constants](registering-lab-constants.md)). [`@species`](@ref) registers a new species
 from a label, a name, a charge, and a formula:
 
 ```jldoctest reagents

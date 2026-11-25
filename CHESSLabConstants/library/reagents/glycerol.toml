@@ -1,0 +1,13 @@
+display_name = "glycerol"
+phase = "liquid"
+density = "1.261 g/mL"
+
+[composition]
+formula = "C3H8O3"
+pubchemid = 753
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAJ61059AP"
+product_name = "Glycerol, Molecular Biology Grade"
+manufacturer_number = "Thermo J61059AP"

@@ -1,0 +1,16 @@
+# checked 2026-08-14 against the lab stocklist (Sigma Z0152-100G, plain "ZINC CHLORIDE CELL CULTURE", no
+
+display_name = "Zinc (II) Chloride"
+phase = "solid"
+density = "2.91 g/mL"
+
+[composition]
+species = [
+  { name = "Zn²⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 2 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "Z0152"
+product_name = "Zinc chloride, cell culture"

@@ -1,0 +1,11 @@
+display_name = "Middlebrook 7H9 Broth Base"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0713-17-9"
+product_name = "BD Difco™ Dehydrated Culture Media: Middlebrook 7H9 Broth"
+manufacturer_number = "BD 271310"

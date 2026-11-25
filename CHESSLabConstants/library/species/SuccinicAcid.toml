@@ -1,0 +1,9 @@
+# Succinic acid: sodium_succinate_hexahydrate's own Dissolution already dissociates to the fully
+# deprotonated dianion (C4H4O4²⁻, already in ions.jl), same situation as pyruvate/butyrate/tartrate --
+# these two new endpoints are the more-protonated states above it in the chain.
+# matches real succinic acid's MW (118.09) -- consistency check
+
+display_name = "Succinic acid"
+charge = 0
+formula = "C4H6O4"
+pubchemid = 1110

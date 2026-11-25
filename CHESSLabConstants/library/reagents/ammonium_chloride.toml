@@ -1,0 +1,25 @@
+display_name = "Ammonium_chloride"
+phase = "solid"
+density = "1.53 g/mL"
+
+[composition]
+species = [
+  { name = "NH4⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "A661-500"
+product_name = "Ammonium Chloride (Crystalline/Certified ACS), Fisher Chemical™"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A4514"
+product_name = "AMMONIUM CHLORIDE, REAGENTPLUS"
+
+# ammonium, shared across all three ammonium salts:
+
+[acid_base]
+species = ["NH4⁺", "NH3"]
+pka = [9.25]

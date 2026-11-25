@@ -1,0 +1,11 @@
+display_name = "D-Glucuronic Acid"
+phase = "solid"
+
+[composition]
+formula = "C6H10O7"
+pubchemid = 94715
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC309880100"
+notes = "Manufacturer: Thermo Scientific"

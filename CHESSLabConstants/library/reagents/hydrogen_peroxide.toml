@@ -1,0 +1,7 @@
+display_name = "hydrogen peroxide"
+phase = "liquid"
+density = "1.11 g/mL"
+
+[composition]
+formula = "H2O2"
+pubchemid = 784

@@ -1,0 +1,18 @@
+display_name = "Ammonium Nitrate"
+phase = "solid"
+density = "1.72 g/mL"
+
+[composition]
+species = [
+  { name = "NH4⁺", coefficient = 1 },
+  { name = "NO3⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A9642"
+product_name = "AMMONIUM NITRATE, >=99.0%"
+
+[acid_base]
+species = ["NH4⁺", "NH3"]
+pka = [9.25]

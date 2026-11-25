@@ -1,0 +1,16 @@
+display_name = "Beef Extract"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0115-17-3"
+product_name = "Gibco™ Bacto™ Beef Extract, desiccated"
+manufacturer_number = "BD Gibco 211520"
+
+[[product]]
+supplier = "Gibco"
+catalog_number = "4073205"
+product_name = "Bacto Beef Extract, Desiccated"

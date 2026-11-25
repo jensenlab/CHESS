@@ -1,0 +1,18 @@
+# dihydrate
+# fixed 2026-08-14: was registered anhydrous (CID 25408) -- corrected to dihydrate (CID 108005)
+
+display_name = "Sodium Dichromate Dihydrate"
+phase = "solid"
+density = "2.35 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "Cr2O7²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 2 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "398063"
+product_name = "Sodium dichromate dihydrate"

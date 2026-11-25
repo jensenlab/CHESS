@@ -1,0 +1,6 @@
+# Tier-1: miscellaneous simple bases.
+
+display_name = "Promethazine(cation)"
+charge = 1
+formula = "C17H21N2S"
+pubchemid = 24848341

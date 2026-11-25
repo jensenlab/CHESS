@@ -1,0 +1,13 @@
+display_name = "Formamide"
+phase = "solid"
+density = "1.1334 g/mL"
+
+[composition]
+formula = "CH3NO"
+pubchemid = 713
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "F7503"
+product_name = "FORMAMIDE, REAGENTPLUS®, >=99.0% (GC)"
+notes = "Product name is cut off in the stocklist"

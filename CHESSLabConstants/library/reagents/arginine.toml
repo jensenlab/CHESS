@@ -1,0 +1,16 @@
+display_name = "L-arginine"
+phase = "solid"
+
+[composition]
+formula = "C6H14N4O2"
+pubchemid = 6322
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "1015420100"
+product_name = "L-ARGININE FOR BIOCHEMISTRY"
+notes = "Manufacturer: Millipore"
+
+[acid_base]
+species = ["ArginineDication", "ArginineCation", "@identity", "ArginineAnion"]
+pka = [2.17, 9.04, 12.48]

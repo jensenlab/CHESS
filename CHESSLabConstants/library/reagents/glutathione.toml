@@ -1,0 +1,13 @@
+display_name = "L-Glutathione (reduced)"
+phase = "solid"
+
+[composition]
+formula = "C10H17N3O6S"
+pubchemid = 124886
+
+# glutathione: Rabenstein (1973) J. Am. Chem. Soc. 95, 2797 -- gamma-Glu-COOH 2.05, Gly-COOH 3.53,
+# Cys-SH 8.66, alpha-NH3+ 9.42.
+
+[acid_base]
+species = ["GSHCation", "@identity", "GSHAnion", "GSHDianion", "GSHTrianion"]
+pka = [2.05, 3.53, 8.66, 9.42]

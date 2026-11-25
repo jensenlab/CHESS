@@ -1,0 +1,6 @@
+# == pyruvate's stored MW, now correctly charged
+
+display_name = "Pyruvate(anion)"
+charge = -1
+formula = "C3H3O3"
+pubchemid = 107735

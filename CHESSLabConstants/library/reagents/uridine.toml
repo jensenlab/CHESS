@@ -1,0 +1,11 @@
+display_name = "uridine"
+phase = "solid"
+
+[composition]
+formula = "C9H12N2O6"
+pubchemid = 6029
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "U3750"
+product_name = "URIDINE 99+%"

@@ -82,6 +82,7 @@ include("./stocks/Organisms.jl")
 include("./stocks/Stocks.jl")
 include("./stocks/StockDisplay.jl")
 include("./stocks/AcidBase.jl")
+include("./stocks/ChemistryData.jl")
 include("./stocks/Composition.jl")
 include("./locations/Well.jl")
 include("./locations/LocationDisplay.jl")
@@ -111,6 +112,9 @@ include("./locations/Occupancy.jl")
 include("./locations/build_location.jl")
 define_registry!(Material)
 define_registry!(HoldingInterface)
+define_registry!(SpeciesEntry)
+define_registry!(ReagentEntry)
+_register_builtin_species!()
 define_registry!(HeadProduct)
 define_registry!(LabwareProduct)
 define_registry!(InstrumentProduct)
@@ -138,6 +142,7 @@ export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipe
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
+export @define_chemistry, SpeciesEntry, ReagentEntry, register_acid_base_systems! # data-file species and reagents
 export @species, @reagent, @organism , @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents
@@ -180,6 +185,7 @@ export load_entry, load_directory, load_library, load_registered_libraries, @lib
 export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff
 export HoldingInterface, Predicate, register_predicate!, check_interface, require_interfaces
 # helpers for entry types defined in other packages; reached as CHESSCore.name
+public species_value, reagent_value, reagent_chemistry, define_species, define_reagent!, ReagentComposition, AcidBaseSpec
 public registry_name, parse_entry, identity_fields, validate, registry_directory, Fields, Group
 public read_string, read_quantity, read_table, read_group, read_source, read_reference, fail, parse_quantity
 public read_tables, read_integer, read_bool, read_strings

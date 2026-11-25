@@ -1,0 +1,11 @@
+display_name = "D-(-)-fructose"
+phase = "solid"
+
+[composition]
+formula = "C6H12O6"
+pubchemid = 5984
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "F3510"
+product_name = "D(-)FRUCTOSE CELL CULTURE TESTED"

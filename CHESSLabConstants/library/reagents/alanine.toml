@@ -1,0 +1,18 @@
+display_name = "DL-alanine"
+phase = "solid"
+
+[composition]
+formula = "C3H7NO2"
+pubchemid = 602
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A7502"
+product_name = "DL-Alanine"
+grade = "99%"
+
+# Cluster A: amino acids. Simple pair (alpha-COOH, alpha-NH3+), chain [cation,identity,anion]:
+
+[acid_base]
+species = ["AlanineCation", "@identity", "AlanineAnion"]
+pka = [2.34, 9.69]

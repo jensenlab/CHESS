@@ -1,0 +1,9 @@
+display_name = "Tin (II) Fluoride"
+phase = "solid"
+density = "2.79 g/mL"
+
+[composition]
+species = [
+  { name = "Sn²⁺", coefficient = 1 },
+  { name = "F⁻", coefficient = 2 },
+]

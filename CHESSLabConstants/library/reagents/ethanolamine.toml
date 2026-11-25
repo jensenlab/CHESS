@@ -1,0 +1,13 @@
+display_name = "Ethanolamine"
+phase = "liquid"
+density = "1.016 g/mL"
+
+[composition]
+formula = "C2H7NO"
+pubchemid = 700
+
+# ethanolamine: conjugate acid pKa 9.50 (CRC Handbook), same [cation,identity] shape as ammonium.
+
+[acid_base]
+species = ["EthanolamineCation", "@identity"]
+pka = [9.5]

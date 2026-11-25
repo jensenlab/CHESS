@@ -1,0 +1,8 @@
+# fixed 2026-10-12: was CID 8738 (butyl lactate, C7H14O3), a transposed-digit typo, with butyl lactate's
+
+display_name = "neomycin"
+phase = "solid"
+
+[composition]
+formula = "C23H46N6O13"
+pubchemid = 8378

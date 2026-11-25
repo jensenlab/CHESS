@@ -1,0 +1,12 @@
+display_name = "agar"
+phase = "solid"
+
+[composition]
+formula = "C14H24O9"
+pubchemid = 71571511
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC443570010"
+product_name = "Thermo Scientific Chemicals Agar, Bacteriological grade, powder"
+manufacturer_number = "Thermo 443570010"

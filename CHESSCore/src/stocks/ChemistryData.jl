@@ -1,0 +1,432 @@
+"""
+    SpeciesEntry
+
+The data-file form of a [`Species`](@ref): one file in a library's `species/` directory, named by the label the
+species is bound to in its lab module (`Na⁺.toml`).
+
+```toml
+display_name = "Na+"     # the Species name
+charge = 1
+formula = "Na"           # or molar_mass = "110.09 g/mol", or opaque = true (optionally with molar_mass)
+pubchemid = 923          # optional
+```
+
+[`species_value`](@ref) builds the `Species`. A lab module binds every species of its library to a constant
+with [`@define_chemistry`](@ref).
+"""
+struct SpeciesEntry <: RegistryEntry
+    name::String
+    display_name::String
+    charge::Int
+    formula::Union{Missing,String}
+    molar_mass::Union{Missing,Unitful.MolarMass}
+    opaque::Bool
+    pubchemid::Union{Missing,Int}
+end
+
+registry_name(::Type{SpeciesEntry}) = :species
+
+function parse_entry(::Type{SpeciesEntry},name::String,r::Fields)
+    SpeciesEntry(name,read_string(r,"display_name"),read_integer(r,"charge";required=true),
+        read_string(r,"formula";required=false),read_quantity(r,"molar_mass",u"g/mol"),
+        read_bool(r,"opaque"),read_integer(r,"pubchemid"))
+end
+
+"""
+    species_value(entry::SpeciesEntry)
+
+The [`Species`](@ref) a [`SpeciesEntry`](@ref) describes.
+"""
+function species_value(e::SpeciesEntry)
+    if e.opaque
+        ismissing(e.formula) || throw(ArgumentError("species \"$(e.name)\" is opaque, so it takes no formula"))
+        return Species(e.display_name,e.charge,ismissing(e.molar_mass) ? opaque : opaque(e.molar_mass);pubchemid=e.pubchemid)
+    elseif !ismissing(e.formula)
+        ismissing(e.molar_mass) || throw(ArgumentError("species \"$(e.name)\" has both a formula and a molar mass; give one or the other"))
+        return Species(e.display_name,e.charge,e.formula;pubchemid=e.pubchemid)
+    else
+        return Species(e.display_name,e.charge,e.molar_mass;pubchemid=e.pubchemid)
+    end
+end
+
+validate(e::SpeciesEntry) = (species_value(e); nothing)
+
+"""
+    ReagentComposition
+
+What a reagent is made of, as written in the `[composition]` group of a reagent file. `kind` is one of
+
+- `:formula`: one neutral species with an elemental `formula`;
+- `:molar_mass`: one neutral species with a stored `molar_mass`;
+- `:opaque`: one species whose atomic content is not described, optionally with an average `molar_mass`;
+- `:species`: the `species` of a [`Dissolution`](@ref), as pairs of species label and coefficient;
+- `:unknown`: nothing is known.
+
+`pubchemid` is the PubChem ID of the single species of the first four kinds. With `by_mass`, the coefficients
+of a `:species` composition are mass fractions, converted by [`by_mass`](@ref). The `Reagent` of a `:species`
+composition stores the molar mass its species add up to; `store_molar_mass = false` stores none, and
+[`molecular_weight`](@ref) derives it from the species in either case.
+"""
+struct ReagentComposition
+    kind::Symbol
+    formula::Union{Missing,String}
+    molar_mass::Union{Missing,Unitful.MolarMass}
+    pubchemid::Union{Missing,Int}
+    species::Vector{Tuple{String,Float64}}
+    by_mass::Bool
+    store_molar_mass::Bool
+end
+
+"""
+    AcidBaseSpec
+
+The `[acid_base]` group of a reagent file: the `species` of an [`AcidBaseSystem`](@ref) from fully protonated to
+fully deprotonated, named by species label, and the `pka` of each step. The label `"@identity"` stands for the
+reagent's own species, the single species of its composition; `"@identity:name"` stands for that of the reagent
+`name`, for a system shared between related reagents.
+"""
+struct AcidBaseSpec
+    species::Vector{String}
+    pka::Vector{Float64}
+end
+
+"""
+    ReagentEntry
+
+The data-file form of a [`Reagent`](@ref): one file in a library's `reagents/` directory, named by the label the
+reagent is bound to in its lab module (`water.toml`). The entry's identity is its phase and composition; a
+density, a display name or a product does not change which reagent it is.
+
+```toml
+display_name = "Sodium Chloride"
+phase = "solid"                  # solid, liquid or gas
+density = "2.16 g/mL"            # optional
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[[product]]                      # optional, one table per source of the reagent
+supplier = "Sigma-Aldrich"
+catalog_number = "S9888"
+
+[acid_base]                      # optional
+species = ["@identity", "Lactate⁻"]
+pka = [3.86]
+```
+
+See [`ReagentComposition`](@ref) for the forms of `[composition]` and [`reagent_value`](@ref) for the `Reagent` built
+from an entry.
+"""
+struct ReagentEntry <: RegistryEntry
+    name::String
+    display_name::String
+    phase::Symbol
+    density::Union{Missing,Unitful.Density}
+    composition::ReagentComposition
+    products::Vector{ReagentProduct}
+    acid_base::Union{Missing,AcidBaseSpec}
+end
+
+registry_name(::Type{ReagentEntry}) = :reagents
+identity_fields(::Type{ReagentEntry}) = (:phase,:composition)
+
+const _reagent_phases = (solid = Solid,liquid = Liquid,gas = Gas)
+
+function _read_composition(r::Fields)
+    c = read_table(r,"composition")
+    c === missing && return ReagentComposition(:unknown,missing,missing,missing,Tuple{String,Float64}[],false,true)
+    formula = read_string(c,"formula";required=false)
+    molar_mass = read_quantity(c,"molar_mass",u"g/mol")
+    opaque = read_bool(c,"opaque")
+    pubchemid = read_integer(c,"pubchemid")
+    terms = read_tables(c,"species")
+    by_mass = read_bool(c,"by_mass")
+    store = read_bool(c,"store_molar_mass";default=true)
+    given = (!ismissing(formula),opaque,terms !== missing)
+    count(given) > 1 && fail(c,nothing,"give at most one of formula, opaque and species")
+    !ismissing(formula) && !ismissing(molar_mass) && fail(c,"molar_mass","a composition with a formula takes no molar mass")
+    terms !== missing && !ismissing(pubchemid) &&
+        fail(c,"pubchemid","a composition of species takes no PubChem ID; give it to the species")
+    !store && !ismissing(molar_mass) && fail(c,"store_molar_mass","a composition with a molar_mass stores it")
+    by_mass && terms === missing && fail(c,"by_mass","by_mass applies to a list of species")
+    !store && terms === missing && fail(c,"store_molar_mass","store_molar_mass applies to a list of species")
+    kind = !ismissing(formula) ? :formula : opaque ? :opaque : terms !== missing ? :species :
+        !ismissing(molar_mass) ? :molar_mass : :unknown
+    species = Tuple{String,Float64}[]
+    if terms !== missing
+        isempty(terms) && fail(c,"species","a list of species needs at least one")
+        for t in terms
+            coefficient = _take(t,"coefficient")
+            coefficient isa Real && !(coefficient isa Bool) || fail(t,"coefficient","must be a number, got $(repr(coefficient))")
+            push!(species,(read_string(t,"name"),Float64(coefficient)))
+        end
+    end
+    ReagentComposition(kind,formula,molar_mass,pubchemid,species,by_mass,store)
+end
+
+function _read_products(r::Fields)
+    tables = read_tables(r,"product")
+    tables === missing && return ReagentProduct[]
+    map(tables) do t
+        ReagentProduct(read_string(t,"supplier");catalog_number = read_string(t,"catalog_number";required=false),
+            product_name = read_string(t,"product_name";required=false),
+            manufacturer_number = read_string(t,"manufacturer_number";required=false),
+            grade = read_string(t,"grade";required=false),notes = read_string(t,"notes";required=false))
+    end
+end
+
+function _read_acid_base(r::Fields)
+    t = read_table(r,"acid_base")
+    t === missing && return missing
+    species = read_strings(t,"species";required=true)
+    pka = _take(t,"pka")
+    (pka isa AbstractVector && all(x -> x isa Real && !(x isa Bool),pka)) || fail(t,"pka","must be an array of numbers")
+    AcidBaseSpec(species,Float64.(pka))
+end
+
+function parse_entry(::Type{ReagentEntry},name::String,r::Fields)
+    display_name = read_string(r,"display_name")
+    phase = read_string(r,"phase")
+    haskey(_reagent_phases,Symbol(phase)) || fail(r,"phase","must be one of $(join(keys(_reagent_phases),", ")), got \"$phase\"")
+    density = read_quantity(r,"density",u"g/mL")
+    ReagentEntry(name,display_name,Symbol(phase),density,_read_composition(r),_read_products(r),_read_acid_base(r))
+end
+
+function _species_entry(reagent::ReagentEntry,label::AbstractString)
+    try
+        lookup_entry(SpeciesEntry,label)
+    catch e
+        e isa UnknownEntryError || rethrow()
+        throw(ArgumentError("reagent \"$(reagent.name)\" names species \"$label\", which is not registered"))
+    end
+end
+
+function validate(e::ReagentEntry)
+    c = e.composition
+    isempty(e.display_name) && throw(ArgumentError("reagent \"$(e.name)\" has no display name"))
+    ismissing(e.density) || e.density > zero(e.density) || throw(ArgumentError("reagent \"$(e.name)\": density must be positive"))
+    for (label,coefficient) in c.species
+        _species_entry(e,label)
+        isfinite(coefficient) && coefficient >= 0 || throw(ArgumentError("reagent \"$(e.name)\": the coefficient of $label must be a non-negative number"))
+    end
+    c.by_mass && c.species[1][2] <= 0 && throw(ArgumentError(
+        "reagent \"$(e.name)\": the first species of a by_mass composition needs a positive mass fraction"))
+    if !ismissing(e.acid_base)
+        a = e.acid_base
+        length(a.species) >= 2 || throw(ArgumentError("reagent \"$(e.name)\": acid_base needs at least two species"))
+        length(a.pka) == length(a.species)-1 || throw(ArgumentError(
+            "reagent \"$(e.name)\": acid_base needs one pka per step, $(length(a.species)-1) for $(length(a.species)) species, got $(length(a.pka))"))
+        for label in a.species
+            label == "@identity" || startswith(label,"@identity:") || _species_entry(e,label)
+        end
+        "@identity" in a.species && length(c.species) > 1 && throw(ArgumentError(
+            "reagent \"$(e.name)\": \"@identity\" needs a composition of one species, but it has $(length(c.species))"))
+    end
+    nothing
+end
+
+# --- values -------------------------------------------------------------------------------------------------------
+
+"""
+    define_species(m::Module, label)
+
+The [`Species`](@ref) of the registered [`SpeciesEntry`](@ref) `label`. [`@define_chemistry`](@ref) binds it to
+`label` in the lab module `m`.
+"""
+define_species(::Module,label::AbstractString) = species_value(lookup_entry(SpeciesEntry,label))
+
+# The species named `label`, bound in the lab module `m` (or in CHESSCore, for `H⁺` and `OH⁻`).
+function _bound_species(m::Module,label::AbstractString)
+    s = Symbol(label)
+    isdefined(m,s) && return getfield(m,s)
+    isdefined(CHESSCore,s) && return getfield(CHESSCore,s)
+    throw(ArgumentError("species \"$label\" is not bound in $m"))
+end
+
+function _entry_dissolution(m::Module,c::ReagentComposition)
+    if c.by_mass
+        return by_mass((_bound_species(m,label) => w for (label,w) in c.species)...)
+    end
+    # Terms combine with `+` in the order given, as `a + 2*b + c` does.
+    terms = [coefficient == 1 ? _bound_species(m,label) : coefficient*_bound_species(m,label) for (label,coefficient) in c.species]
+    d = foldl(+,terms)
+    d isa Species ? Dissolution(Dict(d => 1.0)) : d
+end
+
+"""
+    reagent_chemistry(m::Module, entry::ReagentEntry)
+
+The stored molecular weight and the [`Dissolution`](@ref) of the reagent `entry`, with its species taken from the
+lab module `m`.
+"""
+function reagent_chemistry(m::Module,e::ReagentEntry)
+    c = e.composition
+    if c.kind === :formula
+        _reagent_chemistry(e.display_name,c.formula,c.pubchemid)
+    elseif c.kind === :molar_mass
+        _reagent_chemistry(e.display_name,c.molar_mass,c.pubchemid)
+    elseif c.kind === :opaque
+        _reagent_chemistry(e.display_name,ismissing(c.molar_mass) ? opaque : opaque(c.molar_mass),c.pubchemid)
+    elseif c.kind === :unknown
+        _reagent_chemistry(e.display_name,missing,c.pubchemid)
+    else
+        d = _entry_dissolution(m,c)
+        (!ismissing(c.molar_mass) ? c.molar_mass : c.store_molar_mass ? _dissolution_mass(d) : missing,d)
+    end
+end
+
+"""
+    define_reagent!(m::Module, label)
+
+Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label`, with its species taken from the lab
+module `m`, and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m` as
+[`@reagent`](@ref) and [`@reagent_product`](@ref) do. [`@define_chemistry`](@ref) binds it to `label` in `m`.
+"""
+function define_reagent!(m::Module,label::AbstractString)
+    e = lookup_entry(ReagentEntry,label)
+    mw,d = reagent_chemistry(m,e)
+    r = _reagent_phases[e.phase](e.display_name,mw,e.density)
+    sym = Symbol(label)
+    _chemprops(m)[sym] = (mw,e.density)
+    _chemprops(CHESSCore)[sym] = (mw,e.density)
+    set_dissolution!(r,d)
+    _dissolutions(m)[r] = dissolutions[r]
+    for p in e.products
+        add_reagent_product!(r,p)
+        products = get!(_reagent_products(m),r,ReagentProduct[])
+        p in products || push!(products,p)
+    end
+    r
+end
+
+"""
+    reagent_value(m::Module, entry::ReagentEntry)
+
+The [`Reagent`](@ref) that `entry` describes, built from the species bound in `m`. Unlike [`define_reagent!`](@ref)
+it records nothing.
+"""
+function reagent_value(m::Module,e::ReagentEntry)
+    mw,_ = reagent_chemistry(m,e)
+    _reagent_phases[e.phase](e.display_name,mw,e.density)
+end
+
+function _acid_base_species(m::Module,label::AbstractString,r::Reagent)
+    label == "@identity" && return only(keys(dissolution(r).products))
+    if startswith(label,"@identity:")
+        name = label[length("@identity:")+1:end]
+        owner = isdefined(m,Symbol(name)) ? getfield(m,Symbol(name)) : nothing
+        owner isa Reagent || throw(ArgumentError("acid_base species \"$label\": no reagent \"$name\""))
+        return only(keys(dissolution(owner).products))
+    end
+    _bound_species(m,label)
+end
+
+"""
+    register_acid_base_systems!(m::Module)
+
+Register the [`AcidBaseSystem`](@ref) of every reagent of the library whose entry has an `[acid_base]` group and
+which is bound in the lab module `m`. A lab module calls it from its `__init__`, after [`register_lab`](@ref).
+"""
+function register_acid_base_systems!(m::Module)
+    for e in entries(ReagentEntry)
+        ismissing(e.acid_base) && continue
+        sym = Symbol(e.name)
+        isdefined(m,sym) || continue
+        r = getfield(m,sym)
+        r isa Reagent || continue
+        species = Species[_acid_base_species(m,label,r) for label in e.acid_base.species]
+        set_acid_base_system!(r,AcidBaseSystem(species,e.acid_base.pka))
+    end
+    nothing
+end
+
+# --- documentation ------------------------------------------------------------------------------------------------
+
+function _species_doc(label::AbstractString,e::SpeciesEntry)
+    chemistry = e.opaque ? "opaque" : !ismissing(e.formula) ? e.formula : ismissing(e.molar_mass) ? "unknown" : string(e.molar_mass)
+    """
+    $label
+
+    The species $(e.display_name) (charge $(e.charge))
+
+    Formula: $chemistry\\
+    PubChem ID: $(e.pubchemid)
+    """
+end
+
+function _reagent_doc(label::AbstractString,e::ReagentEntry)
+    c = e.composition
+    chemistry = c.kind === :species ? join(["$(coefficient == 1 ? "" : string(coefficient)*" ")$s" for (s,coefficient) in c.species]," + ") :
+        c.kind === :formula ? c.formula : c.kind === :molar_mass ? string(c.molar_mass) :
+        c.kind === :opaque ? "opaque" : "unknown"
+    """
+    $label
+
+    The $(e.phase) reagent $(e.display_name)
+
+    Chemistry: $chemistry\\
+    Density: $(e.density)\\
+    PubChem ID: $(c.pubchemid)
+    """
+end
+
+# --- binding a library's chemistry to a lab module ----------------------------------------------------------------
+
+"""
+    @define_chemistry relative_path
+
+Bind the species and reagents of the library at `relative_path` (relative to the file containing the macro call) to
+constants of the lab module: `species/Na⁺.toml` defines `Na⁺` and `reagents/water.toml` defines `water`, each with a
+docstring, so that `spc"Na+"`, `rgt"water"` and `MyLab.water` work. The data files are read when the macro expands
+and their entries are registered, so a data error stops the module from loading with the file and field named. The
+directory must also be declared with [`@library_data`](@ref), which makes editing a data file recompile the module and
+loads the library into the registries at run time. A species or reagent defined here must not use a label that
+the module defines otherwise.
+
+```julia
+module MyLab
+using CHESSCore
+CHESSCore.@library_data "../library"
+CHESSCore.@define_chemistry "../library"
+function __init__()
+    CHESSCore.register_lab(MyLab)
+    CHESSCore.register_acid_base_systems!(MyLab)
+end
+end
+```
+"""
+macro define_chemistry(relative_path)
+    relative_path isa AbstractString || throw(ArgumentError("@define_chemistry takes a literal path string"))
+    dir = normpath(joinpath(dirname(String(__source__.file)),relative_path))
+    isdir(dir) || throw(ArgumentError("@define_chemistry: $dir does not exist"))
+    species_dir = joinpath(dir,registry_directory(SpeciesEntry))
+    reagent_dir = joinpath(dir,registry_directory(ReagentEntry))
+    species = isdir(species_dir) ? load_directory(SpeciesEntry,species_dir) : SpeciesEntry[]
+    reagents = isdir(reagent_dir) ? load_directory(ReagentEntry,reagent_dir) : ReagentEntry[]
+    body = Expr(:block)
+    for e in species
+        sym = Symbol(e.name)
+        push!(body.args,:(const global $sym = $CHESSCore.define_species($(__module__),$(e.name))))
+        push!(body.args,:(@doc $(_species_doc(e.name,e)) $sym))
+    end
+    for e in reagents
+        sym = Symbol(e.name)
+        push!(body.args,:(const global $sym = $CHESSCore.define_reagent!($(__module__),$(e.name))))
+        push!(body.args,:(@doc $(_reagent_doc(e.name,e)) $sym))
+    end
+    push!(body.args,:nothing)
+    esc(body)
+end
+
+# `H⁺` and `OH⁻` are defined in CHESSCore; registering them as entries lets reagent files name them.
+function _register_builtin_species!()
+    for (label,display_name,charge,formula,cid) in (("H⁺","H+",1,"H",1038),("OH⁻","OH-",-1,"OH",961))
+        e = SpeciesEntry(label,display_name,charge,formula,missing,false,cid)
+        species_value(e) == getfield(CHESSCore,Symbol(label)) || error("the registered species $label differs from CHESSCore.$label")
+        register!(e)
+    end
+    nothing
+end

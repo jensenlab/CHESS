@@ -1,0 +1,10 @@
+display_name = "ofloxacin"
+phase = "solid"
+
+[composition]
+formula = "C18H20FN3O4"
+pubchemid = 4583
+
+[acid_base]
+species = ["OfloxacinCation", "@identity", "OfloxacinAnion"]
+pka = [6.1, 8.7]

@@ -1,0 +1,17 @@
+# tetrahydrate
+
+display_name = "Manganese (II) Chloride Tetrahydrate"
+phase = "solid"
+density = "2.01 g/mL"
+
+[composition]
+species = [
+  { name = "Mn²⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 2 },
+  { name = "H2O", coefficient = 4 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M3634"
+product_name = "MANGANESE(II) CHLORIDE TETRAHYDRATE"

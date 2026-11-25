@@ -1,0 +1,5 @@
+# Fe2+ + H2O - H+ (same mass as FeOH2+, one less charge)
+
+display_name = "FeOH+"
+charge = 1
+formula = "FeOH"

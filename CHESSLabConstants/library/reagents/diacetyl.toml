@@ -1,0 +1,12 @@
+display_name = "Diacetyl (2,3-Butanedione)"
+phase = "liquid"
+density = "0.99 g/mL"
+
+[composition]
+formula = "C4H6O2"
+pubchemid = 650
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "B0682100ML"
+notes = "Manufacturer: TCI America"

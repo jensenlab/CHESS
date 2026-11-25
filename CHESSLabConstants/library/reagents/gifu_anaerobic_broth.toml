@@ -1,0 +1,11 @@
+display_name = "Gifu Anaerobic Broth, Modified (GAM)"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "NC1649821"
+product_name = "HIMEDIA GIFU ANAEROBIC BROTH MDFID RX"
+manufacturer_number = "HIMEDIA M2079500G"

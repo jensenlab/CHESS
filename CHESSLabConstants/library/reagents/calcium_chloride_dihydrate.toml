@@ -1,0 +1,22 @@
+# dihydrate
+
+display_name = "calcium chloride dihydrate"
+phase = "solid"
+density = "1.85 g/mL"
+
+[composition]
+species = [
+  { name = "Ca²⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 2 },
+  { name = "H2O", coefficient = 2 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "BP510-250"
+product_name = "Calcium Chloride Dihydrate (White Crystals to Powder), Fisher BioReagents™"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C3306"
+product_name = "CALCIUM CHLORIDE DIHYDRATE"

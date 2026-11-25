@@ -1,0 +1,12 @@
+# Sigma-Aldrich AABH9BD89ECE-250MG (sugar-beet arabinan). Polydisperse polysaccharide, no PubChem
+
+display_name = "Arabinan"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "AABH9BD89ECE"
+product_name = "Arabinan from sugar beet"

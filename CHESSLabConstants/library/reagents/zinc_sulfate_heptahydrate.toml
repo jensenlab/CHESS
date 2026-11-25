@@ -1,0 +1,18 @@
+# heptahydrate
+# fixed 2026-08-14: was registered anhydrous (CID 24424, real anhydrous density ~3.8 g/mL) -- the
+
+display_name = "Zinc Sulfate Heptahydrate"
+phase = "solid"
+density = "1.97 g/mL"
+
+[composition]
+species = [
+  { name = "Zn²⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 7 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "Z0251"
+product_name = "Zinc sulfate heptahydrate, cell culture"

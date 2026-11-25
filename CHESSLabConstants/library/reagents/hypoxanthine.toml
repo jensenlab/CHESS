@@ -1,0 +1,14 @@
+display_name = "Hypoxanthine"
+phase = "solid"
+
+[composition]
+formula = "C5H4N4O"
+pubchemid = 135398638
+
+# hypoxanthine: only the well-established acidic N-H deprotonation (pKa 8.94, CRC Handbook) is
+# registered; its weak ring-nitrogen basicity (pKa~2, low confidence/less consistently reported)
+# is left out, same documented-scope-boundary spirit as folic_acid/fusidic_acid.
+
+[acid_base]
+species = ["@identity", "HypoxanthineAnion"]
+pka = [8.94]

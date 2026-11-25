@@ -1,0 +1,24 @@
+display_name = "Acetic Acid"
+phase = "liquid"
+density = "1.049 g/mL"
+
+[composition]
+formula = "C2H4O2"
+pubchemid = 176
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "695092"
+product_name = "Acetic Acid"
+notes = "glacial >99.7%"
+
+# reuses the existing OAc⁻ ion constant (ions.jl) already shared with the sodium acetate salts'
+# Dissolutions -- same conjugate species, whether reached via complete salt dissociation or
+# partial acid equilibrium. Registered against the sodium acetate salts too (shared AcidBaseSystem
+# instance, same pattern as the phosphate/carbonate families) -- without this, OAc⁻ contributed by
+# sodium_acetate_anhydrous/trihydrate was wrongly treated as an inert strong ion instead of the
+# genuine weak base it is (found while diagnosing a real reported pH discrepancy).
+
+[acid_base]
+species = ["@identity", "OAc⁻"]
+pka = [4.76]

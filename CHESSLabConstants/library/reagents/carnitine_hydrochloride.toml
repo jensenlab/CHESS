@@ -1,0 +1,20 @@
+# was carnitine, the free zwitterion, until 2026-10-13: the lab bought DL-carnitine hydrochloride. Its dissolution is in electrolytes.jl.
+
+display_name = "DL-carnitine hydrochloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "CarnitineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C9500"
+product_name = "DL-CARNITINE HYDROCHLORIDE"
+
+[acid_base]
+species = ["CarnitineCation", "CarnitineZwitterion"]
+pka = [3.8]

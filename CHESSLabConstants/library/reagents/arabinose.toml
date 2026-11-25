@@ -1,0 +1,14 @@
+# fixed 2026-08-13: was incorrectly CID 188324 (D-Arabinose 5-phosphate, MW 230.11), a different,
+
+display_name = "D-Arabinose"
+phase = "solid"
+
+[composition]
+formula = "C5H10O5"
+pubchemid = 66308
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "10850"
+product_name = "D(-)-ARABINOSE, FOR MICROBIOLOGY"
+notes = "Manufacturer: Millipore"

@@ -1,0 +1,6 @@
+display_name = "vancomycin"
+phase = "solid"
+
+[composition]
+formula = "C66H75Cl2N9O24"
+pubchemid = 14969

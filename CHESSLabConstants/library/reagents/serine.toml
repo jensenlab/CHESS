@@ -1,0 +1,17 @@
+display_name = "L-serine"
+phase = "solid"
+density = "1.6 g/mL"
+
+[composition]
+formula = "C3H7NO3"
+pubchemid = 5951
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S4500"
+product_name = "L-SERINE, REAGENTPLUS™, >=99% (HPLC)"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["SerineCation", "@identity", "SerineAnion"]
+pka = [2.21, 9.15]

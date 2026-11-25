@@ -1,0 +1,11 @@
+# MOPS (a Good's buffer) is weighed out as its zwitterion (protonated morpholinium + sulfonate, net
+# charge 0 -- the reagent's own default identity, same trick as above). Its sulfonic acid group is a
+# strong acid (pKa ≈ -1) and is always fully deprotonated in any realistic aqueous solution, so it's
+# not modeled as an equilibrium step at all (same reasoning as HCl/NaOH staying Dissolution-only) --
+# only the morpholinium's own deprotonation (pKa ≈ 7.20, 25°C) is registered.
+# deprotonated morpholine
+
+display_name = "MOPS-"
+charge = -1
+formula = "C7H14NO4S"
+pubchemid = 3830057

@@ -1,0 +1,9 @@
+display_name = "silver_nitrate"
+phase = "solid"
+density = "4.35 g/mL"
+
+[composition]
+species = [
+  { name = "Ag⁺", coefficient = 1 },
+  { name = "NO3⁻", coefficient = 1 },
+]

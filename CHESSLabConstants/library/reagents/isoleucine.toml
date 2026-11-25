@@ -1,0 +1,16 @@
+display_name = "L-isoleucine"
+phase = "solid"
+
+[composition]
+formula = "C6H13NO2"
+pubchemid = 6306
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "I2752"
+product_name = "L-ISOLEUCINE, REAGENT GRADE, >=98% (HPLC"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["IsoleucineCation", "@identity", "IsoleucineAnion"]
+pka = [2.36, 9.68]

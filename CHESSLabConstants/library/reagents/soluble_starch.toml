@@ -1,0 +1,11 @@
+display_name = "Soluble Starch"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0178-17-7"
+product_name = "BD BBL™/Difco™ Media Additives/Ingredients/Reagents: Soluble Starch"
+manufacturer_number = "BD 217820"

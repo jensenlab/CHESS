@@ -1,0 +1,17 @@
+display_name = "L-methionine"
+phase = "solid"
+density = "1.178 g/mL"
+
+[composition]
+formula = "C5H11NO2S"
+pubchemid = 6137
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M9625"
+product_name = "L-METHIONINE, REAGENT GRADE, >=98% (HPLC"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["MethionineCation", "@identity", "MethionineAnion"]
+pka = [2.28, 9.21]

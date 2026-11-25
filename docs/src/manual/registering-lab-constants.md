@@ -106,34 +106,67 @@ and `stocks` entries are found by scanning each module's names and filtering by 
 reagents and species have no central registry and `stock_recipes` holds only stocks registered
 with `@stock`.
 
-## Generating registration lines
+## Reagent and species data files
 
-`CHESSLabConstants` has four functions that help write the registrations of a lab module. They are
-used while the module is being written and are not needed to use registered constants.
-[`register_reagent!`](@ref), [`register_species!`](@ref), and [`register_organism!`](@ref) each
-return a line of code that registers the constant, ready to paste into the source of the module.
-They do not register anything and do not write to any source file.
+The species and reagents of `CHESSLabConstants` are data files, one TOML file per entry, in
+`CHESSLabConstants/library/species/` and `CHESSLabConstants/library/reagents/`. The file name is the label the
+constant is bound to, so `reagents/boric_acid.toml` defines `CHESSLabConstants.boric_acid`. A species file gives a
+`display_name`, a `charge`, one of `formula`, `molar_mass` or `opaque = true`, and optionally a `pubchemid`. A
+reagent file gives a `display_name`, a `phase` (`solid`, `liquid` or `gas`), an optional `density`, and these groups:
+
+- `[composition]` gives one of `formula`, `molar_mass`, `opaque = true` or `species`, with an optional `pubchemid`.
+  `species` is a list of `{ name = "Na⁺", coefficient = 1 }` tables naming species of the library, and is the
+  dissolution of the reagent. `by_mass = true` reads the coefficients as mass fractions, `molar_mass` stores a given
+  molar mass for a list of species, and `store_molar_mass = false` stores none. A reagent without a `[composition]`
+  group has no known chemistry.
+- `[[product]]` gives a purchasable product of the reagent: `supplier` and optionally `catalog_number`,
+  `product_name`, `manufacturer_number`, `grade` and `notes`.
+- `[acid_base]` gives the species of the reagent's [`AcidBaseSystem`](@ref) from fully protonated to fully
+  deprotonated, and the `pka` of each step. `"@identity"` stands for the single species of the reagent itself, and
+  `"@identity:other_reagent"` for that of another reagent when two reagents share a system.
+
+The identity of a reagent is its phase, name, molar mass and density, as before. A file with an unknown key, a species
+that is not in the library or a `pka` list of the wrong length is an error that names the file, the group and the key.
+`CHESSLabConstants/test/chemistry_baseline.txt` records every species, reagent, dissolution, product and acid/base
+system, and a test compares the loaded library with it.
+
+## Generating data files
+
+`CHESSLabConstants` has three functions that help write the data of a lab module. They are used while the module is
+being written and are not needed to use registered constants. [`register_reagent!`](@ref) and
+[`register_species!`](@ref) return the text of the data file of a constant, ready to save as
+`library/reagents/<label>.toml` or `library/species/<label>.toml`. [`register_organism!`](@ref) returns an
+`@organism` line to paste into the source of the module. None of them registers anything or writes a file.
 
 For a reagent or a species, the function looks up the elemental formula, molecular weight, and
 density in a local cache. If the cache has no entry, it fetches them from PubChem with
 [`get_molecular_formula`](@ref) and [`get_mw_density`](@ref) and stores them in the cache. The lookup
-needs a PubChem ID and a network connection. The returned line gives the formula in place of a
-molecular weight, so the weight is derived from atomic masses (see [Reagents & Species](reagents-species.md)).
+needs a PubChem ID and a network connection. The returned file gives the formula in place of a
+molar mass, so the weight is derived from atomic masses (see [Reagents & Species](reagents-species.md)).
 A species has no density, so the fetched density is discarded. PubChem writes the charge of an ion as a
 suffix of its formula, and `register_species!` removes it after checking that it agrees with the
 charge given. When PubChem's formula cannot be used, because its charge disagrees or it cannot be read
-as an elemental formula, the function warns and the line keeps the stored molecular weight. For an
+as an elemental formula, the function warns and the file keeps the stored molar mass. For an
 organism, the function does not look anything up. It records the genus, species, strain, and optional
 ATCC ID and notes in the cache.
 
 ```julia
 using CHESSLabConstants
 
-register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628)
-# "@reagent boric_acid \"Boric Acid\" Solid \"BH3O3\" 1.435u\"g/mL\" 7628"
+print(register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
+# display_name = "Boric Acid"
+# phase = "solid"
+# density = "1.435 g/mL"
+#
+# [composition]
+# formula = "BH3O3"
+# pubchemid = 7628
 
-register_species!("Na⁺", "Na+", 1, 923)
-# "@species Na⁺ \"Na+\" 1 \"Na\""
+print(register_species!("Na⁺", "Na+", 1, 923))
+# display_name = "Na+"
+# charge = 1
+# formula = "Na"
+# pubchemid = 923
 
 register_organism!("SMU_UA159", "Streptococcus", "mutans", "UA159"; atcc_id = "700610", notes = "wild type")
 # "@organism SMU_UA159 \"Streptococcus\" \"mutans\" \"UA159\""
@@ -141,10 +174,10 @@ register_organism!("SMU_UA159", "Streptococcus", "mutans", "UA159"; atcc_id = "7
 
 PubChem describes the compound of the ID it is given, so the ID must be that of the form actually
 weighed out when the reagent is a single compound. A hydrate or a salt that dissolves into ions needs a
-`Dissolution` in place of the single formula the function returns, and each species in it carries its
+`species` composition in place of the single formula the function returns, and each species in it carries its
 own PubChem ID. A compound with no PubChem entry,
-such as a rich-media broth, is registered without a PubChem ID. The line then has `missing`
-chemistry, or `opaque` when `register_reagent!` is called with `opaque=true` for an undefined mixture.
+such as a rich-media broth, is registered without a PubChem ID. The file then has no `[composition]`
+group, or `opaque = true` when `register_reagent!` is called with `opaque=true` for an undefined mixture.
 [`get_molecular_formula`](@ref) takes a PubChem ID and returns the formula as PubChem writes it, and
 [`get_mw_density`](@ref) returns the molecular weight in g/mol and the density in g/mL.
 
@@ -183,7 +216,7 @@ the `pubchem_title` column for any species that was added by a lookup.
 
 To record many PubChem IDs at once, `CHESSLabConstants/tools/apply_species_cids.jl` reads a CSV file with the
 columns `label`, `decision`, and `cid`, and adds the ID of every row whose decision is `cid` to the
-`@species` line of that label. It makes a dry run unless it is given `--write`, never changes a line that
+species file of that label as `pubchemid`. It makes a dry run unless it is given `--write`, never changes a file that
 already has an ID, and with `--audit` checks the changed species with `audit_pubchem`.
 
 [Database Architecture](db-architecture.md) describes how CHESSDatabase stores the locations and

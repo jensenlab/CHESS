@@ -1,0 +1,15 @@
+display_name = "Shikimic Acid"
+phase = "solid"
+
+[composition]
+formula = "C7H10O5"
+pubchemid = 8742
+
+# shikimic acid has 3 hydroxyls in addition to its one carboxylic acid group; only the carboxylic
+# acid is significantly acidic in the physiological/lab pH range modeled here. pKa is a
+# commonly-cited predicted value (ACD/Labs-style estimate, ~4.15) rather than a directly measured
+# CRC Handbook entry -- flagged here as lower-confidence than the CRC-sourced values above.
+
+[acid_base]
+species = ["@identity", "Shikimate⁻"]
+pka = [4.15]

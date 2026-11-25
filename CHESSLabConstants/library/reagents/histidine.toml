@@ -1,0 +1,20 @@
+display_name = "L-histidine"
+phase = "solid"
+
+[composition]
+formula = "C6H9N3O2"
+pubchemid = 6274
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "H8000"
+product_name = "L-HISTIDINE, REAGENTPLUS TM, >= 99%"
+
+# extra basic side-chain group -- chain [dication,cation,identity,anion]:
+# histidine's imidazole side chain is basic (protonated imidazolium at low pH, like an amine),
+# not acidic -- it belongs here, not in the "extra acidic" group above. pKa2 (imidazole) is
+# physiologically important, sitting right in typical media pH.
+
+[acid_base]
+species = ["HistidineDication", "HistidineCation", "@identity", "HistidineAnion"]
+pka = [1.8, 6.04, 9.33]

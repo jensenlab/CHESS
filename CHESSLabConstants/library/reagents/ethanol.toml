@@ -1,0 +1,7 @@
+display_name = "ethanol"
+phase = "liquid"
+density = "0.79 g/mL"
+
+[composition]
+formula = "C2H6O"
+pubchemid = 702

@@ -1,0 +1,6 @@
+display_name = "L-Fucose"
+phase = "solid"
+
+[composition]
+formula = "C6H12O5"
+pubchemid = 17106

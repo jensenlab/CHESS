@@ -1,0 +1,17 @@
+display_name = "L-asparagine"
+phase = "solid"
+density = "1.543 g/mL"
+
+[composition]
+formula = "C4H8N2O3"
+pubchemid = 6267
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A4159"
+product_name = "L-ASPARAGINE SUITABLE FOR CELL CULTURE"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["AsparagineCation", "@identity", "AsparagineAnion"]
+pka = [2.02, 8.8]

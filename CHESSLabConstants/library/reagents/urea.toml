@@ -1,0 +1,15 @@
+# Anhydrous neutral urea. Density is PubChem's. No AcidBaseSystem: urea is
+
+display_name = "Urea"
+phase = "solid"
+density = "1.34 g/mL"
+
+[composition]
+formula = "CH4N2O"
+pubchemid = 1176
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "U5128"
+product_name = "Urea ACS reagent"
+grade = "ACS reagent"

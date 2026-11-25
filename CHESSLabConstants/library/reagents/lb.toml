@@ -1,0 +1,11 @@
+display_name = "LB Broth"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0446-17-3"
+product_name = "BD Difco™ Dehydrated Culture Media: LB Broth, Miller (Luria-Bertani)"
+manufacturer_number = "BD244620"

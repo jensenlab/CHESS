@@ -1,0 +1,10 @@
+# butyric_acid/succinic_acid/l_malic_acid/d_malic_acid are new free-acid reagents added alongside
+# the existing sodium_butyrate/sodium_succinate_hexahydrate/malic_acid salts -- same conjugate
+# chemistry, so they reuse the ButyricAcid/SuccinicAcid/HMalate-/Malate2- Species already defined
+# above rather than duplicating them. Only ethanolamine/putrescine/hypoxanthine below are genuinely
+# new conjugate endpoints.
+
+display_name = "Ethanolamine(cation)"
+charge = 1
+formula = "C2H8NO"
+pubchemid = 444693

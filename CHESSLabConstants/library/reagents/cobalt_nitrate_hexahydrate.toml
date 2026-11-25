@@ -1,0 +1,19 @@
+# hexahydrate
+# fixed 2026-08-14: was registered anhydrous (CID 25000, density 1.54 -- neither the anhydrous
+
+display_name = "Cobalt (II) Nitrate Hexahydrate"
+phase = "solid"
+density = "1.88 g/mL"
+
+[composition]
+species = [
+  { name = "Co²⁺", coefficient = 1 },
+  { name = "NO3⁻", coefficient = 2 },
+  { name = "H2O", coefficient = 6 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "230375"
+product_name = "Cobalt(II) nitrate hexahydrate"
+grade = "98%"

@@ -1,32 +1,28 @@
-# Apply PubChem ID decisions to the `@species` definitions of CHESSLabConstants.
+# Apply PubChem ID decisions to the species files of CHESSLabConstants (`library/species/<label>.toml`).
 #
 #   julia --project=CHESSLabConstants CHESSLabConstants/tools/apply_species_cids.jl decisions.csv            # dry run
 #   julia --project=CHESSLabConstants CHESSLabConstants/tools/apply_species_cids.jl decisions.csv --write    # edit the files
 #   julia --project=CHESSLabConstants CHESSLabConstants/tools/apply_species_cids.jl decisions.csv --write --audit
 #
 # `decisions.csv` has a header row and the columns `label`, `decision`, and `cid` (other columns are
-# ignored), for example the review sheet saved as CSV. A row with the decision `cid` adds its `cid` as the
-# last argument of the species' `@species` line. Any other decision leaves the line alone. A line that
-# already carries a PubChem ID is never changed: the script reports it instead.
+# ignored), for example the review sheet saved as CSV. A row with the decision `cid` adds its `cid` to the species
+# file as `pubchemid`. Any other decision leaves the file alone. A file that already carries a PubChem ID is never
+# changed: the script reports it instead.
 #
 # `--audit` runs `audit_pubchem` on the species that were changed (it asks PubChem for each distinct ID, paced
 # by the audit) and prints every finding above information level. Run it before keeping the edit.
 
-const SPECIES_LINE = r"^@species\s+(?<label>\S+)\s+(?<name>\"(?:[^\"\\]|\\.)*\")\s+(?<charge>-?\d+)\s+(?<formula>\"(?:[^\"\\]|\\.)*\"|\S+)(?<cid>\s+\d+)?(?<tail>\s*(?:#.*)?)$"
+const PUBCHEMID_LINE = r"^pubchemid\s*=\s*(?<cid>\d+)"m
 
 """
-    add_cid(line, label, cid)
+    add_cid(text, cid)
 
-The `@species` line `line` with `cid` added as its last argument, ahead of any trailing comment. Returns
-`nothing` if `line` is not the definition of `label`, and `:has_cid` if it already carries an ID.
+The text of a species file with `pubchemid = cid` added as its last entry. Returns `:has_cid` if it already carries
+an ID.
 """
-function add_cid(line::AbstractString, label::AbstractString, cid::Integer)
-    m = match(SPECIES_LINE, line)
-    (m === nothing || m[:label] != label) && return nothing
-    m[:cid] === nothing || return :has_cid
-    tail = m[:tail]
-    start = m.match[1:end-ncodeunits(tail)] # everything before the trailing whitespace and comment
-    return string(start, " ", cid, tail)
+function add_cid(text::AbstractString, cid::Integer)
+    occursin(PUBCHEMID_LINE, text) && return :has_cid
+    return string(rstrip(text, ['\n', '\r']), "\npubchemid = ", cid, "\n")
 end
 
 # The fields of a CSV text: fields may be quoted, a quoted field may hold commas, doubled quotes, and newlines.
@@ -88,31 +84,23 @@ function read_decisions(path::AbstractString)
     return out
 end
 
-function apply_decisions(decisions::Dict{String,Int}, files::Vector{String}; write::Bool)
-    remaining = copy(decisions)
+function apply_decisions(decisions::Dict{String,Int}, dir::AbstractString; write::Bool)
     changed = String[]
-    for file in files
-        lines = readlines(file; keep=true)
-        modified = false
-        for (i, line) in enumerate(lines)
-            m = match(SPECIES_LINE, line)
-            (m === nothing || !haskey(remaining, m[:label])) && continue
-            label = String(m[:label])
-            new = add_cid(rstrip(line, ['\n', '\r']), label, remaining[label])
-            if new === :has_cid
-                println("kept   ", label, ": already has a PubChem ID (", strip(m[:cid]), ")")
-            else
-                println("add    ", rstrip(new))
-                lines[i] = new * (endswith(line, "\n") ? "\n" : "")
-                modified = true
-                push!(changed, label)
-            end
-            delete!(remaining, label)
+    for (label, cid) in sort!(collect(decisions))
+        file = joinpath(dir, label * ".toml")
+        if !isfile(file)
+            println("missing ", label, ": no species file ", file)
+            continue
         end
-        modified && write && Base.write(file, join(lines))
-    end
-    for label in keys(remaining)
-        println("missing ", label, ": no @species line with that label")
+        text = read(file, String)
+        new = add_cid(text, cid)
+        if new === :has_cid
+            println("kept   ", label, ": already has a PubChem ID (", match(PUBCHEMID_LINE, text)[:cid], ")")
+        else
+            println("add    ", label, " pubchemid = ", cid)
+            write && Base.write(file, new)
+            push!(changed, label)
+        end
     end
     return changed
 end
@@ -121,9 +109,7 @@ function main(args)
     isempty(args) && error("usage: apply_species_cids.jl decisions.csv [--write] [--audit]")
     decisions = read_decisions(args[1])
     write = "--write" in args
-    dir = joinpath(@__DIR__, "..", "src", "chemicals")
-    files = [joinpath(dir, f) for f in ("ions.jl", "pKa_data.jl", "electrolytes.jl", "solids.jl", "liquids.jl")]
-    changed = apply_decisions(decisions, filter(isfile, files); write)
+    changed = apply_decisions(decisions, joinpath(@__DIR__, "..", "library", "species"); write)
     println(length(changed), " species ", write ? "changed" : "would change (dry run; add --write to edit the files)")
     if "--audit" in args
         write || println("(the audit reads the files as they are, so it needs --write)")

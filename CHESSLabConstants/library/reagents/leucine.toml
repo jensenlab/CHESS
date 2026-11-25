@@ -1,0 +1,17 @@
+display_name = "L-leucine"
+phase = "solid"
+density = "1.293 g/mL"
+
+[composition]
+formula = "C6H13NO2"
+pubchemid = 6106
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "L8000"
+product_name = "L-LEUCINE, REAGENT GRADE, >=98% (HPLC)"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["LeucineCation", "@identity", "LeucineAnion"]
+pka = [2.36, 9.6]

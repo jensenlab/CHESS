@@ -1,0 +1,6 @@
+display_name = "Dulcitol (Galactitol)"
+phase = "solid"
+
+[composition]
+formula = "C6H14O6"
+pubchemid = 11850

@@ -1,0 +1,6 @@
+# PubChem has only the stereo-specific record: D-cycloserine(1+)
+
+display_name = "Cycloserine(cation)"
+charge = 1
+formula = "C3H7N2O2"
+pubchemid = 7045654

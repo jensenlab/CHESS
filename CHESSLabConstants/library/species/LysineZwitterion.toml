@@ -1,0 +1,5 @@
+# the reagent itself is now the HCl salt (see electrolytes.jl), not this state -- kept explicit for the chain
+
+display_name = "Lysine(zwitterion)"
+charge = 0
+formula = "C6H14N2O2"

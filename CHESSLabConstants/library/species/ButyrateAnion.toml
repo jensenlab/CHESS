@@ -1,0 +1,6 @@
+# == butyrate's stored MW, now correctly charged
+
+display_name = "Butyrate(anion)"
+charge = -1
+formula = "C4H7O2"
+pubchemid = 104775

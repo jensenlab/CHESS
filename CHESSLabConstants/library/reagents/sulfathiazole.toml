@@ -1,0 +1,10 @@
+display_name = "sulfathiazole"
+phase = "solid"
+
+[composition]
+formula = "C9H9N3O2S2"
+pubchemid = 5340
+
+[acid_base]
+species = ["SulfathiazoleCation", "@identity", "SulfathiazoleAnion"]
+pka = [2.1, 7.2]

@@ -1,0 +1,17 @@
+display_name = "Succinic Acid"
+phase = "solid"
+density = "1.572 g/mL"
+
+[composition]
+formula = "C4H6O4"
+pubchemid = 1110
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S9512"
+product_name = "SUCCINIC ACID FREE ACID INSECT CELL CULT"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["@identity", "SuccinateMonoanion", "C4H4O4²⁻"]
+pka = [4.21, 5.64]

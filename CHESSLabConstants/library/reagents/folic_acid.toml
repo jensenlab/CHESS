@@ -1,0 +1,12 @@
+display_name = "folic acid"
+phase = "solid"
+
+[composition]
+formula = "C19H19N7O6"
+pubchemid = 135398658
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "F8758"
+product_name = "FOLIC ACID, BIOREAGENT, SUITABLE FOR"
+notes = "Product name is cut off in the stocklist"

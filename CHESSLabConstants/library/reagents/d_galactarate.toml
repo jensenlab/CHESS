@@ -1,0 +1,11 @@
+display_name = "D-Galactaric Acid (Mucic Acid)"
+phase = "solid"
+
+[composition]
+formula = "C6H10O8"
+pubchemid = 3037582
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAB2417022"
+notes = "Manufacturer: Thermo Scientific"

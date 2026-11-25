@@ -1,0 +1,12 @@
+display_name = "uracil"
+phase = "solid"
+
+[composition]
+formula = "C4H4N2O2"
+pubchemid = 1174
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "157300250"
+product_name = "Uracil"
+grade = "99%"

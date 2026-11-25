@@ -1,0 +1,19 @@
+# pentahydrate
+# fixed 2026-08-14: was registered anhydrous (CID 24462, real anhydrous density ~3.6 g/mL) but the
+
+display_name = "Copper (II) Sulfate Pentahydrate"
+phase = "solid"
+density = "2.29 g/mL"
+
+[composition]
+species = [
+  { name = "Cu²⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 5 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C7631"
+product_name = "COPPER(II) SULFATE PENTAHYDRATE, REAGENT"
+notes = "Product name is cut off in the stocklist"

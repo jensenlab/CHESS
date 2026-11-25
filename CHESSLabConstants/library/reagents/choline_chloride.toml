@@ -1,0 +1,16 @@
+# Sigma C7527 choline chloride (139.62 g/mol). The choline cation is `Choline⁺` (ions.jl, CID 305).
+
+display_name = "Choline Chloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Choline⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C7527"
+product_name = "Choline chloride, suitable for cell culture"
+grade = ">98%"

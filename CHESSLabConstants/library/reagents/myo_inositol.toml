@@ -1,0 +1,12 @@
+display_name = "myo-inositol"
+phase = "solid"
+
+[composition]
+formula = "C6H12O6"
+pubchemid = 892
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "I7508"
+product_name = "MYO-INOSITOL, BIOREAGENT, SUITABLE FOR"
+notes = "Manufacturer: Millipore; Product name is cut off in the stocklist"

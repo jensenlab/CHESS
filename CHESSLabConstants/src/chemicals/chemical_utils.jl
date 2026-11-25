@@ -110,16 +110,29 @@ function _cache_reagent!(lab_id::AbstractString,name::AbstractString,type::DataT
     return nothing
 end
 
-# The chemistry argument of an @reagent line: a formula if there is one, `opaque` if the reagent was
-# declared opaque and nothing is known about its mass, otherwise the stored molecular weight.
-function _chemistry_argument(formula,mw,opaque::Bool)
-    ismissing(formula) || return "\"$formula\""
-    ismissing(mw) && return opaque ? "opaque" : "missing"
-    return "$(mw)u\"g/mol\""
-end
+_phase_name(type) = type === CHESSCore.Solid ? "solid" : type === CHESSCore.Liquid ? "liquid" : type === CHESSCore.Gas ? "gas" :
+    throw(ArgumentError("a reagent is a Solid, Liquid or Gas, not a $type"))
 
-_reagent_line(lab_id,name,type,mw,density,pubchemid;formula=missing,opaque::Bool=false) =
-    "@reagent $lab_id \"$name\" $type $(_chemistry_argument(formula,mw,opaque)) $(ismissing(density) ? "missing" : "$(density)u\"g/mL\"") $(ismissing(pubchemid) ? "missing" : pubchemid)"
+# The text of a reagent file: a formula if there is one, `opaque` if the reagent was declared opaque and nothing is
+# known about its mass, otherwise the stored molar mass; no composition group for a reagent about which nothing is
+# known.
+function _reagent_toml(lab_id,name,type,mw,density,pubchemid;formula=missing,opaque::Bool=false)
+    io = IOBuffer()
+    println(io,"display_name = ",repr(name))
+    println(io,"phase = ",repr(_phase_name(type)))
+    ismissing(density) || println(io,"density = ",repr("$density g/mL"))
+    composition = String[]
+    ismissing(formula) || push!(composition,"formula = $(repr(formula))")
+    ismissing(formula) && ismissing(mw) && opaque && push!(composition,"opaque = true")
+    ismissing(formula) && !ismissing(mw) && push!(composition,"molar_mass = $(repr("$mw g/mol"))")
+    ismissing(pubchemid) || push!(composition,"pubchemid = $pubchemid")
+    if !isempty(composition)
+        println(io)
+        println(io,"[composition]")
+        foreach(l -> println(io,l),composition)
+    end
+    String(take!(io))
+end
 
 """
     register_reagent!(type::DataType,lab_id::AbstractString,name::AbstractString,pubchemid::Union{Integer,Missing}=missing;opaque::Bool=false)
@@ -127,26 +140,31 @@ _reagent_line(lab_id,name,type,mw,density,pubchemid;formula=missing,opaque::Bool
 Author-time tool: look up `lab_id`'s formula, molecular weight, and density in the local cache
 ([`chemical_cache_path`](@ref)); on a cache miss, fetch them from PubChem via
 [`get_molecular_formula`](@ref) and [`get_mw_density`](@ref) (requires `pubchemid`) and cache the
-result. Returns a ready-to-paste `@reagent` line -- it does not `eval` anything or write to
-`solids.jl`/`liquids.jl` itself. Paste the returned line into the appropriate file (alphabetized) and
-commit.
+result. Returns the text of the reagent's data file -- it does not write anything itself. Save it as
+`library/reagents/<lab_id>.toml` in CHESSLabConstants and commit.
 
-`type` must be [`CHESSCore.Solid`](@ref) or [`CHESSCore.Liquid`](@ref). The line gives the reagent's
-elemental formula, from PubChem, in place of a molecular weight, so the weight is derived from atomic
+`type` must be [`CHESSCore.Solid`](@ref) or [`CHESSCore.Liquid`](@ref). The file gives the reagent's
+elemental formula, from PubChem, in place of a molar mass, so the weight is derived from atomic
 masses. PubChem describes the compound of the PubChem ID, so check that it is the form that is
 actually weighed out: a hydrate needs the hydrate's PubChem ID, and a salt that dissolves into ions
-needs a `Dissolution` in place of the formula (see [`@reagent`](@ref)). When PubChem's formula cannot
-be used, because it is charged or cannot be read as an elemental formula, the tool warns and the line
-falls back to the stored molecular weight.
+needs a composition of species in place of the formula (see [`CHESSCore.ReagentComposition`](@ref)). When
+PubChem's formula cannot be used, because it is charged or cannot be read as an elemental formula, the tool warns
+and the file falls back to the stored molar mass.
 
 Omit `pubchemid` for a compound with no PubChem entry, such as a rich-media broth. The line then has
-`missing` chemistry, or `opaque` if `opaque=true` for an undefined mixture whose atoms are
+no composition, or `opaque = true` if `opaque=true` for an undefined mixture whose atoms are
 intentionally not described.
 
 Example:
 ```julia-repl
-julia> register_reagent!(CHESSCore.Solid,"boric_acid","Boric Acid",7628)
-"@reagent boric_acid \\"Boric Acid\\" Solid \\"BH3O3\\" 1.435u\\"g/mL\\" 7628"
+julia> print(register_reagent!(CHESSCore.Solid,"boric_acid","Boric Acid",7628))
+display_name = "Boric Acid"
+phase = "solid"
+density = "1.435 g/mL"
+
+[composition]
+formula = "BH3O3"
+pubchemid = 7628
 ```
 """
 function register_reagent!(type::DataType,lab_id::AbstractString,name::AbstractString,pubchemid::Union{Integer,Missing}=missing;opaque::Bool=false)
@@ -164,17 +182,17 @@ function register_reagent!(type::DataType,lab_id::AbstractString,name::AbstractS
             end
         end
         ismissing(formula) || _check_formula_mass(lab_id,formula,mw)
-        return _reagent_line(lab_id,name,type,mw,d,cid;formula,opaque)
+        return _reagent_toml(lab_id,name,type,mw,d,cid;formula,opaque)
     end
     if ismissing(pubchemid)
         _cache_reagent!(lab_id,name,type,missing,missing,missing)
-        return _reagent_line(lab_id,name,type,missing,missing,missing;opaque)
+        return _reagent_toml(lab_id,name,type,missing,missing,missing;opaque)
     end
     molecular_weight,density = get_mw_density(pubchemid)
     formula = _fetch_formula(pubchemid,0)
     ismissing(formula) || _check_formula_mass(lab_id,formula,molecular_weight)
     _cache_reagent!(lab_id,name,type,molecular_weight,density,pubchemid,formula)
-    return _reagent_line(lab_id,name,type,molecular_weight,density,pubchemid;formula,opaque)
+    return _reagent_toml(lab_id,name,type,molecular_weight,density,pubchemid;formula,opaque)
 end
 
 function _species_cache_db()
@@ -216,8 +234,15 @@ function _cache_species!(lab_id::AbstractString,name::AbstractString,charge::Int
     return nothing
 end
 
-_species_line(lab_id,name,charge,mw;formula=missing,pubchemid=missing) =
-    "@species $lab_id \"$name\" $charge $(ismissing(formula) ? "$(mw)u\"g/mol\"" : "\"$formula\"")$(ismissing(pubchemid) ? "" : " $pubchemid")"
+# The text of a species file.
+function _species_toml(lab_id,name,charge,mw;formula=missing,pubchemid=missing)
+    io = IOBuffer()
+    println(io,"display_name = ",repr(name))
+    println(io,"charge = ",charge)
+    ismissing(formula) ? println(io,"molar_mass = ",repr("$mw g/mol")) : println(io,"formula = ",repr(formula))
+    ismissing(pubchemid) || println(io,"pubchemid = ",pubchemid)
+    String(take!(io))
+end
 
 """
     register_species!(lab_id::AbstractString,name::AbstractString,charge::Integer,pubchemid::Integer)
@@ -226,18 +251,21 @@ Author-time tool, mirroring [`register_reagent!`](@ref) for [`CHESSCore.Species`
 neutral species) instead of [`CHESSCore.Reagent`](@ref)s: looks up `lab_id`'s formula and molecular
 weight in the local cache ([`chemical_cache_path`](@ref)); on a cache miss, fetches them from PubChem
 via [`get_molecular_formula`](@ref) and [`get_mw_density`](@ref) (density is fetched but discarded --
-`Species` has no density field) and caches the result. Returns a ready-to-paste `@species` line giving
+`Species` has no density field) and caches the result. Returns the text of the species' data file giving
 the elemental formula, from which the molecular weight is derived. PubChem writes an ion's charge as a
 suffix of its formula (`"Na+"`, `"O4S-2"`); the tool removes it after checking that it agrees with
 `charge`. When the formula cannot be used, because its charge disagrees or it cannot be read as an
-elemental formula, the tool warns and the line falls back to the stored molecular weight. The line ends
-with the PubChem ID, which the species keeps as metadata. Paste the returned line into the appropriate
-file in `chemicals/` and commit.
+elemental formula, the tool warns and the file falls back to the stored molar mass. The file ends
+with the PubChem ID, which the species keeps as metadata. Save the returned text as
+`library/species/<lab_id>.toml` in CHESSLabConstants and commit.
 
 Example:
 ```julia-repl
-julia> register_species!("Na⁺","Na+",1,923)
-"@species Na⁺ \\"Na+\\" 1 \\"Na\\" 923"
+julia> print(register_species!("Na⁺","Na+",1,923))
+display_name = "Na+"
+charge = 1
+formula = "Na"
+pubchemid = 923
 ```
 """
 function register_species!(lab_id::AbstractString,name::AbstractString,charge::Integer,pubchemid::Integer)
@@ -253,11 +281,11 @@ function register_species!(lab_id::AbstractString,name::AbstractString,charge::I
             end
         end
         ismissing(formula) || _check_formula_mass(lab_id,formula,mw)
-        return _species_line(lab_id,name,charge,mw;formula,pubchemid)
+        return _species_toml(lab_id,name,charge,mw;formula,pubchemid)
     end
     molecular_weight,_ = get_mw_density(pubchemid)
     formula = _fetch_formula(pubchemid,charge)
     ismissing(formula) || _check_formula_mass(lab_id,formula,molecular_weight)
     _cache_species!(lab_id,name,charge,molecular_weight,pubchemid,formula)
-    return _species_line(lab_id,name,charge,molecular_weight;formula,pubchemid)
+    return _species_toml(lab_id,name,charge,molecular_weight;formula,pubchemid)
 end

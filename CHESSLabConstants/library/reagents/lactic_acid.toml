@@ -1,0 +1,20 @@
+# real product is Sigma-Aldrich W261106, "Lactic acid, 88%, FCC" (DL-lactic acid), a liquid: an 88%
+
+display_name = "Lactic Acid (88% w/w solution)"
+phase = "liquid"
+density = "1.2 g/mL"
+
+[composition]
+opaque = true
+molar_mass = "102.36136363636363 g/mol"
+pubchemid = 612
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "W261106"
+product_name = "Lactic acid, 88%, FCC"
+grade = "FCC"
+
+[acid_base]
+species = ["@identity", "Lactate⁻"]
+pka = [3.86]

@@ -1,0 +1,16 @@
+display_name = "L-threonine"
+phase = "solid"
+
+[composition]
+formula = "C4H9NO3"
+pubchemid = 6288
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "1084110100"
+product_name = "L-THREONINE FOR BIOCHEMISTRY"
+notes = "Manufacturer: Millipore; Received entry: replacement to be sent - 3009292048- available 5-28-26, 6-1-26 ship, arrived 6-5-26"
+
+[acid_base]
+species = ["ThreonineCation", "@identity", "ThreonineAnion"]
+pka = [2.09, 9.1]

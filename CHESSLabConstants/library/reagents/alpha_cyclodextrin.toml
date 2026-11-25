@@ -1,0 +1,12 @@
+display_name = "Alpha-Cyclodextrin"
+phase = "solid"
+
+[composition]
+formula = "C36H60O30"
+pubchemid = 444913
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "J60687.14"
+product_name = "Alpha Cyclodextrin"
+notes = "cyclohexapentylose"

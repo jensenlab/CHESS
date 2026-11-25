@@ -1,0 +1,13 @@
+display_name = "Sodium Carbonate"
+phase = "solid"
+density = "2.54 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "CO3²⁻", coefficient = 1 },
+]
+
+[acid_base]
+species = ["H2CO3", "HCO3⁻", "CO3²⁻"]
+pka = [6.352, 10.329]

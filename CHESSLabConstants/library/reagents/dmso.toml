@@ -1,0 +1,7 @@
+display_name = "dimethyl sulfoxide"
+phase = "liquid"
+density = "1.101 g/mL"
+
+[composition]
+formula = "C2H6OS"
+pubchemid = 679

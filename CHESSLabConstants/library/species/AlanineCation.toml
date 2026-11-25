@@ -1,0 +1,9 @@
+# Tier-1 audit pass: amino acid endpoints. Each reagent's identity Species is the neutral zwitterion
+# -- the endpoints are its formula with one proton added or removed per unit of charge, chained
+# outward. See the cluster comments in _register_acid_base_systems! below for each chain's
+# shape/pKa citations.
+
+display_name = "Alanine(cation)"
+charge = 1
+formula = "C3H8NO2"
+pubchemid = 5237251

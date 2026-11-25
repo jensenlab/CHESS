@@ -1,0 +1,11 @@
+display_name = "cytosine"
+phase = "solid"
+
+[composition]
+formula = "C4H5N3O"
+pubchemid = 597
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C3506"
+product_name = "CYTOSINE"

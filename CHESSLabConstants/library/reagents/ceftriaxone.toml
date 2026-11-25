@@ -1,0 +1,6 @@
+display_name = "ceftriaxone"
+phase = "solid"
+
+[composition]
+formula = "C18H18N8O7S3"
+pubchemid = 5479530

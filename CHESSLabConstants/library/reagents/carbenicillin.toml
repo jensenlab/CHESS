@@ -1,0 +1,13 @@
+display_name = "carbenicillin"
+phase = "solid"
+
+[composition]
+formula = "C17H18N2O6S"
+pubchemid = 20824
+
+# carbenicillin/oxacillin each technically have a second, less-relevant ionizable group; simplified
+# to a single representative carboxyl pKa here, same spirit as boric_acid/shikimic_acid.
+
+[acid_base]
+species = ["@identity", "CarbenicillinAnion"]
+pka = [2.6]

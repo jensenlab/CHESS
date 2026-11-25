@@ -1,0 +1,17 @@
+display_name = "4-aminobenzoic acid"
+phase = "solid"
+density = "1.37 g/mL"
+
+[composition]
+formula = "C7H7NO2"
+pubchemid = 978
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A9878"
+product_name = "4-AMINOBENZOIC ACID, REAGENTPLUS®, >=9"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["PABACation", "@identity", "PABAAnion"]
+pka = [2.5, 4.85]

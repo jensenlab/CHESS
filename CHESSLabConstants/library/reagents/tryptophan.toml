@@ -1,0 +1,16 @@
+display_name = "L-tryptophan"
+phase = "solid"
+
+[composition]
+formula = "C11H12N2O2"
+pubchemid = 6305
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T0254"
+product_name = "L-TRYPTOPHAN, REAGENT GRADE, >=98% (HPLC"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["TryptophanCation", "@identity", "TryptophanAnion"]
+pka = [2.38, 9.39]

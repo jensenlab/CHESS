@@ -1,0 +1,12 @@
+display_name = "cycloserine"
+phase = "solid"
+
+[composition]
+formula = "C3H6N2O2"
+pubchemid = 6234
+
+# amino-acid-analog zwitterion:
+
+[acid_base]
+species = ["CycloserineCation", "@identity", "CycloserineAnion"]
+pka = [4.5, 7.4]

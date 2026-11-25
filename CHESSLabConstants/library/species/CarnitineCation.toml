@@ -1,0 +1,5 @@
+# the quaternary N is permanently +1; only the carboxyl equilibrates
+
+display_name = "Carnitine(cation)"
+charge = 1
+formula = "C7H16NO3"

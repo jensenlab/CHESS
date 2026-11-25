@@ -1,0 +1,15 @@
+display_name = "L-Malic Acid"
+phase = "solid"
+
+[composition]
+formula = "C4H6O5"
+pubchemid = 222656
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "ICN218073"
+notes = "Manufacturer: MP Biomedicals"
+
+[acid_base]
+species = ["@identity", "HMalate⁻", "Malate²⁻"]
+pka = [3.4, 5.2]

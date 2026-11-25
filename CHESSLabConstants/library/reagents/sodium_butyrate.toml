@@ -1,0 +1,19 @@
+display_name = "Sodium Butyrate"
+phase = "solid"
+
+[composition]
+molar_mass = "110.09 g/mol"
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "ButyrateAnion", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "303410"
+product_name = "Butyric acid, sodium salt"
+grade = "98%"
+
+[acid_base]
+species = ["ButyricAcid", "ButyrateAnion"]
+pka = [4.82]

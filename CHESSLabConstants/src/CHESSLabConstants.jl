@@ -12,11 +12,9 @@ include("./pubchem_audit.jl")
 include("./environments/attributes.jl")
 include("./reads/reads.jl")
 
-include("./chemicals/ions.jl")
-include("./chemicals/solids.jl")
-include("./chemicals/liquids.jl")
-include("./chemicals/electrolytes.jl")
-include("./chemicals/pKa_data.jl")
+# Species and reagents (with their dissolutions, products and acid/base systems), one TOML file per entry.
+CHESSCore.@define_chemistry "../library"
+include("./chemicals/lab_parameters.jl")
 
 include("./organisms/organism_utils.jl")
 include("./organisms/organisms.jl")
@@ -29,8 +27,8 @@ export get_mw_density, get_molecular_formula, register_reagent!, register_organi
 
 function __init__()
     CHESSCore.register_lab(CHESSLabConstants)
-    _register_electrolyte_dissolutions!()
-    _register_acid_base_systems!()
+    CHESSCore.register_acid_base_systems!(CHESSLabConstants)
+    _register_water_correction!()
     _register_ion_parameters!()
 end
 

@@ -1,0 +1,6 @@
+# New Species endpoints not already defined in ions.jl (H2PO4⁻/HPO4²⁻/HCO3⁻/CO3²⁻ already exist there)
+
+display_name = "H3PO4"
+charge = 0
+formula = "H3PO4"
+pubchemid = 1004

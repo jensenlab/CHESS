@@ -1,0 +1,11 @@
+display_name = "Nutrient Broth"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0003-17-8"
+product_name = "BD Difco™ Nutrient Broth"
+manufacturer_number = "BD 234000"

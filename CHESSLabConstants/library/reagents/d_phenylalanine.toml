@@ -1,0 +1,22 @@
+# distinct from phenylalanine (L, CID 6140). No density: none cited for this CID.
+
+display_name = "D-phenylalanine"
+phase = "solid"
+
+[composition]
+formula = "C9H11NO2"
+pubchemid = 71567
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P1751"
+product_name = "D-Phenylalanine"
+grade = ">=98% (HPLC)"
+notes = "25 g; CAS 673-06-3"
+
+# d_phenylalanine: same pKa as the L form (stereochemistry doesn't affect pKa); reuses the
+# Phenylalanine cation/anion species, as d_alanine does for alanine.
+
+[acid_base]
+species = ["PhenylalanineCation", "@identity", "PhenylalanineAnion"]
+pka = [1.83, 9.13]

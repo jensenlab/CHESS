@@ -1,0 +1,11 @@
+display_name = "D-Glucosamine Hydrochloride"
+phase = "solid"
+
+[composition]
+formula = "C6H14ClNO5"
+pubchemid = 91431
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAA1553218"
+notes = "Manufacturer: Thermo Scientific"

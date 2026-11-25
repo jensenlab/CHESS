@@ -1,0 +1,11 @@
+display_name = "Acid Red 1"
+phase = "solid"
+
+[composition]
+formula = "C18H13N3Na2O8S2"
+pubchemid = 19522
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "210633"
+notes = "dye content 60%"

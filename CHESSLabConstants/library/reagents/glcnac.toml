@@ -1,0 +1,12 @@
+display_name = "GlcNAc"
+phase = "solid"
+
+[composition]
+formula = "C8H15NO6"
+pubchemid = 439174
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A3286"
+product_name = "N-ACETYL-D-GLUCOSAMINE BIOREAG"
+notes = "Product name is cut off in the stocklist"

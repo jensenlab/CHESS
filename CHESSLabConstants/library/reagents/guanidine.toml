@@ -1,0 +1,10 @@
+display_name = "guanidine"
+phase = "solid"
+
+[composition]
+formula = "CH5N3"
+pubchemid = 3520
+
+[acid_base]
+species = ["GuanidineCation", "@identity"]
+pka = [13.6]

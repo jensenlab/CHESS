@@ -1,0 +1,12 @@
+display_name = "Vitamin K1 (phylloquinone)"
+phase = "solid"
+density = "0.964 g/mL"
+
+[composition]
+formula = "C31H46O2"
+pubchemid = 5284607
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "47773"
+product_name = "PHYLLOQUINONE (K1) 100MG NEAT"

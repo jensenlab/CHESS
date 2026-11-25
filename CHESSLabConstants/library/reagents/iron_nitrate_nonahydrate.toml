@@ -1,0 +1,23 @@
+# cleanly, unlike the hydrates fixed in this file -- confirmed anhydrous.
+# nonahydrate
+
+display_name = "iron (III) nitrate nonahydrate"
+phase = "solid"
+density = "1.68 g/mL"
+
+[composition]
+species = [
+  { name = "Fe³⁺", coefficient = 1 },
+  { name = "NO3⁻", coefficient = 3 },
+  { name = "H2O", coefficient = 9 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "F8508"
+product_name = "FERRIC NITRATE NONAHYDRATE CELL CULTURE"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["Fe³⁺", "FeOH²⁺"]
+pka = [2.2]

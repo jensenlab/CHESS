@@ -1,0 +1,16 @@
+display_name = "amoxicillin"
+phase = "solid"
+
+[composition]
+formula = "C16H19N3O5S"
+pubchemid = 33613
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A8523"
+product_name = "Amoxicillin"
+notes = "95-102% anhydrous basis. Sigma lists the anhydrous form (C16H19N3O5S, 365.40 g/mol) and notes a high moisture content, so check the lot's certificate of analysis"
+
+[acid_base]
+species = ["AmoxicillinCation", "@identity", "AmoxicillinAnion", "AmoxicillinDianion"]
+pka = [2.4, 7.4, 9.6]

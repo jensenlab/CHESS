@@ -1,0 +1,16 @@
+# checked 2026-08-14 against the lab stocklist (Reagent_StockList.xlsx): Sigma N6136-100G "anhydrous".
+
+display_name = "Nickel (II) Chloride"
+phase = "solid"
+density = "3.55 g/mL"
+
+[composition]
+species = [
+  { name = "Ni²⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 2 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "N6136"
+product_name = "Nickel chloride, cell culture tested"

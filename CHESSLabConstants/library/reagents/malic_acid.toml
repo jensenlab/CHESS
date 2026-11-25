@@ -1,0 +1,16 @@
+display_name = "Malic Acid"
+phase = "solid"
+density = "1.601 g/mL"
+
+[composition]
+formula = "C4H6O5"
+pubchemid = 525
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "240176"
+product_name = "DL-MALIC ACID"
+
+[acid_base]
+species = ["@identity", "HMalate⁻", "Malate²⁻"]
+pka = [3.4, 5.2]

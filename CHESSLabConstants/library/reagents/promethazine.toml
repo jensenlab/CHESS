@@ -1,0 +1,12 @@
+display_name = "promethazine"
+phase = "solid"
+
+[composition]
+formula = "C17H20N2S"
+pubchemid = 4927
+
+# Cluster D: miscellaneous simple bases.
+
+[acid_base]
+species = ["PromethazineCation", "@identity"]
+pka = [9.1]

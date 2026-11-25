@@ -1,0 +1,15 @@
+display_name = "L-phenylalanine"
+phase = "solid"
+
+[composition]
+formula = "C9H11NO2"
+pubchemid = 6140
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P2126"
+product_name = "L-PHENYLALANINE"
+
+[acid_base]
+species = ["PhenylalanineCation", "@identity", "PhenylalanineAnion"]
+pka = [1.83, 9.13]

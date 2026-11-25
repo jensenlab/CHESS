@@ -1,0 +1,19 @@
+display_name = "L-Alanine"
+phase = "solid"
+density = "1.432 g/mL"
+
+[composition]
+formula = "C3H7NO2"
+pubchemid = 5950
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "A15804.14"
+product_name = "L-Alanine"
+grade = "99%"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A7469"
+product_name = "L-ALANINE, FROM NON-ANIMAL SOURCE, MEET"
+notes = "Product name is cut off in the stocklist"

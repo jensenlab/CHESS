@@ -1,0 +1,19 @@
+# checked 2026-08-14: not in the lab stocklist, but its stored density matches the anhydrous reference value
+
+display_name = "Iron Chloride (Ferric Chloride)"
+phase = "solid"
+density = "2.8 g/mL"
+
+[composition]
+species = [
+  { name = "Fe³⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 3 },
+]
+
+# Requested audit: iron chloride, sodium succinate, ammonium sulfate (plus the salts sharing the
+# same ion, same shared-family pattern as phosphate/carbonate/acetic acid above).
+# Fe3+ hydrolysis, first step only (see the Species definitions' comment above):
+
+[acid_base]
+species = ["Fe³⁺", "FeOH²⁺"]
+pka = [2.2]

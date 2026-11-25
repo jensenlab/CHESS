@@ -1,0 +1,25 @@
+display_name = "sodium bicarbonate"
+phase = "solid"
+density = "2.159 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "HCO3⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S5761"
+product_name = "SODIUM BICARBONATE, POWDER, BIOREAGENT"
+notes = "Product name is cut off in the stocklist"
+
+# Carbonic acid family: H2CO3 ⇌ HCO3⁻ ⇌ CO3²⁻ -- pKa1/pKa2 = 6.352/10.329 (CRC Handbook, 25°C).
+# pKa1 here is the *apparent* constant that folds in dissolved CO2(aq)/H2CO3 partitioning (the
+# true H2CO3-only pKa is much lower, ~3.6, but essentially all "H2CO3" in aqueous solution is
+# actually dissolved CO2 -- the apparent constant is what's practically relevant and is the
+# standard convention used here).
+
+[acid_base]
+species = ["H2CO3", "HCO3⁻", "CO3²⁻"]
+pka = [6.352, 10.329]

@@ -1,0 +1,11 @@
+# Organic acid conjugate-base endpoints. Each acid's fully-protonated (neutral, as-weighed) reference
+# state is the reagent's own identity species -- the single product of its registered Dissolution --
+# so none of these acids need a Dissolution registration of their own beyond the one `@reagent`
+# makes: `composition()` already reports their moles under exactly the Species that appears in their
+# AcidBaseSystem below (see `_identity`). Each conjugate base is defined by its formula, the acid's
+# formula with the protons removed.
+
+display_name = "Citrate3-"
+charge = -3
+formula = "C6H5O7"
+pubchemid = 31348

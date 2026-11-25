@@ -1,0 +1,11 @@
+display_name = "Brain Heart Infusion Broth"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0037-17-8"
+product_name = "BD Difco™ Bacto™ Brain Heart Infusion Broth"
+manufacturer_number = "BD 237200"

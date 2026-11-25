@@ -1,0 +1,12 @@
+display_name = "D-mannitol"
+phase = "solid"
+density = "1.489 g/mL"
+
+[composition]
+formula = "C6H14O6"
+pubchemid = 6251
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M4125"
+product_name = "D-MANNITOL"

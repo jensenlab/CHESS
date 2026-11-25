@@ -1,0 +1,18 @@
+# monohydrate
+
+display_name = "manganese sulfate monohydrate"
+phase = "solid"
+density = "2.95 g/mL"
+
+[composition]
+species = [
+  { name = "Mn²⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M7634"
+product_name = "MANGANESE(II) SULFATE MONOHYDRATE, REAG"
+notes = "Product name is cut off in the stocklist"

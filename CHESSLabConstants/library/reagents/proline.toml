@@ -1,0 +1,17 @@
+display_name = "L-proline"
+phase = "solid"
+density = "1.064 g/mL"
+
+[composition]
+formula = "C5H9NO2"
+pubchemid = 145742
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P0380"
+product_name = "L-PROLINE, REAGENTPLUS™, >=99% (HPLC"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["ProlineCation", "@identity", "ProlineAnion"]
+pka = [1.99, 10.6]

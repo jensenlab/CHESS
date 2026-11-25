@@ -1,0 +1,18 @@
+display_name = "tetracycline_hydrochloride"
+phase = "solid"
+
+[composition]
+molar_mass = "480.9 g/mol"
+species = [
+  { name = "TetracyclineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+# Tetracyclines: stored molecular_weight is the HCl salt mass (see Species comment above), so
+# none of these 4 chain states reuse the reagent's own identity -- their Dissolution
+# (salt -> cation + Cl-) is registered in electrolytes.jl instead. Representative 3-pKa triad
+# (real values vary slightly by derivative).
+
+[acid_base]
+species = ["TetracyclineCation", "TetracyclineZwitterion", "TetracyclineAnion", "TetracyclineDianion"]
+pka = [3.3, 7.7, 9.7]

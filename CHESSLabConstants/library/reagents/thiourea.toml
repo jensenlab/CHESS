@@ -1,0 +1,13 @@
+display_name = "Thiourea"
+phase = "solid"
+density = "1.405 g/mL"
+
+[composition]
+formula = "CH4N2S"
+pubchemid = 2723790
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T7875"
+product_name = "Thiourea, ReagentPlus"
+grade = "≥99.0%"

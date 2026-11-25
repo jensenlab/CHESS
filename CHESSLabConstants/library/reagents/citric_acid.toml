@@ -1,0 +1,34 @@
+display_name = "Citric Acid"
+phase = "solid"
+density = "1.54 g/mL"
+
+[composition]
+formula = "C6H8O7"
+pubchemid = 311
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "27109"
+product_name = "CITRIC ACID ANHYDROUS"
+
+# Dissolved atmospheric CO2, registered as the default `pH(...;water_correction=true)` correction
+# (see CHESSCore.OpenSystemSpecies/set_default_water_correction! -- an open-system boundary
+# condition, fixed [CO2(aq)] rather than a fixed total dose, so it correctly absorbs more into
+# HCO3-/CO3(2-) as pH rises, unlike a naive fixed-mole-dose approach). Free [CO2(aq)] concentration
+# calibrated against an empirical measurement (2026): a 20 g/L NaCl solution (NaCl itself has no
+# acid/base chemistry of its own -- confirmed via dissolution/acid_base_system elsewhere in this
+# package -- so this measurement isolates the water's own background acidity, with enough ionic
+# strength for a stable probe reading) read pH 5.93. Solved (via bisection on the free
+# concentration, matching pH under this exact open-system model, ionic_strength_correction on) for
+# the value reproducing that exactly: 1.7005985e-6 mol/L. Recalibrated here (was 1.639648e-6) after
+# the Truesdell-Jones ion-parameter upgrade (see ions.jl's _register_ion_parameters!) gave Na+/Cl-
+# their own real activity coefficients instead of sharing Davies' one-per-charge value -- re-verify
+# numerically after any change to the activity model, rather than assume a stale constant still
+# reproduces the same measurement.
+# Organic acids -- each fully-protonated (neutral) reference state is built from the reagent's own
+# name/molecular_weight, so it's `==` to what dissolution(reagent) already returns by default (see
+# the comment above the Species definitions).
+
+[acid_base]
+species = ["@identity", "H2Citrate⁻", "HCitrate²⁻", "Citrate³⁻"]
+pka = [3.13, 4.76, 6.4]

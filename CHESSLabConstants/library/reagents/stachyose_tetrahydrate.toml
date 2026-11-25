@@ -1,0 +1,16 @@
+# Thermo AC226085000 is listed as "stachyose hydrate, 97+%", but its SDS (rev. 19-Dec-2025) names it stachyose tetrahydrate.
+
+display_name = "stachyose tetrahydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Stachyose", coefficient = 1 },
+  { name = "H2O", coefficient = 4 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC226085000"
+product_name = "Thermo Scientific Chemicals Stachyose hydrate, 97+%"
+manufacturer_number = "Thermo 226085000"

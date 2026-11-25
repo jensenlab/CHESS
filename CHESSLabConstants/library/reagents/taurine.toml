@@ -1,0 +1,16 @@
+display_name = "Taurine"
+phase = "solid"
+
+[composition]
+formula = "C2H7NO3S"
+pubchemid = 1123
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T8691"
+product_name = "TAURINE, BIOXTRA, MEETS USP TESTING SP"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["@identity", "TaurineAnion"]
+pka = [9.06]

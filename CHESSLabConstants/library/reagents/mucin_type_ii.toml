@@ -1,0 +1,12 @@
+# Partially purified porcine gastric mucin; a different product from hydrolyzed_mucin.
+
+display_name = "Mucin from porcine stomach (Type II)"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M2378"
+product_name = "Mucin from porcine stomach Type II"

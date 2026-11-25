@@ -3,6 +3,7 @@ using CHESSCore, CHESSLabConstants, Test, Unitful
 include("empirical_measurements.jl")
 include("test_pubchem_audit.jl")
 include("test_apply_species_cids.jl")
+include("test_chemistry_baseline.jl")
 include("test_product_library.jl")
 
 @testset "CHESSLabConstants loads and registers as a lab module" begin
@@ -111,13 +112,18 @@ end
     CHESSLabConstants.DBInterface.execute(CHESSLabConstants._reagent_cache_db(),"DELETE FROM Reagents WHERE LabID IN ('boric_acid','unknown_broth')")
     CHESSLabConstants._cache_reagent!("boric_acid","Boric Acid",CHESSCore.Solid,61.84,1.435,7628,"BH3O3")
     line = CHESSLabConstants.register_reagent!(CHESSCore.Solid,"boric_acid","Boric Acid",7628)
-    @test line == "@reagent boric_acid \"Boric Acid\" Solid \"BH3O3\" 1.435u\"g/mL\" 7628"
+    @test line == "display_name = \"Boric Acid\"\nphase = \"solid\"\ndensity = \"1.435 g/mL\"\n\n[composition]\nformula = \"BH3O3\"\npubchemid = 7628\n"
+    # the text is a reagent file: it loads as an entry with that composition
+    dir = mktempdir()
+    write(joinpath(dir,"boric_acid.toml"),line)
+    entry = only(CHESSCore.load_directory(CHESSCore.ReagentEntry,dir))
+    @test entry.composition.formula == "BH3O3" && entry.composition.pubchemid == 7628 && entry.phase === :solid
 
     # no PubChem ID: unknown chemistry, or opaque on request
     @test CHESSLabConstants.register_reagent!(CHESSCore.Solid,"unknown_broth","Unknown Broth") ==
-        "@reagent unknown_broth \"Unknown Broth\" Solid missing missing missing"
+        "display_name = \"Unknown Broth\"\nphase = \"solid\"\n"
     @test CHESSLabConstants.register_reagent!(CHESSCore.Solid,"unknown_broth","Unknown Broth";opaque=true) ==
-        "@reagent unknown_broth \"Unknown Broth\" Solid opaque missing missing"
+        "display_name = \"Unknown Broth\"\nphase = \"solid\"\n\n[composition]\nopaque = true\n"
 
     CHESSLabConstants._cache_organism!("SMU_UA159","Streptococcus","mutans","UA159",missing,"")
     orgline = CHESSLabConstants.register_organism!("SMU_UA159","Streptococcus","mutans","UA159")
@@ -128,7 +134,7 @@ end
     CHESSLabConstants.DBInterface.execute(CHESSLabConstants._species_cache_db(),"DELETE FROM Species WHERE LabID = 'Na⁺'")
     CHESSLabConstants._cache_species!("Na⁺","Na+",1,22.9897693,923,"Na")
     line = CHESSLabConstants.register_species!("Na⁺","Na+",1,923)
-    @test line == "@species Na⁺ \"Na+\" 1 \"Na\" 923"
+    @test line == "display_name = \"Na+\"\ncharge = 1\nformula = \"Na\"\npubchemid = 923\n"
     # a cache written when the table was called Chemicals keeps its rows
     db = CHESSLabConstants._species_cache_db()
     CHESSLabConstants.DBInterface.execute(db,"ALTER TABLE Species RENAME TO Chemicals")
@@ -136,8 +142,9 @@ end
     tables = CHESSLabConstants.DBInterface.execute(CHESSLabConstants._species_cache_db(),"SELECT name FROM sqlite_master WHERE type='table'") |> CHESSLabConstants.DataFrame
     @test "Species" in tables.name && !("Chemicals" in tables.name)
 
-    # the formula and ID in the line are the ones CHESS defines for Na⁺
-    @test endswith(line,"\""*CHESSCore.formula_string(CHESSCore.formula(CHESSLabConstants.Na⁺))*"\" 923")
+    # the formula and ID in the file are the ones CHESS defines for Na⁺
+    @test occursin("formula = \""*CHESSCore.formula_string(CHESSCore.formula(CHESSLabConstants.Na⁺))*"\"",line)
+    @test occursin("pubchemid = $(CHESSCore.pubchemid(CHESSLabConstants.Na⁺))",line)
 end
 
 @testset "PubChem formulas for the authoring tools" begin
@@ -160,10 +167,11 @@ end
     @test_logs (:warn,r"charge") @test ismissing(usable("Na+",2))
     @test_logs (:warn,r"cannot be read") @test ismissing(usable("(C2H4)n",0))
 
-    # the line builders fall back to the stored molecular weight when there is no formula
-    @test CHESSLabConstants._reagent_line("x","X",CHESSCore.Solid,100.0,1.0,5) == "@reagent x \"X\" Solid 100.0u\"g/mol\" 1.0u\"g/mL\" 5"
-    @test CHESSLabConstants._species_line("Y","Y",1,12.5) == "@species Y \"Y\" 1 12.5u\"g/mol\""
-    @test CHESSLabConstants._species_line("Y","Y",1,12.5;pubchemid=77) == "@species Y \"Y\" 1 12.5u\"g/mol\" 77"
+    # the file builders fall back to the stored molar mass when there is no formula
+    @test CHESSLabConstants._reagent_toml("x","X",CHESSCore.Solid,100.0,1.0,5) ==
+        "display_name = \"X\"\nphase = \"solid\"\ndensity = \"1.0 g/mL\"\n\n[composition]\nmolar_mass = \"100.0 g/mol\"\npubchemid = 5\n"
+    @test CHESSLabConstants._species_toml("Y","Y",1,12.5) == "display_name = \"Y\"\ncharge = 1\nmolar_mass = \"12.5 g/mol\"\n"
+    @test CHESSLabConstants._species_toml("Y","Y",1,12.5;pubchemid=77) == "display_name = \"Y\"\ncharge = 1\nmolar_mass = \"12.5 g/mol\"\npubchemid = 77\n"
 
     # a stored weight that disagrees with the formula's mass is reported
     @test_logs (:warn,r"disagrees") CHESSLabConstants._check_formula_mass("x","H2O",30.0)
@@ -172,7 +180,7 @@ end
 end
 
 @testset "Dissociation chemistry: derived molecular weights, hydrates, recipe/total_concentration" begin
-    # copper_sulfate_pentahydrate is the pentahydrate (fixed 2026-08-14 -- see solids.jl/electrolytes.jl), so its
+    # copper_sulfate_pentahydrate is the pentahydrate (fixed 2026-08-14 -- see its reagent file), so its
     # derived weight includes 5 waters of hydration, not the anhydrous salt's 159.61
     @test CHESSCore.molecular_weight(CHESSLabConstants.copper_sulfate_pentahydrate) ≈ 249.68u"g/mol" atol=0.01u"g/mol" # derived from atomic masses (was hand-entered 249.69)
 
@@ -180,7 +188,7 @@ end
     @test CHESSCore.molecular_weight(CHESSLabConstants.calcium_chloride_dihydrate) ≈ 147.01u"g/mol" atol=0.01u"g/mol"
 
     # pre-existing data bug in the ported PubChem cache (NaCl stored as 214.25u"g/mol", matching the
-    # wrong CID it was linked to -- since fixed in solids.jl) is masked by dissolution-derivation,
+    # wrong CID it was linked to -- since fixed in its reagent file) is masked by dissolution-derivation,
     # which takes precedence over the stored field regardless
     @test CHESSCore.molecular_weight(CHESSLabConstants.sodium_chloride) ≈ 58.44u"g/mol" atol=0.01u"g/mol"
 
@@ -594,9 +602,8 @@ end
 end
 
 @testset "Ion species carry PubChem IDs" begin
-    # every species declared in ions.jl has an ID
-    labels = [m.captures[1] for m in match.(r"^@species (\S+) ",readlines(joinpath(pkgdir(CHESSLabConstants),"src","chemicals","ions.jl"))) if m !== nothing]
-    @test length(labels) == 32
+    # every ion species has an ID
+    labels = ["Na⁺", "K⁺", "NH4⁺", "Ca²⁺", "Mg²⁺", "Fe²⁺", "Fe³⁺", "Co²⁺", "Cu²⁺", "Mn²⁺", "Ni²⁺", "Zn²⁺", "Al³⁺", "Ag⁺", "Sn²⁺", "Choline⁺", "Cl⁻", "NO3⁻", "SO4²⁻", "HSO4⁻", "CO3²⁻", "HCO3⁻", "Cr2O7²⁻", "MoO4²⁻", "SeO3²⁻", "WO4²⁻", "F⁻", "HPO4²⁻", "H2PO4⁻", "OAc⁻", "C4H4O4²⁻", "H2O"]
     @test all(l -> !ismissing(CHESSCore.pubchemid(getfield(CHESSLabConstants,Symbol(l)))),labels)
     @test CHESSCore.pubchemid(CHESSLabConstants.Na⁺) == 923
     @test CHESSCore.pubchemid(CHESSLabConstants.SO4²⁻) == 1117

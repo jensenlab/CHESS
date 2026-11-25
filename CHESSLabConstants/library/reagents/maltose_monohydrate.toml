@@ -1,0 +1,16 @@
+# the lab bought the monohydrate (360.32 g/mol); the anhydrous `maltose` above is kept for older scripts.
+
+display_name = "D-(+)-maltose monohydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Maltose", coefficient = 1 },
+  { name = "H2O", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "A16266.22"
+product_name = "Thermo Scientific Chemicals D-(+)-Maltose monohydrate, 95%"
+notes = "100 g; CAS 6363-53-7"

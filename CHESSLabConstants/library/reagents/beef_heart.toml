@@ -1,0 +1,5 @@
+display_name = "Beef Heart"
+phase = "solid"
+
+[composition]
+opaque = true

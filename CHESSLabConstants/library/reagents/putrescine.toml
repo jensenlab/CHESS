@@ -1,0 +1,19 @@
+display_name = "Putrescine"
+phase = "solid"
+density = "0.877 g/mL"
+
+[composition]
+formula = "C4H12N2"
+pubchemid = 1045
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "ICN10044105"
+notes = "Manufacturer: MP Biomedicals"
+
+# putrescine (1,4-butanediamine): two amines, pKa1=9.35/pKa2=10.80 (CRC Handbook), same
+# low-then-high chain shape as agmatine above.
+
+[acid_base]
+species = ["PutrescineDication", "PutrescineCation", "@identity"]
+pka = [9.35, 10.8]

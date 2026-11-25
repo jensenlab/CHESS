@@ -1,0 +1,19 @@
+display_name = "Ammonium Sulfate"
+phase = "solid"
+density = "1.78 g/mL"
+
+[composition]
+species = [
+  { name = "NH4⁺", coefficient = 2 },
+  { name = "SO4²⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "423400250"
+product_name = "Ammonium Sulfate"
+grade = "99%"
+
+[acid_base]
+species = ["NH4⁺", "NH3"]
+pka = [9.25]

@@ -1,0 +1,11 @@
+display_name = "Dihydroxyacetone"
+phase = "solid"
+
+[composition]
+formula = "C3H6O3"
+pubchemid = 670
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAA1418918"
+notes = "Manufacturer: Thermo Scientific"

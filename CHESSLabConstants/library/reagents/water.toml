@@ -1,0 +1,7 @@
+display_name = "water"
+phase = "liquid"
+density = "1 g/mL"
+
+[composition]
+formula = "H2O"
+pubchemid = 962

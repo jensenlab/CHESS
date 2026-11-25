@@ -1,0 +1,24 @@
+display_name = "sodium tartrate dihydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "TartrateDianion", coefficient = 1 },
+  { name = "H2O", coefficient = 2 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "AAA1618730"
+product_name = "Sodium L-(+) Tartrate"
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAA1618730"
+notes = "Manufacturer: Thermo Scientific"
+
+[acid_base]
+species = ["TartaricAcid", "TartrateMonoanion", "TartrateDianion"]
+pka = [3, 4.4]

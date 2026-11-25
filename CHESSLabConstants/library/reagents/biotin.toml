@@ -1,0 +1,16 @@
+display_name = "biotin"
+phase = "solid"
+
+[composition]
+formula = "C10H16N2O3S"
+pubchemid = 171548
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "8512090001"
+product_name = "D(+)-Biotin Novabiochem®"
+notes = "Manufacturer: Novabiochem"
+
+[acid_base]
+species = ["@identity", "BiotinAnion"]
+pka = [4.5]

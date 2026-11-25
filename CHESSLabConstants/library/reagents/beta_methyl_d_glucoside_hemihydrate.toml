@@ -1,0 +1,16 @@
+# Thermo/Acros AC270920250 is the hemihydrate, not anhydrous: one mole of the glucoside with half a mole
+
+display_name = "Methyl-beta-D-glucopyranoside Hemihydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "MethylBetaDGlucoside", coefficient = 1 },
+  { name = "H2O", coefficient = 0.5 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC270920250"
+product_name = "Methyl-beta-D-glucopyranoside hemihydrate"
+notes = "Thermo Scientific (Acros Organics)"

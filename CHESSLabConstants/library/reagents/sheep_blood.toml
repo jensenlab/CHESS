@@ -1,0 +1,11 @@
+display_name = "Defibrinated Sheep Blood"
+phase = "liquid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "R54012"
+product_name = "Thermo Scientific™ Defibrinated Sheep Blood"
+manufacturer_number = "Thermo R54012"

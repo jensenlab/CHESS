@@ -1,0 +1,11 @@
+display_name = "guanosine"
+phase = "solid"
+
+[composition]
+formula = "C10H13N5O5"
+pubchemid = 135398635
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "G6752"
+product_name = "GUANOSINE"

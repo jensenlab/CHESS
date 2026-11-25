@@ -1,0 +1,5 @@
+# imidazole side chain is basic, like lysine/arginine/ornithine's -- see the registration below
+
+display_name = "Histidine(dication)"
+charge = 2
+formula = "C6H11N3O2"
