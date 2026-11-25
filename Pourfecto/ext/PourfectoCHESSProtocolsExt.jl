@@ -113,7 +113,7 @@ function CHESSProtocols.pourcast_steps(p::Pourfecto.Pourcast, roles::AbstractDic
             if !isnothing(image_dir)
                 mkpath(image_dir)
                 file = string(id_prefix, "_", lowercase(cname), "_", n, "_deck.png")
-                Pourfecto.Plots.savefig(Pourfecto.plot_slotting(Pourfecto.deck(cfg), Pourfecto.SlottingDict(l => layout[l] for l in placed)), joinpath(image_dir, file))
+                Pourfecto.Plots.savefig(Pourfecto.plot_slotting(Pourfecto.deck(cfg), Pourfecto.SlottingDict(l => layout[l] for l in keys(layout))), joinpath(image_dir, file))
                 ps["image"] = file
             end
             isnothing(handler) || (ps["handler"] = handler)
