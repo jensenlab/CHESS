@@ -51,7 +51,7 @@ Shared plotting utilities consumed by packages across the other categories.
 
 | Package | Description | Docs |
 |---|---|---|
-| [`LabwarePlotting`](LabwarePlotting) | Shared grid/plate plotting primitives -- gridlines, lettered rows, shape markers, heatmap overlays, and role-based coloring -- used by `CHESSCore`, `PlateMaps`, `Pourfecto`, and `CHESSProcessing`. | [dev](https://jensenlab.github.io/CHESS/labwareplotting/dev/) |
+| [`CHESSRendering`](CHESSRendering) | Shared grid/plate plotting primitives -- gridlines, lettered rows, shape markers, heatmap overlays, and role-based coloring -- used by `CHESSCore`, `PlateMaps`, `Pourfecto`, and `CHESSProcessing`. | [dev](https://jensenlab.github.io/CHESS/chessrendering/dev/) |
 
 ## Installation
 

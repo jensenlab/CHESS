@@ -8,8 +8,8 @@ skeleton. One plot per plate with at least one resolvable well, keyed by the `pl
 (stringified).
 
 Extension point: the actual implementation lives in `CHESSProcessingPlottingExt`, loaded
-automatically once `LabwarePlotting` is also `using`'d. `CHESSProcessing`'s base package has no
-`Plots`/`LabwarePlotting` dependency.
+automatically once `CHESSRendering` is also `using`'d. `CHESSProcessing`'s base package has no
+`Plots`/`CHESSRendering` dependency.
 """
 function plot_plate_data end
 
@@ -20,7 +20,7 @@ function plot_plate_data end
 Per-plate categorical scatter of `values` by role (`relations...` plus `:run` for wells present but
 not in any relation's mask) -- the restored, generalized successor to `CHESSQC.plot_control_data`
 (hardcoded to exactly `run`/`positive control`/`negative control`), now supporting an arbitrary
-relation set and colored via `LabwarePlotting.role_palette` for consistency with every other
+relation set and colored via `CHESSRendering.role_palette` for consistency with every other
 role-colored plot in the CHESS ecosystem.
 
 Extension point: see [`plot_plate_data`](@ref).

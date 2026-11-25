@@ -1,5 +1,5 @@
 using Test, CHESSProcessing, CHESSExperiments, RunMaps, PlateMaps, CHESSParsers, CHESSCore, CHESSLabConstants,
-    DataFrames, Dates, Statistics, Unitful, GaussianProcesses, LabwarePlotting, Plots
+    DataFrames, Dates, Statistics, Unitful, GaussianProcesses, CHESSRendering, Plots
 
 const NO_PLATES = Pair{String,PlateMap{Int}}[]
 
@@ -420,8 +420,8 @@ end
     end
 
     @testset "control plot's role colors are deterministic and distinct per role" begin
-        colors1 = LabwarePlotting.role_palette([:positive,:negative,:run])
-        colors2 = LabwarePlotting.role_palette([:positive,:negative,:run])
+        colors1 = CHESSRendering.role_palette([:positive,:negative,:run])
+        colors2 = CHESSRendering.role_palette([:positive,:negative,:run])
         @test colors1 == colors2 # same role set -> same mapping, every time, every caller
         @test length(unique(values(colors1))) == 3
     end

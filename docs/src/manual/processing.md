@@ -110,6 +110,6 @@ nothing present is always `missing`, since that usually means nothing was schedu
 to each plate's control wells to remove spatial effects such as edge evaporation; it needs the
 `GaussianProcesses` package loaded. New methods implement [`apply_correction`](@ref).
 [`plot_plate_data`](@ref) and [`plot_control_data`](@ref) draw values on the plate layout when
-`Plots` and `LabwarePlotting` are loaded.
+`Plots` and `CHESSRendering` are loaded.
 
 The [CHESSProcessing API reference](../api/processing.md) lists every function.

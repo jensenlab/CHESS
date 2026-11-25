@@ -6,6 +6,6 @@
 ## Full docstrings
 
 ```@autodocs
-Modules = [LabwarePlotting]
+Modules = [CHESSRendering]
 Order = [:type, :constant, :function, :macro]
 ```

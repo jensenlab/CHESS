@@ -3,13 +3,13 @@
 
 Restores the `CHESSQC`-era QC plotting (`plot_plate_data`/`plot_control_data`), generalized onto
 the `(data, present, role_masks)` shape `correct.jl`'s `_plate_role_data` already builds, and drawn
-on `LabwarePlotting`'s shared grid skeleton rather than a bare `heatmap`/categorical `scatter`. Loads
-only when `LabwarePlotting` is also `using`'d -- `CHESSProcessing`'s base package has no `Plots`
+on `CHESSRendering`'s shared grid skeleton rather than a bare `heatmap`/categorical `scatter`. Loads
+only when `CHESSRendering` is also `using`'d -- `CHESSProcessing`'s base package has no `Plots`
 dependency.
 """
 module CHESSProcessingPlottingExt
 
-using CHESSProcessing, LabwarePlotting, PlateMaps, RunMaps, Plots
+using CHESSProcessing, CHESSRendering, PlateMaps, RunMaps, Plots
 
 import CHESSProcessing: _plate_role_data
 
@@ -25,8 +25,8 @@ function CHESSProcessing.plot_plate_data(run_map::RunMap, plate_maps::AbstractVe
         data,present,_,_ = _plate_role_data(pm,run_map,values,relation_types,allowed)
         any(present) || continue
         masked = [present[I] ? data[I] : NaN for I in CartesianIndices(data)]
-        plt = LabwarePlotting.plot_grid(pm.wells)
-        LabwarePlotting.plot_heatmap!(plt,masked)
+        plt = CHESSRendering.plot_grid(pm.wells)
+        CHESSRendering.plot_heatmap!(plt,masked)
         results[string(label)] = plt
     end
     return results
@@ -39,7 +39,7 @@ function CHESSProcessing.plot_control_data(run_map::RunMap, plate_maps::Abstract
     relation_types = Symbol.(relations)
     allowed = nodes === nothing ? nothing : Set(nodes)
     categories = vcat(relation_types,[:run])
-    colors = LabwarePlotting.role_palette(categories)
+    colors = CHESSRendering.role_palette(categories)
     results = Dict{String,Plots.Plot}()
 
     for (label,pm) in plate_maps

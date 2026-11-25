@@ -1,6 +1,6 @@
-using Documenter, LabwarePlotting
+using Documenter, CHESSRendering
 
-makedocs(sitename="LabwarePlotting.jl",
+makedocs(sitename="CHESSRendering.jl",
 repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
 pages = [
     "Home" => "index.md",
@@ -9,14 +9,14 @@ pages = [
 ]
 )
 
-# The CHESS, Pourfecto, PlateMaps, and LabwarePlotting workflows all push to the same gh-pages
+# The CHESS, Pourfecto, PlateMaps, and CHESSRendering workflows all push to the same gh-pages
 # branch, so a push can lose a race with another workflow. deploydocs fetches the current gh-pages
 # on every call, so calling it again picks up the other push.
 for attempt in 1:5
     try
         deploydocs(
             repo="github.com/jensenlab/CHESS.git",
-            dirname="labwareplotting",
+            dirname="chessrendering",
             devbranch="main",
             push_preview=true,
         )

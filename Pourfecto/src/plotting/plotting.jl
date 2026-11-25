@@ -17,7 +17,7 @@ marker per well for non-wellplate-like kinds (Bottle/Conical), and an optional s
 overlay.
 
 This is a distinct, Pourfecto-owned entry point rather than a `plot(::Labware)` override: `CHESSCore`
-already defines the canonical `plot(::Labware)` method (via `CHESSCoreLabwarePlottingExt`), and a
+already defines the canonical `plot(::Labware)` method (via `CHESSCoreCHESSRenderingExt`), and a
 second, conflicting definition of the exact same method signature in `Pourfecto` would be a real
 collision, not just duplication.
 """

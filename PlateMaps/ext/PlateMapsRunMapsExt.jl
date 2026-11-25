@@ -1,6 +1,6 @@
 module PlateMapsRunMapsExt
 
-using PlateMaps, RunMaps, DataFrames, LabwarePlotting, Plots
+using PlateMaps, RunMaps, DataFrames, CHESSRendering, Plots
 
 # --- edges adapter -----------------------------------------------------------------------------
 # RunMap.edges() returns (run, linked_run, relation_type, metadata) NamedTuples -- almost exactly
@@ -79,7 +79,7 @@ Group-and-control-aware layout visualization: every occupied well is filled with
 group's color (one color per `RunMaps.components(rm)`, from `group_palette` -- runs sharing a control
 land in the same component/color, by design, since `RunMaps` doesn't distinguish "shared" controls
 structurally). Any well serving a role that's a key of `role_color_dict` (default `:positive`/
-`:negative`/`:blank`) additionally gets a fixed-color halo frame (see [`LabwarePlotting.plot_grid!`]
+`:negative`/`:blank`) additionally gets a fixed-color halo frame (see [`CHESSRendering.plot_grid!`]
 (@ref)) in that role's color, regardless of which group it belongs to -- so controls are always
 recognizable by a consistent color, with the group color still visible in the halo's inset. An
 occupant that isn't a registered `rm` node at all (no group to assign) falls back to `default_color`.
@@ -90,7 +90,7 @@ function PlateMaps.plot(pm::PlateMap,rm::RunMap;
         group_palette::String="Pastel2")
     comps = RunMaps.components(rm)
     group_of = Dict(n=>i for (i,comp) in enumerate(comps) for n in RunMaps.runs(comp))
-    group_colors = LabwarePlotting.role_palette(1:length(comps);palette=group_palette)
+    group_colors = CHESSRendering.role_palette(1:length(comps);palette=group_palette)
 
     fillcolors = map(CartesianIndices(pm.wells)) do I
         if !pm.wells[I]
@@ -110,7 +110,7 @@ function PlateMaps.plot(pm::PlateMap,rm::RunMap;
         idx === nothing ? nothing : role_color_dict[rs[idx]]
     end
 
-    return LabwarePlotting.plot_grid(pm.wells;fillcolors=fillcolors,haloframe=haloframe)
+    return CHESSRendering.plot_grid(pm.wells;fillcolors=fillcolors,haloframe=haloframe)
 end
 
 # --- joined DataFrame view -------------------------------------------------------------------------

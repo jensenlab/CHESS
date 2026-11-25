@@ -1,4 +1,4 @@
-using CHESSCore, Test, Unitful, AbstractTrees, DataFrames, Dates, LabwarePlotting
+using CHESSCore, Test, Unitful, AbstractTrees, DataFrames, Dates, CHESSRendering
 import Plots
 
 include("core_fixtures.jl")
@@ -1666,7 +1666,7 @@ end
     end
 end
 
-@testset "CHESSCoreLabwarePlottingExt: plot(l::Labware)" begin
+@testset "CHESSCoreCHESSRenderingExt: plot(l::Labware)" begin
     plate = build_location(WP96,"Plotting Test Plate")
     plt = Plots.plot(plate)
     @test plt isa Plots.Plot

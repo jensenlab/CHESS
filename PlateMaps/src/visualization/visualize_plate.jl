@@ -9,5 +9,5 @@ role-aware, colored-by-role plot, see the `RunMaps` extension's `plot(pm, rm)`.
 function plot(pm::PlateMap; inactive="darkgray", empty_color="white", occupied_color="steelblue")
     fillcolors = [!pm.wells[I] ? inactive : ismissing(pm.occupant[I]) ? empty_color : occupied_color
                   for I in CartesianIndices(pm.wells)]
-    return LabwarePlotting.plot_grid(pm.wells; fillcolors=fillcolors)
+    return CHESSRendering.plot_grid(pm.wells; fillcolors=fillcolors)
 end

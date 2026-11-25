@@ -1,5 +1,5 @@
 ```@meta
-CurrentModule = LabwarePlotting
+CurrentModule = CHESSRendering
 ```
 
 # Quick Start
@@ -7,7 +7,7 @@ CurrentModule = LabwarePlotting
 ## A flat-colored grid
 
 ```julia
-using LabwarePlotting, Plots
+using CHESSRendering, Plots
 
 active = trues(8,12)
 colors = fill("white",8,12)

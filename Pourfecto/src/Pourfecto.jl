@@ -1,13 +1,13 @@
 module Pourfecto
 
-using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, Plots, LabwarePlotting, Random, CSV , Dates, TextWrap, Preferences
+using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, Plots, CHESSRendering, Random, CSV , Dates, TextWrap, Preferences
 
 import InteractiveUtils: subtypes
 import JSONTables: objecttable, jsontable
 import StructUtils: lowerkey
 import UUIDs: uuid4
 import Plots: plot
-import LabwarePlotting: circle, square, place_shape!, letter_code
+import CHESSRendering: circle, square, place_shape!, letter_code
 
 
 

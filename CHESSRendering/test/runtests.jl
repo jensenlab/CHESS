@@ -1,4 +1,4 @@
-using Test, LabwarePlotting, Plots
+using Test, CHESSRendering, Plots
 
 @testset "letter_code" begin
     @test letter_code(1) == "A"
@@ -56,7 +56,7 @@ end
     @test plot_heatmap!(plt,[1.0 NaN; 2.0 3.0]) isa Plots.Plot
 
     # values differing only by floating-point noise get a pinned color range
-    pin = LabwarePlotting._pin_degenerate_clims
+    pin = CHESSRendering._pin_degenerate_clims
     noisy = fill(1000.0,8,12); noisy[1,4] = nextfloat(1000.0)
     @test pin(noisy,(;)).clims == (0.0,nextfloat(1000.0))
     @test pin(noisy,(;clims=(0,5))).clims == (0,5)

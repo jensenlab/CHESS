@@ -1,2 +1,2 @@
-letter_code(n::Integer) = LabwarePlotting.letter_code(n)
-wellnames(wells::AbstractMatrix) = LabwarePlotting.wellnames(wells)
+letter_code(n::Integer) = CHESSRendering.letter_code(n)
+wellnames(wells::AbstractMatrix) = CHESSRendering.wellnames(wells)

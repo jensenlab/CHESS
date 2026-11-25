@@ -1,4 +1,4 @@
-name = "LabwarePlotting"
+name = "CHESSRendering"
 uuid = "20bf2cea-ffa4-4b33-86bd-147c747af559"
 version = "0.1.0"
 authors = ["Ben David <66976120+bmdavid2@users.noreply.github.com>"]

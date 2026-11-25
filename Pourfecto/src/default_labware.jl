@@ -1,6 +1,6 @@
 ## Well-name <-> grid-position helpers.
 ##
-## Row lettering is `LabwarePlotting.letter_code` (bijective base-26: A..Z, AA, AB, ..., AZ, BA, ...),
+## Row lettering is `CHESSRendering.letter_code` (bijective base-26: A..Z, AA, AB, ..., AZ, BA, ...),
 ## the scheme shared across the CHESS ecosystem's plate/grid plotting. This is deliberately distinct
 ## from `CHESSCore.plate_namer` (used by `build_location` for default naming), which wraps past column
 ## 26 by *repeating* a single letter (..., Y, Z, AA, BB, CC, ...) -- the two are not equivalent in
@@ -18,7 +18,7 @@
 """
     letter_code_to_int(s::AbstractString) -> Int
 
-Inverse of `LabwarePlotting.letter_code`: decode a bijective base-26 row label ("A" -> 1, "Z" -> 26,
+Inverse of `CHESSRendering.letter_code`: decode a bijective base-26 row label ("A" -> 1, "Z" -> 26,
 "AA" -> 27, ...) back to its row index. Local to Pourfecto since `well_to_cartesian` is currently the
 only caller needing the inverse direction.
 """

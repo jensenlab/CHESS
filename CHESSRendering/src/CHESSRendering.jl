@@ -1,4 +1,4 @@
-module LabwarePlotting
+module CHESSRendering
 
 using Plots, ColorBrewer
 
@@ -11,4 +11,4 @@ include("colors.jl")
 export letter_code, wellnames, rectangle, circle, square, slas_rectangle,
        plot_grid, plot_grid!, place_shape!, plot_heatmap!, role_palette
 
-end # module LabwarePlotting
+end # module CHESSRendering

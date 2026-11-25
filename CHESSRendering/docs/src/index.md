@@ -1,18 +1,18 @@
 ```@meta
-CurrentModule = LabwarePlotting
+CurrentModule = CHESSRendering
 ```
 
-# LabwarePlotting.jl
+# CHESSRendering.jl
 
-`LabwarePlotting` is the shared plate and grid plotting layer of CHESS. It provides gridlines,
+`CHESSRendering` is the shared plate and grid plotting layer of CHESS. It provides gridlines,
 lettered rows, shape markers, heatmap overlays, and role-based colors on top of `Plots`. The several
 packages that draw a grid of wells share it.
 
-`LabwarePlotting` is a leaf package with no dependencies on other CHESS packages. It has no knowledge
+`CHESSRendering` is a leaf package with no dependencies on other CHESS packages. It has no knowledge
 of `CHESSCore.Labware`, `PlateMaps.PlateMap`, or any other domain type. Each package with its own
 grid-shaped type (`CHESSCore`, `PlateMaps`, `Pourfecto`, and `CHESSProcessing`) adds a `plot` method
 or plotting function for that type, built on these primitives, in a package extension or a source
-file. Every package can depend on `LabwarePlotting` without a circular dependency. A new package with
+file. Every package can depend on `CHESSRendering` without a circular dependency. A new package with
 a grid-shaped type follows the same convention.
 
 ## Two layers
@@ -31,14 +31,14 @@ The [Quick Start](@ref) shows each of these.
 
 ## Installation
 
-LabwarePlotting is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the LabwarePlotting environment:
+CHESSRendering is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the CHESSRendering environment:
 
 ```bash
-julia --project=LabwarePlotting
+julia --project=CHESSRendering
 ```
 
 and load the package:
 
 ```julia
-using LabwarePlotting
+using CHESSRendering
 ```
