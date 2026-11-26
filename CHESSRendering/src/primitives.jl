@@ -46,6 +46,16 @@ struct Segment <: Prim
     ref::String
 end
 
+struct Path <: Prim
+    d::String
+    bbox::NTuple{4,Float64}
+    fill::String
+    stroke::String
+    sw::Float64
+    role::Symbol
+    ref::String
+end
+
 struct Label <: Prim
     x::Float64
     y::Float64
@@ -63,6 +73,8 @@ Box(x, y, w, h; r = 0.0, fill = "none", stroke = "none", sw = 0.5, dash = false,
 Disc(cx, cy, r; fill = "none", stroke = "none", sw = 0.5, role = :shape, ref = "", title = "") =
     Disc(cx, cy, r, fill, stroke, sw, role, ref, title)
 Segment(x1, y1, x2, y2; stroke = "#000000", sw = 0.3, role = :shape, ref = "") = Segment(x1, y1, x2, y2, stroke, sw, role, ref)
+Path(d, bbox; fill = "none", stroke = "none", sw = 0.5, role = :shape, ref = "") =
+    Path(String(d), Float64.(bbox), fill, stroke, sw, role, ref)
 Label(x, y, text; fs = 3.6, anchor = :start, fill = "#000000", bold = false, role = :text, ref = "") =
     Label(x, y, String(text), fs, anchor, fill, bold, role, ref)
 
@@ -147,6 +159,7 @@ Axis-aligned bounds of a primitive in mm. For text the width is an estimate from
 """
 bounds(p::Box) = (p.x, p.y, p.x + p.w, p.y + p.h)
 bounds(p::Disc) = (p.cx - p.r, p.cy - p.r, p.cx + p.r, p.cy + p.r)
+bounds(p::Path) = p.bbox
 bounds(p::Segment) = (min(p.x1, p.x2), min(p.y1, p.y2), max(p.x1, p.x2), max(p.y1, p.y2))
 function bounds(p::Label)
     w = text_width(p.text, p.fs)
@@ -165,6 +178,7 @@ _svg(p::Box) = string("<rect x=\"", _f(p.x), "\" y=\"", _f(p.y), "\" width=\"", 
     isempty(p.title) ? "/>" : "><title>$(_esc(p.title))</title></rect>")
 _svg(p::Disc) = string("<circle cx=\"", _f(p.cx), "\" cy=\"", _f(p.cy), "\" r=\"", _f(p.r), "\" fill=\"", p.fill, "\" stroke=\"",
     p.stroke, "\" stroke-width=\"", p.sw, "\"", isempty(p.title) ? "/>" : "><title>$(_esc(p.title))</title></circle>")
+_svg(p::Path) = string("<path d=\"", p.d, "\" fill=\"", p.fill, "\" stroke=\"", p.stroke, "\" stroke-width=\"", p.sw, "\"/>")
 _svg(p::Segment) = string("<line x1=\"", _f(p.x1), "\" y1=\"", _f(p.y1), "\" x2=\"", _f(p.x2), "\" y2=\"", _f(p.y2),
     "\" stroke=\"", p.stroke, "\" stroke-width=\"", p.sw, "\"/>")
 _svg(p::Label) = string("<text x=\"", _f(p.x), "\" y=\"", _f(p.y), "\" font-size=\"", _f(p.fs), "\" text-anchor=\"",
@@ -174,13 +188,20 @@ _svg(p::Label) = string("<text x=\"", _f(p.x), "\" y=\"", _f(p.y), "\" font-size
 """
     to_svg(prims, width, height; background = "#ffffff", title = "") -> String
 
-Write primitives as a standalone SVG document whose view box is `width` by `height` mm.
+Write primitives as a standalone SVG document whose view box is `width` by `height` mm. Primitives whose fill
+is `"url(#hatch)"` are filled with a diagonal hatch in the `hatch` colours (background, line).
 """
-function to_svg(prims::AbstractVector{<:Prim}, width::Real, height::Real; background = "#ffffff", title = "")
+function to_svg(prims::AbstractVector{<:Prim}, width::Real, height::Real; background = "#ffffff", title = "",
+                hatch = ("#ffffff", "#9ca3af"))
     io = IOBuffer()
     println(io, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ", _f(width), " ", _f(height),
             "\" font-family=\"-apple-system, Helvetica, Arial, sans-serif\" role=\"img\" aria-label=\"", _esc(title), "\">")
     println(io, "<rect width=\"", _f(width), "\" height=\"", _f(height), "\" fill=\"", background, "\"/>")
+    if any(p -> p isa Union{Box,Disc} && p.fill == "url(#hatch)", prims)
+        println(io, "<defs><pattern id=\"hatch\" width=\"1.6\" height=\"1.6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\">",
+                "<rect width=\"1.6\" height=\"1.6\" fill=\"", hatch[1], "\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.6\" stroke=\"", hatch[2],
+                "\" stroke-width=\"0.45\"/></pattern></defs>")
+    end
     for p in prims
         println(io, _svg(p))
     end

@@ -48,7 +48,14 @@ function luminance(h::AbstractString)
     return (0.299r + 0.587g + 0.114b) / 255
 end
 
-# Text colour that reads on the given fill.
-on_fill(t::Theme, fill::AbstractString) = luminance(fill) > 0.55 ? "#111827" : "#ffffff"
+# A colour as a string: strings (hex or CSS names) pass through, colour objects with r, g, b fields become hex.
+_color(c::AbstractString) = String(c)
+_color(c) = _hex(c)
+
+# Text colour that reads on the given fill. A fill that is not "#rrggbb" gets the theme's text colour.
+function on_fill(t::Theme, fill::AbstractString)
+    occursin(r"^#[0-9a-fA-F]{6}$", fill) || return t.text
+    return luminance(fill) > 0.55 ? "#111827" : "#ffffff"
+end
 
 _resolve_theme(x) = scene_theme(x)

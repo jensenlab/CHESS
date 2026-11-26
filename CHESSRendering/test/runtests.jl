@@ -191,3 +191,74 @@ end
         @test_throws ArgumentError scene_theme(:sepia)
     end
 end
+
+@testset "grid_scene" begin
+    g = WellGrid(8, 12; name = "96-well plate")
+    @testset "defaults follow the SBS plate" begin
+        @test (g.width, g.height) == SBS_FOOTPRINT
+        @test isapprox(g.x0, 14.38; atol = 1e-9) && isapprox(g.y0, 11.24; atol = 1e-9)
+        @test (g.dx, g.dy) == (9.0, 9.0) && g.shape === :circle
+        @test WellGrid(16, 24).dx == 4.5 && WellGrid(16, 24).shape === :rect
+        big = WellGrid(20, 30)
+        @test big.width > SBS_FOOTPRINT[1] && big.height > SBS_FOOTPRINT[2]
+        @test_throws ArgumentError WellGrid(0, 3)
+        @test_throws ArgumentError WellGrid(2, 2; shape = :star)
+    end
+
+    @testset "wells sit inside the plate and labels inside wells" begin
+        vals = [float(r * c) for r in 1:8, c in 1:12]
+        lbl = [string(round(Int, vals[r, c])) for r in 1:8, c in 1:12]
+        sc = grid_scene(g; values = vals, labels = lbl, bar_title = "Volume (µL)")
+        panel = only(p for p in sc.prims if p.role === :panel)
+        wells = Dict(p.ref => p for p in sc.prims if p.role === :well)
+        @test length(wells) == 96
+        @test all(_inside(bounds(w), bounds(panel)) for w in values(wells))
+        for p in sc.prims
+            p isa Label && p.role === :label && @test _inside(bounds(p), bounds(wells[p.ref]))
+        end
+        @test count(p -> p.role === :label, sc.prims) == 96
+        @test all(_inside(bounds(p), (0, 0, sc.width, sc.height)) for p in sc.prims)
+        @test any(p -> p isa Label && p.role === :colorbar && p.text == "Volume (µL)", sc.prims)
+    end
+
+    @testset "states, halos, fills and missing values" begin
+        vals = Matrix{Union{Missing,Float64}}(fill(1.0, 8, 12)); vals[1, 1] = missing; vals[1, 2] = NaN
+        st = Matrix{Any}(fill(nothing, 8, 12)); st[8, 12] = :inactive; st[2, 2] = :highlight
+        ha = Matrix{Any}(fill(nothing, 8, 12)); ha[3, 3] = "#d1342f"
+        fl = Matrix{Any}(fill(nothing, 8, 12)); fl[4, 4] = "#66c2a5"
+        sc = grid_scene(g; values = vals, states = st, halos = ha, fills = fl)
+        well(ref) = only(p for p in sc.prims if p.role === :well && p.ref == ref)
+        @test well("A1").fill == well("A2").fill == LIGHT.slot          # empty wells are plain
+        @test well("H12").fill == "url(#hatch)"
+        @test well("D4").fill == "#66c2a5"                              # a fill beats a value
+        @test well("B2").stroke == LIGHT.accent
+        @test [p.ref for p in sc.prims if p.role === :halo] == ["C3"]
+        @test occursin("<pattern id=\"hatch\"", to_svg(sc))
+        @test !occursin("<pattern", to_svg(grid_scene(g)))
+    end
+
+    @testset "colour limits" begin
+        flat = fill(5.0, 8, 12)                                          # all equal: must not divide by zero
+        sc = grid_scene(g; values = flat)
+        @test all(startswith(p.fill, "#") for p in sc.prims if p.role === :well)
+        @test_throws DimensionMismatch grid_scene(g; values = ones(2, 2))
+    end
+
+    @testset "ramps" begin
+        @test length(ramp("Blues").stops) == 9
+        light, dark = ramp("Blues"), ramp("Blues"; theme = :dark)
+        @test CHESSRendering.luminance(light.stops[1]) > CHESSRendering.luminance(light.stops[end])
+        @test CHESSRendering.luminance(dark.stops[end]) > CHESSRendering.luminance(dark.stops[1])     # more is brighter
+        rb = ramp("RdBu", n = 11; theme = :dark)
+        @test CHESSRendering.luminance(rb.stops[6]) < CHESSRendering.luminance(rb.stops[1])           # midpoint is dark
+        @test CHESSRendering.sample(light, 0.0) == light.stops[1] && CHESSRendering.sample(light, 1.0) == light.stops[end]
+    end
+
+    @testset "single well and layout conversion" begin
+        one = grid_scene(WellGrid(1, 1; pitch = 0.0 + 60, well = 50.0); values = reshape([3.0], 1, 1))
+        @test !any(p -> p.role === :axis, one.prims)
+        lay = SlotLayout(g)
+        @test length(lay.slots) == 96 && lay.slots[1].name == "A1" && lay.slots[end].name == "H12"
+        @test (lay.slots[13].x, lay.slots[13].y) == well_xy(g, 2, 1)
+    end
+end

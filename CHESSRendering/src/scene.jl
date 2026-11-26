@@ -28,9 +28,10 @@ struct Scene
     height::Float64
     title::String
     background::String
+    hatch::Tuple{String,String}
 end
 
-to_svg(s::Scene) = to_svg(s.prims, s.width, s.height; background = s.background, title = s.title)
+to_svg(s::Scene) = to_svg(s.prims, s.width, s.height; background = s.background, title = s.title, hatch = s.hatch)
 Base.show(io::IO, ::MIME"image/svg+xml", s::Scene) = print(io, to_svg(s))
 Base.show(io::IO, s::Scene) = print(io, "Scene(", length(s.prims), " primitives, ", round(s.width, digits = 1), " x ", round(s.height, digits = 1), " mm)")
 
@@ -122,7 +123,7 @@ function scene(layout::SlotLayout; entries::AbstractVector{Entry} = Entry[], the
         width = max(width, 2 * _MARGIN + lw)
         height = oy + H + 10.0 + lh + _MARGIN
     end
-    return Scene(prims, width, height, String(title), T.bg)
+    return Scene(prims, width, height, String(title), T.bg, (T.slot, T.faint))
 end
 
 # Draw the legend with its top-left corner at (x, y); returns its width and height.
