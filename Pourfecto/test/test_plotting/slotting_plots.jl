@@ -1,26 +1,22 @@
-using Pourfecto , CHESSCore, Unitful 
+using Pourfecto, CHESSCore, CHESSRendering, Test
 
+@testset "deck pictures" begin
+    d = configurations["cobra"].deck
+    lw1 = build_location(loc"DeepWP96")
+    lw2 = build_location(loc"WP96")
+    s = Pourfecto.SlottingDict(lw1 => (d[1],1), lw2 => (d[2],1))
+    sc = slotting_scene(d,s)
+    @test sc isa CHESSRendering.Scene
+    @test count(p -> p.role == :item, sc.prims) == 2
+    @test occursin("<svg", CHESSRendering.to_svg(sc.prims,sc.width,sc.height))
 
-d = configurations["cobra"].deck
+    for k in ("nimbus","mantis","single_channel","plate_master","tempest")
+        layout = deck_layout(configurations[k].deck)
+        @test !isempty(layout.slots)
+        @test slotting_scene(configurations[k].deck,Pourfecto.SlottingDict()) isa CHESSRendering.Scene
+    end
 
-
-lw1 = generate(DeepWP96,"source plate")
-lw2 = generate(WP96,"destination plate")
-
-
-s = Pourfecto.SlottingDict(lw1 => (d[1],1), lw2 => (d[2],1))
-
-
-Pourfecto.plot_slotting(d,s)
-
-
-d2 = configurations["nimbus"].deck 
-
-s2 = Pourfecto.SlottingDict(lw2 => (d2[1],1))
-
-Pourfecto.plot_slotting(d2,s2)
-
-Pourfecto.plot_slotting(configurations["mantis"].deck,Pourfecto.SlottingDict())
-Pourfecto.plot_slotting(configurations["single_channel"].deck,Pourfecto.SlottingDict())
-Pourfecto.plot_slotting(configurations["plate_master"].deck,Pourfecto.SlottingDict())
-Pourfecto.plot_slotting(configurations["tempest"].deck,Pourfecto.SlottingDict())
+    g = labware_grid(lw2)
+    @test size(g) == (8,12)
+    @test labware_scene(lw2;grid=g,well_heatmap=true) isa CHESSRendering.Scene
+end

@@ -381,38 +381,27 @@ function render_image(rc::RenderContext, name::AbstractString, alt::AbstractStri
     return string("![", alt, "](", file, ")")
 end
 
-_xml(s) = replace(string(s), "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;")
-
-# The deck layout of a handler: one slot per parent location with the labware loaded on it. Positions are drawn in
-# the order of the loading list; the picture shows what goes where, not the dimensions of the deck.
-function _deck_svg(title, loading)
-    slots = String[]
+# The deck layout of a handler as a scene: one box per parent location, in the order of the loading list, with a
+# slot for each labware loaded on it. The picture shows what goes where, not the dimensions of the deck.
+function _deck_scene(title, loading)
+    parents = String[]
     on = Dict{String,Vector{Tuple{String,Bool}}}()
     for m in loading
         k = locref_string(m.parent)
-        haskey(on, k) || (push!(slots, k); on[k] = Tuple{String,Bool}[])
+        haskey(on, k) || (push!(parents, k); on[k] = Tuple{String,Bool}[])
         push!(on[k], (locref_string(m.child), m.lock === true))
     end
-    sw, bh, pad = 190, 34, 12
-    height = 56 + maximum(length(on[k]) for k in slots) * (bh + 8) + pad
-    width = length(slots) * (sw + pad) + pad
-    io = IOBuffer()
-    println(io, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\" viewBox=\"0 0 $width $height\" font-family=\"sans-serif\" font-size=\"13\">")
-    println(io, "<title>", _xml(title), "</title>")
-    println(io, "<rect width=\"$width\" height=\"$height\" fill=\"#ffffff\"/>")
-    for (n, k) in enumerate(slots)
-        x = pad + (n - 1) * (sw + pad)
-        println(io, "<rect x=\"$x\" y=\"$pad\" width=\"$sw\" height=\"$(height - 2pad)\" rx=\"6\" fill=\"#f1f3f5\" stroke=\"#868e96\"/>")
-        println(io, "<text x=\"$(x + 10)\" y=\"$(pad + 22)\" font-weight=\"bold\" fill=\"#212529\">", _xml(k), "</text>")
-        for (r, (child, locked)) in enumerate(on[k])
-            y = pad + 36 + (r - 1) * (bh + 8)
-            println(io, "<rect x=\"$(x + 10)\" y=\"$y\" width=\"$(sw - 20)\" height=\"$bh\" rx=\"4\" fill=\"#d0ebff\" stroke=\"#1c7ed6\"/>")
-            println(io, "<text x=\"$(x + 20)\" y=\"$(y + 21)\" fill=\"#212529\">", _xml(child), locked ? " (locked)" : "", "</text>")
-        end
-    end
-    println(io, "</svg>")
-    return String(take!(io))
+    cw, ch = 110.0, 22.0
+    sizes = [(cw + 12, length(on[k]) * (ch + 4) + 10) for k in parents]
+    boxes, W, H = CHESSRendering.auto_slots(sizes; names = parents)
+    slots = [CHESSRendering.Slot(b.name, b.x, b.y, b.w, b.h; pad = 0.0,
+                                 inner = [CHESSRendering.Slot(string(i), 0.0, -b.h / 2 + 7 + ch / 2 + (i - 1) * (ch + 4), cw, ch; pad = 1.0)
+                                          for i in eachindex(on[b.name])]) for b in boxes]
+    entries = [CHESSRendering.Entry([k, string(i)], c * (locked ? " (locked)" : ""); kind = "") for k in parents for (i, (c, locked)) in enumerate(on[k])]
+    return CHESSRendering.scene(CHESSRendering.SlotLayout(title, W, H + 6, slots); entries = entries, title = title)
 end
+
+_deck_svg(title, loading) = CHESSRendering.to_svg(_deck_scene(title, loading))
 
 # The transfers of a run summed by source: "water 12 mL".
 function _transfer_totals(rc, transfers)

@@ -1,6 +1,6 @@
 module CHESSProtocols
 
-using CHESSCore, Unitful, JSON, SHA, Dates
+using CHESSCore, CHESSRendering, Unitful, JSON, SHA, Dates
 
 include("exceptions.jl")
 include("json.jl")

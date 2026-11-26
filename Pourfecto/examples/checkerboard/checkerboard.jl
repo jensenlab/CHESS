@@ -118,7 +118,7 @@ requested = target_stocks(pc_min_active)
 
 all(isapprox.(planned, requested; rtol=1e-3))
 
-# Finally, [`plot_flows`](@ref) visualizes the scheduled transfers between
+# Finally, [`flow_scenes`](@ref) visualizes the scheduled transfers between
 # source and target labware for the minimum-active-flow plan.
 
-plot_flows(pc_min_active)
+flow_scenes(pc_min_active)

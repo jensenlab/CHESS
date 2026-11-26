@@ -107,7 +107,7 @@ Each call to `compile` writes these files once:
 | File | Contents |
 |---|---|
 | `pourcast.json` | The compiled `Pourcast`, serialized (see [Serializing Pourcasts](@ref pourfecto_pourcasts)) |
-| `target_plate_images/<name>.png` | A well heatmap for each target plate |
+| `target_plate_images/<name>.svg` | A well heatmap for each target plate |
 
 Each `<config_type>/<protocol_name>/` folder, one per layout, contains:
 
@@ -115,10 +115,10 @@ Each `<config_type>/<protocol_name>/` folder, one per layout, contains:
 |---|---|
 | instrument-specific protocol files | Written by the `write_instrument_files` method of the instrument, such as the SoftLinx XML of the Cobra or the `.dl.txt` file of the Mantis. An instrument without its own method gets a generic `transfer_table.csv`. |
 | `loading_table.csv` | The `SlottingDict` of the layout, written by `slottingdict_to_df` |
-| `loading_instructions.png` | A diagram of the deck with the labware placed as in the layout, drawn by `plot_slotting` |
+| `loading_instructions.svg` | A diagram of the deck with the labware placed as in the layout, drawn by `slotting_scene` |
 
 ```@docs
-plot_slotting
+slotting_scene
 ```
 
 ## Nimbus batching
@@ -162,7 +162,7 @@ lab's `pourfecto_settings/` names it, and `reserved(config)` lists it. `slotting
 reserved fixture of any configuration in its slot on every compile, whether or not the protocol uses
 `insert_blowouts`, and excludes the slot from ordinary source and target slotting. The other 35 of the 36
 `Conical50` rack slots remain available for reagents. The waste conical appears in `loading_table.csv`
-and in the deck diagram drawn by `plot_slotting`, so whoever loads the deck can see it.
+and in the deck diagram drawn by `slotting_scene`, so whoever loads the deck can see it.
 
 ### Dead-volume blowout
 

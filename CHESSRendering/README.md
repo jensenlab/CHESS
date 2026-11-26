@@ -2,10 +2,9 @@
 
 [![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/chessrendering/dev/)
 
-`CHESSRendering` is the shared plate and grid plotting layer of CHESS. It draws gridlines, lettered
-rows, shape markers, heatmap overlays, and role-based colors on top of `Plots`. It depends on no
-other CHESS package. Packages with their own grid-shaped type, such as `CHESSCore`, `PlateMaps`,
-`Pourfecto`, and `CHESSProcessing`, build their `plot` methods on these functions.
+`CHESSRendering` is the shared drawing layer of CHESS. It draws plates, decks and benches as SVG in pure Julia,
+with no plotting dependency. It depends on no other CHESS package. Packages with their own plate or labware
+type, such as `CHESSCore`, `PlateMaps`, `Pourfecto`, and `CHESSProcessing`, build a `Scene` for it.
 
 ## Installation
 
@@ -18,16 +17,13 @@ julia --project=CHESSRendering
 ## Example
 
 ```julia
-using CHESSRendering, Plots
+using CHESSRendering
 
-active = trues(8, 12)
-colors = fill("white", 8, 12)
-colors[2, 3] = "steelblue"
-
-plot_grid(active; fillcolors = colors, title = "Example plate")
+g = WellGrid(8, 12; name = "Example plate")
+write_svg("plate.svg", grid_scene(g; values = rand(8, 12), bar_title = "Signal"))
 ```
 
 ## Documentation
 
-The [documentation](https://jensenlab.github.io/CHESS/chessrendering/dev/) describes the grid
-skeleton, markers and overlays, and the naming and color functions.
+The [documentation](https://jensenlab.github.io/CHESS/chessrendering/dev/) describes slot layouts, scenes,
+well grids, themes, and the naming and color functions.

@@ -1,13 +1,12 @@
 module Pourfecto
 
-using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, Plots, CHESSRendering, Random, CSV , Dates, TextWrap, Preferences
+using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, CHESSRendering, Random, CSV , Dates, Preferences
 
 import InteractiveUtils: subtypes
 import JSONTables: objecttable, jsontable
 import StructUtils: lowerkey
 import UUIDs: uuid4
-import Plots: plot
-import CHESSRendering: circle, square, place_shape!, letter_code
+import CHESSRendering: letter_code
 
 
 
@@ -188,7 +187,7 @@ export Pourcast, flows, transfers , slacks , planned_stocks , target_stocks, sou
 
 export json_to_pourcast, pourcast_to_json # json interface 
 
-export plot , plot_labware , plot_flows # visualization
+export labware_grid , flow_scene , flow_scenes , deck_layout , slotting_scene # visualization
 
 export compile # compiler 
 export protocol_steps, human_configuration # the plan as data, and the human instrument

@@ -4,28 +4,27 @@ CurrentModule = CHESSRendering
 
 # CHESSRendering.jl
 
-`CHESSRendering` is the shared plate and grid plotting layer of CHESS. It provides gridlines,
-lettered rows, shape markers, heatmap overlays, and role-based colors on top of `Plots`. The several
-packages that draw a grid of wells share it.
+`CHESSRendering` is the shared drawing layer of CHESS. It draws plates, decks and benches as SVG, in pure Julia
+with no plotting dependency. The packages that draw labware, plate maps and processed plate data share it.
 
-`CHESSRendering` is a leaf package with no dependencies on other CHESS packages. It has no knowledge
-of `CHESSCore.Labware`, `PlateMaps.PlateMap`, or any other domain type. Each package with its own
-grid-shaped type (`CHESSCore`, `PlateMaps`, `Pourfecto`, and `CHESSProcessing`) adds a `plot` method
-or plotting function for that type, built on these primitives, in a package extension or a source
-file. Every package can depend on `CHESSRendering` without a circular dependency. A new package with
-a grid-shaped type follows the same convention.
+`CHESSRendering` is a leaf package with no dependencies on other CHESS packages and no knowledge of
+`CHESSCore.Labware`, `PlateMaps.PlateMap` or any other domain type. Each package with its own type builds a
+[`Scene`](@ref) for it, in a package extension or a source file, and every package can depend on `CHESSRendering`
+without a circular dependency.
 
-## Two layers
+## Layers
 
-1. **Grid skeleton.** [`plot_grid`](@ref) and [`plot_grid!`](@ref) draw the axis limits, an optional
-   flat color for each cell, the gridlines, and the standard styling with lettered rows and numbered
-   columns. Every plate plot in CHESS shares this skeleton.
-2. **Markers and overlays.** [`place_shape!`](@ref) and [`plot_heatmap!`](@ref) handle cases that do
-   not fill a whole grid: highlighting specific wells, drawing deck-slot outlines, and overlaying a
-   heatmap of continuous values on the skeleton.
+1. **Primitives.** A scene is a list of [`Box`](@ref), [`Disc`](@ref), [`Segment`](@ref), [`Label`](@ref) and
+   [`Path`](@ref) primitives in millimetres. [`to_svg`](@ref) is the only code that writes SVG.
+2. **Layouts and decks.** A [`SlotLayout`](@ref) is a set of named slots. [`scene`](@ref) places
+   [`Entry`](@ref) items in the slots and adds a legend that lists every item.
+3. **Wells.** A [`WellGrid`](@ref) gives the geometry of a plate, and [`grid_scene`](@ref) draws values, fills,
+   labels, states and halos on it.
+4. **Composition.** [`arrange`](@ref) combines scenes, [`scatter_scene`](@ref) draws a category scatter, and
+   [`write_svg`](@ref) writes a file. Themes (`:light` and `:dark`) apply to all of them.
 
 [`letter_code`](@ref) and [`wellnames`](@ref) name rows in bijective base 26, and
-[`role_palette`](@ref) maps roles to consistent colors. Both layers use them.
+[`role_palette`](@ref) maps roles to consistent colors.
 
 The [Quick Start](@ref) shows each of these.
 

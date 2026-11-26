@@ -4,31 +4,40 @@ CurrentModule = CHESSRendering
 
 # Quick Start
 
-## A flat-colored grid
+## A plate heatmap
 
 ```julia
-using CHESSRendering, Plots
+using CHESSRendering
 
-active = trues(8,12)
-colors = fill("white",8,12)
-colors[2,3] = "steelblue"
-
-plot_grid(active; fillcolors=colors, title="Example plate")
+g = WellGrid(8, 12; name = "Plate 1")
+sc = grid_scene(g; values = rand(8, 12), bar_title = "Signal")
+write_svg("plate.svg", sc)
 ```
 
-## A bare grid, decorated afterward
+A `Scene` is a list of drawing primitives in millimetres. `write_svg` and `to_svg` turn it into SVG.
+
+## Categorical fills, labels and states
 
 ```julia
-plt = plot_grid(trues(4,4))
-place_shape!(plt, circle, 2, 2, 0.8; color="red")
+fills = fill(nothing, 8, 12)
+fills[2, 3] = "#6baed6"
+states = fill(nothing, 8, 12)
+states[1, :] .= :inactive
+sc = grid_scene(g; fills = fills, states = states, theme = :dark)
 ```
 
-## A heatmap over the grid
+## A deck
 
 ```julia
-plt = plot_grid(trues(4,4))
-values = rand(4,4)
-plot_heatmap!(plt, values)
+layout = SlotLayout("Bench", 300, 110,
+    [sbs_slot("Source", 75, 55), sbs_slot("Destination", 225, 55)])
+sc = scene(layout; entries = [Entry(["Source"], "Plate A"; kind = "WP96")])
+```
+
+## Several scenes in one picture
+
+```julia
+arrange([sc1, sc2]; columns = 2, title = "Flow")
 ```
 
 ## Consistent role coloring

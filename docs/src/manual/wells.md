@@ -158,8 +158,8 @@ julia> stock(plate["B1"])
  water    water  50.0 μL          100 %
 ```
 
-With `CHESSRendering` and `Plots` loaded, `plot_well_heatmap!` overlays a heatmap of the quantity
-in each well, in µL, on a plot. Empty wells count as zero.
+With `CHESSRendering` loaded, `labware_scene` draws a heatmap of the quantity in each well, in µL, as a
+`CHESSRendering.Scene`. Empty wells count as zero.
 
 ## Clearing a well
 

@@ -109,7 +109,7 @@ nothing present is always `missing`, since that usually means nothing was schedu
 [`correct`](@ref) takes a [`CorrectionMethod`](@ref). [`GPCorrection`](@ref) fits Gaussian processes
 to each plate's control wells to remove spatial effects such as edge evaporation; it needs the
 `GaussianProcesses` package loaded. New methods implement [`apply_correction`](@ref).
-[`plot_plate_data`](@ref) and [`plot_control_data`](@ref) draw values on the plate layout when
-`Plots` and `CHESSRendering` are loaded.
+[`plot_plate_data`](@ref) and [`plot_control_data`](@ref) draw values on the plate layout as
+`CHESSRendering` scenes when `CHESSRendering` is loaded.
 
 The [CHESSProcessing API reference](../api/processing.md) lists every function.

@@ -110,7 +110,7 @@ Status column dated 2026-10-03, and the Round 1 resolution tables carry the stat
 | A5 | Minor | [D1] | Main-site manual | Frequent `--` asides and long parentheticals, for example `index.md` and `core-concepts.md` ("--- just like in the real world"). Round 1 judged the manual clean on D1 by counting filler words. This is a sentence-structure issue that word counting misses. | Resolved. The Home, Quick Start, Tutorial, and manual pages were revised to `docs/STYLE.md`. |
 | A6 | Minor | [E] | `docs/src/manual/core-concepts.md` | The chess-recording analogy is told twice: on the Home page and again at length in "Recording moves, not positions". | Resolved. The analogy is told on Home only. |
 | A7 | Minor | [F] | `CHESSParsers` | `detect_format` and `format_registry` are exported but never mentioned in the manual (`parsing-instrument-files.md`). | Resolved. `parsing-instrument-files.md` describes `format_registry`. |
-| A8 | Minor | [A] | `Pourfecto/src/compiler/compile.jl:49,141` | The `compile` docstring now says `kwargs...` go only to `write_instrument_files`. The code also passes them to `plot_slotting` (line 141). This is the reverse of the drift Round 1 reported. | Resolved. The `compile` docstring now says the keyword arguments also go to `plot_slotting`. |
+| A8 | Minor | [A] | `Pourfecto/src/compiler/compile.jl:49,141` | The `compile` docstring now says `kwargs...` go only to `write_instrument_files`. The code also passes them to `slotting_scene` (line 141). This is the reverse of the drift Round 1 reported. | Resolved. The `compile` docstring now says the keyword arguments also go to `slotting_scene`. |
 | A9 | Minor | [E] | `docs/src/index.md:21-23` | Two blank lines before `## Installation`. Carried over from the Round 1 index finding. | Resolved. |
 | A10 | Minor | [G] | Repository | Coverage-run `*.jl.<pid>.cov` files and `lcov.info` sit in package `src/` trees (for example `CHESSCore/src/*.cov`). They are not documentation, but they turn up in every `grep` over docstrings and double every hit. They should be ignored or cleaned. | Resolved. `*.cov` and `lcov.info` are in `.gitignore`, and none is tracked. The files may remain in local working trees. |
 | G4 | Minor | [G] | `.gitignore` | `docs/build/` is ignored only at the root. Building a subsite leaves an untracked `CHESSRendering/docs/build/`. | Resolved. CHESSRendering now ignores `docs/build/` like the other subsites. |
@@ -244,7 +244,7 @@ Open.
 | Part 5 Pourfecto | `Head` | Omits `channel_routing` | Resolved | |
 | Part 5 Pourfecto | `cobra_settings` | "AspDistnace" typo; `maxShot` missing | Resolved | |
 | Part 5 Pourfecto | `pourfecto` | `optimizer` kwarg undocumented | Resolved | |
-| Part 5 Pourfecto | `compile` | Says kwargs forward to `slotting_requirements` | Resolved | Now says `write_instrument_files` and `plot_slotting`; see Round 2 A8 |
+| Part 5 Pourfecto | `compile` | Says kwargs forward to `slotting_requirements` | Resolved | Now says `write_instrument_files` and `slotting_scene`; see Round 2 A8 |
 | Part 5 Pourfecto | `write_instrument_files` (Mantis) | One-line stub docstring | Open | `instruments/Mantis.jl:94-97` |
 | Part 5 Pourfecto | `objectives` | Typos "defualt", "scheudling" | Resolved | |
 | Part 5 Pourfecto | `InstrumentModel` | `jldoctest` with no expected output | Open | `types.jl:135`. Pourfecto's `makedocs` passes no `modules`, so this block is never run. |
