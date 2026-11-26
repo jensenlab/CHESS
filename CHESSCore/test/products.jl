@@ -38,10 +38,15 @@ grp(name,body) = "[$name]\n$body\n"*replace(src,"[SRC]" => "[$name.source]")
     @test Set(CHESSCore.facet_keys(:labware)) == Set([:optics,:thermal,:gripping,:sealing])
     f = Fields("f.toml",CHESSCore.TOML.parse("wall_colour='black'\nbottom='clear'\nuv_transparent=false\nbottom_thickness='0.19 mm'"))
     o = parse_facet(Optics,f)
-    @test o == Optics(:black,:clear,false,0.19u"mm")
-    @test parse_facet(Optics,Fields("f.toml",Dict{String,Any}())) == Optics(missing,missing,missing,missing)
-    @test parse_facet(Thermal,Fields("f.toml",Dict{String,Any}("wall_thickness"=>"0.3 mm"))) == Thermal(0.3u"mm",missing)
-    @test parse_facet(Gripping,Fields("f.toml",Dict{String,Any}("surface"=>"flange","flange_width"=>"2 mm"))) == Gripping(:flange,2.0u"mm")
+    @test o == Optics(:black,:clear,false,0.19u"mm",missing)
+    @test parse_facet(Optics,Fields("f.toml",Dict{String,Any}())) == Optics(missing,missing,missing,missing,missing)
+    ob = parse_facet(Optics,Fields("f.toml",Dict{String,Any}("bottom"=>"clear","bottom_material"=>"polystyrene")))
+    @test ob.bottom_material === lookup_entry(Material,"polystyrene")
+    @test parse_facet(Thermal,Fields("f.toml",Dict{String,Any}("wall_thickness"=>"0.3 mm"))) == Thermal(0.3u"mm",missing,missing)
+    @test parse_facet(Thermal,Fields("f.toml",Dict{String,Any}("thermal_contact"=>"semi_skirted"))) == Thermal(missing,missing,:semi_skirted)
+    @test ismissing(parse_facet(Thermal,Fields("f.toml",Dict{String,Any}("thermal_contact"=>"unknown"))).thermal_contact)
+    @test parse_facet(Gripping,Fields("f.toml",Dict{String,Any}("surface"=>"flange","flange_width"=>"2 mm"))) == Gripping(:flange,2.0u"mm",missing)
+    @test parse_facet(Gripping,Fields("f.toml",Dict{String,Any}("surface"=>"skirt","skirt_height"=>"6 mm"))) == Gripping(:skirt,missing,6.0u"mm")
     @test parse_facet(Sealing,Fields("f.toml",Dict{String,Any}("lid"=>"snap_cap","seal"=>"none"))) == Sealing(:snap_cap,:none)
     base = "vendor='v'\ncatalog_number='1'\nproduct_name='p'\n"
     e = product_error(LabwareProduct,base*grp("optics","wall_colour = \"purple\""))
@@ -52,6 +57,12 @@ grp(name,body) = "[$name]\n$body\n"*replace(src,"[SRC]" => "[$name.source]")
     @test has(e,"[optics]","source")                      # a facet is a value group and needs a source
     e = product_error(LabwareProduct,base*grp("optics","bottom_thickness = \"0 mm\""))
     @test has(e,"optics bottom thickness must be positive")
+    e = product_error(LabwareProduct,base*grp("thermal","thermal_contact = \"half\""))
+    @test has(e,"[thermal]","thermal_contact","half","skirted, semi_skirted, unskirted")
+    e = product_error(LabwareProduct,base*grp("optics","bottom_material = \"unobtainium\""))
+    @test has(e,"[optics]","bottom_material","unobtainium")
+    e = product_error(LabwareProduct,base*grp("gripping","skirt_height = \"0 mm\""))
+    @test has(e,"gripping skirt height must be positive")
     e = product_error(LabwareProduct,base*grp("optics","uv_transparent = \"no\""))
     @test has(e,"uv_transparent","true or false")
 end
@@ -152,7 +163,7 @@ end
     @test black.slots[end].name == "H12" && black.slots[end].centre[1] ≈ 14.38+99
     @test black.slots[1].envelope == Cylinder(6.8u"mm",10.7u"mm")   # fused slots take the well shape
     @test black.well.shape == Cylinder(6.8u"mm",10.7u"mm") && black.well.working_volume == 200.0u"µL"
-    @test facet(black,:optics) == Optics(:black,:clear,false,0.19u"mm")
+    @test facet(black,:optics) == Optics(:black,:clear,false,0.19u"mm",missing)
     @test facet_source(black,:optics) isa DocumentSource
     @test black.sterile === true && black.sources.supply isa DocumentSource
     @test product_material(black,"body") === lookup_entry(Material,"polystyrene")

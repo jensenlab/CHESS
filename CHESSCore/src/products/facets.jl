@@ -154,11 +154,13 @@ function unclaimed_facets()
 end
 
 """
-    Optics(wall_colour, bottom, uv_transparent, bottom_thickness)
+    Optics(wall_colour, bottom, uv_transparent, bottom_thickness, bottom_material)
 
 How a product looks to a reader: the colour of its walls (`:clear`, `:black` or `:white`), its bottom
-(`:clear`, `:black`, `:white` or `:open`), whether it transmits ultraviolet light, and the thickness of the
-bottom for imaging. Unknown values are `missing`. A scheduler checks a [`ReadKind`](@ref) against these.
+(`:clear`, `:black`, `:white` or `:open`), whether it transmits ultraviolet light, the thickness of the
+bottom for imaging, and the [`Material`](@ref) of the bottom (such as glass, polystyrene or cyclic olefin
+copolymer; a reference to an entry of the material library). Unknown values are `missing`. A scheduler
+checks a [`ReadKind`](@ref) against these.
 
 ```toml
 [optics]
@@ -166,6 +168,7 @@ wall_colour = "black"
 bottom = "clear"
 uv_transparent = false
 bottom_thickness = "0.19 mm"
+bottom_material = "cyclic_olefin_copolymer"
 [optics.source]
 kind = "document"
 document = "Vendor specification sheet"
@@ -177,6 +180,7 @@ struct Optics <: Facet
     bottom::Union{Missing,Symbol}
     uv_transparent::Union{Missing,Bool}
     bottom_thickness::Union{Missing,Unitful.Length}
+    bottom_material::Union{Missing,Material}
 end
 
 const optics_colours = (:clear,:black,:white)
@@ -191,7 +195,8 @@ end
 
 function parse_facet(::Type{Optics},r::Fields)
     Optics(read_choice(r,"wall_colour",optics_colours),read_choice(r,"bottom",optics_bottoms),
-        _read_optional_bool(r,"uv_transparent"),read_quantity(r,"bottom_thickness",u"mm"))
+        _read_optional_bool(r,"uv_transparent"),read_quantity(r,"bottom_thickness",u"mm"),
+        read_reference(r,"bottom_material",Material;required=false))
 end
 
 validate(::Facet) = nothing
@@ -201,33 +206,50 @@ function validate(o::Optics)
 end
 
 """
-    Thermal(wall_thickness, bottom_thickness)
+    Thermal(wall_thickness, bottom_thickness, thermal_contact)
 
-The thickness of a product's walls and bottom, which sets how fast heat crosses them in a thermal cycler.
-Unknown values are `missing`.
+The thickness of a product's walls and bottom, which sets how fast heat crosses them in a thermal cycler,
+and how it sits on a block: `thermal_contact` is `:skirted`, `:semi_skirted` or `:unskirted`. Unknown values
+are `missing`; in a data file the contact may be omitted or written `"unknown"`, and both read as `missing`.
 """
 struct Thermal <: Facet
     wall_thickness::Union{Missing,Unitful.Length}
     bottom_thickness::Union{Missing,Unitful.Length}
+    thermal_contact::Union{Missing,Symbol}
+end
+
+const thermal_contacts = (:skirted,:semi_skirted,:unskirted)
+function _read_thermal_contact(r::Fields)
+    v = read_string(r,"thermal_contact";required=false)
+    (v === missing || v == "unknown") && return missing
+    c = Symbol(v)
+    c in thermal_contacts || fail(r,"thermal_contact","\"$v\" is not one of $(join(thermal_contacts,", ")), or unknown")
+    c
 end
 
 parse_facet(::Type{Thermal},r::Fields) =
-    Thermal(read_quantity(r,"wall_thickness",u"mm"),read_quantity(r,"bottom_thickness",u"mm"))
+    Thermal(read_quantity(r,"wall_thickness",u"mm"),read_quantity(r,"bottom_thickness",u"mm"),_read_thermal_contact(r))
 
 """
-    Gripping(surface, flange_width)
+    Gripping(surface, flange_width, skirt_height)
 
-How a gripper takes a product: the `surface` it closes on (`:wall`, `:flange`, `:skirt` or `:lid`) and the
-width of the flange, when there is one. Unknown values are `missing`.
+How a gripper takes a product: the `surface` it closes on (`:wall`, `:flange`, `:skirt` or `:lid`), the
+width of the flange, when there is one, and the height of the skirt, which matters when the surface is
+the skirt. Unknown values are `missing`.
 """
 struct Gripping <: Facet
     surface::Union{Missing,Symbol}
     flange_width::Union{Missing,Unitful.Length}
+    skirt_height::Union{Missing,Unitful.Length}
 end
 
 const gripping_surfaces = (:wall,:flange,:skirt,:lid)
 parse_facet(::Type{Gripping},r::Fields) =
-    Gripping(read_choice(r,"surface",gripping_surfaces),read_quantity(r,"flange_width",u"mm"))
+    Gripping(read_choice(r,"surface",gripping_surfaces),read_quantity(r,"flange_width",u"mm"),read_quantity(r,"skirt_height",u"mm"))
+function validate(g::Gripping)
+    ismissing(g.skirt_height) || g.skirt_height > zero(g.skirt_height) ||
+        throw(ArgumentError("gripping skirt height must be positive"))
+end
 
 """
     Sealing(lid, seal)
