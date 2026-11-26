@@ -104,3 +104,9 @@ end
     @test any(r -> r.product == "Conical50",rack.rows)
     @test !any(r -> r.product == "Conical15",rack.rows)
 end
+
+@testset "Library load prints no unknown-geometry warnings" begin
+    out = IOBuffer()
+    run(pipeline(`$(Base.julia_cmd()) --project=$(dirname(Base.active_project())) -e "using CHESSLabConstants"`;stdout=out,stderr=out))
+    @test !occursin("Unknown geometry",String(take!(out)))
+end

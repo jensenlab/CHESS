@@ -70,7 +70,22 @@ slot accepts. Geometry alone is never enough, and a fused slot accepts nothing.
 """
 holds(s::Slot,o::Occupant) = any(i -> i in s.accepts,o.interfaces)
 
-_warn_unknown(slot::Slot,what::AbstractString) = @warn "Unknown geometry: $what for slot \"$(slot.name)\"; the declared rule decides" maxlog=100
+# true while `without_geometry_warnings` is running its function
+const _geometry_warnings_off = Base.ScopedValues.ScopedValue(false)
+
+"""
+    without_geometry_warnings(f)
+
+Call `f()` with the "Unknown geometry" warnings of [`fit`](@ref), [`clears`](@ref) and
+[`pitch_matches`](@ref) turned off. The verdicts are unchanged. Library loading and deck derivation use it,
+since many products have no shape yet; an explicit fit check outside it warns.
+"""
+without_geometry_warnings(f) = Base.ScopedValues.with(f,_geometry_warnings_off => true)
+
+function _warn_unknown(slot::Slot,what::AbstractString)
+    _geometry_warnings_off[] && return nothing
+    @warn "Unknown geometry: $what for slot \"$(slot.name)\"; the declared rule decides" maxlog=100
+end
 
 const _tol = 1e-6
 

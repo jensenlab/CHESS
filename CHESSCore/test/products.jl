@@ -402,6 +402,9 @@ end
     bare = InstrumentProduct("p3_bare","v","9","bare",missing,missing,missing,[S("pos",0.0,0.0;accepts=["SBSFootprint"])],Dict{String,HeadProduct}(),(;),(;))
     r = @test_logs (:warn,r"Unknown geometry") match_mode=:any only(compatibility_matrix(bare;candidates=[lookup_entry(LabwareProduct,"plate96_clear")]).rows)
     @test r.verdict == :accepted_unknown_geometry && ismissing(r.clears)
+    # the warning can be turned off for a block; the verdict is the same
+    quiet = @test_logs min_level=Base.CoreLogging.Debug only(CHESSCore.without_geometry_warnings(() -> compatibility_matrix(bare;candidates=[lookup_entry(LabwareProduct,"plate96_clear")]).rows))
+    @test quiet.verdict == :accepted_unknown_geometry
     # a rack against the matrix: tubes are held by the bores, a plate is not
     rack = lookup_entry(LabwareProduct,"tube_rack")
     rm = compatibility_matrix(rack)
