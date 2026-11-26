@@ -36,8 +36,8 @@ const SCRATCH = mktempdir()
 Bottles and target wells, each target well filled once from a bottle by a recorded transfer.
 """
 function build_ledger(n_wells::Int)
-    lab = generate_location(loc"Lab", "Bulk Lab")
-    room = generate_location(loc"Room", "Bulk Room")
+    lab = generate_location("Bulk Lab")
+    room = generate_location("Bulk Room")
     upload(move_into!, lab, room)
     bottles = CHESSCore.Well[]
     for i in 1:N_BOTTLES
