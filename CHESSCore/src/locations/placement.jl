@@ -46,6 +46,8 @@ function _well_layout_full(p::_Product)
         fs = _fused_slots(p)
         n = length(fs)
         n == 0 && return (0,0,zeros(Int,0,0))
+        # a fused slot with an unknown centre cannot be placed in a grid
+        any(s -> ismissing(s.centre),fs) && return (1,n,reshape(collect(1:n),1,n))
         xs = sort!(unique(round.(Int,[1000*s.centre[1] for s in fs])))
         ys = sort!(unique(round.(Int,[1000*s.centre[2] for s in fs])))
         if length(xs)*length(ys) == n

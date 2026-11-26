@@ -197,7 +197,7 @@ end
     @test contains(load_error(() -> slots(slot1("[slots.envelope]\nkind='box'\nlength='1 mm'\nwidth='1 mm'"))),"[slots[1].envelope]","height")
     @test contains(load_error(() -> slots("[[slots]]\nbuilder='spiral'")),"builder","unknown slot builder")
     @test contains(load_error(() -> slots(slot1("")*slot1(""))),"slots","duplicate slot name")
-    @test contains(load_error(() -> slots("[[slots]]\nname='a'\ny='0 mm'")),"x","required")
+    @test contains(load_error(() -> slots("[[slots]]\nname='a'\ny='0 mm'")),"x","together")
 end
 
 # Worked examples. Heights are mm along z; shapes are centred, with x along columns and y along rows.
@@ -381,6 +381,75 @@ end
     wide = Occupant(shape=tube(12,10),interfaces=["G2PCRLabware"])
     f = @test_logs (:warn,r"no envelope") fit(cg,wide)
     @test f.clears === false && !f.allowed
+end
+
+@testset "UnknownCentresAndPitches" begin
+    # an unknown centre or pitch is omitted in data and read as missing
+    slots(text) = (f = toml_fields(text); checked(f -> read_slots(f,"slots"),f))
+    s = slots("""
+        [[slots]]
+        name = 'pocket'
+        accepts = ['G2SBSPlate']
+        [[slots]]
+        name = 'block'
+        form = 'cell_grid'
+        rows = 8
+        cols = 12
+        x = '50 mm'
+        y = '40 mm'
+        accepts = ['G2PCRLabware']
+        [[slots]]
+        builder = 'grid'
+        origin_x = '10 mm'
+        origin_y = '20 mm'
+        rows = 2
+        cols = 2
+        fused = true
+        [[slots]]
+        builder = 'ring'
+        count = 3
+        fused = true
+        [[slots]]
+        builder = 'pile'
+        name = 'magazine'
+        capacity = 4
+        """)
+    @test ismissing(s[1].centre) && ismissing(slot_centre(s[1]))
+    @test s[2].centre == (50.0,40.0) && ismissing(s[2].form.pitch_x) && ismissing(s[2].form.pitch_y)
+    @test ismissing(cell_centre(s[2],1,1))
+    # a grid with an origin and no pitch knows only the origin slot
+    @test [ismissing(x.centre) for x in s[3:6]] == [false,true,true,true]
+    @test s[3].centre == (10.0,20.0)
+    @test all(x -> ismissing(x.centre),s[7:9]) && ismissing(s[10].centre)
+    # one of a pair is an error
+    f = toml_fields("""
+        [[slots]]
+        name = 'p'
+        x = '1 mm'
+        """)
+    @test_throws CHESSCore.RegistryLoadError checked(f -> read_slots(f,"slots"),f)
+    # known values are unchanged
+    k = grid((14.38u"mm",11.24u"mm"),9u"mm",(2,2))
+    @test all(isapprox.(k[4].centre,(23.38,20.24)))
+    # an unknown cell pitch: the pitch match and the cell clearance are unknown, the declared rule decides
+    block = Slot("b",(0u"mm",0u"mm"),CellGrid(8,12,missing);accepts=["G2PCRLabware"])
+    strip = Occupant(shape=Box(9u"mm",72u"mm",20u"mm"),interfaces=["G2PCRLabware"],rows=8,cols=1,pitch=9u"mm")
+    @test_logs (:warn,r"cell pitch") @test ismissing(pitch_matches(block,strip))
+    f = @test_logs (:warn,r"cell pitch") match_mode=:any fit(block,strip)
+    @test f.allowed && ismissing(f.pitch) && ismissing(f.clears)
+    # one cell needs no pitch to match, but its clearance in the cell is still unknown
+    t = Occupant(shape=Cylinder(10.8u"mm",20u"mm"),interfaces=["G2PCRLabware"])
+    @test pitch_matches(block,t) === true
+    f = @test_logs (:warn,r"cell pitch") match_mode=:any fit(block,t)
+    @test f.allowed && ismissing(f.clears)
+    # the occupant's own grid with unknown centres is one cell
+    unknown_wells = CHESSCore.LabwareProduct("g2_unknown_wells","v","1","unknown wells",missing,missing,Box(10u"mm",10u"mm",10u"mm"),
+        [Slot("A1",missing;fused=true),Slot("A2",missing;fused=true)],missing,String[],Dict{String,CHESSCore.PartMaterial}(),missing,(;),(;))
+    o = Occupant(unknown_wells)
+    @test (o.rows,o.cols) == (1,1)
+    @test CHESSCore.shape(unknown_wells) == (1,2)
+    # the warnings can be turned off for a block
+    @test_logs min_level=Base.CoreLogging.Debug CHESSCore.without_geometry_warnings(() -> pitch_matches(block,strip))
 end
 
 end # Geometry

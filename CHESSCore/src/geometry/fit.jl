@@ -124,7 +124,12 @@ function clears(s::Slot,o::Occupant,p::Placement=Placement())
     if s.form isa CellGrid
         g = s.form
         r, c = _cells_dims(s,o,p.rotation)
-        push!(results,_fits(out,Rect(c*g.pitch_x,r*g.pitch_y)))
+        if ismissing(g.pitch_x) || ismissing(g.pitch_y)
+            _warn_unknown(s,"the cell pitch of the slot")
+            push!(results,missing)
+        else
+            push!(results,_fits(out,Rect(c*g.pitch_x,r*g.pitch_y)))
+        end
     end
     any(x -> x === false,results) ? false : any(ismissing,results) ? missing : true
 end
@@ -152,7 +157,7 @@ end
 
 Whether the occupant's well pitch equals the cell pitch of a [`CellGrid`](@ref) slot (within 0.1 mm). An
 occupant of one cell has no pitch to match and gives `true`. Returns `missing`, with a warning, when the
-occupant covers several cells and its pitch is unknown.
+occupant covers several cells and its pitch or the slot's cell pitch is unknown.
 """
 function pitch_matches(s::Slot,o::Occupant)
     g = s.form
@@ -160,6 +165,10 @@ function pitch_matches(s::Slot,o::Occupant)
     needx, needy = o.cols > 1, o.rows > 1
     if (needx && ismissing(o.pitch_x)) || (needy && ismissing(o.pitch_y))
         _warn_unknown(s,"the occupant's well pitch")
+        return missing
+    end
+    if (needx && ismissing(g.pitch_x)) || (needy && ismissing(g.pitch_y))
+        _warn_unknown(s,"the cell pitch of the slot")
         return missing
     end
     (!needx || abs(o.pitch_x-g.pitch_x) <= 0.1) && (!needy || abs(o.pitch_y-g.pitch_y) <= 0.1)
