@@ -1,9 +1,8 @@
 # Dump every species, reagent, dissolution, product and acid/base system of the loaded CHESSLabConstants into a
 # line-per-fact text file. Used to check that the reagent data files reproduce the registry they replaced:
 #   julia --project=CHESSLabConstants CHESSLabConstants/tools/dump_chemistry.jl OUTFILE
-# Values are written with `repr`, so a changed float or unit shows as a changed line. A reagent line carries no
-# hash: the hash of a reagent is a function of its type, name, molar mass and density, all printed, but `hash` of
-# its type changes whenever CHESSCore is rebuilt, so only the species hashes are comparable between builds.
+# Values are written with `repr`, so a changed float or unit shows as a changed line. Species and reagent lines
+# carry their `hash`, which is stable across CHESSCore builds (a reagent hashes its type name, not the type).
 using CHESSCore, CHESSLabConstants, Unitful
 
 function dump_chemistry(io::IO)
@@ -16,7 +15,7 @@ function dump_chemistry(io::IO)
         if v isa CHESSCore.Species
             push!(rows,"species $n name=$(repr(v.name)) charge=$(v.charge) formula=$(repr(v.formula)) mw=$(repr(v.stored_molecular_weight)) cid=$(repr(v.pubchemid)) opaque_mw=$(v.formula isa CHESSCore.OpaqueFormula ? repr(v.formula.molecular_weight) : "-") hash=$(string(hash(v);base=16))")
         elseif v isa CHESSCore.Reagent
-            push!(rows,"reagent $n type=$(typeof(v)) name=$(repr(v.name)) mw=$(repr(v.molecular_weight)) density=$(repr(v.density))")
+            push!(rows,"reagent $n type=$(typeof(v)) name=$(repr(v.name)) mw=$(repr(v.molecular_weight)) density=$(repr(v.density)) hash=$(string(hash(v);base=16))")
             d = get(CHESSCore.dissolutions,v,nothing)
             if d === nothing
                 push!(rows,"dissolution $n none")
