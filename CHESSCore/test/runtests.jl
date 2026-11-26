@@ -1,5 +1,4 @@
 using CHESSCore, Test, Unitful, AbstractTrees, DataFrames, Dates, CHESSRendering
-import Plots
 
 include("core_fixtures.jl")
 include("elemental_formula.jl")
@@ -1666,14 +1665,20 @@ end
     end
 end
 
-@testset "CHESSCoreCHESSRenderingExt: plot(l::Labware)" begin
+@testset "CHESSCoreCHESSRenderingExt: labware_scene" begin
     plate = build_location(WP96,"Plotting Test Plate")
-    plt = Plots.plot(plate)
-    @test plt isa Plots.Plot
+    sc = labware_scene(plate)
+    @test sc isa CHESSRendering.Scene
+    @test count(p -> p.role === :well, sc.prims) == prod(shape(plate))
+    @test any(p -> p isa CHESSRendering.Label && p.text == "Plotting Test Plate", sc.prims)
+    @test well_grid(plate) isa CHESSRendering.WellGrid
 
     deposit!(plate[1,1],10u"µL"*rgt"water")
-    plt2 = plot_well_heatmap!(Plots.plot(plate),plate)
-    @test plt2 isa Plots.Plot
+    sc2 = labware_scene(plate; well_heatmap=true)
+    @test any(p -> p.role === :colorbar, sc2.prims)
+    wells = Dict(p.ref => p for p in sc2.prims if p.role === :well)
+    @test wells["A1"].fill != wells["A2"].fill     # the filled well is coloured, an empty one is the lowest value
+    @test startswith(CHESSRendering.to_svg(sc2), "<svg ")
 end
 
 @testset "observe!: declare state without history" begin

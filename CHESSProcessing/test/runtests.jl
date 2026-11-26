@@ -1,5 +1,5 @@
 using Test, CHESSProcessing, CHESSExperiments, RunMaps, PlateMaps, CHESSParsers, CHESSCore, CHESSLabConstants,
-    DataFrames, Dates, Statistics, Unitful, GaussianProcesses, CHESSRendering, Plots
+    DataFrames, Dates, Statistics, Unitful, GaussianProcesses, CHESSRendering
 
 const NO_PLATES = Pair{String,PlateMap{Int}}[]
 
@@ -407,11 +407,17 @@ end
 
     plate_plots = plot_plate_data(rm, ["Plate1" => pm], raw)
     @test Set(keys(plate_plots)) == Set(["Plate1"])
-    @test plate_plots["Plate1"] isa Plots.Plot
+    sc = plate_plots["Plate1"]
+    @test sc isa CHESSRendering.Scene
+    @test count(p -> p.role === :well, sc.prims) == 16
+    @test any(p -> p.role === :colorbar, sc.prims)
 
     control_plots = plot_control_data(rm, ["Plate1" => pm], raw)
     @test Set(keys(control_plots)) == Set(["Plate1"])
-    @test control_plots["Plate1"] isa Plots.Plot
+    sc2 = control_plots["Plate1"]
+    @test sc2 isa CHESSRendering.Scene
+    @test count(p -> p.role === :point, sc2.prims) == 16
+    @test Set(p.text for p in sc2.prims if p.role === :axis && p isa CHESSRendering.Label && !isnothing(tryparse(Float64, p.text)) == false) ⊇ Set(["positive","negative","run"])
 
     @testset "a plate with nothing resolvable is omitted" begin
         empty_pm = toy_plate(Matrix{Union{Missing,Int}}(missing, 4, 4))

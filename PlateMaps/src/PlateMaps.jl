@@ -3,12 +3,10 @@ module PlateMaps
 using Random,
 DataFrames,
 JSON,
-Plots,
 CHESSRendering,
 JuMP,
 Gurobi
 
-import Plots: plot
 import DataFrames: DataFrame
 
 include("types.jl")
@@ -46,6 +44,6 @@ export platemaps_from_dataframe
 #interface/json_interface.jl
 export platemap_to_json, json_to_platemap, platemaps_to_json, json_to_platemaps, NODE_TYPE_REGISTRY
 #visualization
-export plot
+export plate_scene
 
 end # module PlateMaps

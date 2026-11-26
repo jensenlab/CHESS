@@ -262,3 +262,29 @@ end
         @test (lay.slots[13].x, lay.slots[13].y) == well_xy(g, 2, 1)
     end
 end
+
+@testset "arrange, scatter and files" begin
+    g = WellGrid(2, 3)
+    a, b = grid_scene(g; title = "a"), grid_scene(g; title = "b")
+    both = arrange([a, b]; title = "Both")
+    @test both.width >= a.width + b.width && both.height >= a.height
+    @test all(_inside(bounds(p), (0, 0, both.width, both.height)) for p in both.prims)
+    @test Set(p.ref for p in both.prims if p.role === :well) == Set(string(i, ":", n) for i in 1:2 for n in ("A1", "A2", "A3", "B1", "B2", "B3"))
+    four = arrange([a, b, a, b]; columns = 2)
+    @test four.height > a.height + 5
+    @test_throws ArgumentError arrange(CHESSRendering.Scene[])
+
+    sc = scatter_scene(["positive", "negative", "run"], [1, 2, 3, 3], [10.0, 2.0, 5.0, 6.0]; colors = ["#66c2a5", "#fc8d62", "#8da0cb", "#8da0cb"], ytitle = "Signal")
+    pts = [p for p in sc.prims if p.role === :point]
+    panel = only(p for p in sc.prims if p.role === :panel)
+    @test length(pts) == 4 && all(_inside(bounds(p), bounds(panel)) for p in pts)
+    @test pts[1].cy < pts[2].cy                      # a larger value sits higher
+    @test pts[1].cx < pts[2].cx < pts[3].cx
+    @test_throws DimensionMismatch scatter_scene(["a"], [1, 1], [1.0])
+
+    mktemp() do path, io
+        close(io)
+        @test write_svg(path, sc) == path
+        @test startswith(read(path, String), "<svg ")
+    end
+end

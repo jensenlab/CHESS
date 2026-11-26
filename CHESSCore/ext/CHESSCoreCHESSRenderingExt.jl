@@ -1,28 +1,28 @@
 """
     CHESSCoreCHESSRenderingExt
 
-Adds the canonical base plot for [`CHESSCore.Labware`](@ref) -- a grid, gridlines, lettered rows, and
-a title, built on `CHESSRendering`'s shared primitives -- and an overlay for visualizing each well's
-stock quantity. Loads only when both `CHESSRendering` and `Plots` are also `using`'d; `CHESSCore`'s
-base package has no hard dependency on either.
+Draws a [`CHESSCore.Labware`](@ref) as a `CHESSRendering` scene: a grid of wells with row letters and column
+numbers, optionally coloured by each well's stock quantity. Loads only when `CHESSRendering` is also `using`'d;
+`CHESSCore`'s base package has no dependency on it.
 
-Downstream packages with their own `Labware`-decorating needs (e.g. `Pourfecto`'s non-wellplate
-marker shapes, well-highlighting) build on `plot(l::Labware)` here rather than redefining it.
+Downstream packages that decorate a labware picture (`Pourfecto`'s well highlighting, for example) build on
+`labware_scene` here rather than redefining it.
 """
 module CHESSCoreCHESSRenderingExt
 
-using CHESSCore, CHESSRendering, Plots, Unitful
+using CHESSCore, CHESSRendering, Unitful
 
-function Plots.plot(l::Labware; kwargs...)
+function CHESSCore.well_grid(l::Labware; kwargs...)
     R, C = shape(l)
-    return CHESSRendering.plot_grid(trues(R,C); title=name(l), kwargs...)
+    return CHESSRendering.WellGrid(R, C; name = name(l), kwargs...)
 end
 
-function CHESSCore.plot_well_heatmap!(plt, l::Labware; kwargs...)
-    stocks = stock.(CHESSCore.wells(l))
-    quants = map(s -> s isa Empty ? 0 : ustrip(uconvert(u"µL",quantity(s))), stocks)
-    CHESSRendering.plot_heatmap!(plt, quants; kwargs...)
-    return plt
+function CHESSCore.labware_scene(l::Labware; well_heatmap::Bool = false, grid = CHESSCore.well_grid(l), kwargs...)
+    if well_heatmap
+        quants = map(s -> s isa Empty ? 0.0 : Float64(ustrip(uconvert(u"µL", quantity(s)))), stock.(CHESSCore.wells(l)))
+        return CHESSRendering.grid_scene(grid; values = quants, bar_title = "Volume (µL)", kwargs...)
+    end
+    return CHESSRendering.grid_scene(grid; kwargs...)
 end
 
 end # module CHESSCoreCHESSRenderingExt

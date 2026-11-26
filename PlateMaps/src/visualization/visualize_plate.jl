@@ -1,13 +1,13 @@
 """
-    plot(pm::PlateMap; inactive="darkgray", empty_color="white", occupied_color="steelblue")
+    plate_scene(pm::PlateMap; occupied_color="steelblue", theme=:light, title="") -> CHESSRendering.Scene
 
-Basic layout visualization: inactive wells, empty active wells, and occupied wells in three flat
-colors, labeled by raw node identity where displayable. This is the dependency-free view -- it has no
-notion of what an occupant *is* (role, relationships), since `PlateMap` doesn't store that. For a
-role-aware, colored-by-role plot, see the `RunMaps` extension's `plot(pm, rm)`.
+Basic layout picture: wells not in use are hatched, empty active wells are plain, and occupied wells are filled
+with `occupied_color`. This view has no notion of what an occupant *is* (role, relationships), since `PlateMap`
+doesn't store that. For a role-aware picture, see the `RunMaps` extension's `plate_scene(pm, rm)`.
 """
-function plot(pm::PlateMap; inactive="darkgray", empty_color="white", occupied_color="steelblue")
-    fillcolors = [!pm.wells[I] ? inactive : ismissing(pm.occupant[I]) ? empty_color : occupied_color
-                  for I in CartesianIndices(pm.wells)]
-    return CHESSRendering.plot_grid(pm.wells; fillcolors=fillcolors)
+function plate_scene(pm::PlateMap; occupied_color="steelblue", theme=:light, title::AbstractString="")
+    R,C = size(pm.wells)
+    states = [pm.wells[I] ? nothing : :inactive for I in CartesianIndices(pm.wells)]
+    fills = [pm.wells[I] && !ismissing(pm.occupant[I]) ? occupied_color : nothing for I in CartesianIndices(pm.wells)]
+    return CHESSRendering.grid_scene(CHESSRendering.WellGrid(R,C);fills=fills,states=states,theme=theme,title=title)
 end

@@ -1,21 +1,20 @@
 """
     plot_plate_data(run_map::RunMap, plate_maps::AbstractVector{<:Pair}, values::AbstractDict;
-                     relations=[:positive, :negative], nodes=nothing) -> Dict{String,Plots.Plot}
+                     relations=[:positive, :negative], nodes=nothing) -> Dict{String,CHESSRendering.Scene}
 
 Per-plate heatmap of `values` over each plate's wells -- the restored, generalized successor to
-`CHESSQC.plot_plate_data` (a bare `heatmap`), now drawn inside the shared grid/gridline/lettered-row
-skeleton. One plot per plate with at least one resolvable well, keyed by the `plate_maps` label
+`CHESSQC.plot_plate_data` (a bare `heatmap`), now a `CHESSRendering` well-grid scene with a colour bar. One plot per plate with at least one resolvable well, keyed by the `plate_maps` label
 (stringified).
 
 Extension point: the actual implementation lives in `CHESSProcessingPlottingExt`, loaded
 automatically once `CHESSRendering` is also `using`'d. `CHESSProcessing`'s base package has no
-`Plots`/`CHESSRendering` dependency.
+`CHESSRendering` dependency.
 """
 function plot_plate_data end
 
 """
     plot_control_data(run_map::RunMap, plate_maps::AbstractVector{<:Pair}, values::AbstractDict;
-                       relations=[:positive, :negative], nodes=nothing) -> Dict{String,Plots.Plot}
+                       relations=[:positive, :negative], nodes=nothing) -> Dict{String,CHESSRendering.Scene}
 
 Per-plate categorical scatter of `values` by role (`relations...` plus `:run` for wells present but
 not in any relation's mask) -- the restored, generalized successor to `CHESSQC.plot_control_data`

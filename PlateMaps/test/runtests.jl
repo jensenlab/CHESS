@@ -1,4 +1,4 @@
-using Test, PlateMaps, DataFrames, JSON, Random, Plots, HiGHS
+using Test, PlateMaps, DataFrames, JSON, Random, HiGHS, CHESSRendering
 import RunMaps
 import CHESSCore
 
@@ -316,10 +316,13 @@ end
     @test all(in(names(df)),["registered","outgoing_roles","incoming_roles"])
 
     # plot: group-and-control-aware -- smoke test plus the underlying semantics it relies on
-    @test plot(pm,rm) isa Plots.Plot
-    @test plot(pm,rm;role_color_dict=Dict(:positive=>"cyan")) isa Plots.Plot
-    @test_throws MethodError plot(pm,rm;control_colors=Dict(:positive=>"green")) # renamed keyword
-    @test_throws MethodError plot(pm,rm;role_colors=Dict(:positive=>"green")) # dropped keyword
+    sc = plate_scene(pm,rm)
+    @test sc isa CHESSRendering.Scene
+    @test count(p->p.role===:well,sc.prims) == length(pm.wells)
+    @test !isempty([p for p in sc.prims if p.role===:halo])             # controls are outlined
+    @test plate_scene(pm,rm;role_color_dict=Dict(:positive=>"cyan")) isa CHESSRendering.Scene
+    @test_throws MethodError plate_scene(pm,rm;control_colors=Dict(:positive=>"green")) # renamed keyword
+    @test_throws MethodError plate_scene(pm,rm;role_colors=Dict(:positive=>"green")) # dropped keyword
 
     # group 1 (r1_*, pos1, neg1, blank1) and group 2 (r2_*, pos2, neg2, blank2) never share a control,
     # so they land in separate RunMaps.components -- exactly what plot(pm,rm) colors by
@@ -435,7 +438,11 @@ end
     wells = trues(2,2)
     occ = reshape(Union{Missing,Int}[1,2,missing,missing],2,2)
     pm = PlateMap(wells,occ)
-    @test plot(pm) isa Plots.Plot
+    sc = plate_scene(pm)
+    @test sc isa CHESSRendering.Scene
+    fills = Dict(p.ref=>p.fill for p in sc.prims if p.role===:well)
+    @test fills["A1"] == fills["B1"] == "steelblue"             # occupied wells
+    @test fills["A2"] == fills["B2"] == CHESSRendering.LIGHT.slot  # empty wells are plain
 end
 
 @testset "DataFrame interface" begin
