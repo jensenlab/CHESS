@@ -135,7 +135,7 @@ end
     @test mantis[2].labware == Set([:WP96,:WP384,:brPCR96])
     # sources: the holder takes 50 mL conicals and bottles, the LC3 grid 15 mL conicals and the tip reservoir
     @test mantis[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L,:MantisBottle])
-    @test mantis[3].labware == Set([:Conical15,:TipReservior])
+    @test mantis[3].labware == Set([:Conical15,:TipReservoir])
 
     tempest = deck(configurations["tempest"])
     @test size(tempest) == (2,1)

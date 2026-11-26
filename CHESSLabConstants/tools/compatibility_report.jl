@@ -23,7 +23,7 @@ const OLD = Dict{String,Vector{String}}(
     "Cobra/source" => OLD_WELLPLATES, "Cobra/destination" => OLD_WELLPLATES,
     "PlateMaster/A1" => OLD_WELLPLATES, "PlateMaster/A2" => OLD_WELLPLATES, "PlateMaster/B1" => OLD_WELLPLATES, "PlateMaster/B2" => OLD_WELLPLATES,
     "Mantis/plate" => [OLD_PLATES;"BreakawayPCRPlate"],
-    "Mantis/lc3" => ["TipReservior","Conical15"],
+    "Mantis/lc3" => ["TipReservoir","Conical15"],
     "Mantis/conical_holder" => ["MantisConicalHolder"],
     "MantisConicalHolder/*" => ["Conical50"],
     "Nimbus/position_1" => ["NimbusPlateRack","NimbusConical50Rack","NimbusConical15Rack"],

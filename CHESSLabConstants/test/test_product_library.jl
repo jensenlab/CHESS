@@ -15,7 +15,7 @@ const P = CHESSCore
 end
 
 @testset "Every former labware kind has a product with the same name" begin
-    kinds = ["TipReservior","WP96","WP384","DeepWP96","DeepReservoir","DeepWellColumn","DeepWellRow","Reservior25mL","Reservoir100mL",
+    kinds = ["TipReservoir","WP96","WP384","DeepWP96","DeepReservoir","DeepWellColumn","DeepWellRow","Reservoir25mL","Reservoir100mL",
         "brPCR96","PCRTube","PCR8Strip","BreakawayPCRWafer","BreakawayPCRPlate","PCRRack","QPCRPlate96","MagPlate","Conical50","Conical15",
         "CultureTube10mL","Bottle1L","Bottle500mL","Bottle250mL","FilterBottle1L","MantisBottle","AltemisTube","AltemisBox","MatrixTube","MatrixBox",
         "NimbusPlateRack","NimbusConical50Rack","NimbusConical15Rack","MantisConicalHolder","TempestHolder","BioSpaDrawer"]
