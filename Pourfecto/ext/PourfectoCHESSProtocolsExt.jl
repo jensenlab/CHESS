@@ -41,7 +41,7 @@ instrument product (matched by product name), with each deck position checked ag
 configuration without an instrument product, such as a hand pipette, has no handler.
 
 Each loading item has a `slot`, the deck position of the labware and, for a position with several slots, the slot
-within it ("position/A1"), matching the slots of `Pourfecto.deck_layout`. Pass `deck_layout(deck(cfg))` for the handler
+within it ("position/A1"), matching the slots of `Pourfecto.deck_layout`. Pass `deck_layout(cfg)` for the handler
 in the `layouts` of `render_protocol` to draw the deck.
 
 Each step loads the labware onto the handler and, with `bench`, returns it there. The step ID is

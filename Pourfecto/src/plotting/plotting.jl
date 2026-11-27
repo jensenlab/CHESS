@@ -1,24 +1,3 @@
-# Pourfecto-owned, explicit set governing a purely cosmetic choice (square vs. circle well markers) --
-# deliberately decoupled from the product's categories (a different-purpose,
-# externally-owned field with no exclusivity enforced between tags). Same membership as the
-# EightChannel/PlateMaster admissibility sets today, independently defined and independently named --
-# this one is cosmetic, not a capability decision, so a future divergence from those sets would be
-# harmless by construction.
-const plotting_wellplate_kinds = Set([:WP96,:WP384,:DeepWP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow,:brPCR96])
-
-"""
-    labware_grid(l::Labware) -> CHESSRendering.WellGrid
-
-Pourfecto's well geometry for drawing `l`: the generic SBS-style grid of `CHESSCore.well_grid` for wellplate-like
-kinds, and large round wells on a wide pitch for the other kinds (bottles, conicals and the racks that hold them).
-Pass it to `labware_scene(l; grid = labware_grid(l))`.
-"""
-function labware_grid(l::Labware)
-    R,C = CHESSCore.shape(l)
-    kindname(l) in plotting_wellplate_kinds && return CHESSRendering.WellGrid(R,C;name=CHESSCore.name(l))
-    return CHESSRendering.WellGrid(R,C;name=CHESSCore.name(l),pitch=30.0,well=26.0,shape=:circle)
-end
-
 const flow_color = "#d1342f"
 
 """
@@ -30,7 +9,7 @@ function flow_scene(a::FlowNode;theme=:light)
     l = labware(a.mask)
     connected = Set(map(x->x[2],well_connections(a)))
     fills = [CHESSCore.name(w) in connected ? flow_color : nothing for w in CHESSCore.wells(l)]
-    return labware_scene(l;grid=labware_grid(l),fills=fills,theme=theme)
+    return labware_scene(l;fills=fills,theme=theme)
 end
 
 """
@@ -119,15 +98,138 @@ function _slot_path(pos::DeckPosition,idx)
     return [pos.name,CHESSRendering.well_name(i,j)]
 end
 
+# --- decks from the instrument product -------------------------------------------------------------------
+
+# The settings of the lab data that `cfg` was built from, found by instrument and position names.
+function _settings_for(cfg::Configuration)
+    isnothing(cfg.instrument) && return nothing
+    names = Set(p.name for p in vec(cfg.deck))
+    for s in CHESSCore.entries(PourfectoSettings)
+        s.configuration.instrument.name == cfg.instrument.name && Set(p.name for p in s.positions) == names && return s
+    end
+    return nothing
+end
+
+# One position as (centre, offsets of its slots from the centre, names of its slots), or `nothing` when a centre is
+# unknown. Members are the slots the position covers: those of the instrument, or the open slots of the fixture
+# installed in its slot. A position with no slots, such as a tip rack, has no centre.
+function _position_geometry(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec)
+    isempty(p.slots) && return nothing
+    inst = Dict(sl.name => sl for sl in c.instrument.slots)
+    installed = Dict(i.slot => i for i in c.installed)
+    centres = NTuple{2,Float64}[]
+    for n in p.slots
+        sl = get(inst,n,nothing)
+        (isnothing(sl) || ismissing(sl.centre)) && return nothing
+        push!(centres,sl.centre)
+    end
+    centre = (sum(first,centres)/length(centres),sum(last,centres)/length(centres))
+    members = centres
+    names = copy(p.slots)
+    if length(p.slots) == 1
+        fixture = get(installed,only(p.slots),nothing)
+        open_slots = isnothing(fixture) || !(fixture.product isa CHESSCore.LabwareProduct) ? CHESSCore.Slot[] :
+            CHESSCore.Slot[s for s in fixture.product.slots if !s.fused]
+        if !isempty(open_slots)
+            any(s -> ismissing(s.centre),open_slots) && return nothing
+            members = NTuple{2,Float64}[s.centre for s in open_slots]
+            names = String[s.name for s in open_slots]
+            centre = (centre[1],centre[2])
+        end
+    end
+    mx,my = sum(first,members)/length(members),sum(last,members)/length(members)
+    offsets = [(x-mx,y-my) for (x,y) in members]
+    if length(members) > 1 && length(p.slots) > 1
+        offsets = [(x-centre[1],y-centre[2]) for (x,y) in members]
+    end
+    return centre,offsets,names
+end
+
+_nearest(offsets) = length(offsets) < 2 ? Inf :
+    minimum(hypot(a[1]-b[1],a[2]-b[2]) for (i,a) in enumerate(offsets) for (j,b) in enumerate(offsets) if i < j)
+
+# The layout of the deck of `cfg` with the true spacing of the instrument's slots, or `nothing` when the lab data
+# does not give every position a centre.
+function _geometric_layout(cfg::Configuration,name::AbstractString)
+    s = _settings_for(cfg)
+    isnothing(s) && return nothing
+    geo = Dict{String,Any}()
+    for p in s.positions
+        p.kind === :constrained || continue
+        g = _position_geometry(s.configuration,p)
+        isnothing(g) && return nothing
+        geo[p.name] = g
+    end
+    isempty(geo) && return nothing
+    centres = Dict{String,NTuple{2,Float64}}(k => v[1] for (k,v) in geo)
+    for p in s.positions    # a position without slots takes the row and column of the deck it sits in
+        haskey(centres,p.name) && continue
+        row = [centres[q.name][2] for q in s.positions if haskey(centres,q.name) && q.cell[1] == p.cell[1]]
+        col = [centres[q.name][1] for q in s.positions if haskey(centres,q.name) && q.cell[2] == p.cell[2]]
+        (isempty(row) || isempty(col)) && return nothing
+        centres[p.name] = (sum(col)/length(col),sum(row)/length(row))
+    end
+    built = Tuple{Float64,Float64,Float64,Float64,CHESSRendering.Slot}[]
+    for p in s.positions
+        x,y = centres[p.name]
+        if p.kind === :empty || !haskey(geo,p.name)
+            push!(built,(x,y,40.0,20.0,CHESSRendering.Slot(p.name,0,0,40.0,20.0;fixture="not available")))
+            continue
+        end
+        offsets = geo[p.name][2]
+        r,cc = coalesce(p.grid,cell_grid(geo[p.name][3]))
+        round_cell = p.shape == "circle"
+        cell = round_cell ? min(_TUBE_CELL,_nearest(offsets) - _CELL_GAP) : first(CHESSRendering.SBS_SLOT)
+        cw,ch = round_cell ? (cell,cell) : CHESSRendering.SBS_SLOT
+        shape = round_cell ? :circle : :rect
+        if length(offsets) == 1
+            push!(built,(x,y,cw,ch,CHESSRendering.Slot(p.name,0,0,cw,ch;shape=shape)))
+            continue
+        end
+        xs,ys = first.(offsets),last.(offsets)
+        bw = maximum(xs) - minimum(xs) + cw + 2*_CELL_GAP
+        bh = maximum(ys) - minimum(ys) + ch + 2*_CELL_GAP
+        idx = CartesianIndices((r,cc))
+        inner = [CHESSRendering.Slot(CHESSRendering.well_name(Tuple(idx[k])...),offsets[k][1],offsets[k][2],cw,ch;shape=shape)
+                 for k in eachindex(offsets)]
+        push!(built,(x,y,bw,bh,CHESSRendering.Slot(p.name,0,0,bw,bh;pad=0.0,inner=inner)))
+    end
+    margin = 8.0
+    x0 = minimum(b[1]-b[3]/2 for b in built); y0 = minimum(b[2]-b[4]/2 for b in built)
+    W = maximum(b[1]+b[3]/2 for b in built) - x0 + 2margin
+    H = maximum(b[2]+b[4]/2 for b in built) - y0 + 2margin + 6.0
+    placed = [CHESSRendering.Slot(b[5].name,b[1]-x0+margin,b[2]-y0+margin+6.0,b[3],b[4];shape=b[5].shape,fixture=b[5].fixture,pad=b[5].pad,inner=b[5].inner) for b in built]
+    return CHESSRendering.SlotLayout(name,W,H,placed)
+end
+
+"""
+    deck_layout(cfg::Configuration; name = "Deck") -> CHESSRendering.SlotLayout
+
+The layout of the deck of `cfg`. When the configuration comes from lab data whose instrument product states the
+centre of every slot, positions are placed where the instrument has them, so the picture has the true spacing, and
+a position with no slots (a tip rack) takes the row and column of the deck array it sits in. Otherwise this is
+[`deck_layout`](@ref)`(cfg.deck)`.
+"""
+function deck_layout(cfg::Configuration;name::AbstractString="Deck")
+    layout = _geometric_layout(cfg,name)
+    return isnothing(layout) ? deck_layout(cfg.deck;name=name) : layout
+end
+
 """
     slotting_scene(deck::Deck, slotting::SlottingDict; theme = :light, title = "Deck layout") -> CHESSRendering.Scene
 
-A picture of `deck` with the labware of `slotting` in their positions, followed by a legend with the name, slot
+A picture of `deck`, or of a [`Configuration`](@ref) with the geometry of its instrument, with the labware of `slotting` in their positions, followed by a legend with the name, slot
 and kind of every labware. `slotting[lw]` is the position the labware sits in and the index of its slot within
 that position.
 """
+slotting_scene(cfg::Configuration,slotting::SlottingDict;theme=:light,title::AbstractString="Deck layout") =
+    _slotting_scene(deck_layout(cfg;name=title),cfg.deck,slotting,theme,title)
+
 function slotting_scene(deck::Deck,slotting::SlottingDict;theme=:light,title::AbstractString="Deck layout")
-    layout = deck_layout(deck;name=title)
+    return _slotting_scene(deck_layout(deck;name=title),deck,slotting,theme,title)
+end
+
+function _slotting_scene(layout,deck,slotting,theme,title)
     flat = vec(collect(deck))
     order(lw) = (findfirst(p->p.name==slotting[lw][1].name,flat),slotting[lw][2] isa Integer ? slotting[lw][2] : LinearIndices(slots(slotting[lw][1]))[slotting[lw][2]])
     for lw in keys(slotting)

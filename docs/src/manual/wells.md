@@ -159,7 +159,9 @@ julia> stock(plate["B1"])
 ```
 
 With `CHESSRendering` loaded, `labware_scene` draws a heatmap of the quantity in each well, in µL, as a
-`CHESSRendering.Scene`. Empty wells count as zero.
+`CHESSRendering.Scene`. The picture follows the labware product: its footprint, the well centres and pitch from its
+slots and the well shape, with a generic plate drawn for whatever the product does not state. `well_grid(labware)`
+gives that geometry, and keywords such as `pitch` override it. Empty wells count as zero.
 
 ## Clearing a well
 

@@ -99,7 +99,7 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
     end 
 
     for target in targets
-        CHESSRendering.write_svg(joinpath(plt_image_dir,"$(CHESSCore.name(target)).svg"),labware_scene(target;grid=labware_grid(target),well_heatmap=true))
+        CHESSRendering.write_svg(joinpath(plt_image_dir,"$(CHESSCore.name(target)).svg"),labware_scene(target;well_heatmap=true))
     end
 
     
@@ -155,7 +155,7 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
                 mkdir(protocol_directory)
             end 
             write_instrument_files(protocol_directory,protocol_design,protocol_sources,protocol_targets,configs(pourcast)[c],slotting_dicts[p];kwargs...)
-            CHESSRendering.write_svg(joinpath(protocol_directory,"loading_instructions.svg"),slotting_scene(configs(pourcast)[c].deck,slotting_dicts[p]))
+            CHESSRendering.write_svg(joinpath(protocol_directory,"loading_instructions.svg"),slotting_scene(configs(pourcast)[c],slotting_dicts[p]))
             loading_df = slottingdict_to_df(slotting_dicts[p])
             CSV.write(joinpath(protocol_directory,"loading_table.csv"),loading_df)
 

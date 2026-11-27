@@ -94,7 +94,7 @@ A scheduling result can also be turned into steps directly. [`pourcast_steps`](@
 one `pourcast` step per instrument and deck layout of the result, each with its `handler`, `loading` and the
 `transfers` that layout performs. The `Pourfecto` method needs the lab's roles: the handler of each configuration is the
 one role of the configuration's location kind, the labware roles are found by identity, and the labware return to the
-`bench` role after the run. Each loading item has a `slot`, the deck position of the labware. Passing `Pourfecto.deck_layout` of the configuration's deck
+`bench` role after the run. Each loading item has a `slot`, the deck position of the labware. Passing `Pourfecto.deck_layout` of the configuration
 as the handler's entry in the `layouts` of `render_protocol` draws the deck with each labware in its position. The steps are stored in the protocol file, so the file does not depend on a registered result.
 
 `start_culture` and `autoclave` accept a well for `stock` and `vessel` and move the labware that holds it.
