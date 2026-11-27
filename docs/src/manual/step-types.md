@@ -75,7 +75,7 @@ the IDs `s.1`, `s.2` and so on, and every instruction records the path to its st
 | `kinetic_read` | `plate`, `read`, `interval`, `count`, `setup`, `reader`; optional `wells`, `unit`; `incubator` for `robotic`; `environment` for `reader_incubation` | Per time point a `read_plate` and a hold of at least `interval` between points. With `robotic`, each point moves the plate to the reader and back to the incubator. With `reader_incubation`, the environment is set on the reader and the plate moves in once. |
 | `autoclave` | `vessel`, `autoclave`, `temperature`, `pressure`, `time`; optional `return_to` | Move in, set temperature and pressure, activate, hold, deactivate, move to `return_to`, then observe that the vessel is sterile. |
 | `load_deck` | `items` (list of `child`, `parent` and optional `lock`); optional `instrument` | One move per item. |
-| `pourcast` | `cast` or `transfers` (list of `source`, `destination`, `quantity`; optional `class`, `configuration`, `aseptic`); optional `name`, `handler`, `program`, `image` (a picture of the deck layout, referenced by the markdown render), `loading` (list of `child`, `parent`; optional `return_to`, `lock`) | Three tasks: load the handler (the `loading` moves), run its program, unload (each `return_to` move). With `cast`, the transfers are those of a scheduling result registered under that name; with `transfers`, they are listed in the step. Exactly one of the two is required. The transfers are compiled one per well pair and grouped under the run. |
+| `pourcast` | `cast` or `transfers` (list of `source`, `destination`, `quantity`; optional `class`, `configuration`, `aseptic`); optional `name`, `handler`, `program`, `loading` (list of `child`, `parent`; optional `return_to`, `lock`, `slot`, the deck position of the labware) | Three tasks: load the handler (the `loading` moves), run its program, unload (each `return_to` move). With `cast`, the transfers are those of a scheduling result registered under that name; with `transfers`, they are listed in the step. Exactly one of the two is required. The transfers are compiled one per well pair and grouped under the run. |
 | `pourcast_run` | `transfers`; optional `name`, `handler`, `program` | The run task of a `pourcast`: the transfers, performed by `handler`. A `pourcast` produces it; it can also be used on its own. |
 
 ### Scheduling results
@@ -94,8 +94,8 @@ A scheduling result can also be turned into steps directly. [`pourcast_steps`](@
 one `pourcast` step per instrument and deck layout of the result, each with its `handler`, `loading` and the
 `transfers` that layout performs. The `Pourfecto` method needs the lab's roles: the handler of each configuration is the
 one role of the configuration's location kind, the labware roles are found by identity, and the labware return to the
-`bench` role after the run. With `image_dir`, a picture of each deck layout, drawn by `Pourfecto.slotting_scene` with the slot of each
-labware in its position, is written there and named in the step's `image` parameter. The steps are stored in the protocol file, so the file does not depend on a registered result.
+`bench` role after the run. Each loading item has a `slot`, the deck position of the labware. Passing `Pourfecto.deck_layout` of the configuration's deck
+as the handler's entry in the `layouts` of `render_protocol` draws the deck with each labware in its position. The steps are stored in the protocol file, so the file does not depend on a registered result.
 
 `start_culture` and `autoclave` accept a well for `stock` and `vessel` and move the labware that holds it.
 

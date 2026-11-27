@@ -20,7 +20,7 @@ RenderedStep(text::AbstractString, details::AbstractVector = String[]) =
 
 What a template receives besides the step: the `protocol`, the `format` (`:text` or `:markdown`) and the
 position of each top-level step, so that a step can refer to another by number, and the `image_dir` that
-[`render_image`](@ref) writes to (`nothing` when images are off). Templates write names and
+[`render_image`](@ref) writes to (`nothing` when images are off), and the `layouts` of the handlers. Templates write names and
 amounts with [`render_loc`](@ref), [`render_quantity`](@ref) and [`render_code`](@ref).
 """
 struct RenderContext
@@ -28,8 +28,9 @@ struct RenderContext
     format::Symbol
     numbers::Dict{String,Int}
     image_dir::Union{Nothing,String}
+    layouts::Dict{String,CHESSRendering.SlotLayout}
 end
-RenderContext(protocol, format, numbers) = RenderContext(protocol, format, numbers, nothing)
+RenderContext(protocol, format, numbers, image_dir = nothing) = RenderContext(protocol, format, numbers, image_dir, Dict{String,CHESSRendering.SlotLayout}())
 
 """
     render_code(rc, s) -> String
@@ -138,7 +139,7 @@ function _progress_text(pr::StepProgress)
 end
 
 """
-    render_protocol(p::Protocol; format=:markdown, progress=nothing, strict=false, image_dir=nothing) -> String
+    render_protocol(p::Protocol; format=:markdown, progress=nothing, strict=false, image_dir=nothing, layouts=Dict()) -> String
 
 Render `p` as a procedure. `format` is `:markdown` or `:text`. The header gives the name, revision and
 description, the protocols this stage follows (`after`) and the roles; the steps follow, numbered, each with its
@@ -153,13 +154,18 @@ state. With `strict=true`, a step whose type has no template of its own throws [
 
 With `image_dir` (markdown only), steps that have a picture, such as the deck layout of a `pourcast`, write it
 there as an SVG file and link it by file name, so the document is meant to be saved in the same directory.
+`layouts` maps a handler, as written in the step (its role name), to the `CHESSRendering.SlotLayout` of its deck.
+A deck is then drawn with that layout, with each loaded labware in the slot named by its `slot`, and a loading item
+without a slot, or with one the layout does not have, is an `ArgumentError`. A handler without a layout is drawn
+as a bench with one box per parent location.
 """
-function render_protocol(p::Protocol; format::Symbol = :markdown, progress = nothing, strict::Bool = false, image_dir = nothing)
+function render_protocol(p::Protocol; format::Symbol = :markdown, progress = nothing, strict::Bool = false, image_dir = nothing, layouts::AbstractDict = Dict{String,CHESSRendering.SlotLayout}())
     format in (:markdown, :text) || throw(ArgumentError("format must be :markdown or :text, got :$format"))
     md = format === :markdown
     isnothing(image_dir) || format === :markdown || throw(ArgumentError("image_dir needs format :markdown"))
     isnothing(image_dir) || mkpath(image_dir)
-    rc = RenderContext(p, format, Dict{String,Int}(s.id => i for (i, s) in enumerate(p.steps)), isnothing(image_dir) ? nothing : String(image_dir))
+    rc = RenderContext(p, format, Dict{String,Int}(s.id => i for (i, s) in enumerate(p.steps)), isnothing(image_dir) ? nothing : String(image_dir),
+                       Dict{String,CHESSRendering.SlotLayout}(String(k) => v for (k, v) in layouts))
     prog = _progress_lookup(progress)
     io = IOBuffer()
     title = string(p.name, " (revision ", p.revision, ")")
@@ -401,7 +407,26 @@ function _deck_scene(title, loading)
     return CHESSRendering.scene(CHESSRendering.SlotLayout(title, W, H + 6, slots); entries = entries, title = title)
 end
 
-_deck_svg(title, loading) = CHESSRendering.to_svg(_deck_scene(title, loading))
+# The deck of a handler drawn with its own layout: each loaded labware sits in the slot named by its `slot`.
+function _layout_scene(layout, title, loading)
+    entries = map(enumerate(loading)) do (i, m)
+        isnothing(m.slot) && throw(ArgumentError("loading item $i ($(locref_string(m.child))) has no slot, which the layout \"$(layout.name)\" needs"))
+        path = String.(split(m.slot, "/"))
+        try
+            CHESSRendering.find_slot(layout, path)
+        catch e
+            e isa KeyError || rethrow()
+            throw(ArgumentError("the layout \"$(layout.name)\" has no slot \"$(m.slot)\" for $(locref_string(m.child))"))
+        end
+        CHESSRendering.Entry(path, locref_string(m.child) * (m.lock === true ? " (locked)" : ""))
+    end
+    return CHESSRendering.scene(layout; entries = entries, title = title)
+end
+
+function _deck_svg(rc, handler, title, loading)
+    layout = isnothing(handler) ? nothing : get(rc.layouts, locref_string(handler), nothing)
+    return CHESSRendering.to_svg(isnothing(layout) ? _deck_scene(title, loading) : _layout_scene(layout, title, loading))
+end
 
 # The transfers of a run summed by source: "water 12 mL".
 function _transfer_totals(rc, transfers)
@@ -443,11 +468,9 @@ function _render_pourcast(step, x, rc)
     for m in x.loading
         isnothing(m.return_to) || push!(d, string("Unload: ", _move_line(rc, (child = m.child, parent = m.return_to, lock = nothing))))
     end
-    if !isnothing(x.image) && rc.format === :markdown
-        push!(d, string("![Deck layout", isnothing(x.handler) ? "" : string(" of ", locref_string(x.handler)), "](", x.image, ")"))
-    elseif !isempty(x.loading)
+    if !isempty(x.loading)
         nm = string(rc.protocol.name, "-", step.id, "-deck")
-        img = render_image(rc, nm, string("Deck layout", isnothing(x.handler) ? "" : string(" of ", locref_string(x.handler))), _deck_svg(string("Deck layout of ", isnothing(x.handler) ? step.id : locref_string(x.handler)), x.loading))
+        img = render_image(rc, nm, string("Deck layout", isnothing(x.handler) ? "" : string(" of ", locref_string(x.handler))), _deck_svg(rc, x.handler, string("Deck layout of ", isnothing(x.handler) ? step.id : locref_string(x.handler)), x.loading))
         isnothing(img) || push!(d, img)
     end
     nm = isnothing(x.name) ? "" : string(" ", render_code(rc, x.name))
