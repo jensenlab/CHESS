@@ -68,15 +68,14 @@ function generate_ledger_scale(path::AbstractString,N::Integer)
     A, B = lay.amendments, lay.slots
     plate_base, well_base, exp_base, n_loc = first(lay.plates), first(lay.plate_wells), lay.exp_base, lay.n_loc
 
-    exec("INSERT INTO LocationTypes(Name) VALUES ('Room'),('Incubator'),('Reservoir'),('WP96'),('Well200')")
+    exec("INSERT INTO LocationTypes(Name) VALUES ('GenericLocation'),('Well:1.0e9'),('WP96'),('Well:200.0')")
     exec("INSERT INTO Attributes(Attribute,BaseUnit) VALUES ('Temperature','°C'),('Humidity','percent')")
     exec("""
     WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM s WHERE i < $n_loc)
     INSERT INTO Locations(ID,Name,Type)
-    SELECT i, 'loc'||i, CASE WHEN i <= $LS_INCUBATORS THEN 'Incubator'
-                             WHEN i <= $(LS_INCUBATORS+LS_ROOMS) THEN 'Room'
-                             WHEN i < $plate_base THEN 'Reservoir'
-                             WHEN i < $well_base THEN 'WP96' ELSE 'Well200' END FROM s""")
+    SELECT i, 'loc'||i, CASE WHEN i <= $(LS_INCUBATORS+LS_ROOMS) THEN 'GenericLocation'
+                             WHEN i < $plate_base THEN 'Well:1.0e9'
+                             WHEN i < $well_base THEN 'WP96' ELSE 'Well:200.0' END FROM s""")
 
     # which kind of operation each slot holds
     exec("""
@@ -160,8 +159,8 @@ function generate_ledger_scale(path::AbstractString,N::Integer)
         D, src = LS_DEEP, lay.chain_source
         exec("""
         WITH RECURSIVE s(k) AS (SELECT 1 UNION ALL SELECT k+1 FROM s WHERE k < $D)
-        INSERT INTO Locations(ID,Name,Type) SELECT $src + k - 1, 'chain'||k, CASE WHEN k = 1 THEN 'Reservoir' ELSE 'Well200' END FROM s""")
-        exec("INSERT INTO Locations(ID,Name,Type) VALUES ($(src+D),'chain end','Well200')")
+        INSERT INTO Locations(ID,Name,Type) SELECT $src + k - 1, 'chain'||k, CASE WHEN k = 1 THEN 'Well:1.0e9' ELSE 'Well:200.0' END FROM s""")
+        exec("INSERT INTO Locations(ID,Name,Type) VALUES ($(src+D),'chain end','Well:200.0')")
         exec("""
         WITH RECURSIVE s(k) AS (SELECT 1 UNION ALL SELECT k+1 FROM s WHERE k < $D)
         INSERT INTO Ledger(ID,SequenceID,Time) SELECT $B + $A + k, $B + k, $LS_ORIGIN + ($B + $A + k)*0.01 FROM s""")

@@ -7,7 +7,8 @@ abstract type Mantis <: InstrumentModel end
 # CHESSLabConstants, treated the same as the other bottle kinds for Mantis's aspirate mechanism), and
 # :MantisBottle -- a labware kind that exists specifically to be Mantis-aspirate-only: since no other
 # instrument's own admissibility set lists it, it's automatically unschedulable everywhere else.
-const mantis_aspirate_kinds = Set([:Conical15,:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L,:MantisBottle])
+# :TipReservoir is a 200 uL tip loaded with sample; it goes straight into an LC3 position.
+const mantis_aspirate_kinds = Set([:Conical15,:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L,:MantisBottle,:TipReservoir])
 const mantis_dispense_kinds = Set([:WP96,:WP384,:brPCR96])
 
 ## Mantis Masks

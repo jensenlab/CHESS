@@ -198,5 +198,5 @@ export LabwareProduct, HeadProduct, InstrumentProduct, InstrumentConfiguration, 
 export Optics, Thermal, Gripping, Sealing, WellSpec, PartMaterial
 export register_facet!, compatibility_matrix, print_compatibility, physical, product_material, product_property, product_property_source
 public Head, Facet, RawFacet, unclaimed_facets, parse_facet, read_choice, facet, facet_source, facet_keys, heads, CompatibilityMatrix, CompatibilityRow
-public Occupant, Placement, Fit, holds, clears, cells_covered, pitch_matches, fit, stack_in, stack_out, cell_count
+public Occupant, Placement, Fit, holds, clears, cells_covered, pitch_matches, fit, without_geometry_warnings, stack_in, stack_out, cell_count
 end # module CHESSCore

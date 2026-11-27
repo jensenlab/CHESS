@@ -11,7 +11,7 @@ pitch_x = "30 mm"
 pitch_y = "30 mm"
 rows = 4
 cols = 1
-accepts = ["Conical50Bore"]
+accepts = ["Conical50Bore", "BottleSeat"]
 [layout.source]
 kind = "estimate"
 origin = "4 x 1 grid from the former registry; pitch is a placeholder"

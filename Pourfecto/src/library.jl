@@ -364,8 +364,8 @@ end
 const admitted_cache = IdDict{CHESSCore.Slot,Set{Symbol}}()
 function admitted(slot::CHESSCore.Slot)
     get!(admitted_cache,slot) do
-        # products without a declared shape log a geometry warning for every slot; the declared rule decides
-        Base.CoreLogging.with_logger(Base.CoreLogging.NullLogger()) do
+        # products without a declared shape would warn for every slot; the declared rule decides
+        CHESSCore.without_geometry_warnings() do
             Set{Symbol}(Symbol(p.name) for p in CHESSCore.entries(CHESSCore.LabwareProduct)
                 if any(r -> CHESSCore.fit(slot,CHESSCore.Occupant(p),CHESSCore.Placement(rotation=r)).allowed,slot.rotations))
         end

@@ -36,11 +36,14 @@ end
     load_directory(E, dir)
 
 Load every `.toml` file in `dir`, in name order, as entries of type `E` and register them. Returns the
-registered entries.
+registered entries. Unknown-geometry warnings from fit checks made during validation are not shown.
 """
 function load_directory(::Type{E},dir::AbstractString) where {E<:RegistryEntry}
     files = sort!(filter(f -> endswith(f,".toml"),readdir(dir;join=true)))
-    [register!(load_entry(E,f)) for f in files]
+    # validating a configuration fits its installed products; unknown geometry is expected in a library
+    without_geometry_warnings() do
+        [register!(load_entry(E,f)) for f in files]
+    end
 end
 
 """

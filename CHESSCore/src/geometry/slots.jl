@@ -19,18 +19,23 @@ struct Single <: SlotForm end
 A slot made of `rows` × `cols` cells, `pitch_x` apart along the columns and `pitch_y` along the rows. An
 occupant covers the cells of its own grid shape (a tube one cell, a strip of eight a column of eight), so
 fractional occupancy is derived from the cells covered. `pitch` may be given once for both directions.
+A pitch that is not known is `missing`: the fit checks that need it report unknown geometry and the
+declared rule decides.
 """
 struct CellGrid <: SlotForm
     rows::Int
     cols::Int
-    pitch_x::Float64
-    pitch_y::Float64
-    function CellGrid(rows::Integer,cols::Integer,pitch_x::Float64,pitch_y::Float64)
+    pitch_x::Union{Missing,Float64}
+    pitch_y::Union{Missing,Float64}
+    function CellGrid(rows::Integer,cols::Integer,pitch_x::Union{Missing,Float64},pitch_y::Union{Missing,Float64})
         rows >= 1 && cols >= 1 || throw(ArgumentError("a cell grid needs at least one row and one column, got $rows × $cols"))
-        new(rows,cols,_positive("pitch_x",pitch_x),_positive("pitch_y",pitch_y))
+        new(rows,cols,ismissing(pitch_x) ? missing : _positive("pitch_x",pitch_x),ismissing(pitch_y) ? missing : _positive("pitch_y",pitch_y))
     end
 end
-CellGrid(rows::Integer,cols::Integer,pitch_x::Unitful.Length,pitch_y::Unitful.Length) = CellGrid(rows,cols,_mm(pitch_x),_mm(pitch_y))
+_mm_or_missing(x) = ismissing(x) ? missing : _mm(x)
+CellGrid(rows::Integer,cols::Integer,pitch_x::Unitful.Length,pitch_y::Union{Missing,Unitful.Length}) = CellGrid(rows,cols,_mm(pitch_x),_mm_or_missing(pitch_y))
+CellGrid(rows::Integer,cols::Integer,pitch_x::Missing,pitch_y::Unitful.Length) = CellGrid(rows,cols,missing,_mm(pitch_y))
+CellGrid(rows::Integer,cols::Integer,pitch::Missing) = CellGrid(rows,cols,missing,missing)
 CellGrid(rows::Integer,cols::Integer,pitch::Unitful.Length) = CellGrid(rows,cols,pitch,pitch)
 
 """
@@ -57,7 +62,7 @@ Stack(capacity::Integer;ends=(:top,:bottom)) = Stack(capacity,ends)
 A position in a labware body or instrument deck. `centre` is `(x, y)` in the body's coordinates: the
 corner of the body at A1 is the origin, x runs along the columns and y along the rows (so the centre of
 A1 of a microplate is about `(14.38mm, 11.24mm)`). For a cell grid the centre is the centre of the whole
-grid. `form` is a [`SlotForm`](@ref).
+grid. A centre that is not known is `missing`. `form` is a [`SlotForm`](@ref).
 
 `envelope` is the [`Shape`](@ref) an occupant has to fit inside (a pocket, a bore, a well opening), seen
 from the slot's floor; `missing` when unknown. A `fused` slot holds a well built with the labware, takes
@@ -67,13 +72,13 @@ turns in degrees an occupant may be placed at, by default none.
 """
 struct Slot
     name::String
-    centre::NTuple{2,Float64}
+    centre::Union{Missing,NTuple{2,Float64}}
     form::SlotForm
     envelope::Union{Missing,Shape}
     fused::Bool
     accepts::Vector{String}
     rotations::Vector{Int}
-    function Slot(name::AbstractString,centre::NTuple{2,Float64},form::SlotForm,envelope,fused::Bool,accepts,rotations)
+    function Slot(name::AbstractString,centre::Union{Missing,NTuple{2,Float64}},form::SlotForm,envelope,fused::Bool,accepts,rotations)
         isempty(strip(name)) && throw(ArgumentError("a slot needs a name"))
         acc = String.(collect(accepts))
         rot = sort!(unique(Int.(collect(rotations))))
@@ -88,28 +93,29 @@ struct Slot
     end
 end
 function Slot(name::AbstractString,centre,form::SlotForm=Single();envelope=missing,fused::Bool=false,accepts=String[],rotations=[0])
-    Slot(name,(_mm(centre[1]),_mm(centre[2])),form,envelope,fused,accepts,rotations)
+    Slot(name,ismissing(centre) ? missing : (_mm(centre[1]),_mm(centre[2])),form,envelope,fused,accepts,rotations)
 end
 
 """
     cell_centre(slot, row, col)
 
 The `(x, y)` centre of cell `(row, col)` of a [`CellGrid`](@ref) slot, as Unitful lengths in the body's
-coordinates.
+coordinates; `missing` when the slot centre or the pitch is unknown.
 """
 function cell_centre(s::Slot,row::Integer,col::Integer)
     g = s.form
     g isa CellGrid || throw(ArgumentError("slot \"$(s.name)\" is not a cell grid"))
     1 <= row <= g.rows && 1 <= col <= g.cols || throw(BoundsError(s,(row,col)))
+    (ismissing(s.centre) || ismissing(g.pitch_x) || ismissing(g.pitch_y)) && return missing
     ((s.centre[1] + (col-(g.cols+1)/2)*g.pitch_x)*u"mm",(s.centre[2] + (row-(g.rows+1)/2)*g.pitch_y)*u"mm")
 end
 
 """
     slot_centre(slot)
 
-The `(x, y)` centre of `slot` as Unitful lengths.
+The `(x, y)` centre of `slot` as Unitful lengths, or `missing` when it is unknown.
 """
-slot_centre(s::Slot) = (s.centre[1]*u"mm",s.centre[2]*u"mm")
+slot_centre(s::Slot) = ismissing(s.centre) ? missing : (s.centre[1]*u"mm",s.centre[2]*u"mm")
 
 """
     validate_slots(slots)
@@ -146,15 +152,17 @@ end
 The explicit slots of a regular layout: `shape = (rows, cols)` single-position slots whose A1 centre is
 `origin = (x, y)` and whose centres are `pitch` apart (one length, or `(pitch_x, pitch_y)`). Slots are
 named `A1`, `A2`, ... by row letter and column number. The keywords are those of [`Slot`](@ref) and apply
-to every slot.
+to every slot. An `origin` or `pitch` that is `missing` leaves the centres that depend on it unknown (the
+origin slot `A1` is at the origin whatever the pitch).
 """
 function grid(origin,pitch,shape::Tuple{Integer,Integer};kwargs...)
     rows, cols = shape
     px, py = pitch isa Tuple ? pitch : (pitch,pitch)
-    x0, y0 = origin
     slots = Slot[]
     for r in 1:rows, c in 1:cols
-        push!(slots,Slot(row_letters(r)*string(c),(x0+(c-1)*px,y0+(r-1)*py),Single();kwargs...))
+        known = !ismissing(origin) && (c == 1 || !ismissing(px)) && (r == 1 || !ismissing(py))
+        centre = known ? ((c == 1 ? origin[1] : origin[1]+(c-1)*px),(r == 1 ? origin[2] : origin[2]+(r-1)*py)) : missing
+        push!(slots,Slot(row_letters(r)*string(c),centre,Single();kwargs...))
     end
     validate_slots(slots)
 end
@@ -163,13 +171,13 @@ end
     ring(centre, radius, count; start_angle=0, kwargs...)
 
 `count` single-position slots evenly spaced on a circle of `radius` around `centre = (x, y)`, as in a
-carousel or a tube holder. The first is at `start_angle` degrees measured from the +x axis towards +y;
+carousel or a tube holder (`missing` for an unknown centre or radius). The first is at `start_angle` degrees measured from the +x axis towards +y;
 slots are named `1` to `count`. The keywords are those of [`Slot`](@ref).
 """
 function ring(centre,radius,count::Integer;start_angle::Real=0,kwargs...)
     count >= 1 || throw(ArgumentError("a ring needs at least one slot, got $count"))
-    cx, cy = centre
-    slots = [Slot(string(i),(cx+radius*cosd(start_angle+360*(i-1)/count),cy+radius*sind(start_angle+360*(i-1)/count)),Single();kwargs...) for i in 1:count]
+    known = !ismissing(centre) && !ismissing(radius)
+    slots = [Slot(string(i),known ? (centre[1]+radius*cosd(start_angle+360*(i-1)/count),centre[2]+radius*sind(start_angle+360*(i-1)/count)) : missing,Single();kwargs...) for i in 1:count]
     validate_slots(slots)
 end
 
@@ -197,6 +205,10 @@ The slot list in the array of tables `[[key]]`, or `missing` when absent and not
 is either one explicit slot or a builder that expands to several. Common keys: `fused` (default false),
 `accepts` (interface names), `rotations` (degrees, default `[0]`) and `[key.envelope]` (a shape, see
 [`read_shape`](@ref)). Slot lists must have unique names.
+
+A position or pitch that is not known is left out: omit `x` and `y` (both), `pitch_x` and `pitch_y`, a
+builder's `origin_x` and `origin_y`, `centre_x` and `centre_y`, or `radius`. The slot then has an unknown
+centre or pitch, which fit checks treat as unknown geometry (a warning, and the declared rule decides).
 
 ```toml
 [[slots]]                     # explicit single slot
@@ -271,17 +283,23 @@ function _read_slot_table(t::Fields)
     envelope = read_shape(t,"envelope")
     common = (; envelope, fused, accepts, rotations)
     mm(k;required=true) = read_quantity(t,k,u"mm";required)
+    # a pair of keys that is either given together or left out (unknown)
+    function pair(kx,ky)
+        x, y = mm(kx;required=false), mm(ky;required=false)
+        ismissing(x) == ismissing(y) || fail(t,ismissing(x) ? kx : ky,"give \"$kx\" and \"$ky\" together, or neither when the value is unknown")
+        ismissing(x) ? missing : (x,y)
+    end
     guard(f) = try f() catch e; e isa ArgumentError ? fail(t,nothing,e.msg) : rethrow() end
     if builder === missing
         name = read_string(t,"name")
-        centre = (mm("x"),mm("y"))
+        centre = pair("x","y")
         form = read_string(t,"form";required=false)
         form === missing && (form = "single")
         if form == "single"
             guard(() -> [Slot(name,centre,Single();common...)])
         elseif form == "cell_grid"
             rows = read_integer(t,"rows";required=true); cols = read_integer(t,"cols";required=true)
-            guard(() -> [Slot(name,centre,CellGrid(rows,cols,mm("pitch_x"),mm("pitch_y"));common...)])
+            guard(() -> [Slot(name,centre,CellGrid(rows,cols,mm("pitch_x";required=false),mm("pitch_y";required=false));common...)])
         elseif form == "stack"
             capacity = read_integer(t,"capacity";required=true)
             ends = read_strings(t,"ends")
@@ -290,18 +308,18 @@ function _read_slot_table(t::Fields)
             fail(t,"form","unknown slot form \"$form\"; use single, cell_grid or stack")
         end
     elseif builder == "grid"
-        origin = (mm("origin_x"),mm("origin_y"))
-        pitch = (mm("pitch_x"),mm("pitch_y"))
+        origin = pair("origin_x","origin_y")
+        pitch = (mm("pitch_x";required=false),mm("pitch_y";required=false))
         rows = read_integer(t,"rows";required=true); cols = read_integer(t,"cols";required=true)
         guard(() -> grid(origin,pitch,(rows,cols);common...))
     elseif builder == "ring"
-        centre = (mm("centre_x"),mm("centre_y"))
-        radius = mm("radius"); count = read_integer(t,"count";required=true)
+        centre = pair("centre_x","centre_y")
+        radius = mm("radius";required=false); count = read_integer(t,"count";required=true)
         start = read_integer(t,"start_angle";default=0)
         guard(() -> ring(centre,radius,count;start_angle = start,common...))
     elseif builder == "pile"
         name = read_string(t,"name")
-        centre = (mm("x"),mm("y"))
+        centre = pair("x","y")
         capacity = read_integer(t,"capacity";required=true)
         ends = read_strings(t,"ends")
         guard(() -> [pile(name,centre,capacity;ends = isempty(ends) ? (:top,:bottom) : ends,common...)])

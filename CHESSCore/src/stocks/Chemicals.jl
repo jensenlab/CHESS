@@ -123,12 +123,16 @@ end
 # fields weren't given in exactly the same unit every time it was constructed. Confirmed live: this
 # is exactly what happened round-tripping a Gas reagent through the database, which canonicalizes
 # density to g/mL on upload.
+#
+# The hash is also stable across builds of CHESSCore and Julia sessions: it covers the stripped number in the
+# canonical unit (Unitful hashes a quantity through its unit and dimension types, whose hash is not stable), the
+# string name of the reagent type (not the type) and the reagent name.
 _hash_canon(x::Missing) = x
-_hash_canon(x::Unitful.MolarMass) = uconvert(u"g/mol",x)
-_hash_canon(x::Unitful.Density) = uconvert(u"g/mL",x)
+_hash_canon(x::Unitful.MolarMass) = Float64(ustrip(u"g/mol",x))
+_hash_canon(x::Unitful.Density) = Float64(ustrip(u"g/mL",x))
 
 Base.:(==)(a::T,b::T) where T<:Reagent = a.name==b.name && isequal(a.molecular_weight,b.molecular_weight) && isequal(a.density,b.density)
-Base.hash(a::Reagent,h::UInt) = hash(typeof(a),hash(a.name,hash(_hash_canon(a.molecular_weight),hash(_hash_canon(a.density),h))))
+Base.hash(a::Reagent,h::UInt) = hash(String(nameof(typeof(a))),hash(a.name,hash(_hash_canon(a.molecular_weight),hash(_hash_canon(a.density),h))))
 
 """
     struct Species

@@ -70,7 +70,22 @@ slot accepts. Geometry alone is never enough, and a fused slot accepts nothing.
 """
 holds(s::Slot,o::Occupant) = any(i -> i in s.accepts,o.interfaces)
 
-_warn_unknown(slot::Slot,what::AbstractString) = @warn "Unknown geometry: $what for slot \"$(slot.name)\"; the declared rule decides" maxlog=100
+# true while `without_geometry_warnings` is running its function
+const _geometry_warnings_off = Base.ScopedValues.ScopedValue(false)
+
+"""
+    without_geometry_warnings(f)
+
+Call `f()` with the "Unknown geometry" warnings of [`fit`](@ref), [`clears`](@ref) and
+[`pitch_matches`](@ref) turned off. The verdicts are unchanged. Library loading and deck derivation use it,
+since many products have no shape yet; an explicit fit check outside it warns.
+"""
+without_geometry_warnings(f) = Base.ScopedValues.with(f,_geometry_warnings_off => true)
+
+function _warn_unknown(slot::Slot,what::AbstractString)
+    _geometry_warnings_off[] && return nothing
+    @warn "Unknown geometry: $what for slot \"$(slot.name)\"; the declared rule decides" maxlog=100
+end
 
 const _tol = 1e-6
 
@@ -109,7 +124,12 @@ function clears(s::Slot,o::Occupant,p::Placement=Placement())
     if s.form isa CellGrid
         g = s.form
         r, c = _cells_dims(s,o,p.rotation)
-        push!(results,_fits(out,Rect(c*g.pitch_x,r*g.pitch_y)))
+        if ismissing(g.pitch_x) || ismissing(g.pitch_y)
+            _warn_unknown(s,"the cell pitch of the slot")
+            push!(results,missing)
+        else
+            push!(results,_fits(out,Rect(c*g.pitch_x,r*g.pitch_y)))
+        end
     end
     any(x -> x === false,results) ? false : any(ismissing,results) ? missing : true
 end
@@ -137,7 +157,7 @@ end
 
 Whether the occupant's well pitch equals the cell pitch of a [`CellGrid`](@ref) slot (within 0.1 mm). An
 occupant of one cell has no pitch to match and gives `true`. Returns `missing`, with a warning, when the
-occupant covers several cells and its pitch is unknown.
+occupant covers several cells and its pitch or the slot's cell pitch is unknown.
 """
 function pitch_matches(s::Slot,o::Occupant)
     g = s.form
@@ -145,6 +165,10 @@ function pitch_matches(s::Slot,o::Occupant)
     needx, needy = o.cols > 1, o.rows > 1
     if (needx && ismissing(o.pitch_x)) || (needy && ismissing(o.pitch_y))
         _warn_unknown(s,"the occupant's well pitch")
+        return missing
+    end
+    if (needx && ismissing(g.pitch_x)) || (needy && ismissing(g.pitch_y))
+        _warn_unknown(s,"the cell pitch of the slot")
         return missing
     end
     (!needx || abs(o.pitch_x-g.pitch_x) <= 0.1) && (!needy || abs(o.pitch_y-g.pitch_y) <= 0.1)

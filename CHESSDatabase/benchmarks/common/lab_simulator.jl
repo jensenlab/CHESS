@@ -2,12 +2,13 @@
 # under CHESSDatabase/benchmarks/*/ -- not a package itself, mirroring the plain-script style of
 # Pourfecto/benchmarks/*/generate_problem.jl.
 #
-# Builds lab fixtures against CHESSLabConstants (the registered template lab: real LocationKinds,
+# Builds lab fixtures against CHESSLabConstants (the registered template lab: real labware products,
 # reagents, and units -- no ad-hoc fixture registration needed, unlike
 # CHESSDatabase/test/build_test_database.jl's custom TestChemOrg module) and drives them through
 # CHESSDatabase's ledger via `upload`. Kinds/reagents/attributes registered by CHESSLabConstants are
-# looked up with the collision-safe `loc"..."`/`rgt"..."`/`attr"..."` string macros, since
-# `@location_kind`/`@reagent`/`@attribute` don't export the names they define.
+# looked up with the collision-safe `loc"..."`/`rgt"..."`/`attr"..."` string macros. Labware is a
+# registered product (`loc"WP96"`); places with no modeled structure (lab, room, bench, shelf) are
+# plain name-only locations.
 
 using CHESSCore, CHESSDatabase, CHESSLabConstants, Unitful, Dates, Random
 
@@ -78,12 +79,12 @@ ever be created afterward, keeps every bottle's real cache point at or after eve
 own baseline, sidestepping that ordering trap for any well this lab ever reconstructs.
 """
 function build_realistic_lab(; n_bottles::Int=20, n_intermediate_plates::Int=60, n_assay_plates::Int=20)
-    lab = generate_location(loc"Lab", "Benchmark Lab")
-    reagent_room = generate_location(loc"Room", "Reagent Room")
-    intermediate_bench = generate_location(loc"Bench", "Intermediate Bench")
-    assay_bench = generate_location(loc"Bench", "Assay Bench")
-    shelf_a = generate_location(loc"Shelf", "Shelf A")
-    shelf_b = generate_location(loc"Shelf", "Shelf B")
+    lab = generate_location("Benchmark Lab")
+    reagent_room = generate_location("Reagent Room")
+    intermediate_bench = generate_location("Intermediate Bench")
+    assay_bench = generate_location("Assay Bench")
+    shelf_a = generate_location("Shelf A")
+    shelf_b = generate_location("Shelf B")
     upload(move_into!, lab, reagent_room)
     upload(move_into!, lab, intermediate_bench)
     upload(move_into!, lab, assay_bench)
@@ -250,8 +251,8 @@ on demand as `extend_chain!` is called) specifically so this ordering can hold f
 chain, not just the ones that existed when the source was cached.
 """
 function start_transfer_chain(max_n::Int)
-    lab = generate_location(loc"Lab", "Chain Lab")
-    room = generate_location(loc"Room", "Chain Room")
+    lab = generate_location("Chain Lab")
+    room = generate_location("Chain Room")
     upload(move_into!, lab, room)
 
     bottle = generate_location(loc"Bottle1L", "Chain Source Bottle")

@@ -7,6 +7,7 @@ const _ProductWithSlots = Union{LabwareProduct,HeadProduct}
 function _own_grid(p::LabwareProduct)
     fused = [s for s in p.slots if s.fused]
     isempty(fused) && return 1, 1, missing, missing
+    any(s -> ismissing(s.centre),fused) && return 1, 1, missing, missing
     xs = sort!(unique(round.(first.(getfield.(fused,:centre));digits=4)))
     ys = sort!(unique(round.(last.(getfield.(fused,:centre));digits=4)))
     length(xs)*length(ys) == length(fused) || return 1, 1, missing, missing
