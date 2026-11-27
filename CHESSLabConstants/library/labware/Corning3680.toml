@@ -1,0 +1,64 @@
+# Corning 3680: 384-well clear flat-bottom polystyrene microplate, not treated.
+# Stated by the Corning e-catalog page (Corning e-catalog product page 3680, retrieved 2026-11): volumes, colour, material, sterility.
+# Estimated: plate height and well shape. The page gives no dimensions and the Corning dimension drawing could
+# not be read; the estimates are Corning's family figures for this plate format, taken from search-result
+# summaries of Corning's sheets, not from a sheet for this part. Replace them when the sheet is read.
+vendor = "Corning"
+catalog_number = "3680"
+product_name = "Corning 384-well clear flat bottom polystyrene microplate, not treated, with lid, sterile (20 per bag, 100 per case)"
+notes = "Not tissue-culture treated. Recommended working volume is 20 to 80 µL; the entry records the upper end. The well grid is the ANSI/SLAS standard layout, not a Corning drawing of this part. Retailer part numbers reported by a web search (Thomas Scientific 6972A10, Fisher 10544961) were not confirmed on Corning pages and are not recorded."
+interfaces = ["SBSFootprint"]
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "14.22 mm"
+[body.source]
+kind = "estimate"
+origin = "footprint of ANSI/SLAS 1-2004; height 14.22 mm is Corning's figure for the 384-well plate family (search-result summary of Corning's dimension sheets), not a sheet for catalog 3680"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "12.13 mm"
+origin_y = "8.99 mm"
+pitch_x = "4.5 mm"
+pitch_y = "4.5 mm"
+rows = 16
+cols = 24
+fused = true
+[layout.source]
+kind = "document"
+document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
+revision = "2004"
+[well]
+capacity = "112 µL"
+working_volume = "80 µL"
+[well.shape]
+kind = "box"
+length = "3.63 mm"
+width = "3.63 mm"
+height = "11.56 mm"
+[well.source]
+kind = "estimate"
+origin = "capacity 112 µL and working volume 20-80 µL are stated on the Corning e-catalog product page 3680; the well shape is estimated: square well of 3.63 mm at the top, 11.56 mm deep (Corning figure for the standard 384-well flat-bottom plate from a search-result summary of the dimension sheet; the 2.67 to 2.82 mm bottom figure reported by sources is not modelled, so the box is an upper envelope)"
+[materials.body]
+material = "polystyrene"
+[materials.body.source]
+kind = "document"
+document = "Corning e-catalog product page 3680 (product name: polystyrene)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Corning e-catalog product page 3680 (Sterile: Yes; Lids Included: Yes)"
+revision = "retrieved 2026-11"
+[optics]
+wall_colour = "clear"
+bottom = "clear"
+bottom_material = "polystyrene"
+[optics.source]
+kind = "document"
+document = "Corning e-catalog product page 3680 (Plate Color: Clear; Well Bottom: Flat, Clear)"
+revision = "retrieved 2026-11"
