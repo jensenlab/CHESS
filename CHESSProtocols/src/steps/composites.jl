@@ -554,22 +554,24 @@ const POURCAST_RUN_STEP = FunctionStepType("pourcast_run", 1;
 # A Pourcast enters as one step and becomes three tasks: load the handler, run its program, unload. The transfers come
 # either from a registered in-memory scheduling result (`cast`, read with `pourcast_transfers`) or inline
 # (`transfers`). Each `loading` item moves `child` onto `parent` (a deck position) and, with `return_to`, back again
-# in the unload.
+# in the unload. An optional `slot` names where on the handler's deck the labware sits, as the slot names of a
+# deck layout joined by "/", for the picture of the deck (see `render_protocol`).
 const POURCAST_STEP = FunctionStepType("pourcast", 1;
     parse = (step, ctx) -> begin
         p = step.params
-        _only!(p, "name", "handler", "program", "loading", "transfers", "cast", "image")
+        _only!(p, "name", "handler", "program", "loading", "transfers", "cast")
         haskey(p, "cast") != haskey(p, "transfers") || throw(StepError("a pourcast step needs exactly one of \"cast\" and \"transfers\""))
         loading = haskey(p, "loading") ? map(1:length(_list(p, "loading"))) do i
-            it = _item(p, "loading", i, "child", "parent", "return_to", "lock")
+            it = _item(p, "loading", i, "child", "parent", "return_to", "lock", "slot")
             (child = _param(ctx, it, "child", :loc; label = "loading[$i].child"),
              parent = _param(ctx, it, "parent", :loc; label = "loading[$i].parent"),
              return_to = _param(ctx, it, "return_to", :loc; label = "loading[$i].return_to", default = nothing),
-             lock = _param(ctx, it, "lock", :bool; label = "loading[$i].lock", default = nothing))
+             lock = _param(ctx, it, "lock", :bool; label = "loading[$i].lock", default = nothing),
+             slot = _param(ctx, it, "slot", :string; label = "loading[$i].slot", default = nothing))
         end : []
         transfers = haskey(p, "transfers") ? _parse_pour_transfers(ctx, p, "transfers") : []
         (name = _param(ctx, p, "name", :string; default = nothing), handler = _param(ctx, p, "handler", :loc; default = nothing),
-         program = _param(ctx, p, "program", :string; default = nothing), image = _param(ctx, p, "image", :string; default = nothing),
+         program = _param(ctx, p, "program", :string; default = nothing),
          cast = _param(ctx, p, "cast", :string; default = nothing), loading = loading, transfers = transfers)
     end,
     bind = (x, ctx) -> begin

@@ -3,13 +3,13 @@
 
 Restores the `CHESSQC`-era QC plotting (`plot_plate_data`/`plot_control_data`), generalized onto
 the `(data, present, role_masks)` shape `correct.jl`'s `_plate_role_data` already builds, and drawn
-on `LabwarePlotting`'s shared grid skeleton rather than a bare `heatmap`/categorical `scatter`. Loads
-only when `LabwarePlotting` is also `using`'d -- `CHESSProcessing`'s base package has no `Plots`
+on `CHESSRendering`'s shared grid skeleton rather than a bare `heatmap`/categorical `scatter`. Loads
+only when `CHESSRendering` is also `using`'d -- `CHESSProcessing`'s base package has no
 dependency.
 """
 module CHESSProcessingPlottingExt
 
-using CHESSProcessing, LabwarePlotting, PlateMaps, RunMaps, Plots
+using CHESSProcessing, CHESSRendering, PlateMaps, RunMaps
 
 import CHESSProcessing: _plate_role_data
 
@@ -19,15 +19,15 @@ function CHESSProcessing.plot_plate_data(run_map::RunMap, plate_maps::AbstractVe
                                           nodes::Union{Nothing,AbstractVector}=nothing)
     relation_types = Symbol.(relations)
     allowed = nodes === nothing ? nothing : Set(nodes)
-    results = Dict{String,Plots.Plot}()
+    results = Dict{String,CHESSRendering.Scene}()
 
     for (label,pm) in plate_maps
         data,present,_,_ = _plate_role_data(pm,run_map,values,relation_types,allowed)
         any(present) || continue
         masked = [present[I] ? data[I] : NaN for I in CartesianIndices(data)]
-        plt = LabwarePlotting.plot_grid(pm.wells)
-        LabwarePlotting.plot_heatmap!(plt,masked)
-        results[string(label)] = plt
+        R,C = size(pm.wells)
+        results[string(label)] = CHESSRendering.grid_scene(CHESSRendering.WellGrid(R,C);values=masked,
+            states=[pm.wells[I] ? nothing : :inactive for I in CartesianIndices(pm.wells)],title=string(label))
     end
     return results
 end
@@ -39,8 +39,8 @@ function CHESSProcessing.plot_control_data(run_map::RunMap, plate_maps::Abstract
     relation_types = Symbol.(relations)
     allowed = nodes === nothing ? nothing : Set(nodes)
     categories = vcat(relation_types,[:run])
-    colors = LabwarePlotting.role_palette(categories)
-    results = Dict{String,Plots.Plot}()
+    colors = CHESSRendering.role_palette(categories)
+    results = Dict{String,CHESSRendering.Scene}()
 
     for (label,pm) in plate_maps
         data,present,role_masks,_ = _plate_role_data(pm,run_map,values,relation_types,allowed)
@@ -56,10 +56,7 @@ function CHESSProcessing.plot_control_data(run_map::RunMap, plate_maps::Abstract
             push!(cs,colors[category])
         end
 
-        plt = Plots.scatter(xs,ys;color=cs,legend=false,grid=false,
-                             xticks=(1:length(categories),string.(categories)),
-                             xlims=(0.5,length(categories)+0.5))
-        results[string(label)] = plt
+        results[string(label)] = CHESSRendering.scatter_scene(string.(categories),xs,ys;colors=cs,title=string(label))
     end
     return results
 end

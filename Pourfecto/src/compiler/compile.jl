@@ -60,7 +60,7 @@ where `<config_type> = string(get_config_type(configs(pourcast)[c]))` and
 - `packing_method::Function = packing_greedy`: Packing/slotting routine called as
   `packing_method(slotting_pairs, config)`. It must return a collection of
   slotting dictionaries (one per generated protocol).
-- `kwargs...`: Forwarded keyword arguments passed to `write_instrument_files(...)` and `plot_slotting(...)`.
+- `kwargs...`: Forwarded keyword arguments passed to `write_instrument_files(...)`.
 
 
 # Side Effects
@@ -99,8 +99,7 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
     end 
 
     for target in targets
-        p = plot_labware(target;well_heatmap=true)
-        savefig(p,joinpath(plt_image_dir,"$(CHESSCore.name(target)).png"))
+        CHESSRendering.write_svg(joinpath(plt_image_dir,"$(CHESSCore.name(target)).svg"),labware_scene(target;well_heatmap=true))
     end
 
     
@@ -156,8 +155,7 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
                 mkdir(protocol_directory)
             end 
             write_instrument_files(protocol_directory,protocol_design,protocol_sources,protocol_targets,configs(pourcast)[c],slotting_dicts[p];kwargs...)
-            plt = plot_slotting(configs(pourcast)[c].deck,slotting_dicts[p];kwargs...)
-            savefig(plt,joinpath(protocol_directory,"loading_instructions.png"))
+            CHESSRendering.write_svg(joinpath(protocol_directory,"loading_instructions.svg"),slotting_scene(configs(pourcast)[c],slotting_dicts[p]))
             loading_df = slottingdict_to_df(slotting_dicts[p])
             CSV.write(joinpath(protocol_directory,"loading_table.csv"),loading_df)
 

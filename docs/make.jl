@@ -88,7 +88,7 @@ makedocs(
     ],
 )
 
-# The CHESS, Pourfecto, PlateMaps, and LabwarePlotting workflows all push to the same gh-pages
+# The CHESS, Pourfecto, PlateMaps, and CHESSRendering workflows all push to the same gh-pages
 # branch, so a push can lose a race with another workflow. deploydocs fetches the current gh-pages
 # on every call, so calling it again picks up the other push.
 for attempt in 1:5

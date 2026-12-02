@@ -54,7 +54,7 @@ pms = schedule_platemap(wells, rm, (:positive, :negative))
 pm = only(pms)
 
 describe(pm, rm, :run1)   # (registered=true, outgoing_roles=[...], incoming_roles=[...], ...)
-plot(pm, rm)              # role-colored layout
+plate_scene(pm, rm)       # role-colored layout, a CHESSRendering scene
 DataFrame(pm, rm)         # joined well + role/metadata view
 ```
 

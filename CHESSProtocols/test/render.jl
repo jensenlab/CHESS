@@ -175,13 +175,20 @@ end
         @test !occursin("![", render_protocol(p))
         @test_throws ArgumentError render_protocol(p; format = :text, image_dir = dir)
     end
-    # a given image is referenced as it is, in place of the drawn layout, and only in markdown
-    q = Protocol("deck", [ST("pc", "pourcast"; handler = "reader", image = "layouts/pc.png",
-                             loading = [Dict("child" => "plate", "parent" => "bench")],
+    # a layout for the handler draws the deck with each labware in its slot
+    layout = CHESSProtocols.CHESSRendering.SlotLayout("reader deck", 300, 110,
+        [CHESSProtocols.CHESSRendering.sbs_slot("left", 75, 55), CHESSProtocols.CHESSRendering.sbs_slot("right", 225, 55)])
+    q = Protocol("deck", [ST("pc", "pourcast"; handler = "reader",
+                             loading = [Dict("child" => "plate", "parent" => "bench", "slot" => "left"),
+                                        Dict("child" => "a", "parent" => "bench", "slot" => "right")],
                              transfers = [Dict("source" => "water/A1", "destination" => "plate/A1", "quantity" => "1 mL")])]; roles = ROLE_NAMES)
     mktempdir() do dir
-        @test occursin("![Deck layout of reader](layouts/pc.png)", render_protocol(q; image_dir = dir))
-        @test isempty(readdir(dir))
-        @test !occursin("layouts/pc.png", render_protocol(q; format = :text))
+        render_protocol(q; image_dir = dir, layouts = Dict("reader" => layout))
+        svg = read(joinpath(dir, "deck-pc-deck.svg"), String)
+        @test occursin(">left<", svg) && occursin(">right<", svg) && occursin(">plate<", svg)
+        bad = Protocol("deck", [ST("pc", "pourcast"; handler = "reader",
+                                   loading = [Dict("child" => "plate", "parent" => "bench", "slot" => "middle")],
+                                   transfers = [Dict("source" => "water/A1", "destination" => "plate/A1", "quantity" => "1 mL")])]; roles = ROLE_NAMES)
+        @test_throws ArgumentError render_protocol(bad; image_dir = dir, layouts = Dict("reader" => layout))
     end
 end

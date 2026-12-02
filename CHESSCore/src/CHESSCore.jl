@@ -166,7 +166,7 @@ export occupancy, children, children_named
 # `parent` generic (see the comment above Base.parent(x::Location) in Location.jl).
 export can_move_into, move_into!, remove_from_parent!
 #labware
-export shape, vendor, catalog, wells, stocks, add_stock!, plot_well_heatmap!
+export shape, vendor, catalog, wells, stocks, add_stock!, well_grid, labware_scene
 #wells
 export wellcapacity, stock, is_sterile, sterilize!,transfer!, discard!, drain!,deposit!,withdraw!
 # dataframe interop

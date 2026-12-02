@@ -6,7 +6,7 @@ set -e
 (cd CHESSParsers && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd RunMaps && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd PlateMaps && julia --project=. -e 'using Pkg; Pkg.test()')
-(cd LabwarePlotting && julia --project=. -e 'using Pkg; Pkg.test()')
+(cd CHESSRendering && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd CHESSExperiments && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd CHESSProtocols && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd CHESSProcessing && julia --project=. -e 'using Pkg; Pkg.test()')

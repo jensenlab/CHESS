@@ -1,19 +1,19 @@
-name: LabwarePlotting Documentation
+name: CHESSRendering Documentation
 
 on:
   push:
     branches: [main]
     tags: ['v*']
     paths:
-      - 'LabwarePlotting/**'
-      - '.github/workflows/docs-labwareplotting.yml'
+      - 'CHESSRendering/**'
+      - '.github/workflows/docs-chessrendering.yml'
   pull_request:
     paths:
-      - 'LabwarePlotting/**'
-      - '.github/workflows/docs-labwareplotting.yml'
+      - 'CHESSRendering/**'
+      - '.github/workflows/docs-chessrendering.yml'
 
 concurrency:
-  group: docs-labwareplotting-${{ github.ref }}
+  group: docs-chessrendering-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,24 +31,24 @@ jobs:
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
         with:
-          project: LabwarePlotting
+          project: CHESSRendering
       - name: Install GitHubActions.jl logger
         run: |
           using Pkg
           Pkg.activate("docs-logger-env"; shared=true)
           Pkg.add(Pkg.PackageSpec(name="GitHubActions", version="0.1"))
         shell: julia --color=yes {0}
-      - name: Instantiate LabwarePlotting docs environment
-        run: julia --project=LabwarePlotting/docs -e 'using Pkg; Pkg.instantiate()'
-      - name: Build and deploy LabwarePlotting docs
+      - name: Instantiate CHESSRendering docs environment
+        run: julia --project=CHESSRendering/docs -e 'using Pkg; Pkg.instantiate()'
+      - name: Build and deploy CHESSRendering docs
         run: |
-          julia --project=LabwarePlotting/docs -e '
+          julia --project=CHESSRendering/docs -e '
               @eval Module() begin
                   push!(LOAD_PATH, "@docs-logger-env")
                   import Logging, GitHubActions
                   Logging.global_logger(GitHubActions.GitHubActionsLogger())
                   pop!(LOAD_PATH)
               end
-              include("LabwarePlotting/docs/make.jl")'
+              include("CHESSRendering/docs/make.jl")'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,13 +1,12 @@
 module Pourfecto
 
-using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, Plots, LabwarePlotting, Random, CSV , Dates, TextWrap, Preferences
+using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, CHESSRendering, Random, CSV , Dates, Preferences
 
 import InteractiveUtils: subtypes
 import JSONTables: objecttable, jsontable
 import StructUtils: lowerkey
 import UUIDs: uuid4
-import Plots: plot
-import LabwarePlotting: circle, square, place_shape!, letter_code
+import CHESSRendering: letter_code
 
 
 
@@ -81,7 +80,6 @@ end
 include("./compiler/adverbs_verbs.jl")
 include("./compiler/slotting.jl")
 include("./compiler/batching.jl")
-include("plotting/plotting.jl")
 include("./compiler/helpers.jl")
 include("./instruments/SingleChannel.jl")
 include("./instruments/Human.jl")
@@ -94,6 +92,7 @@ include("./instruments/Mantis.jl")
 include("./instruments/Tempest.jl")
 include("json_interface.jl")
 include("library.jl")
+include("plotting/plotting.jl")
 include("./compiler/nimbus_four_channel.jl")
 include("./compiler/compile.jl")
 include("test_utils.jl")
@@ -188,7 +187,7 @@ export Pourcast, flows, transfers , slacks , planned_stocks , target_stocks, sou
 
 export json_to_pourcast, pourcast_to_json # json interface 
 
-export plot , plot_labware , plot_flows # visualization
+export flow_scene , flow_scenes , deck_layout , slotting_scene # visualization
 
 export compile # compiler 
 export protocol_steps, human_configuration # the plan as data, and the human instrument

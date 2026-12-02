@@ -1,6 +1,6 @@
 module PlateMapsRunMapsExt
 
-using PlateMaps, RunMaps, DataFrames, LabwarePlotting, Plots
+using PlateMaps, RunMaps, DataFrames, CHESSRendering
 
 # --- edges adapter -----------------------------------------------------------------------------
 # RunMap.edges() returns (run, linked_run, relation_type, metadata) NamedTuples -- almost exactly
@@ -71,38 +71,32 @@ PlateMaps.describe(pm::PlateMap,rm::RunMap,i,j) = PlateMaps.describe(pm,rm,Carte
 # --- role-aware visualization ---------------------------------------------------------------------
 
 """
-    plot(pm::PlateMap, rm::RunMap; role_color_dict=Dict(:positive=>"blue",:negative=>"red",:blank=>"black"),
-         inactive="darkgray", empty_color="white", default_color="steelblue",
-         group_palette::String="Pastel2")
+    plate_scene(pm::PlateMap, rm::RunMap; role_color_dict=Dict(:positive=>"blue",:negative=>"red",:blank=>"black"),
+                default_color="steelblue", group_palette::String="Pastel2", theme=:light, title="")
+        -> CHESSRendering.Scene
 
-Group-and-control-aware layout visualization: every occupied well is filled with its separable
-group's color (one color per `RunMaps.components(rm)`, from `group_palette` -- runs sharing a control
-land in the same component/color, by design, since `RunMaps` doesn't distinguish "shared" controls
-structurally). Any well serving a role that's a key of `role_color_dict` (default `:positive`/
-`:negative`/`:blank`) additionally gets a fixed-color halo frame (see [`LabwarePlotting.plot_grid!`]
-(@ref)) in that role's color, regardless of which group it belongs to -- so controls are always
-recognizable by a consistent color, with the group color still visible in the halo's inset. An
-occupant that isn't a registered `rm` node at all (no group to assign) falls back to `default_color`.
+Group-and-control-aware layout picture: every occupied well is filled with its separable group's color (one
+color per `RunMaps.components(rm)`, from `group_palette` -- runs sharing a control land in the same
+component/color, by design, since `RunMaps` doesn't distinguish "shared" controls structurally). Any well
+serving a role that's a key of `role_color_dict` (default `:positive`/`:negative`/`:blank`) additionally gets a
+halo, an outline in that role's color flush inside the well, regardless of which group it belongs to -- so
+controls are always recognizable by a consistent color, with the group color still visible inside. An occupant
+that isn't a registered `rm` node at all (no group to assign) falls back to `default_color`. Wells not in use
+are hatched and empty active wells are plain. A legend lists the groups and roles.
 """
-function PlateMaps.plot(pm::PlateMap,rm::RunMap;
+function PlateMaps.plate_scene(pm::PlateMap,rm::RunMap;
         role_color_dict::Dict{Symbol,<:Any}=Dict{Symbol,Any}(:positive=>"blue",:negative=>"red",:blank=>"black"),
-        inactive="darkgray",empty_color="white",default_color="steelblue",
-        group_palette::String="Pastel2")
+        default_color="steelblue",group_palette::String="Pastel2",theme=:light,title::AbstractString="")
     comps = RunMaps.components(rm)
     group_of = Dict(n=>i for (i,comp) in enumerate(comps) for n in RunMaps.runs(comp))
-    group_colors = LabwarePlotting.role_palette(1:length(comps);palette=group_palette)
+    group_colors = CHESSRendering.role_palette(1:length(comps);palette=group_palette)
 
-    fillcolors = map(CartesianIndices(pm.wells)) do I
-        if !pm.wells[I]
-            inactive
-        elseif ismissing(pm[I])
-            empty_color
-        else
-            node = pm[I]
-            haskey(group_of,node) ? group_colors[group_of[node]] : default_color
-        end
+    fills = map(CartesianIndices(pm.wells)) do I
+        (!pm.wells[I] || ismissing(pm[I])) && return nothing
+        node = pm[I]
+        haskey(group_of,node) ? group_colors[group_of[node]] : default_color
     end
-
+    states = [pm.wells[I] ? nothing : :inactive for I in CartesianIndices(pm.wells)]
     haloframe = map(CartesianIndices(pm.wells)) do I
         (!pm.wells[I] || ismissing(pm[I])) && return nothing
         rs = RunMaps.roles(rm,pm[I])
@@ -110,7 +104,13 @@ function PlateMaps.plot(pm::PlateMap,rm::RunMap;
         idx === nothing ? nothing : role_color_dict[rs[idx]]
     end
 
-    return LabwarePlotting.plot_grid(pm.wells;fillcolors=fillcolors,haloframe=haloframe)
+    used_groups = sort!(unique(g for g in (get(group_of,pm[I],nothing) for I in CartesianIndices(pm.wells) if pm.wells[I] && !ismissing(pm[I])) if g !== nothing))
+    legend = Pair{String,String}[CHESSRendering._color(group_colors[g])=>"Group $g" for g in used_groups]
+    for (role,color) in role_color_dict
+        any(!isnothing,haloframe) && any(h->h==color,filter(!isnothing,vec(haloframe))) && push!(legend,CHESSRendering._color(color)=>"$role (outline)")
+    end
+    R,C = size(pm.wells)
+    return CHESSRendering.grid_scene(CHESSRendering.WellGrid(R,C);fills=fills,states=states,halos=haloframe,legend=legend,theme=theme,title=title)
 end
 
 # --- joined DataFrame view -------------------------------------------------------------------------

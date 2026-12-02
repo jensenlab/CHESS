@@ -71,6 +71,7 @@ include("test_problems/test_compilation.jl")
 include("test_problems/nimbus_batching.jl")
 include("test_problems/nimbus_four_channel_batching.jl")
 include("effective_capacity.jl")
+include("test_plotting/slotting_plots.jl")
 
 if RUN_SOLVER_TESTS
     include("json_interface.jl")

@@ -44,7 +44,7 @@ The repository holds a family of packages, grouped by role.
   matrices, and blocking.
 - **[`CHESSProcessing`](manual/processing.md)** provides composable processing operations on
   recorded experiment data.
-- **[`LabwarePlotting`](https://jensenlab.github.io/CHESS/labwareplotting/dev/)** provides shared
+- **[`CHESSRendering`](https://jensenlab.github.io/CHESS/chessrendering/dev/)** provides shared
   plate and grid plotting functions.
 
 ## Installation

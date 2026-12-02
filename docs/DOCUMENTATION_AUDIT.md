@@ -1,7 +1,7 @@
 # CHESS Documentation Audit
 
 A running audit of the CHESS documentation: the four Documenter sites (`docs/`,
-`Pourfecto/docs/`, `PlateMaps/docs/`, `LabwarePlotting/docs/`), the package READMEs, and the
+`Pourfecto/docs/`, `PlateMaps/docs/`, `CHESSRendering/docs/`), the package READMEs, and the
 docstrings that feed the generated API pages. The audit has been carried out in rounds:
 
 | Round | Date | Scope | Where |
@@ -39,7 +39,7 @@ The main site builds with no warnings other than the expected "Skipping deployme
 more than 150 doctests, requires a docstring for every export, and treats an unresolved reference as
 an error. Every export of CHESSCore, CHESSDatabase, CHESSLabConstants, CHESSParsers,
 CHESSExperiments, RunMaps, and CHESSProcessing is named in the manual. The Pourfecto, PlateMaps, and
-LabwarePlotting sites build with source and edit links.
+CHESSRendering sites build with source and edit links.
 
 The prose of every manual, Home, Quick Start, and Tutorial page on the four sites follows
 [`STYLE.md`](STYLE.md), and the four sites share one installation text and the same Quick Start
@@ -91,10 +91,10 @@ Status column dated 2026-10-03, and the Round 1 resolution tables carry the stat
 |---|---|---|---|---|---|
 | L1 | Critical | [B] | `README.md:3,92`; README package table; `docs/src/index.md` | Links to `jensenlab.github.io/CHESS/stable/...` return 404. The repository has no release tags, so `deploydocs` has never published a `stable` version. | Resolved. No link to `jensenlab.github.io/CHESS/stable/` remains. |
 | L2 | Critical | [B] | `PlateMaps/docs/src/index.md:12,31` | Links to `jensenlab.github.io/CHESS/runmaps/dev/` return 404. No RunMaps docs site exists. | Resolved. No RunMaps site link remains; RunMaps is documented in the main manual (`manual/runmaps.md`). |
-| F1 | Critical | [F] | `CHESSExperiments`, `CHESSProcessing`, `RunMaps`; `CHESSParsers` | Three packages have no manual pages, no API page, and no README. CHESSParsers has only an `@autodocs` page (`docs/src/api/parsers.md`); its usage documentation is in `CHESSParsers/README.md` only. The root README lists all four as part of the framework and marks their Docs column "--". | Resolved. Manual and API pages exist for CHESSExperiments, RunMaps, and CHESSProcessing, CHESSParsers has a manual page, and all five packages without one (CHESSExperiments, CHESSProcessing, RunMaps, PlateMaps, LabwarePlotting) now have a README. |
+| F1 | Critical | [F] | `CHESSExperiments`, `CHESSProcessing`, `RunMaps`; `CHESSParsers` | Three packages have no manual pages, no API page, and no README. CHESSParsers has only an `@autodocs` page (`docs/src/api/parsers.md`); its usage documentation is in `CHESSParsers/README.md` only. The root README lists all four as part of the framework and marks their Docs column "--". | Resolved. Manual and API pages exist for CHESSExperiments, RunMaps, and CHESSProcessing, CHESSParsers has a manual page, and all five packages without one (CHESSExperiments, CHESSProcessing, RunMaps, PlateMaps, CHESSRendering) now have a README. |
 | F2 | Critical | [G] | `docs/src/manual/*.md` (19 pages) | None of the manual's 81 ` ```julia-repl ` blocks run during the build: there are no `jldoctest` or `@example` blocks anywhere in the four sites. The shown output can drift from the real API without any failure. Round 1's checks were one-time reads. This is what would keep those fixes from regressing. | Resolved. More than 150 `jldoctest` blocks across Home, Quick Start, Tutorial, and the manual run in every build; no `julia-repl` blocks remain. |
 | F3 | Critical | [F] | Main site | No end-to-end tutorial. The manual teaches CHESSCore objects and CHESSDatabase persistence in separate sections, but no page walks one scenario from building locations through committing, uploading, and reconstructing a past state. Round 1 item 4a covered the quickstart; this is the database half. | Resolved. `docs/src/tutorial.md` walks one experiment from setup through reconstruction. |
-| A1 | Moderate | [A] | `docs/src/index.md:20,26,62` | Package count is stale: "`@reexport`s all three", "ties its four packages together", "across the three packages". The root README lists 11 packages in the workspace. The Home page mentions neither the Scheduler, Data Processing, and Visualization packages nor the separate Pourfecto, PlateMaps, and LabwarePlotting sites. | Resolved. The Home package list and counts were rewritten. |
+| A1 | Moderate | [A] | `docs/src/index.md:20,26,62` | Package count is stale: "`@reexport`s all three", "ties its four packages together", "across the three packages". The root README lists 11 packages in the workspace. The Home page mentions neither the Scheduler, Data Processing, and Visualization packages nor the separate Pourfecto, PlateMaps, and CHESSRendering sites. | Resolved. The Home package list and counts were rewritten. |
 | F4 | Moderate | [F] | CHESSDatabase docstrings | 48 of 72 exports have no docstring, including the whole `reconstruct_*`/`reconstruct_*!` family, most `upload_*` functions, `update`, `create_db`, `connect_SQLite`, `cache`, `encumber`, the `sql_*` transaction helpers, `get_last_sequence_id`, and `get_sequence_id`. 34 of the 72 are never mentioned in the manual either (for example `upload_run`, `upload_experiment`, `upload_design`, `observe`, `backfill_observations`, `observation_discrepancies`). | Resolved. Every CHESSDatabase export has a docstring, enforced by `checkdocs=:exports`, and every export is named in the manual. |
 | F5 | Moderate | [F] | CHESSCore docstrings | 17 exports have no docstring: `@org_str`, `Gas`, `JensenLabUnits`, `all_reagents`, `attribute_kinds`, `location_kinds`, `read_kinds`, `child_cost`, `parent_cost`, `orgparse`, `q_to_stock`, `vc_to_stock`, `stock_to_q`, `stock_to_vc`, `reagent_df`, `wells`, `withdraw!`. Several are the targets of the unresolved `@ref`s in G1. | Resolved. Every CHESSCore export has a docstring. |
 | F6 | Moderate | [F] | CHESSCore manual | About 55 exports appear nowhere in the manual, after discounting string macros. Notable groups: the error types `ChildNotFoundError`, `AmbiguousChildNameError`, `AmbiguousOccupancyRuleError`, `UncommittedLocationError`, `WellCapacityError`; the tree queries `ancestors`, `get_all_within`, `children_named`; the composition and occupancy rules `composition_rules`, `set_composition!`, `occupancy_rules`, `observe!`; the analytical-species API `AnalyticalSpecies`, `OpenSystemSpecies`, `acid_base_systems`, `ion_parameters`, `set_ion_parameters!`, `Kw`, `default_water_correction`; and the unknown-value API `UnknownValue`, `isunknown`. | Resolved. Every CHESSCore export is named in the manual, in the pages for hierarchy queries, occupancy rules, unknown values, stock components, composition and acid/base registries, open systems, and ion parameters. |
@@ -103,18 +103,18 @@ Status column dated 2026-10-03, and the Round 1 resolution tables carry the stat
 | F9 | Moderate | [F] | `docs/src/api/*.md` | Each API page is one sentence plus a single `@autodocs` block. `api/core.md` exceeds Documenter's 200 KiB size warning, and `make.jl` raises the threshold rather than splitting the page. Nothing points the reader to entry points or groups symbols by topic. | Partly resolved. The CHESSCore API is split into six topic pages with short introductions. The other API pages are still a short introduction and one `@autodocs` block. |
 | G1 | Moderate | [B] | Main site build | 66 unresolved `@ref`s: 57 in docstrings (42 in CHESSCore, 15 in CHESSDatabase) and 9 in manual pages. `warnonly=[:cross_references]` in `docs/make.jl` turns these into warnings. Detail below. | Resolved. The main-site build has no unresolved `@ref`s. |
 | G2 | Moderate | [G] | `docs/make.jl` | `checkdocs=:none` and `warnonly=[:cross_references]` are both marked in the file's comments as temporary. With both set, a new export with no docstring or a broken reference does not fail the build. | Resolved. `docs/make.jl` sets `checkdocs=:exports` and no `warnonly`. |
-| G3 | Moderate | [G] | `Pourfecto/`, `PlateMaps/`, `LabwarePlotting/docs/make.jl` | `remotes=nothing`, so the three subsites have no "edit on GitHub" or source links. The LabwarePlotting build warns "Unable to determine the repository root URL for the navbar link". The main site sets `repo=Remotes.GitHub("jensenlab", "CHESS")`. | Resolved. The three subsites set the CHESS GitHub remote, so source and edit links resolve. |
+| G3 | Moderate | [G] | `Pourfecto/`, `PlateMaps/`, `CHESSRendering/docs/make.jl` | `remotes=nothing`, so the three subsites have no "edit on GitHub" or source links. The CHESSRendering build warns "Unable to determine the repository root URL for the navbar link". The main site sets `repo=Remotes.GitHub("jensenlab", "CHESS")`. | Resolved. The three subsites set the CHESS GitHub remote, so source and edit links resolve. |
 | A2 | Moderate | [D2] | `docs/src/manual/ledger.md:75` | Implementation history in reader-facing prose: "its only current caller is `upload_protocol`'s `ledger_id_entered_at` default…". A list of callers goes stale and is not something a reader acts on. | Resolved. |
 | A3 | Moderate | [E] | `docs/src/manual/interop.md:4-5` | Source file paths (`CHESSCore/src/interop/dataframe_interface.jl`, `.../location_interchange.jl`) stand in for the functions they contain. Cross-references to the functions would survive a file move. | Resolved. `interop.md` links to functions and quotes no source paths. |
 | A4 | Minor | [E] | `Pourfecto/docs/src/**` | 85 horizontal rules (`---`) across 9 pages (21 in `pourcasts.md`, 19 in `pourfecto_method.md`, 15 in `configurations.md`). Documenter's section headings already separate sections. The main site uses none. | Resolved. The 84 rules in the Pourfecto manual and Home page, and one in `api_reference.md`, were removed. Each Literate-generated example page ends with one generator rule. |
 | A5 | Minor | [D1] | Main-site manual | Frequent `--` asides and long parentheticals, for example `index.md` and `core-concepts.md` ("--- just like in the real world"). Round 1 judged the manual clean on D1 by counting filler words. This is a sentence-structure issue that word counting misses. | Resolved. The Home, Quick Start, Tutorial, and manual pages were revised to `docs/STYLE.md`. |
 | A6 | Minor | [E] | `docs/src/manual/core-concepts.md` | The chess-recording analogy is told twice: on the Home page and again at length in "Recording moves, not positions". | Resolved. The analogy is told on Home only. |
 | A7 | Minor | [F] | `CHESSParsers` | `detect_format` and `format_registry` are exported but never mentioned in the manual (`parsing-instrument-files.md`). | Resolved. `parsing-instrument-files.md` describes `format_registry`. |
-| A8 | Minor | [A] | `Pourfecto/src/compiler/compile.jl:49,141` | The `compile` docstring now says `kwargs...` go only to `write_instrument_files`. The code also passes them to `plot_slotting` (line 141). This is the reverse of the drift Round 1 reported. | Resolved. The `compile` docstring now says the keyword arguments also go to `plot_slotting`. |
+| A8 | Minor | [A] | `Pourfecto/src/compiler/compile.jl:49,141` | The `compile` docstring now says `kwargs...` go only to `write_instrument_files`. The code also passes them to `slotting_scene` (line 141). This is the reverse of the drift Round 1 reported. | Resolved. The `compile` docstring now says the keyword arguments also go to `slotting_scene`. |
 | A9 | Minor | [E] | `docs/src/index.md:21-23` | Two blank lines before `## Installation`. Carried over from the Round 1 index finding. | Resolved. |
 | A10 | Minor | [G] | Repository | Coverage-run `*.jl.<pid>.cov` files and `lcov.info` sit in package `src/` trees (for example `CHESSCore/src/*.cov`). They are not documentation, but they turn up in every `grep` over docstrings and double every hit. They should be ignored or cleaned. | Resolved. `*.cov` and `lcov.info` are in `.gitignore`, and none is tracked. The files may remain in local working trees. |
-| G4 | Minor | [G] | `.gitignore` | `docs/build/` is ignored only at the root. Building a subsite leaves an untracked `LabwarePlotting/docs/build/`. | Resolved. LabwarePlotting now ignores `docs/build/` like the other subsites. |
-| G5 | Minor | [G] | Local environment | The Pourfecto and PlateMaps sites fail to build locally: "Package Pourfecto/PlateMaps does not have LabwarePlotting in its dependencies". The cause is the git-ignored `*/docs/Manifest.toml` files, which predate LabwarePlotting becoming a dependency. CI instantiates fresh, so this affects contributors only. Running `Pkg.resolve()` in each docs environment fixes it. The docs README or CONTRIBUTING notes should say so. | Resolved. Troubleshooting describes running `Pkg.resolve()` in a docs environment. |
+| G4 | Minor | [G] | `.gitignore` | `docs/build/` is ignored only at the root. Building a subsite leaves an untracked `CHESSRendering/docs/build/`. | Resolved. CHESSRendering now ignores `docs/build/` like the other subsites. |
+| G5 | Minor | [G] | Local environment | The Pourfecto and PlateMaps sites fail to build locally: "Package Pourfecto/PlateMaps does not have CHESSRendering in its dependencies". The cause is the git-ignored `*/docs/Manifest.toml` files, which predate CHESSRendering becoming a dependency. CI instantiates fresh, so this affects contributors only. Running `Pkg.resolve()` in each docs environment fixes it. The docs README or CONTRIBUTING notes should say so. | Resolved. Troubleshooting describes running `Pkg.resolve()` in a docs environment. |
 | G6 | Minor | [G] | `docs/make.jl` | `api/core.md` exceeds `size_threshold_warn`, and the build warns on every run. This is resolved by F9's split. | Resolved. `api/core.md` was split, and the build has no size warning. |
 
 ### G1 detail: unresolved `@ref` targets
@@ -156,7 +156,7 @@ The targets fall into four causes:
 | Site | Result | Warnings |
 |---|---|---|
 | `docs/` (CHESS.jl) | Builds | 68: 66 unresolved `@ref`, 1 size threshold, 1 deploy skipped (expected locally) |
-| `LabwarePlotting/docs` | Builds | 2: no repository root URL (G3), deploy skipped |
+| `CHESSRendering/docs` | Builds | 2: no repository root URL (G3), deploy skipped |
 | `Pourfecto/docs` | Fails locally | Stale local manifest (G5) |
 | `PlateMaps/docs` | Fails locally | Stale local manifest (G5) |
 
@@ -168,7 +168,7 @@ The targets fall into four causes:
 | `jensenlab.github.io/CHESS/stable/` | **404** (L1) |
 | `jensenlab.github.io/CHESS/pourfecto/dev/` | 200 |
 | `jensenlab.github.io/CHESS/platemaps/dev/` | 200 |
-| `jensenlab.github.io/CHESS/labwareplotting/dev/` | 200 |
+| `jensenlab.github.io/CHESS/chessrendering/dev/` | 200 |
 | `jensenlab.github.io/CHESS/runmaps/dev/` | **404** (L2) |
 | `github.com/jensenlab/Pourfecto` (linked from `Pourfecto/docs/src/index.md`) | 200 |
 
@@ -244,7 +244,7 @@ Open.
 | Part 5 Pourfecto | `Head` | Omits `channel_routing` | Resolved | |
 | Part 5 Pourfecto | `cobra_settings` | "AspDistnace" typo; `maxShot` missing | Resolved | |
 | Part 5 Pourfecto | `pourfecto` | `optimizer` kwarg undocumented | Resolved | |
-| Part 5 Pourfecto | `compile` | Says kwargs forward to `slotting_requirements` | Resolved | Now says `write_instrument_files` and `plot_slotting`; see Round 2 A8 |
+| Part 5 Pourfecto | `compile` | Says kwargs forward to `slotting_requirements` | Resolved | Now says `write_instrument_files` and `slotting_scene`; see Round 2 A8 |
 | Part 5 Pourfecto | `write_instrument_files` (Mantis) | One-line stub docstring | Open | `instruments/Mantis.jl:94-97` |
 | Part 5 Pourfecto | `objectives` | Typos "defualt", "scheudling" | Resolved | |
 | Part 5 Pourfecto | `InstrumentModel` | `jldoctest` with no expected output | Open | `types.jl:135`. Pourfecto's `makedocs` passes no `modules`, so this block is never run. |

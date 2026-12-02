@@ -31,7 +31,7 @@ does not describe the problem.
    other CHESS package is needed.
 2. **With [`RunMaps`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/).** A package extension
    that is active when both packages are loaded adds `schedule_platemap(wells, rm::RunMap,
-   placeable_roles; kwargs...)` and methods of `describe`, `plot`, and `DataFrame` for a `RunMap`.
+   placeable_roles; kwargs...)` and methods of `describe`, `plate_scene`, and `DataFrame` for a `RunMap`.
 3. **With `CHESSCore`.** Another package extension adds `wells_from_product` and
    `schedule_platemap(product::CHESSCore.LabwareProduct, ...)`. A labware product then
    replaces a hand-built `wells::BitMatrix`. This combines with the `RunMaps` extension, so

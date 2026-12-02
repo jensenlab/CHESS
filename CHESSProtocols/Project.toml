@@ -5,6 +5,7 @@ authors = ["Ben David <66976120+bmdavid2@users.noreply.github.com>"]
 
 [deps]
 CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
+CHESSRendering = "20bf2cea-ffa4-4b33-86bd-147c747af559"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
@@ -18,6 +19,7 @@ CHESSProtocolsCHESSDatabaseExt = "CHESSDatabase"
 
 [compat]
 CHESSCore = "0.1.0"
+CHESSRendering = "0.1.0"
 CHESSDatabase = "0.1.0"
 Dates = "1.11.0"
 JSON = "1.4.0"
@@ -31,3 +33,8 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
 test = ["CHESSDatabase", "Test"]
+
+[sources]
+CHESSCore = {path = "../CHESSCore"}
+CHESSRendering = {path = "../CHESSRendering"}
+CHESSDatabase = {path = "../CHESSDatabase"}

@@ -270,10 +270,11 @@ Comparing `planned_stocks(pc)` with `target_stocks(pc)` is the simplest check th
 
 ## Visualizing scheduled flows
 
-`plot_flows` plots the flows of a scheduled `Pourcast`:
+`flow_scenes` draws the flows of a scheduled `Pourcast` as a vector of scenes, one per flow. Write one with `CHESSRendering.write_svg`:
 
 ```julia
-plot_flows(pc)
+scenes = flow_scenes(pc)
+CHESSRendering.write_svg("flow_1.svg", scenes[1])
 ```
 
 ## Serializing Pourcasts
@@ -321,7 +322,7 @@ flows(pc)
 planned_stocks(pc)
 
 # 6. Visualize scheduled flows
-plot_flows(pc)
+flow_scenes(pc)
 ```
 
 ## Troubleshooting

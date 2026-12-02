@@ -38,15 +38,15 @@ function _registered_pourcast(name::AbstractString)
 end
 
 """
-    pourcast_steps(cast, roles; id_prefix = "pour", image_dir = nothing) -> Vector{Step}
+    pourcast_steps(cast, roles; id_prefix = "pour") -> Vector{Step}
 
 The `pourcast` steps for a scheduling result that uses several instrument configurations: one step per
 configuration and, where a configuration needs more than one deck layout, one per layout. `roles` maps each
 role name to the location that `cast` was solved for, so that its labware can be referred to by role.
 
 Each step names the handler role, loads the labware onto its deck positions, lists the transfers of that
-layout and returns the labware afterwards. The package that defines a scheduling result type adds the method
-for it; `Pourfecto` does so for its `Pourcast` when `CHESSProtocols` is loaded. With `image_dir`, a picture of each
-deck layout is written there and named in the step's `image` parameter.
+layout and returns the labware afterwards. Each loading item has a `slot`, the deck position of the labware, so
+that `render_protocol` can draw the deck with the layout of the handler. The package that defines a scheduling result type adds the method
+for it; `Pourfecto` does so for its `Pourcast` when `CHESSProtocols` is loaded.
 """
 function pourcast_steps end
