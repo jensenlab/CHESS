@@ -38,3 +38,27 @@ end
     @test size(reservoir) == (1,1) && reservoir.ww > 100        # a single well fills the footprint
     @test well_grid(build_location(loc"WP96"); pitch = 10.0).dx == 10.0   # keywords override
 end
+
+@testset "deck pictures: no overlaps, no clipped names" begin
+    box(s) = (s.x - s.w/2, s.y - s.h/2, s.x + s.w/2, s.y + s.h/2)
+    overlap(a,b) = a[1] < b[3] && b[1] < a[3] && a[2] < b[4] && b[2] < a[4]
+    for k in ("cobra","mantis","tempest","nimbus","nimbus_four_channel")
+        layout = deck_layout(configurations[k])
+        for (i,a) in enumerate(layout.slots), b in layout.slots[i+1:end]
+            @test !overlap(box(a),box(b))
+        end
+        for s in layout.slots
+            @test box(s)[1] >= 0 && box(s)[3] <= layout.width && box(s)[2] >= 0 && box(s)[4] <= layout.height
+        end
+        sc = slotting_scene(configurations[k],Pourfecto.SlottingDict())
+        for p in sc.prims
+            p isa CHESSRendering.Label || continue
+            x0,y0,x1,y1 = CHESSRendering.bounds(p)
+            @test x0 >= 0 && x1 <= sc.width && y0 >= 0 && y1 <= sc.height
+        end
+    end
+    # the empty stretch of the Cobra deck between its two positions is shortened
+    cobra = deck_layout(configurations["cobra"])
+    @test cobra.height < 290
+end
+

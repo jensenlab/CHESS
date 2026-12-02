@@ -1,5 +1,6 @@
 """
-    WellGrid(rows, cols; name = "", pitch, width, height, x0, y0, shape, well, corner_radius, chamfer, corner)
+    WellGrid(rows, cols; name = "", pitch, width, height, x0, y0, shape, well, corner_radius, chamfer, corner,
+             body = :plate, slotted = false, marks = [])
 
 The geometry of a plate of wells in mm: `rows` by `cols` wells on a `pitch` (a number, or `(dx, dy)`), the first
 well (A1) centred on `(x0, y0)`, inside a `width` by `height` footprint. Wells are `:circle` (diameter `well`) or
@@ -8,6 +9,12 @@ well (A1) centred on `(x0, y0)`, inside a `width` by `height` footprint. Wells a
 Left out, the values follow the SBS plate: a 9 mm pitch (4.5 mm above 8 by 12) in a 127.76 by 85.48 mm footprint
 with the wells centred, a 6 mm chamfer at the A1 corner and 3 mm rounded corners. A grid too large for the SBS
 footprint grows it. These defaults make a labware whose dimensions are not known yet draw as a generic plate.
+
+`body` is the outline: `:plate` (a rectangle with the A1 chamfer and rounded corners) or `:round` (a circle of
+diameter `width`, for a bottle, tube or tip seen from above; `height` is taken equal to `width`). With
+`slotted = true` the wells are the dashed outlines of empty positions in a holder rather than filled wells.
+`marks` lists diameters of concentric circles drawn at the centre of a one-well grid, for a neck, a cap or the
+orifice of a tip.
 """
 struct WellGrid
     name::String
@@ -25,11 +32,20 @@ struct WellGrid
     ww::Float64
     wh::Float64
     wr::Float64
+    body::Symbol
+    slotted::Bool
+    marks::Vector{Float64}
 end
 
 function WellGrid(rows::Integer, cols::Integer; name::AbstractString = "", pitch = nothing,
                   width = nothing, height = nothing, x0 = nothing, y0 = nothing, shape = nothing,
-                  well = nothing, corner_radius = nothing, chamfer = 6.0, corner = 3.0)
+                  well = nothing, corner_radius = nothing, chamfer = 6.0, corner = 3.0,
+                  body::Symbol = :plate, slotted::Bool = false, marks = Float64[])
+    body in (:plate, :round) || throw(ArgumentError("well grid body must be :plate or :round, got :$body"))
+    if body === :round
+        d = width === nothing ? (height === nothing ? SBS_FOOTPRINT[2] : height) : width
+        width = height = d
+    end
     rows >= 1 && cols >= 1 || throw(ArgumentError("a well grid needs at least one row and one column"))
     p = pitch === nothing ? (rows <= 8 && cols <= 12 ? 9.0 : rows <= 16 && cols <= 24 ? 4.5 : 9.0) : pitch
     dx, dy = p isa Tuple ? Float64.(p) : (Float64(p), Float64(p))
@@ -44,7 +60,7 @@ function WellGrid(rows::Integer, cols::Integer; name::AbstractString = "", pitch
     H = height === nothing ? max(SBS_FOOTPRINT[2], spany + 2 * 11.24) : Float64(height)
     return WellGrid(String(name), rows, cols, W, H, Float64(chamfer), Float64(corner),
                     x0 === nothing ? (W - spanx) / 2 : Float64(x0), y0 === nothing ? (H - spany) / 2 : Float64(y0),
-                    dx, dy, shape, ww, wh, wr)
+                    dx, dy, shape, ww, wh, wr, body, slotted, Float64.(marks))
 end
 
 Base.size(g::WellGrid) = (g.rows, g.cols)
@@ -71,6 +87,10 @@ _present(x) = !(x === nothing || x === missing)
 
 # One well as a primitive, `d` mm smaller on every side (negative grows it).
 function _well(g::WellGrid, x, y, d; kw...)
+    if g.slotted
+        r = g.shape === :circle ? g.ww / 2 : g.wr
+        return Box(x - g.ww / 2 + d, y - g.wh / 2 + d, max(g.ww - 2d, 0.2), max(g.wh - 2d, 0.2); r = r, dash = true, kw...)
+    end
     g.shape === :circle && return Disc(x, y, max(g.ww / 2 - d, 0.1); kw...)
     return Box(x - g.ww / 2 + d, y - g.wh / 2 + d, max(g.ww - 2d, 0.2), max(g.wh - 2d, 0.2); r = max(g.wr - d, 0.3), kw...)
 end
@@ -107,7 +127,11 @@ function grid_scene(g::WellGrid; values = nothing, fills = nothing, labels = not
     top = isempty(title) ? 0.0 : 8.0
     ox, oy = _MARGIN, _MARGIN + top
     isempty(title) || push!(prims, Label(_MARGIN, _MARGIN + 3.5, title; fs = 4.6, fill = T.faint, role = :title))
-    push!(prims, Path(_shift(_outline(g), ox, oy), (ox, oy, ox + g.width, oy + g.height); fill = T.panel, stroke = T.edge, sw = 0.6, role = :panel))
+    if g.body === :round
+        push!(prims, Disc(ox + g.width / 2, oy + g.height / 2, g.width / 2; fill = T.panel, stroke = T.edge, sw = 0.6, role = :panel))
+    else
+        push!(prims, Path(_shift(_outline(g), ox, oy), (ox, oy, ox + g.width, oy + g.height); fill = T.panel, stroke = T.edge, sw = 0.6, role = :panel))
+    end
 
     if g.rows * g.cols > 1
         mx, my = (g.x0 - g.ww / 2) / 2, (g.y0 - g.wh / 2) / 2
@@ -150,7 +174,11 @@ function grid_scene(g::WellGrid; values = nothing, fills = nothing, labels = not
         end
     end
 
-    width, height = 2 * _MARGIN + g.width, oy + g.height + _MARGIN
+    for d in g.marks
+        push!(prims, Disc(ox + g.width / 2, oy + g.height / 2, d / 2; fill = "none", stroke = T.edge, sw = 0.4, role = :mark))
+    end
+
+    width, height = max(2 * _MARGIN + g.width, 2 * _MARGIN + text_width(title, 4.6)), oy + g.height + _MARGIN
     if !isempty(legend)
         lx = ox + g.width + 6.0
         row = 0

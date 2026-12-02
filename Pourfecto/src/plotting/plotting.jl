@@ -148,6 +148,55 @@ end
 _nearest(offsets) = length(offsets) < 2 ? Inf :
     minimum(hypot(a[1]-b[1],a[2]-b[2]) for (i,a) in enumerate(offsets) for (j,b) in enumerate(offsets) if i < j)
 
+const _CAPTION_ROOM = 9.0    # mm above a position that its caption needs
+const _MIN_GAP = 8.0         # mm kept between positions when they would overlap
+const _MAX_GAP = 60.0        # mm between positions at most; longer empty stretches of a real deck are shortened
+
+# Move positions apart where their boxes (with room for the caption above) overlap or sit closer than `_MIN_GAP`:
+# the later of a pair, by x then y, moves away along the axis that needs the smaller shift.
+function _separate!(x,y,w,h)
+    n = length(x)
+    order = sortperm(collect(zip(x,y)))
+    for _ in 1:200
+        moved = false
+        for a in 1:n-1, b in a+1:n
+            i,j = order[a],order[b]
+            dx = x[j]-x[i]
+            overx = (w[i]+w[j])/2 + _MIN_GAP - abs(dx)
+            overy = (h[i]+h[j])/2 + _CAPTION_ROOM + _MIN_GAP - abs(y[j]-y[i])
+            (overx > 0 && overy > 0) || continue
+            if overx <= overy
+                x[j] += (dx >= 0 ? 1 : -1)*overx
+            else
+                y[j] += (y[j] >= y[i] ? 1 : -1)*overy
+            end
+            moved = true
+        end
+        moved || break
+    end
+    return nothing
+end
+
+# Shorten every empty stretch wider than `_MAX_GAP` between the extents `lo`..`hi` of the positions along one axis.
+function _compress!(c,lo,hi)
+    for _ in 1:length(c)
+        idx = sortperm(lo)
+        reach = hi[idx[1]]
+        cut = 0.0
+        for k in idx[2:end]
+            if lo[k] - reach > _MAX_GAP
+                cut = lo[k] - reach - _MAX_GAP
+                shifted = findall(>=(lo[k]),lo)
+                c[shifted] .-= cut; lo[shifted] .-= cut; hi[shifted] .-= cut
+                break
+            end
+            reach = max(reach,hi[k])
+        end
+        cut == 0.0 && break
+    end
+    return nothing
+end
+
 # The layout of the deck of `cfg` with the true spacing of the instrument's slots, or `nothing` when the lab data
 # does not give every position a centre.
 function _geometric_layout(cfg::Configuration,name::AbstractString)
@@ -194,6 +243,12 @@ function _geometric_layout(cfg::Configuration,name::AbstractString)
                  for k in eachindex(offsets)]
         push!(built,(x,y,bw,bh,CHESSRendering.Slot(p.name,0,0,bw,bh;pad=0.0,inner=inner)))
     end
+    xs,ys = [b[1] for b in built],[b[2] for b in built]
+    ws,hs = [b[3] for b in built],[b[4] for b in built]
+    _separate!(xs,ys,ws,hs)
+    _compress!(xs,xs .- ws ./ 2,xs .+ ws ./ 2)
+    _compress!(ys,ys .- hs ./ 2 .- _CAPTION_ROOM,ys .+ hs ./ 2)
+    built = [(xs[k],ys[k],ws[k],hs[k],built[k][5]) for k in eachindex(built)]
     margin = 8.0
     x0 = minimum(b[1]-b[3]/2 for b in built); y0 = minimum(b[2]-b[4]/2 for b in built)
     W = maximum(b[1]+b[3]/2 for b in built) - x0 + 2margin

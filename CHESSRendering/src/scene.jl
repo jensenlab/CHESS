@@ -42,13 +42,39 @@ const _LEGEND_FS = 3.6
 _slot_box(s::Slot, cx, cy, ref, T::Theme) = Box(cx - s.w / 2, cy - s.h / 2, s.w, s.h; r = s.shape === :circle ? min(s.w, s.h) / 2 : 4.0,
     stroke = isempty(s.fixture) ? T.edge : T.faint, dash = true, role = :slot, ref = ref)
 
+# `text` as (lines, font size) that fits `maxw` mm wide, never clipped: wrapped at spaces and after underscores onto at
+# most `maxlines` lines, and shrunk below `fsmin` when even that does not fit.
+function caption_lines(text::AbstractString, maxw::Real; fsmax = 3.8, fsmin = 2.8, maxlines = 2)
+    text = replace(strip(String(text)), r"\s+" => " ")
+    f = fit_text(text, maxw, 1.2 * fsmax * maxlines; fsmax = fsmax, fsmin = fsmin, maxlines = maxlines)
+    f === nothing || return f
+    f = fit_text(replace(text, "_" => "_ "), maxw, 1.2 * fsmax * maxlines; fsmax = fsmax, fsmin = fsmin, maxlines = maxlines)
+    f === nothing || return ([replace(l, "_ " => "_") for l in f[1]], f[2])
+    return ([text], max(1.6, min(fsmin, maxw / max(text_width(text, 1.0), 1e-9))))
+end
+
+# Captions sit above a top-level slot and inside a nested one, so that the name of a cell never lands on a
+# neighbour's border. A name wider than its slot wraps.
 function _draw_slots!(prims, slots, ox, oy, prefix, T, captions)
     for s in slots
         cx, cy = ox + s.x, oy + s.y
         ref = isempty(prefix) ? s.name : prefix * "/" * s.name
         push!(prims, _slot_box(s, cx, cy, ref, T))
-        captions && !isempty(s.name) && push!(prims, Label(cx, cy - s.h / 2 - 3, s.name; fs = 3.8, anchor = :middle, fill = T.faint, role = :caption, ref = ref))
-        isempty(s.fixture) || push!(prims, Label(cx, cy + 1.4, s.fixture; fs = 4.2, anchor = :middle, fill = T.faint, role = :fixture, ref = ref))
+        if captions && !isempty(s.name)
+            if isempty(prefix)
+                lines, fs = caption_lines(s.name, max(s.w, 40.0))
+                append!(prims, text_lines(cx, cy - s.h / 2 - 1.2 - length(lines) * 0.6fs, lines, fs; anchor = :middle, fill = T.faint, role = :caption, ref = ref))
+            else
+                inner_w = s.shape === :circle ? 0.78 * min(s.w, s.h) : s.w - 2.0
+                lines, fs = caption_lines(s.name, inner_w; fsmax = 3.4, fsmin = 2.2, maxlines = 2)
+                ty = s.shape === :circle || !isempty(s.fixture) ? cy - (isempty(s.fixture) ? 0.0 : 4.0) : cy - s.h / 2 + 1.0 + 0.6fs * length(lines)
+                append!(prims, text_lines(cx, ty, lines, fs; anchor = :middle, fill = T.faint, role = :caption, ref = ref))
+            end
+        end
+        if !isempty(s.fixture)
+            lines, fs = caption_lines(s.fixture, s.w - 4.0; fsmax = 4.2, fsmin = 2.4, maxlines = 2)
+            append!(prims, text_lines(cx, cy + 1.0, lines, fs; anchor = :middle, fill = T.faint, role = :fixture, ref = ref))
+        end
         _draw_slots!(prims, s.inner, cx, cy, ref, T, captions)
     end
     return prims
@@ -116,7 +142,7 @@ function scene(layout::SlotLayout; entries::AbstractVector{Entry} = Entry[], the
         _draw_item!(prims, s, ox + sx, oy + sy, ref, e, i, T)
     end
 
-    width = 2 * _MARGIN + W
+    width = max(2 * _MARGIN + W, 2 * _MARGIN + text_width(title, 4.6))
     height = oy + H + _MARGIN
     if !isempty(entries)
         lw, lh = _legend!(prims, entries, _MARGIN, oy + H + 10.0, T)

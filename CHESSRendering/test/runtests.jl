@@ -207,6 +207,42 @@ end
     end
 end
 
+@testset "vessels, holders and long names" begin
+    bottle = WellGrid(1, 1; name = "Bottle", body = :round, width = 60.0, x0 = 30.0, y0 = 30.0, shape = :circle, well = 50.0, marks = [25.0])
+    sc = grid_scene(bottle)
+    panel = only(filter(p -> p.role === :panel, sc.prims))
+    @test panel isa Disc && panel.r == 30.0
+    @test count(p -> p.role === :mark, sc.prims) == 1
+    @test !any(p -> p.role === :axis, sc.prims)
+
+    rack = WellGrid(2, 3; shape = :circle, well = 20.0, pitch = 30.0, slotted = true)
+    sc = grid_scene(rack)
+    wells = filter(p -> p.role === :well, sc.prims)
+    @test length(wells) == 6 && all(p -> p isa Box && p.dash, wells)
+
+    @test_throws ArgumentError WellGrid(1, 1; body = :star)
+
+    # a long title widens the picture instead of running off its edge
+    sc = grid_scene(WellGrid(1, 1; body = :round, width = 20.0, name = "AVeryLongLabwareProductName"))
+    title = only(filter(p -> p.role === :title, sc.prims))
+    @test bounds(title)[3] <= sc.width
+
+    # a long slot name wraps or shrinks and stays inside its picture
+    layout = SlotLayout("deck", 120.0, 60.0, [Slot("TubeRack50ML_WellNames_0001_with_a_long_tail", 60.0, 30.0, 30.0, 30.0)])
+    sc = scene(layout)
+    cap = filter(p -> p.role === :caption, sc.prims)
+    @test !isempty(cap) && all(p -> bounds(p)[1] >= 0 && bounds(p)[3] <= sc.width, cap)
+
+    # the names of nested cells sit inside their cells
+    nested = SlotLayout("deck", 100.0, 60.0, [Slot("Rack", 50.0, 30.0, 80.0, 40.0; pad = 0.0,
+        inner = [Slot("A1", -20.0, 0.0, 30.0, 30.0; shape = :circle), Slot("A2", 20.0, 0.0, 30.0, 30.0; shape = :circle)])])
+    sc = scene(nested)
+    for p in filter(p -> p.role === :caption && p.ref != "Rack", sc.prims)
+        slot = find_slot(nested, split(p.ref, "/"))
+        @test abs(p.x - (6.0 + slot[2])) < 1e-9 && abs(p.y - (6.0 + 8.0 + slot[3])) < slot[1].h / 2
+    end
+end
+
 @testset "arrange, scatter and files" begin
     g = WellGrid(2, 3)
     a, b = grid_scene(g; title = "a"), grid_scene(g; title = "b")
