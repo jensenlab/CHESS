@@ -15,6 +15,7 @@ using CHESSCore, CHESSRendering, Unitful
 const _ROUND_WELL_MIN_PITCH = 15.0   # mm; a grid this wide holds tubes and bottles, drawn as large round wells
 const _TUBE_CELL = 34.0              # mm, a cell for one tube or bottle when nothing about its size is known
 
+_mm(x::Real) = Float64(x)   # shapes store their dimensions as plain millimetres
 _mm(x) = Float64(ustrip(u"mm", x))
 
 # The (x, y) centres of the wells A1 to the last, in the body's coordinates, as a matrix; `nothing` when the product
