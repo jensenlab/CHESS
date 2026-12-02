@@ -57,16 +57,16 @@ function _well_keywords(s::CHESSCore.Shape)
 end
 
 # The footprint and corner of the body: its bounding box when known, the SBS footprint for a product that presents
-# the SBS footprint, and nothing otherwise. A chamfer at A1 comes from the body when it states one.
+# the SBS footprint, and nothing otherwise. A chamfer at A1 is drawn only when the body states one.
 function _body_keywords(p)
     b = p.body
     if !ismissing(b)
         d = CHESSCore.dimensions(CHESSCore.bounding_box(b))
-        kw = (; width = _mm(d[1]), height = _mm(d[2]))
+        kw = (; width = _mm(d[1]), height = _mm(d[2]), chamfer = 0.0)
         b isa CHESSCore.RoundedBox || return kw
-        return (; kw..., corner = _mm(b.corner_radius), chamfer = b.a1_chamfer > 0 ? _mm(b.a1_chamfer) : 6.0)
+        return (; kw..., corner = _mm(b.corner_radius), chamfer = _mm(b.a1_chamfer))
     end
-    "SBSFootprint" in p.interfaces && return (; width = CHESSRendering.SBS_FOOTPRINT[1], height = CHESSRendering.SBS_FOOTPRINT[2])
+    "SBSFootprint" in p.interfaces && return (; width = CHESSRendering.SBS_FOOTPRINT[1], height = CHESSRendering.SBS_FOOTPRINT[2], chamfer = 0.0)
     return (;)
 end
 
