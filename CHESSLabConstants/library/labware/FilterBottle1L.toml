@@ -1,6 +1,9 @@
+# Fisherbrand FB12566506: disposable PES vacuum filter unit, 0.20 um, 1000 mL, 90 mm membrane. Stated by the Fisher
+# listing: capacity, membrane, sterile packaging. No outside dimensions were found, so the entry has no body.
 vendor = "Fisher"
 catalog_number = "FB12566506"
-product_name = "1 L filter bottle"
+product_name = "Fisherbrand disposable PES vacuum filter unit, 0.20 um, 1000 mL"
+notes = "A filter funnel on a 1 L receiver bottle. Sits on the bench with tubing to the Mantis HV or Tempest; slotting it is the instruction to connect the tubing."
 interfaces = ["BottleSeat"]
 [layout]
 [[layout.slots]]
@@ -14,5 +17,12 @@ origin = "one well, centre at the origin of the body by convention; body not mod
 [well]
 capacity = "1000000 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Fisher Scientific listing FB12566506 (1000 mL)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Fisher Scientific listing FB12566506 (sterile, non-pyrogenic)"
+revision = "retrieved 2026-11"

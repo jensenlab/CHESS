@@ -1,7 +1,7 @@
 vendor = "Thermo"
-catalog_number = "QuantStudio"
-product_name = "QuantStudio real-time PCR system"
-notes = "Model within the QuantStudio line not recorded in the former registry."
+catalog_number = "A28137"
+product_name = "Applied Biosystems QuantStudio 3 real-time PCR system"
+notes = "The lab has a QuantStudio 3 (Ben, 2026-11-30) with a touch screen, standalone, no computer attached. Of the Thermo Fisher QuantStudio 3 catalog items, the ones without a computer are A28137 (96-well 0.2 mL) and A28136 (96-well 0.1 mL); the block is the 0.2 mL block (Ben, 2026-11-30), which makes A28137 the catalog item; the catalog number itself was not read from the instrument. The slot takes any SBS plate."
 [layout]
 [[layout.slots]]
 name = "controller"

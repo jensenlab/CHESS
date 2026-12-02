@@ -72,7 +72,7 @@ connects = "identity"
     @testset "head facets of the lab library" begin
         # the liquid handlers have the facet; other heads (probes, controllers, grippers) do not
         heads = filter(h -> CHESSCore.facet(h,:liquid_handling) isa LiquidHandling,CHESSCore.entries(CHESSCore.HeadProduct))
-        @test length(heads) == 15
+        @test length(heads) == 18
         @test_throws ArgumentError Pourfecto.Head(CHESSCore.lookup_entry(CHESSCore.HeadProduct,"ph_probe"))
     end
 end
@@ -134,13 +134,13 @@ end
     @test (mantis[3].name,slots(mantis[3])) == ("LC3",(1,24))
     @test mantis[2].labware == Set([:WP96,:WP384,:brPCR96])
     # sources: the holder takes 50 mL conicals and bottles, the LC3 grid 15 mL conicals and the tip reservoir
-    @test mantis[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L,:MantisBottle])
+    @test mantis[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
     @test mantis[3].labware == Set([:Conical15,:TipReservoir])
 
     tempest = deck(configurations["tempest"])
     @test size(tempest) == (2,1)
     @test slots(tempest[1]) == (1,6)
-    @test tempest[1].labware == Set([:Conical15,:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
+    @test tempest[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
     @test tempest[2].labware == Set([:WP96,:WP384])
 
     eight = deck(configurations["p1000_8_vertical"])

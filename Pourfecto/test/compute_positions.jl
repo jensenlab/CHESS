@@ -5,7 +5,7 @@ all_labware = build_location.([CHESSCore.lookup_product(String(k)) for k in all_
 # individually, e.g. :WP96) or by group (for :Bottle/:Conical, which group several products under one
 # expected value).
 const labware_groups = Dict(
-    :Bottle => Set([:Bottle1L,:Bottle500mL,:Bottle250mL,:FilterBottle1L,:MantisBottle]),
+    :Bottle => Set([:Bottle1L,:Bottle500mL,:Bottle250mL,:FilterBottle1L]),
     :Conical => Set([:Conical50,:Conical15]),
     :WellPlate => Set([:WP96,:WP384,:DeepWP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow]))
 function labware_key(lw::Labware, keys)

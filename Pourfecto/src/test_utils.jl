@@ -37,7 +37,7 @@ only supports a subset, or supports lab-specific labware kinds this default does
 """
 function default_test_labware_kinds()
     return [:WP96,:WP384,:DeepWP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow,:brPCR96,
-            :Bottle1L,:Bottle500mL,:Bottle250mL,:FilterBottle1L,:MantisBottle,:Conical50,:Conical15]
+            :Bottle1L,:Bottle500mL,:Bottle250mL,:FilterBottle1L,:Conical50,:Conical15]
 end
 
 function _well_index_matrix(r::Integer,c::Integer)

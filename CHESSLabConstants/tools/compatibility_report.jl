@@ -10,14 +10,13 @@ using CHESSCore, CHESSLabConstants
 const OLD_PLATES = ["WP96","WP384"]
 const OLD_WELLPLATES = ["WP96","WP384","DeepWP96","DeepReservoir","DeepWellColumn","DeepWellRow"]
 const OLD_TUBES = ["Conical50","Conical15","CultureTube10mL","AltemisTube","MatrixTube"]
-const OLD_BOTTLES = ["Bottle1L","Bottle500mL","Bottle250mL","FilterBottle1L","MantisBottle"]
+const OLD_BOTTLES = ["Bottle1L","Bottle500mL","Bottle250mL","FilterBottle1L"]
 const OLD_PCR = ["PCRTube","PCR8Strip","BreakawayPCRWafer","BreakawayPCRPlate"]
 const OLD = Dict{String,Vector{String}}(
     "PCRRack/grid" => OLD_PCR,
     "MagPlate/plate" => ["BreakawayPCRPlate"],
     "AltemisBox/*" => ["AltemisTube","MatrixTube"],
     "MatrixBox/*" => ["AltemisTube","MatrixTube"],
-    "BioSpaDrawer/*" => OLD_PLATES,
     "Epoch2/plate" => OLD_PLATES, "Cytation5/plate" => OLD_PLATES, "Cytation10/plate" => OLD_PLATES, "SynergyH1/plate" => OLD_PLATES,
     "PlateCarousel/*" => OLD_PLATES, "PlateStack/*" => OLD_PLATES, "PlateCrane/plate" => OLD_PLATES,
     "Cobra/source" => OLD_WELLPLATES, "Cobra/destination" => OLD_WELLPLATES,

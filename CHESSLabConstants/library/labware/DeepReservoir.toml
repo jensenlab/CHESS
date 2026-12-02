@@ -1,8 +1,21 @@
-vendor = "n/a"
-catalog_number = "n/a"
-product_name = "150 mL deep reservoir with SBS footprint"
-notes = "Vendor catalog number is 'N/A' in the former registry."
+# Axygen RES-SW96-HP: non-sterile polypropylene high-profile reagent reservoir on the ANSI/SLAS footprint, sold by Corning.
+# Stated by the Corning/Axygen catalog and retailer listings (Fisher, Sigma-Aldrich): capacity, material. Not stated: the
+# outside height (estimated) and the trough dimensions, so the entry has no well shape. The trough positions are
+# estimated at the standard well pitch.
+vendor = "Axygen"
+catalog_number = "RES-SW96-HP"
+product_name = "Axygen single-well high-profile reservoir with 96 bottom troughs, 240 mL"
+notes = "Single well; the bottom has 96 diamond-shaped troughs that reduce dead volume. Replaces the 150 mL lab declaration of the former registry with the catalog 240 mL."
 interfaces = ["SBSFootprint"]
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "44 mm"
+[body.source]
+kind = "estimate"
+origin = "footprint of ANSI/SLAS 1-2004 (Ben, 2026-11-27: these reservoirs have the SBS standard dimensions); height of about 44 mm is an estimate for a high-profile reservoir, not a Corning sheet"
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -15,9 +28,22 @@ cols = 1
 fused = true
 [layout.source]
 kind = "estimate"
-origin = "trough positions at the standard well pitch of ANSI/SLAS 4-2004 along the plate; troughs are centred on the plate"
+origin = "trough positions at the standard well pitch of ANSI/SLAS 4-2004 along the plate; troughs are centred on the plate; the footprint is stated to comply with ANSI/SLAS 1-2004 by the Corning catalog"
 [well]
-capacity = "150000 µL"
+capacity = "240000 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Fisher listing 14-222-423 and Corning eCatalog RES-SW96-HP-SI (capacity 240 mL)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polypropylene"
+[materials.body.source]
+kind = "document"
+document = "Corning/Axygen catalog, reagent reservoirs (chemically resistant polypropylene)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = false
+[supply.source]
+kind = "document"
+document = "Fisher listings for RES-SW96-HP (non-sterile)"
+revision = "retrieved 2026-11"

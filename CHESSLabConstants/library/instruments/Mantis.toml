@@ -1,6 +1,7 @@
 vendor = "Formulatrix"
 catalog_number = "Mantis"
-product_name = "Mantis"
+product_name = "Formulatrix MANTIS liquid dispenser"
+notes = "The MANTIS with an LC3 high-capacity chip changer (24 chips) and the HV chip; chips and tubing have part numbers on the Formulatrix store, but no instrument part number was found."
 [layout]
 [[layout.slots]]
 name = "head"
@@ -9,25 +10,159 @@ y = "0 mm"
 fused = true
 [[layout.slots]]
 name = "plate"
-x = "200 mm"
-y = "100 mm"
+x = "260 mm"
+y = "150 mm"
 accepts = ["SBSFootprint"]
 [[layout.slots]]
 name = "conical_holder"
-x = "200 mm"
-y = "300 mm"
+x = "155 mm"
+y = "110 mm"
 accepts = ["MantisConicalHolderSeat"]
 [[layout.slots]]
-builder = "grid"
-origin_x = "600 mm"
-origin_y = "100 mm"
-pitch_x = "20 mm"
-pitch_y = "20 mm"
-rows = 24
-cols = 1
+name = "A1"
+x = "480.0 mm"
+y = "110.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "B1"
+x = "477.3 mm"
+y = "89.3 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "C1"
+x = "469.3 mm"
+y = "70.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "D1"
+x = "456.6 mm"
+y = "53.4 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "E1"
+x = "440.0 mm"
+y = "40.7 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "F1"
+x = "420.7 mm"
+y = "32.7 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "G1"
+x = "400.0 mm"
+y = "30.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "H1"
+x = "379.3 mm"
+y = "32.7 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "I1"
+x = "360.0 mm"
+y = "40.7 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "J1"
+x = "343.4 mm"
+y = "53.4 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "K1"
+x = "330.7 mm"
+y = "70.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "L1"
+x = "322.7 mm"
+y = "89.3 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "M1"
+x = "320.0 mm"
+y = "110.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "N1"
+x = "322.7 mm"
+y = "130.7 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "O1"
+x = "330.7 mm"
+y = "150.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "P1"
+x = "343.4 mm"
+y = "166.6 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "Q1"
+x = "360.0 mm"
+y = "179.3 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "R1"
+x = "379.3 mm"
+y = "187.3 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "S1"
+x = "400.0 mm"
+y = "190.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "T1"
+x = "420.7 mm"
+y = "187.3 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "U1"
+x = "440.0 mm"
+y = "179.3 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "V1"
+x = "456.6 mm"
+y = "166.6 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "W1"
+x = "469.3 mm"
+y = "150.0 mm"
+accepts = ["TipReservoirSeat", "Conical15Bore"]
+
+[[layout.slots]]
+name = "X1"
+x = "477.3 mm"
+y = "130.7 mm"
 accepts = ["TipReservoirSeat", "Conical15Bore"]
 [layout.fixed_heads]
 head = "mantis_head"
 [layout.source]
 kind = "estimate"
-origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"
+origin = "layout read from a product photograph, scaled by the 384-well plate on the deck (127.76 mm long): the plate in front at the middle, the 50 mL conical holder about 105 mm to its left, the LC3 carousel about 140 mm to its right; x to the right, y toward the front, millimetres from the head position. The LC3 is a carousel of 24 positions (names A1 to X1) numbered counterclockwise on a circle of 80 mm radius, so that the conicals do not touch; its radius is an estimate. Nothing is measured."

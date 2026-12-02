@@ -1,7 +1,7 @@
-vendor = "n/a"
-catalog_number = "n/a"
-product_name = "Magnetic plate base"
-notes = "The former registry has no vendor, catalog number or dimensions for it; it takes any SBS plate, and geometry decides which actually fit."
+vendor = "Permagen"
+catalog_number = "X9062"
+product_name = "Permagen magnetic plate base"
+notes = "Catalog number given by Ben, 2026-11-30. No listing for X9062 was found (Permagen sells several SBS 96-well magnet plates, for example the 96S super magnet plate), so its dimensions, magnet type and the plate formats it takes are unknown. It is modelled as taking any SBS plate, and geometry decides which actually fit."
 interfaces = ["SBSFootprint"]
 [layout]
 [[layout.slots]]

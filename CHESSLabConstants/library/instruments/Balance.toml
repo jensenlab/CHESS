@@ -1,6 +1,7 @@
 vendor = "Generic"
 catalog_number = "balance"
 product_name = "Balance"
+notes = "Standard (non-analytical) balance; brand and model not available (Ben, 2026-11-30)."
 [layout]
 [[layout.slots]]
 name = "weighing_cell"

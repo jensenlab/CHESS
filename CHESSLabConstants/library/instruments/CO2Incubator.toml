@@ -1,6 +1,7 @@
-vendor = "n/a"
+vendor = "Thermo"
 catalog_number = "n/a"
-product_name = "CO2 incubator"
+product_name = "Thermo Scientific Heracell VIOS 160i CO2 incubator, 165 L"
+notes = "The lab has two units (Ben, 2026-11-30). The model is given by Ben; the catalog number varies by configuration (for example 51033558 and 51033559 are VIOS 160i listings) and is not read from the instrument, so it is left as n/a."
 [layout]
 [[layout.slots]]
 name = "controller"

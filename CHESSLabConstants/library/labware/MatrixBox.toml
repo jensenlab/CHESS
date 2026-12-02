@@ -1,6 +1,8 @@
 vendor = "Thermo"
-catalog_number = "Matrix"
-product_name = "Matrix tube box, 8 x 12"
+# Rack of 96 Thermo Scientific Matrix 1.0 mL tubes (catalog 3741 is the prefilled rack, Ben, 2026-11-30): 8 rows by 12
+# columns at the 9 mm pitch. No rack dimensions were read.
+catalog_number = "3741"
+product_name = "Thermo Scientific Matrix latch rack of 96 tubes, 8 x 12"
 [layout]
 [[layout.slots]]
 builder = "grid"

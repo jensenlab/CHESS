@@ -1,18 +1,35 @@
 vendor = "Fisher"
 catalog_number = "FB-800-500"
 product_name = "Fisherbrand reusable glass media bottle with cap, 500 mL"
+notes = "Borosilicate glass, GL 45 screw cap, polypropylene pour ring. Sits on the bench with tubing to the Mantis HV or Tempest; slotting it is the instruction to connect the tubing."
 interfaces = ["BottleSeat"]
+[body]
+[body.shape]
+kind = "cylinder"
+diameter = "86 mm"
+height = "176 mm"
+[body.source]
+kind = "document"
+document = "Fisher Scientific listing FB800500 (diameter 86 mm) and Thermo Fisher listing (height 176 mm); the page may quote a family figure; not a vendor drawing"
+revision = "retrieved 2026-11"
 [layout]
 [[layout.slots]]
 name = "1"
-x = "0 mm"
-y = "0 mm"
+x = "43.0 mm"
+y = "43.0 mm"
 fused = true
 [layout.source]
 kind = "estimate"
-origin = "one well, centre at the origin of the body by convention; body not modelled"
+origin = "one well at the axis of the bottle"
 [well]
 capacity = "500000 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Fisher Scientific catalog listing FB800500 (500 mL)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "borosilicate_glass"
+[materials.body.source]
+kind = "document"
+document = "Fisher Scientific catalog listing FB800500 (borosilicate glass, GL 45)"
+revision = "retrieved 2026-11"

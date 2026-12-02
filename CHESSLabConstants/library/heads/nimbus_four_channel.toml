@@ -1,6 +1,7 @@
 vendor = "Hamilton"
 catalog_number = "Nimbus"
 product_name = "Nimbus 4-channel head"
+notes = "Registry values are the Pourfecto head definition, which Ben says is well used in practice (2026-11-30), and stay as scheduling values. Hamilton states 0.5 to 1000 µL (brochure) or 1 to 1000 µL (Nimbus Presto page, listings) for the 1000 µL channel, and 50, 300 and 1000 µL tips; no catalog number was found. Read from search results."
 interfaces = ["NimbusChannelMount"]
 [capabilities]
 performable_operations = ["transfer!"]

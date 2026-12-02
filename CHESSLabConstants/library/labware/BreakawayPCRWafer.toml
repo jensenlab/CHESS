@@ -1,6 +1,8 @@
+# One 32-well wafer (8 rows by 4 columns) of the Applied Biosystems MicroAmp TriFlex 3 x 32-well plate A32811, broken
+# off the plate (Ben, 2026-11-30). No wafer dimensions were found.
 vendor = "Thermo"
-catalog_number = "n/a"
-product_name = "8 x 4 breakaway PCR wafer"
+catalog_number = "A32811"
+product_name = "MicroAmp TriFlex 32-well wafer, 8 x 4"
 interfaces = ["PCRBlockWell"]
 [layout]
 [[layout.slots]]

@@ -1,0 +1,10 @@
+vendor = "Coy"
+catalog_number = "n/a"
+product_name = "Temperature, CO2 and O2 controller of the Panopticon chamber"
+notes = "The Panopticon has controllers for CO2 and O2; the O2 is regulated by admitting pressurized air (Ben, 2026-11-30). The N2 and H2 mix lines are infused manually and are not actuatable."
+[capabilities]
+actuatable_attributes = ["CO2", "O2", "Temperature"]
+performable_operations = ["set_attribute!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capabilities stated by Ben, 2026-11-30; no vendor document for the custom-built chamber"

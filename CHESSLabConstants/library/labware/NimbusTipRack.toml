@@ -1,5 +1,21 @@
+# Rack of 96 Hamilton 1000 uL CO-RE tips (non-filter) on a Nimbus deck position (Ben, 2026-11-27: tips are
+# 1000 uL, without a filter, and each of the 96 positions is tracked). The rack part number and its
+# dimensions are not known, so there is no body; the tip grid is the standard 96-position layout.
 vendor = "Hamilton"
 catalog_number = "n/a"
-product_name = "Nimbus tip rack"
-notes = "Fixture of the Nimbus deck; presence only, tips are not tracked."
+product_name = "Nimbus tip rack, 96 x 1000 uL tips"
+notes = "Tips are tracked: each of the 96 positions holds one HamiltonTip1000. The rack has no body because its dimensions are not known."
 interfaces = ["NimbusRackFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "14.38 mm"
+origin_y = "11.24 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+accepts = ["Tip1000Seat"]
+[layout.source]
+kind = "estimate"
+origin = "standard 96-position layout (ANSI/SLAS 4-2004 well positions), assumed for the tip grid; not a Hamilton drawing"

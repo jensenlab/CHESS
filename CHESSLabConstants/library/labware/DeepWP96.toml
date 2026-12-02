@@ -1,8 +1,22 @@
+# VWR 96-well deep-well plate with automation notches, 2.2 mL, sterile polypropylene, square wells with a V bottom.
+# Stated by the VWR/Avantor listing for 76329-998: well volume, material, sterility, bottom shape. The listing gives
+# no dimensions. The plate height is an estimate from 2.2 mL deep-well plates of this format (about 44 mm), and the
+# well shape is left out because the V bottom makes a box a poor fit for the 2.2 mL volume. The capacity was 2000 µL
+# in the former registry; the listing states 2.2 mL.
 vendor = "VWR"
 catalog_number = "76329-998"
-product_name = "96-well deep-well plate with automation notches"
-notes = "Well volume 2.2 mL, square wells with V bottom, per the vendor listing; the registry capacity of 2000 uL is kept."
+product_name = "VWR 96-well deep-well plate with automation notches, 2.2 mL, sterile"
+notes = "Square wells with V bottom, natural polypropylene, autoclavable and freezable to -80 C per the vendor listing. The well grid is the ANSI/SLAS standard layout, not a VWR drawing of this part."
 interfaces = ["SBSFootprint"]
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "44 mm"
+[body.source]
+kind = "estimate"
+origin = "footprint of ANSI/SLAS 1-2004; height of about 44 mm is typical of 2.2 mL deep-well plates of this format, not a VWR sheet for 76329-998"
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -18,7 +32,20 @@ kind = "document"
 document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
 revision = "2004"
 [well]
-capacity = "2000 µL"
+capacity = "2200 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "VWR/Avantor product listing 76329-998 (2.2 mL, square V-bottom wells)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polypropylene"
+[materials.body.source]
+kind = "document"
+document = "VWR product listing 76329-998 (sterile polypropylene, natural)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "VWR product listing 76329-998 (sterile)"
+revision = "retrieved 2026-11"

@@ -1,19 +1,45 @@
+# Fisherbrand sterile polypropylene culture tube FB149569C: 14 mL, 17 mm diameter, 100 mm long, translucent, graduated,
+# with a snap cap (blue polyethylene on the related 149569C listing). Stated by the Fisher listings. The registry kind
+# keeps the name CultureTube10mL, the volume the lab uses; the tube holds 14 mL (Ben, 2026-11-30).
 vendor = "Fisher"
-catalog_number = "149569C"
-product_name = "10 mL culture tube"
-notes = "No listing for this catalog number was found; borosilicate 16 x 100 mm culture tubes of Fisher Scientific hold about 12 mL."
+catalog_number = "FB149569C"
+product_name = "Fisherbrand sterile polypropylene culture tube with snap cap, 14 mL, 17 x 100 mm"
+notes = "Round bottom. The lab fills it to about 10 mL. The related listing 149569C is the printed tissue-culture tube of the same family."
 interfaces = ["CultureTubeBore"]
+[body]
+[body.shape]
+kind = "cylinder"
+diameter = "17 mm"
+height = "100 mm"
+[body.source]
+kind = "document"
+document = "Fisher Scientific listings FB149569C and 149569C (diameter 17 mm, length 100 mm); not a vendor drawing"
+revision = "retrieved 2026-11"
 [layout]
 [[layout.slots]]
 name = "1"
-x = "0 mm"
-y = "0 mm"
+x = "8.5 mm"
+y = "8.5 mm"
 fused = true
 [layout.source]
 kind = "estimate"
-origin = "one well; position not modelled"
+origin = "one well on the axis of the tube"
 [well]
-capacity = "10000 µL"
+capacity = "14000 µL"
+working_volume = "10000 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Fisher Scientific listing FB149569C (14 mL); the 10 mL working volume is the lab's use, from the former registry"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polypropylene"
+[materials.body.source]
+kind = "document"
+document = "Fisher Scientific listing FB149569C (polypropylene, translucent)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Fisher Scientific listing FB149569C (sterile)"
+revision = "retrieved 2026-11"

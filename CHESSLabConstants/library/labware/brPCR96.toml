@@ -1,6 +1,9 @@
-vendor = "n/a"
-catalog_number = "n/a"
-product_name = "96-well breakaway PCR plate"
+# Same product as BreakawayPCRPlate: Applied Biosystems MicroAmp TriFlex 3 x 32-well PCR reaction plate A32811
+# (Ben, 2026-11-30). Pourfecto and its Mantis settings refer to this plate by the name brPCR96, so the entry is kept
+# under that name with the data of BreakawayPCRPlate.
+vendor = "Thermo"
+catalog_number = "A32811"
+product_name = "Applied Biosystems MicroAmp TriFlex 3 x 32-well PCR reaction plate"
 interfaces = ["SBSFootprint", "PCRBlockWell"]
 [layout]
 [[layout.slots]]

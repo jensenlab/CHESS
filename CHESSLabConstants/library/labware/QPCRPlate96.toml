@@ -1,6 +1,11 @@
+# Applied Biosystems MicroAmp EnduraPlate optical 96-well clear reaction plate A36924 (Thermo Fisher), 20 per pack,
+# no barcode. Stated by the Thermo Fisher and Fisher listings: ANSI/SBS format, thin polypropylene wells on a
+# polycarbonate frame, semi-skirted, DNA/RNase free, volumes (the volume figures come from a fragmentary snippet).
+# Not found: plate height and well shape, so the entry has no body and no well shape.
 vendor = "Thermo"
-catalog_number = "n/a"
-product_name = "96-well qPCR plate"
+catalog_number = "A36924"
+product_name = "Applied Biosystems MicroAmp EnduraPlate optical 96-well clear reaction plate, no barcode"
+notes = "Semi-skirted standard-profile plate, not the Fast (0.1 mL) format. DNA/RNase free; sterility is not stated. The well grid is the ANSI/SLAS standard layout."
 interfaces = ["SBSFootprint", "PCRBlockWell"]
 [layout]
 [[layout.slots]]
@@ -17,7 +22,22 @@ kind = "document"
 document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
 revision = "2004"
 [well]
-capacity = "200 µL"
+capacity = "300 µL"
+working_volume = "200 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Fisher Scientific listing A36924 (well volume 0.3 mL, working volume 0.2 mL; search-result snippet, not read in full)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polypropylene"
+[materials.body.source]
+kind = "document"
+document = "Fisher Scientific listing A36924 (thin polypropylene wall, polycarbonate frame)"
+revision = "retrieved 2026-11"
+[optics]
+wall_colour = "clear"
+bottom = "clear"
+[optics.source]
+kind = "document"
+document = "Thermo Fisher listing A36924 (optical, clear)"
+revision = "retrieved 2026-11"

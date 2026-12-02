@@ -1,6 +1,7 @@
-vendor = "Generic"
-catalog_number = "n/a"
-product_name = "Single-channel pipette, P2"
+vendor = "USA Scientific"
+catalog_number = "ErgoOne"
+product_name = "ErgoOne single-channel pipette, P2"
+notes = "USA Scientific ErgoOne single-channel pipette (Ben, 2026-11-30); the lab calls it P2. The aspirate range and tip capacity are the values of the former Pourfecto head definition, not the ErgoOne catalog range. The registry range is kept as the scheduling range (Ben, 2026-11-30); the ErgoOne catalog range is 0.1-2.5 µL and may be adopted when the Pourfecto changes are made."
 interfaces = ["PipetteMount"]
 [capabilities]
 performable_operations = ["transfer!"]

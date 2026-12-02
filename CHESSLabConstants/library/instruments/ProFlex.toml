@@ -1,6 +1,7 @@
 vendor = "Thermo"
 catalog_number = "ProFlex"
-product_name = "ProFlex 3 x 32-well PCR system"
+product_name = "Applied Biosystems ProFlex 3 x 32-well PCR system"
+notes = "Three independent 32-well blocks (8 rows by 4 columns); it takes the TriFlex 3 x 32-well plate A32811 and its wafers. The lab also has a standard SimpliAmp (Ben, 2026-11-30). Thermo Fisher lists a ProFlex PCR system as 4484073, but the search did not confirm its block format, so no catalog number is recorded; the lab has no catalog number on the instrument."
 [layout]
 [[layout.slots]]
 name = "controller"

@@ -1,6 +1,7 @@
-vendor = "n/a"
-catalog_number = "n/a"
-product_name = "pH meter"
+vendor = "Thermo"
+catalog_number = "STARA2140"
+product_name = "Thermo Scientific Orion Star A214 pH/ISE benchtop meter"
+notes = "Model given by Ben (2026-11-30). STARA2140 is the base meter listing; the lab's unit may be a kit (STARA2145 adds electrode and probes), so the catalog number is read from search results, not the unit."
 [layout]
 [[layout.slots]]
 name = "probe"

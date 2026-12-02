@@ -5,8 +5,8 @@ interfaces = ["NimbusRackFootprint"]
 [layout]
 [[layout.slots]]
 builder = "grid"
-origin_x = "0 mm"
-origin_y = "0 mm"
+origin_x = "13.88 mm"
+origin_y = "12.74 mm"
 pitch_x = "20 mm"
 pitch_y = "20 mm"
 rows = 4
@@ -14,4 +14,4 @@ cols = 6
 accepts = ["Conical15Bore"]
 [layout.source]
 kind = "estimate"
-origin = "4 x 6 grid from the former registry; pitch is a placeholder"
+origin = "4 x 6 grid (24 tubes, Ben, 2026-11-27); pitch is a 15 mL conical (about 17.5 mm across) plus a web of a few millimetres, and the grid is centred on an SBS footprint (127.76 x 85.48 mm); no Hamilton drawing"

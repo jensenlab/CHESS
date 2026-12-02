@@ -1,6 +1,7 @@
 vendor = "Hudson"
 catalog_number = "PlateCrane"
-product_name = "PlateCrane robotic arm"
+product_name = "Hudson PlateCrane robotic plate handler"
+notes = "Hudson Robotics PlateCrane. Reseller listings give the PlateCrane EX as Terra Universal 3030-00 (one base, two stacks) and the EX360 as 3030-32; which variant the lab has is not known, so no catalog number is recorded. The arm serves up to 15 plate stacks or a 10-stack carousel (Hudson spec sheet)."
 [layout]
 [[layout.slots]]
 name = "gripper"

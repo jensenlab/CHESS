@@ -33,7 +33,7 @@ end
     @test CHESSCore.is_capable(loc"Cobra") # a fixed head
     plate = build_location(loc"WP96","plate")
     @test CHESSCore.shape(plate) == (8,12)
-    @test CHESSCore.wellcapacity(plate["A1"]) == 400u"µL"
+    @test CHESSCore.wellcapacity(plate["A1"]) == 360u"µL"
     @test_throws CHESSCore.PlacementError move_into!(build_location(loc"Cobra","cobra"),build_location(loc"Conical15","tube"),false;slot="source")
 end
 

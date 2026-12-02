@@ -35,21 +35,24 @@ Don't worry about CHESS kinds, vendors or anything technical; leave a cell blank
 | Nimbus | Nimbus | Robot Enclosure | |
 | Freezer | -20 Freezer | Hallway | |
 | Refrigerator | Main Refrigerator | Hallway | |
-| Freezer | -80 Freezer | Hallway | |
+| UltraLowFreezer | -80 Freezer | Hallway | |
 | Refrigerator | Media Refrigerator | Lab | |
-| Refrigerator | Left Minifridge | Robot Room | |
-| Refrigerator | Right Minifridge | Robot Room | |
+| Minifridge | Left Minifridge | Robot Room | |
+| Minifridge | Right Minifridge | Robot Room | |
 | Mantis | Mantis | Front Bench | mantis instrument |
 | MilliQStation | MilliQ Water | Chemical Bench | |
 | FumeHood | Fume Hood | Chemical Bench | |
 | Microwave | Microwave | Chemical Bench | |
-| Balance | Precision Balance | Chemical Bench | instrument |
+| PrecisionBalance | Precision Balance | Chemical Bench | instrument |
 | Balance | Standard balance | Chemical Bench | instrument |
 | HeatStirPlate | Heated Stir Plate | Chemical Bench | instrument |
 | StirPlate | Stir Plate | Chemical Bench | instrument |
 | pHMeter | pH Meter | Chemical Bench | instrument |
 | PlateMaster | PlateMaster B | Equipment Bench | Platemaster in main lab |
-| AnaerobicChamber | Panopticon | Lab | enclosure for panopticon instruments |
+| CentrifugeST8R | ST 8R Centrifuge | Equipment Bench | |
+| CentrifugeXPro | X Pro Centrifuge | Equipment Bench | |
+| ShakingIncubator | MaxQ 4450 Shaking Incubator | Equipment Bench | |
+| PanopticonChamber | Panopticon | Lab | enclosure for panopticon instruments |
 | PlateCrane | Plate Crane | Panopticon | robotic arm inside panopticon |
 | PlateCarousel | Carousel | Panopticon | plate stack (10 x 15) |
 | PlateStack | Stack | Panopticon | extra plate stack (2 x 15) |

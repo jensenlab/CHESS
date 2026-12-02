@@ -1,6 +1,7 @@
-vendor = "Generic"
-catalog_number = "n/a"
-product_name = "8-channel pipette, P10"
+vendor = "Fisher"
+catalog_number = "Fisherbrand Elite"
+product_name = "Fisherbrand Elite 8-channel pipette, P10"
+notes = "Fisherbrand Elite 8-channel pipette (Ben, 2026-11-30); the lab calls it P10. The aspirate range and tip capacity are the values of the former Pourfecto head definition, kept as the scheduling range; the Elite catalog range was not looked up."
 interfaces = ["PipetteMount"]
 [capabilities]
 performable_operations = ["transfer!"]

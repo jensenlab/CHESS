@@ -1,7 +1,7 @@
 vendor = "Formulatrix"
 catalog_number = "Tempest"
-product_name = "Tempest"
-notes = "Magazines are stacks of 12 plates (1/12 each in the former rules)."
+product_name = "Formulatrix TEMPEST liquid dispenser"
+notes = "Magazines are stacks of 12 plates (1/12 each in the former rules). The TEMPEST is a multichannel nanoliter reagent dispenser; its chips and nozzle strips have part numbers (Formulatrix help site), but no instrument part number was found."
 [layout]
 [[layout.slots]]
 name = "head"
@@ -10,20 +10,20 @@ y = "0 mm"
 fused = true
 [[layout.slots]]
 name = "holder"
-x = "100 mm"
-y = "100 mm"
+x = "228 mm"
+y = "190 mm"
 accepts = ["TempestHolderSeat"]
 [[layout.slots]]
 name = "input_stack"
-x = "300 mm"
-y = "100 mm"
+x = "100 mm"
+y = "75 mm"
 form = "stack"
 capacity = 12
 accepts = ["SBSFootprint"]
 [[layout.slots]]
 name = "output_stack"
-x = "500 mm"
-y = "100 mm"
+x = "355 mm"
+y = "75 mm"
 form = "stack"
 capacity = 12
 accepts = ["SBSFootprint"]
@@ -31,4 +31,4 @@ accepts = ["SBSFootprint"]
 head = "tempest_head"
 [layout.source]
 kind = "estimate"
-origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"
+origin = "layout read from a very small product photograph. Each stack is sized for one SBS plate; the centre-to-centre distance between the two stacks is about 255 mm, twice a plate length of 127.76 mm (Ben, 2026-11-27). Two plate stacks side by side at the back, the six-position holder in front at the middle; x to the right, y toward the front, millimetres from the head position. Which stack is the input is assumed (input on the left, output on the right, the former order); the photograph does not show it. Slot names and counts are from the former CHESSLabConstants registry. Nothing is measured."

@@ -1,6 +1,7 @@
-vendor = "n/a"
+vendor = "Thermo"
 catalog_number = "n/a"
-product_name = "Heated stir plate"
+product_name = "Thermo Scientific Cimarec stirring hotplate"
+notes = "The lab has one Cimarec unit (Ben, 2026-11-30); the top size and catalog number are not known. The Cimarec+ stirring hotplates come in 4, 7 and 10 inch tops."
 [layout]
 [[layout.slots]]
 name = "controller"

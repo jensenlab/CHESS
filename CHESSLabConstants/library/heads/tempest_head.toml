@@ -1,6 +1,7 @@
 vendor = "Formulatrix"
 catalog_number = "Tempest"
 product_name = "Tempest 8-nozzle dispensing head"
+notes = "Registry values are the Pourfecto head definition, well used in practice (Ben, 2026-11-30). Formulatrix pages list a 0.2 µL minimum with no stated maximum for the chip dispensing, and disagree on channel and nozzle counts across product pages (8 independent channels, 96 outputs); the 8-nozzle count is kept from Pourfecto. Read from search results."
 [capabilities]
 performable_operations = ["transfer!"]
 [capabilities.source]

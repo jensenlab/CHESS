@@ -10,7 +10,7 @@ solids = [A,B,C,D]
 
 conicals = Labware[]
 for sol in solids 
-    con = build_location(loc"Conical15","$(CHESSCore.name(sol))")
+    con = build_location(loc"Conical50","$(CHESSCore.name(sol))")
     st = Empty() 
     st+= 3u"g" * sol
     st += 15u"ml" * water 

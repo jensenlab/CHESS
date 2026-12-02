@@ -1,6 +1,7 @@
 vendor = "Hudson"
 catalog_number = "Carousel Base"
 product_name = "Plate carousel, 10 stacks of 15 plates"
+notes = "Hudson carousel of 10 stacks, an alternative to the stack bases on the PlateCrane (Hudson spec sheet). The registry follows 15 plates per random-access stack. No catalog number was found."
 [layout]
 [[layout.slots]]
 builder = "grid"

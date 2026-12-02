@@ -1,6 +1,11 @@
+# Thermo Scientific Matrix reagent reservoir 8085: 100 mL, polystyrene, pack of 100 (10 bags of 10). Stated by the
+# Thermo Fisher catalog page: capacity, material. Sterility was not clear from the page (a separate non-sterile
+# 100 mL reservoir, 95128085, exists), and no dimensions were found, so the entry has no body, no well shape and
+# no sterility.
 vendor = "Thermo"
-catalog_number = "n/a"
-product_name = "100 mL reagent reservoir"
+catalog_number = "8085"
+product_name = "Thermo Scientific Matrix 100 mL reagent reservoir"
+notes = "Used only at pipetting time with handheld pipettes and not for storing reagents (Ben, 2026-11-30); no instrument in Pourfecto aspirates from it. Pourfecto integration is to be done at a later time (Ben, 2026-11-30)."
 [layout]
 [[layout.slots]]
 name = "1"
@@ -13,5 +18,12 @@ origin = "one well, centre at the origin of the body by convention; body not mod
 [well]
 capacity = "100000 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Thermo Fisher catalog page 8085 (capacity 100 mL)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polystyrene"
+[materials.body.source]
+kind = "document"
+document = "Thermo Fisher catalog page 8085 (polystyrene)"
+revision = "retrieved 2026-11"

@@ -1,0 +1,59 @@
+# Thermo Scientific Nunc 96-well optical polystyrene polymer-bottom plate 165305: black walls, clear flat optical bottom,
+# Nunclon Delta surface, sterile, lidded, sleeve of 10 (the lab's only black or white plate; Ben, 2026-11-30).
+# Stated by the Thermo plate-selection guide and the Sigma-Aldrich listing P8991: colour, bottom, sterile, lidded,
+# working range of 50 to 200 µL per well. Estimated: plate height and capacity. The plate height is the nominal
+# ANSI/SLAS 2-2004 height, no well shape was found, and the Sigma-Aldrich listing gives 200 µL and 400 µL for the
+# well volume in conflicting fields, so the capacity of 400 µL is the larger figure.
+vendor = "Thermo"
+catalog_number = "165305"
+product_name = "Thermo Scientific Nunc 96-well optical polymer-bottom plate, black, Nunclon Delta, sterile, with lid"
+notes = "Treated (Nunclon Delta) for adherent cell culture; the registry does not model surface treatment. Lidded; the lid is not modelled. The well grid is the ANSI/SLAS standard layout."
+interfaces = ["SBSFootprint"]
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "14.35 mm"
+[body.source]
+kind = "estimate"
+origin = "footprint of ANSI/SLAS 1-2004 and nominal plate height of ANSI/SLAS 2-2004; no Thermo drawing for 165305"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "14.38 mm"
+origin_y = "11.24 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+fused = true
+[layout.source]
+kind = "document"
+document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
+revision = "2004"
+[well]
+capacity = "400 µL"
+working_volume = "200 µL"
+[well.source]
+kind = "estimate"
+origin = "working range 50-200 µL per well and well volume 200 or 400 µL from the Sigma-Aldrich listing P8991 for 165305; the two volume fields conflict, so the larger is the capacity; the 200 µL working volume is the top of the stated working range"
+[materials.body]
+material = "polystyrene"
+[materials.body.source]
+kind = "document"
+document = "Thermo plate-selection guide and Avantor listing for the Nunc 96-well optical-bottom plates (polystyrene/polymer base)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Thermo plate-selection guide (165305: sterile, lidded)"
+revision = "retrieved 2026-11"
+[optics]
+wall_colour = "black"
+bottom = "clear"
+[optics.source]
+kind = "document"
+document = "Thermo plate-selection guide (165305: black, clear optical polymer bottom, flat)"
+revision = "retrieved 2026-11"

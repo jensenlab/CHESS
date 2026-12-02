@@ -1,0 +1,15 @@
+vendor = "Thermo"
+catalog_number = "ULT1390-10-A"
+product_name = "Thermo Scientific Revco ULT1390-10-A ultra-low temperature chest freezer, 13 cu ft"
+notes = "Ben calls it the -80 freezer (2026-11-30). The Thermo specification sheet and a distributor listing describe ULT1390-10-A as a Revco -86 C chest freezer of about 13 cu ft (360 L); read from search results, not from the unit."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "temperature_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

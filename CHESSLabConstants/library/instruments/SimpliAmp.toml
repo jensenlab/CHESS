@@ -1,7 +1,7 @@
 vendor = "Thermo"
-catalog_number = "SimpliAmp"
-product_name = "SimpliAmp thermal cycler"
-notes = "The former registry declared three blocks; the instrument has one 96-well block."
+catalog_number = "A24811"
+product_name = "Applied Biosystems SimpliAmp thermal cycler"
+notes = "Standard SimpliAmp thermal cycler with one block that holds a 96-well plate (Ben, 2026-11-30); the lab also has a ProFlex 3 x 32-well system, which is a separate entry. Catalog A24811 is the Thermo Fisher listing for the SimpliAmp Thermal Cycler (96-well capacity); the lab has no catalog number on the instrument, so this is a match by model name."
 [layout]
 [[layout.slots]]
 name = "controller"

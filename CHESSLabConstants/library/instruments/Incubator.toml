@@ -1,7 +1,7 @@
-vendor = "Thermo"
+vendor = "n/a"
 catalog_number = "n/a"
-product_name = "Incubator with 3 shelves"
-notes = "The former registry declares three shelves and no occupancy rule for them, so the shelves accept nothing here."
+product_name = "Example incubator with 3 shelves"
+notes = "Hypothetical location used only by documentation and tutorial examples; it is not a lab instrument (Ben, 2026-11-30). The former registry declares three shelves and no occupancy rule for them, so the shelves accept nothing here."
 [layout]
 [[layout.slots]]
 name = "controller"

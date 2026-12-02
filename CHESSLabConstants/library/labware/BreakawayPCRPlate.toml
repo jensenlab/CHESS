@@ -1,6 +1,11 @@
+# Applied Biosystems MicroAmp TriFlex 3 x 32-well PCR reaction plate A32811 (Thermo Fisher): three 32-well wafers
+# (8 rows by 4 columns each) that break apart, 96 wells in all (Ben, 2026-11-30). Stated by the Fisher listing: three
+# 32-well wafers, made for standard 0.2 mL 96-well blocks, not validated for real-time PCR block instruments. No
+# dimensions, material or well shape were found, so the entry has no body and no well shape; the 200 µL capacity
+# is the lab declaration of the former registry.
 vendor = "Thermo"
-catalog_number = "n/a"
-product_name = "96-well breakaway PCR plate (three wafers)"
+catalog_number = "A32811"
+product_name = "Applied Biosystems MicroAmp TriFlex 3 x 32-well PCR reaction plate"
 interfaces = ["SBSFootprint", "PCRBlockWell"]
 [layout]
 [[layout.slots]]

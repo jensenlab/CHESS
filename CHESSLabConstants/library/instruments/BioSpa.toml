@@ -1,6 +1,7 @@
 vendor = "Agilent"
-catalog_number = "n/a"
-product_name = "BioSpa automated incubator"
+catalog_number = "BioSpa 8"
+product_name = "BioSpa 8 automated incubator"
+notes = "The lab has BioSpa 8 units, each integrated with a Cytation 5 or Cytation 10 reader (Ben, 2026-11-30): separate instruments, with plate movement between the incubator and the reader automatable in a scheduled workflow. The integration has no structural form in the registry yet and is to be modelled later, in the way of the Panopticon enclosure. Holds eight plates. The model number is the lab name; no Agilent catalog number was looked up."
 [layout]
 [[layout.slots]]
 name = "controller"
@@ -11,13 +12,13 @@ fused = true
 builder = "grid"
 origin_x = "0 mm"
 origin_y = "0 mm"
-pitch_x = "300 mm"
+pitch_x = "130 mm"
 pitch_y = "300 mm"
 rows = 4
-cols = 1
-accepts = ["BioSpaDrawerSeat"]
+cols = 2
+accepts = ["SBSFootprint"]
 [layout.fixed_heads]
 controller = "biospa_controller"
 [layout.source]
 kind = "estimate"
-origin = "nominal layout: slot names and counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"
+origin = "nominal layout: four drawers (rows) of two plates side by side (columns); the drawer is part of the instrument mechanism, not a separate product (Ben, 2026-11-27); counts from the former CHESSLabConstants registry; centres and pitches are placeholders, not measured"

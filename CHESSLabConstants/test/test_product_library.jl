@@ -17,16 +17,16 @@ end
 @testset "Every former labware kind has a product with the same name" begin
     kinds = ["TipReservoir","WP96","WP384","DeepWP96","DeepReservoir","DeepWellColumn","DeepWellRow","Reservoir25mL","Reservoir100mL",
         "brPCR96","PCRTube","PCR8Strip","BreakawayPCRWafer","BreakawayPCRPlate","PCRRack","QPCRPlate96","MagPlate","Conical50","Conical15",
-        "CultureTube10mL","Bottle1L","Bottle500mL","Bottle250mL","FilterBottle1L","MantisBottle","AltemisTube","AltemisBox","MatrixTube","MatrixBox",
-        "NimbusPlateRack","NimbusConical50Rack","NimbusConical15Rack","MantisConicalHolder","TempestHolder","BioSpaDrawer"]
+        "CultureTube10mL","Bottle1L","Bottle500mL","Bottle250mL","FilterBottle1L","AltemisTube","AltemisBox","MatrixTube","MatrixBox",
+        "NimbusPlateRack","NimbusConical50Rack","NimbusConical15Rack","MantisConicalHolder","TempestHolder"]
     for k in kinds
         @test P.lookup_entry(P.LabwareProduct,k) isa P.LabwareProduct
     end
 end
 
 @testset "Every former instrument kind has an instrument product" begin
-    for k in ["Autoclave","Freezer","Refrigerator","BioSpa","Epoch2","Cytation5","Cytation10","SynergyH1","Cobra","PlateMaster","Incubator","Mantis","Nimbus",
-              "ProFlex","QuantStudio","SimpliAmp","Tempest","AnaerobicChamber","PlateCarousel","PlateStack","PlateCrane","Balance","CO2Incubator",
+    for k in ["Autoclave","Freezer","UltraLowFreezer","Refrigerator","Minifridge","BioSpa","Epoch2","Cytation5","Cytation10","SynergyH1","Cobra","PlateMaster","Incubator","Mantis","Nimbus",
+              "ProFlex","QuantStudio","SimpliAmp","Tempest","AnaerobicChamber","PanopticonChamber","PlateCarousel","PlateStack","PlateCrane","Balance","PrecisionBalance","CentrifugeST8R","CentrifugeXPro","ShakingIncubator","CO2Incubator",
               "Microwave","HeatStirPlate","StirPlate","pHMeter","MilliQStation"]
         @test P.lookup_entry(P.InstrumentProduct,k) isa P.InstrumentProduct
     end
@@ -35,16 +35,16 @@ end
 @testset "Wells and sources" begin
     wp96 = P.lookup_entry(P.LabwareProduct,"WP96")
     @test count(s -> s.fused,wp96.slots) == 96
-    @test wp96.well.capacity == 400u"µL"
+    @test wp96.well.capacity == 360u"µL"
     c15 = P.lookup_entry(P.LabwareProduct,"Conical15")
     @test c15.well.capacity == 15u"mL"
     @test c15.sterile === true
     @test P.product_property(c15,"body",:max_temperature) == uconvert(u"K",120u"°C")
     @test P.product_property_source(c15,"body",:max_temperature) isa P.DocumentSource
     # a value no source supports is unknown, never a default
-    @test ismissing(P.lookup_entry(P.LabwareProduct,"Conical50").body)
+    @test ismissing(P.lookup_entry(P.LabwareProduct,"QPCRPlate96").body)
     @test ismissing(P.lookup_entry(P.LabwareProduct,"Bottle500mL").sterile)
-    @test P.lookup_entry(P.LabwareProduct,"WP96").sources.body isa P.EstimateSource
+    @test P.lookup_entry(P.LabwareProduct,"Conical50").sources.body isa P.EstimateSource
 end
 
 @testset "Instrument capabilities come from heads" begin

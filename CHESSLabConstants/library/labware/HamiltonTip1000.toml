@@ -1,0 +1,32 @@
+# A Hamilton 1000 uL CO-RE conductive pipette tip, without a filter. The Nimbus uses these (Ben, 2026-11-27);
+# the part number is not known (Hamilton lists "1000 uL CO-RE II Conductive Tips" without a filter under 235904,
+# which is likely but unconfirmed). Hamilton's page gives a length of 95.1 mm for the clear 1000 uL tip
+# (235822) and none for the conductive tip; the body is a generic 1000 uL tip of that length.
+vendor = "Hamilton"
+catalog_number = "n/a"
+product_name = "1000 uL CO-RE conductive pipette tip, without filter"
+notes = "Likely Hamilton 235904 (1000 uL CO-RE II conductive tips, non-filter); unconfirmed. Capacity is the nominal volume of the tip."
+interfaces = ["Tip1000Seat"]
+[body]
+[body.shape]
+kind = "frustum"
+bottom_diameter = "1.5 mm"
+top_diameter = "12 mm"
+height = "95.1 mm"
+[body.source]
+kind = "estimate"
+origin = "length of Hamilton's clear 1000 uL tip (235822: 95.1 mm); the diameters are typical of a 1000 uL tip, not from a Hamilton drawing"
+[layout]
+[[layout.slots]]
+name = "1"
+x = "6 mm"
+y = "6 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well on the axis of the tip, open end up"
+[well]
+capacity = "1000 µL"
+[well.source]
+kind = "estimate"
+origin = "nominal volume of a 1000 uL tip, a pipetting range and not a measured inner volume"

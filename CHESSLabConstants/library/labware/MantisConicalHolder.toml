@@ -1,17 +1,31 @@
+# Formulatrix Mantis conical holder: a flat arm on the side of the instrument with four round openings in a
+# row, each holding a 50 mL conical tube (and no 15 mL conicals; Ben, 2026-11-27). No vendor drawing was
+# available. The geometry is estimated from the size of a 50 mL conical (about 30 mm across): openings at a
+# 33 mm pitch, an 8 mm margin around the outer openings, a flat arm of about 6 mm.
 vendor = "Formulatrix"
 catalog_number = "Mantis"
 product_name = "Mantis 50 mL conical holder, 4 positions"
+notes = "Holds four 50 mL conicals in a row. A bottle can also take a position, but it is not held: it stays on the bench with tubing to the instrument, and placing it in a position is the instruction to connect the tubing (the model treats a bottle like a conical there; Ben, 2026-11-27). The slots carry no envelope, so no size check applies to a bottle. Dimensions are estimates from the conical size, not from a Formulatrix drawing."
 interfaces = ["MantisConicalHolderSeat"]
+[body]
+[body.shape]
+kind = "box"
+length = "46 mm"
+width = "145 mm"
+height = "6 mm"
+[body.source]
+kind = "estimate"
+origin = "four openings of about 30 mm (a 50 mL conical) at a 33 mm pitch plus an 8 mm margin at each end; the 6 mm arm thickness is judged from a product photograph; no Formulatrix drawing"
 [layout]
 [[layout.slots]]
 builder = "grid"
-origin_x = "0 mm"
-origin_y = "0 mm"
-pitch_x = "30 mm"
-pitch_y = "30 mm"
+origin_x = "23 mm"
+origin_y = "23 mm"
+pitch_x = "33 mm"
+pitch_y = "33 mm"
 rows = 4
 cols = 1
 accepts = ["Conical50Bore", "BottleSeat"]
 [layout.source]
 kind = "estimate"
-origin = "4 x 1 grid from the former registry; pitch is a placeholder"
+origin = "single row of four openings (Ben, 2026-11-27), each sized for a 50 mL conical (about 30 mm); pitch is that size plus a 3 mm web; no Formulatrix drawing"

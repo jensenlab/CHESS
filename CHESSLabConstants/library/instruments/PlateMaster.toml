@@ -1,6 +1,7 @@
 vendor = "Gilson"
-catalog_number = "PlateMaster"
-product_name = "PlateMaster"
+catalog_number = "F110762"
+product_name = "Gilson PlateMaster P220, 96-channel"
+notes = "Gilson PlateMaster, 96-channel manual pipette. The registry head covers 1 to 220 µL, which matches the P220 (2 to 220 µL, Fisher and Gilson catalog F110762); the 20 µL version is F110761. The lab has no catalog number on the instrument, so F110762 is a match by range."
 [layout]
 [[layout.slots]]
 name = "head"

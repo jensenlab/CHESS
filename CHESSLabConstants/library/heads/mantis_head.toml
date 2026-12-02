@@ -1,6 +1,7 @@
 vendor = "Formulatrix"
 catalog_number = "Mantis"
 product_name = "Mantis dispensing head"
+notes = "Registry values are the Pourfecto head definition, well used in practice (Ben, 2026-11-30). Formulatrix lists 0.1 µL upward with no stated maximum; chips are paired diaphragms (low volume 0.1 and 0.5 µL, high volume 1 and 5 µL, XL chip 50 µL per actuation). The lab chip configuration is not recorded. Read from search results."
 [capabilities]
 performable_operations = ["transfer!"]
 [capabilities.source]

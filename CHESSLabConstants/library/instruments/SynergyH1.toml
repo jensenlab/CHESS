@@ -1,6 +1,7 @@
 vendor = "BioTek"
-catalog_number = "Synergy H1"
-product_name = "SynergyH1"
+catalog_number = "SH1M-SN"
+product_name = "BioTek Synergy H1 hybrid multi-mode reader"
+notes = "The lab has two units (Synergy H1 L and R, inside the Panopticon). Product number SH1M-SN given by Ben (2026-11-30); the SH1M prefix suggests the monochromator (H1M) configuration, not verified against a vendor sheet."
 [layout]
 [[layout.slots]]
 name = "optics"

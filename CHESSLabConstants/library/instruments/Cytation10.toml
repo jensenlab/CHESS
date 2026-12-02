@@ -1,6 +1,7 @@
 vendor = "BioTek"
 catalog_number = "Cytation10"
-product_name = "Cytation10"
+product_name = "BioTek Cytation 10"
+notes = "Integrated with a BioSpa 8 in the lab (Ben, 2026-11-30): the two are separate instruments, and plate movement between the BioSpa 8 incubator and this reader can be automated in a scheduled workflow. The integration has no structural form in the registry yet and is to be modelled later, in the way of the Panopticon enclosure. The model is the name the lab uses; no catalog number was found, and the lab has none on the instrument."
 [layout]
 [[layout.slots]]
 name = "optics"

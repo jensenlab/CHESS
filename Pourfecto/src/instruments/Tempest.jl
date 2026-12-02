@@ -6,7 +6,7 @@ abstract type Tempest <: InstrumentModel end
 # :Bottle in CHESSLabConstants), preserving Tempest's existing behavior (this instrument already
 # treated it as aspirate-eligible). tempest_dispense_kinds is *derived* from tempest_mask_rules
 # (below), so deck admissibility and Mask geometry can never drift apart.
-const tempest_aspirate_kinds = Set([:Conical15,:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
+const tempest_aspirate_kinds = Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
 
 const tempest_mask_rules = [
     MaskRule(tempest_aspirate_kinds, :aspirate, :sliding_window, (;)), # tempest can only aspirate from these labware

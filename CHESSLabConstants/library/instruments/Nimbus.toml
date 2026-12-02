@@ -1,3 +1,8 @@
+# Hamilton Microlab NIMBUS deck (sold as NIMBUS4, NIMBUS96, NIMBUS384 and NIMBUS HD; the lab uses 1-channel and 4-channel heads, which fits the NIMBUS4; a reseller lists a NIMBUS4 with gripper as 66198-007, unverified and not recorded; the lab has no catalog number on the instrument):
+# The eight SBS positions behind the three front carriers, in two rows of four. The front
+# carriers are for specialised samples and are not usable (Ben, 2026-11-27), so they are not modelled. What sits in
+# a position changes with the configuration. The gap between rows equals the gap between columns (22.24 mm, an
+# SBS position of 127.76 x 85.48 mm on a 150 mm column pitch); the spacing is an estimate, not measured.
 vendor = "Hamilton"
 catalog_number = "Nimbus"
 product_name = "Nimbus"
@@ -25,22 +30,22 @@ accepts = ["NimbusRackFootprint"]
 [[layout.slots]]
 name = "position_5"
 x = "150 mm"
-y = "400 mm"
+y = "307.72 mm"
 accepts = ["NimbusRackFootprint"]
 [[layout.slots]]
 name = "position_6"
 x = "300 mm"
-y = "400 mm"
+y = "307.72 mm"
 accepts = ["NimbusRackFootprint"]
 [[layout.slots]]
 name = "position_7"
 x = "450 mm"
-y = "400 mm"
+y = "307.72 mm"
 accepts = ["NimbusRackFootprint"]
 [[layout.slots]]
 name = "position_8"
 x = "600 mm"
-y = "400 mm"
+y = "307.72 mm"
 accepts = ["NimbusRackFootprint"]
 [[layout.slots]]
 name = "head"

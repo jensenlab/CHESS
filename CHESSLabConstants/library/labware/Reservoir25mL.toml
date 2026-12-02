@@ -1,6 +1,10 @@
+# Thermo Scientific reagent reservoir 8093-11: 25 mL, one channel, V-bottom, sterile single-use polystyrene, pack of
+# 100 (10 bags of 10), not autoclavable. Stated by the Thermo Fisher catalog page. No dimensions were found, so the
+# entry has no body and no well shape.
 vendor = "Thermo"
-catalog_number = "n/a"
-product_name = "25 mL reagent reservoir"
+catalog_number = "8093-11"
+product_name = "Thermo Scientific 25 mL reagent reservoir, V-bottom, sterile"
+notes = "Used only at pipetting time with handheld pipettes and not for storing reagents (Ben, 2026-11-30); no instrument in Pourfecto aspirates from it. Pourfecto integration is to be done at a later time (Ben, 2026-11-30)."
 [layout]
 [[layout.slots]]
 name = "1"
@@ -13,5 +17,18 @@ origin = "one well, centre at the origin of the body by convention; body not mod
 [well]
 capacity = "25000 µL"
 [well.source]
-kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+kind = "document"
+document = "Thermo Fisher catalog page 8093-11 (capacity 25 mL, 1 channel, V-bottom)"
+revision = "retrieved 2026-11"
+[materials.body]
+material = "polystyrene"
+[materials.body.source]
+kind = "document"
+document = "Thermo Fisher catalog page 8093-11 (polystyrene)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Thermo Fisher catalog page 8093-11 (sterile, single use)"
+revision = "retrieved 2026-11"
