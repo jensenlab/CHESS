@@ -1,6 +1,6 @@
 """
-    WellGrid(rows, cols; name = "", pitch, width, height, x0, y0, shape, well, corner_radius, chamfer, corner,
-             body = :plate, slotted = false, marks = [])
+    WellGrid(rows, cols; name = "", pitch, width, height, x0, y0, shape, well, corner_radius, chamfer, bottom_chamfer,
+             corner, body = :plate, slotted = false, socket, marks = [])
 
 The geometry of a plate of wells in mm: `rows` by `cols` wells on a `pitch` (a number, or `(dx, dy)`), the first
 well (A1) centred on `(x0, y0)`, inside a `width` by `height` footprint. Wells are `:circle` (diameter `well`) or
@@ -10,9 +10,14 @@ Left out, the values follow the SBS plate: a 9 mm pitch (4.5 mm above 8 by 12) i
 with the wells centred, a 6 mm chamfer at the A1 corner and 3 mm rounded corners. A grid too large for the SBS
 footprint grows it. These defaults make a labware whose dimensions are not known yet draw as a generic plate.
 
-`body` is the outline: `:plate` (a rectangle with the A1 chamfer and rounded corners) or `:round` (a circle of
+`chamfer` cuts the A1 corner and `bottom_chamfer` (0 by default) cuts the two corners on the bottom edge (the H row),
+each by that leg length.
+
+`body` is the outline: `:plate` (a rectangle with the chamfers and rounded corners) or `:round` (a circle of
 diameter `width`, for a bottle, tube or tip seen from above; `height` is taken equal to `width`). With
 `slotted = true` the wells are the dashed outlines of empty positions in a holder rather than filled wells.
+`socket` is `nothing` or the `(w, h)` of a square pocket drawn around every well of a holder, for a rack with square
+sockets that hold round tubes.
 `marks` lists diameters of concentric circles drawn at the centre of a one-well grid, for a neck, a cap or the
 orifice of a tip.
 """
@@ -23,6 +28,7 @@ struct WellGrid
     width::Float64
     height::Float64
     chamfer::Float64
+    bottom_chamfer::Float64
     corner::Float64
     x0::Float64
     y0::Float64
@@ -34,13 +40,14 @@ struct WellGrid
     wr::Float64
     body::Symbol
     slotted::Bool
+    socket::NTuple{2,Float64}
     marks::Vector{Float64}
 end
 
 function WellGrid(rows::Integer, cols::Integer; name::AbstractString = "", pitch = nothing,
                   width = nothing, height = nothing, x0 = nothing, y0 = nothing, shape = nothing,
-                  well = nothing, corner_radius = nothing, chamfer = 6.0, corner = 3.0,
-                  body::Symbol = :plate, slotted::Bool = false, marks = Float64[])
+                  well = nothing, corner_radius = nothing, chamfer = 6.0, bottom_chamfer = 0.0, corner = 3.0,
+                  body::Symbol = :plate, slotted::Bool = false, socket = nothing, marks = Float64[])
     body in (:plate, :round) || throw(ArgumentError("well grid body must be :plate or :round, got :$body"))
     if body === :round
         d = width === nothing ? (height === nothing ? SBS_FOOTPRINT[2] : height) : width
@@ -58,9 +65,10 @@ function WellGrid(rows::Integer, cols::Integer; name::AbstractString = "", pitch
     spanx, spany = dx * (cols - 1), dy * (rows - 1)
     W = width === nothing ? max(SBS_FOOTPRINT[1], spanx + 2 * 14.38) : Float64(width)
     H = height === nothing ? max(SBS_FOOTPRINT[2], spany + 2 * 11.24) : Float64(height)
-    return WellGrid(String(name), rows, cols, W, H, Float64(chamfer), Float64(corner),
+    return WellGrid(String(name), rows, cols, W, H, Float64(chamfer), Float64(bottom_chamfer), Float64(corner),
                     x0 === nothing ? (W - spanx) / 2 : Float64(x0), y0 === nothing ? (H - spany) / 2 : Float64(y0),
-                    dx, dy, shape, ww, wh, wr, body, slotted, Float64.(marks))
+                    dx, dy, shape, ww, wh, wr, body, slotted,
+                    socket === nothing ? (0.0, 0.0) : Float64.(Tuple(socket)), Float64.(marks))
 end
 
 Base.size(g::WellGrid) = (g.rows, g.cols)
@@ -75,12 +83,16 @@ The wells of a grid as a layout of slots named "A1", "A2", ..., with the plate's
 SlotLayout(g::WellGrid) = SlotLayout(g.name, g.width, g.height,
     [Slot(well_name(r, c), well_xy(g, r, c)..., g.ww, g.wh; shape = g.shape, pad = 0.0) for r in 1:g.rows for c in 1:g.cols])
 
-# Plate outline with a chamfer at the A1 (top-left) corner and rounded other corners.
+# Plate outline: a chamfer at the A1 (top-left) corner, an optional chamfer at each bottom corner, and rounded
+# other corners.
 function _outline(g::WellGrid)
-    W, H, c, r = g.width, g.height, g.chamfer, g.corner
-    start = c > 0 ? "M $c 0" : "M $r 0"
-    tail = c > 0 ? "L 0 $c Z" : "A $r $r 0 0 1 $r 0 Z"
-    return "$start L $(W - r) 0 A $r $r 0 0 1 $W $r L $W $(H - r) A $r $r 0 0 1 $(W - r) $H L $r $H A $r $r 0 0 1 0 $(H - r) L 0 $(c > 0 ? c : r) $tail"
+    W, H, c, b, r = g.width, g.height, g.chamfer, g.bottom_chamfer, g.corner
+    top_left = c > 0 ? "M $c 0" : "M $r 0"
+    top_right = "L $(W - r) 0 A $r $r 0 0 1 $W $r"
+    bottom_right = b > 0 ? "L $W $(H - b) L $(W - b) $H" : "L $W $(H - r) A $r $r 0 0 1 $(W - r) $H"
+    bottom_left = b > 0 ? "L $b $H L 0 $(H - b)" : "L $r $H A $r $r 0 0 1 0 $(H - r)"
+    tail = c > 0 ? "L 0 $c Z" : "L 0 $r A $r $r 0 0 1 $r 0 Z"
+    return "$top_left $top_right $bottom_right $bottom_left $tail"
 end
 
 _present(x) = !(x === nothing || x === missing)
@@ -150,6 +162,7 @@ function grid_scene(g::WellGrid; values = nothing, fills = nothing, labels = not
     for r in 1:g.rows, c in 1:g.cols
         x, y = ox + well_xy(g, r, c)[1], oy + well_xy(g, r, c)[2]
         ref = well_name(r, c)
+        g.socket[1] > 0 && push!(prims, Box(x - g.socket[1] / 2, y - g.socket[2] / 2, g.socket[1], g.socket[2]; r = 1.0, stroke = T.edge, sw = 0.3, dash = true, role = :socket, ref = ref))
         st = states === nothing ? nothing : states[r, c]
         fill = T.slot
         v = values === nothing ? nothing : values[r, c]

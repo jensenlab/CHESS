@@ -45,23 +45,51 @@ end
 const _TUBE_CELL = 34.0       # mm, a cell for a tube or any item that is not a plate
 const _POSITION_GAP = 12.0    # mm between positions on a deck picture
 const _CELL_GAP = 4.0         # mm between the cells of a multi-slot position
+# A position that holds several slots (a tube rack) is drawn at least as large as an SBS position, so racks and plates
+# on the same deck have one consistent size. A placeholder until the dimensions of the racks are known.
+const _RACK_FOOTPRINT = CHESSRendering.SBS_FOOTPRINT
+const _PLATE_SIDE = 14.4      # mm, the height of a plate seen from the side in a stack; a placeholder for the plate's own height
+const _LAYER_GAP = 1.5        # mm between the plates of a stack drawn from the side
 
-_cell_size(pos) = pos.plotting_shape == "circle" ? (_TUBE_CELL,_TUBE_CELL) : CHESSRendering.SBS_SLOT
+# A stack of `n` plates seen head on, as the operator loads it: a slot of `n` layers, layer "1" at the bottom (the first
+# plate loaded). A plate placed in a layer is drawn as its side with its name written on it.
+function _stack_slot(name,n,x,y)
+    w = _RACK_FOOTPRINT[1] + 2*_CELL_GAP
+    h = n*(_PLATE_SIDE+_LAYER_GAP) + _LAYER_GAP + 2*_CELL_GAP
+    layers = [CHESSRendering.Slot(string(i),0.0,h/2 - _CELL_GAP - _LAYER_GAP - (i-0.5)*(_PLATE_SIDE+_LAYER_GAP) + _LAYER_GAP/2,_RACK_FOOTPRINT[1],_PLATE_SIDE;pad=0.0)
+              for i in 1:n]
+    return (x,y,w,h,CHESSRendering.Slot(name,0,0,w,h;pad=0.0,inner=layers,label=CHESSRendering.display_name(name)))
+end
+
+# Whether the instrument slots of a position take an SBS-sized rack or plate carrier.
+function _is_rack(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec)
+    sizes = ("SBSFootprint","NimbusRackFootprint")
+    return any(sl -> sl.name in p.slots && any(in(sizes),sl.accepts),c.instrument.slots)
+end
+
+# The capacity of the stack that a position's only instrument slot is, or 0.
+function _stack_capacity(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec)
+    length(p.slots) == 1 || return 0
+    sl = findfirst(x -> x.name == only(p.slots),c.instrument.slots)
+    return isnothing(sl) || !(c.instrument.slots[sl].form isa CHESSCore.Stack) ? 0 : c.instrument.slots[sl].form.capacity
+end
+
+_cell_size(pos) = pos.plotting_shape == "circle" ? (_TUBE_CELL,_TUBE_CELL) : CHESSRendering.SBS_FOOTPRINT
 _cell_size(pos::UnconstrainedPosition) = (_TUBE_CELL,_TUBE_CELL)
 
 # The slot for one position, centred on (x, y), and its size.
 function _position_slot(pos::DeckPosition,x,y)
-    pos isa EmptyPosition && return CHESSRendering.Slot(pos.name,x,y,40.0,20.0;fixture="not available"),(40.0,20.0)
+    pos isa EmptyPosition && return CHESSRendering.Slot(pos.name,x,y,_RACK_FOOTPRINT...;fixture="not available",label=CHESSRendering.display_name(pos.name)),_RACK_FOOTPRINT
     r,c = slots(pos)
     w,h = _cell_size(pos)
     shape = pos isa ConstrainedPosition && pos.plotting_shape == "circle" ? :circle : :rect
     if r*c == 1
-        return CHESSRendering.Slot(pos.name,x,y,w,h;shape=shape),(w,h)
+        return CHESSRendering.Slot(pos.name,x,y,w,h;shape=shape,label=CHESSRendering.display_name(pos.name)),(w,h)
     end
-    bw,bh = c*w+(c+1)*_CELL_GAP, r*h+(r+1)*_CELL_GAP
+    bw,bh = max(c*w+(c+1)*_CELL_GAP,_RACK_FOOTPRINT[1]), max(r*h+(r+1)*_CELL_GAP,_RACK_FOOTPRINT[2])
     inner = [CHESSRendering.Slot(CHESSRendering.well_name(i,j),-bw/2+_CELL_GAP+w/2+(j-1)*(w+_CELL_GAP),-bh/2+_CELL_GAP+h/2+(i-1)*(h+_CELL_GAP),w,h;shape=shape)
              for i in 1:r for j in 1:c]
-    return CHESSRendering.Slot(pos.name,x,y,bw,bh;pad=0.0,inner=inner),(bw,bh)
+    return CHESSRendering.Slot(pos.name,x,y,bw,bh;pad=0.0,inner=inner,label=CHESSRendering.display_name(pos.name)),(bw,bh)
 end
 
 """
@@ -150,7 +178,7 @@ _nearest(offsets) = length(offsets) < 2 ? Inf :
 
 const _CAPTION_ROOM = 9.0    # mm above a position that its caption needs
 const _MIN_GAP = 8.0         # mm kept between positions when they would overlap
-const _MAX_GAP = 60.0        # mm between positions at most; longer empty stretches of a real deck are shortened
+const _MAX_GAP = 10.0        # mm between positions at most; longer empty stretches of a real deck are shortened
 
 # Move positions apart where their boxes (with room for the caption above) overlap or sit closer than `_MIN_GAP`:
 # the later of a pair, by x then y, moves away along the axis that needs the smaller shift.
@@ -222,26 +250,39 @@ function _geometric_layout(cfg::Configuration,name::AbstractString)
     for p in s.positions
         x,y = centres[p.name]
         if p.kind === :empty || !haskey(geo,p.name)
-            push!(built,(x,y,40.0,20.0,CHESSRendering.Slot(p.name,0,0,40.0,20.0;fixture="not available")))
+            push!(built,(x,y,_RACK_FOOTPRINT...,CHESSRendering.Slot(p.name,0,0,_RACK_FOOTPRINT...;fixture="not available",label=CHESSRendering.display_name(p.name))))
+            continue
+        end
+        cap = _stack_capacity(s.configuration,p)
+        if cap > 0
+            push!(built,_stack_slot(p.name,cap,x,y))
             continue
         end
         offsets = geo[p.name][2]
         r,cc = coalesce(p.grid,cell_grid(geo[p.name][3]))
         round_cell = p.shape == "circle"
-        cell = round_cell ? min(_TUBE_CELL,_nearest(offsets) - _CELL_GAP) : first(CHESSRendering.SBS_SLOT)
-        cw,ch = round_cell ? (cell,cell) : CHESSRendering.SBS_SLOT
+        cell = round_cell ? min(_TUBE_CELL,_nearest(offsets) - _CELL_GAP) : first(CHESSRendering.SBS_FOOTPRINT)
+        cw,ch = round_cell ? (cell,cell) : CHESSRendering.SBS_FOOTPRINT
         shape = round_cell ? :circle : :rect
         if length(offsets) == 1
-            push!(built,(x,y,cw,ch,CHESSRendering.Slot(p.name,0,0,cw,ch;shape=shape)))
+            push!(built,(x,y,cw,ch,CHESSRendering.Slot(p.name,0,0,cw,ch;shape=shape,label=CHESSRendering.display_name(p.name))))
             continue
         end
         xs,ys = first.(offsets),last.(offsets)
         bw = maximum(xs) - minimum(xs) + cw + 2*_CELL_GAP
         bh = maximum(ys) - minimum(ys) + ch + 2*_CELL_GAP
+        if _is_rack(s.configuration,p)    # a rack on an SBS-sized carrier has one footprint; any other holder is fitted to its cells
+            bw,bh = max(bw,_RACK_FOOTPRINT[1]),max(bh,_RACK_FOOTPRINT[2])
+        end
         idx = CartesianIndices((r,cc))
         inner = [CHESSRendering.Slot(CHESSRendering.well_name(Tuple(idx[k])...),offsets[k][1],offsets[k][2],cw,ch;shape=shape)
                  for k in eachindex(offsets)]
-        push!(built,(x,y,bw,bh,CHESSRendering.Slot(p.name,0,0,bw,bh;pad=0.0,inner=inner)))
+        push!(built,(x,y,bw,bh,CHESSRendering.Slot(p.name,0,0,bw,bh;pad=0.0,inner=inner,label=CHESSRendering.display_name(p.name))))
+    end
+    covered = Set(n for p in s.positions for n in p.slots)
+    for sl in s.configuration.instrument.slots    # a stack that no position uses is still drawn, so the whole instrument shows
+        (sl.form isa CHESSCore.Stack && !(sl.name in covered) && !ismissing(sl.centre)) || continue
+        push!(built,_stack_slot(sl.name,sl.form.capacity,sl.centre[1],sl.centre[2]))
     end
     xs,ys = [b[1] for b in built],[b[2] for b in built]
     ws,hs = [b[3] for b in built],[b[4] for b in built]
@@ -253,7 +294,7 @@ function _geometric_layout(cfg::Configuration,name::AbstractString)
     x0 = minimum(b[1]-b[3]/2 for b in built); y0 = minimum(b[2]-b[4]/2 for b in built)
     W = maximum(b[1]+b[3]/2 for b in built) - x0 + 2margin
     H = maximum(b[2]+b[4]/2 for b in built) - y0 + 2margin + 6.0
-    placed = [CHESSRendering.Slot(b[5].name,b[1]-x0+margin,b[2]-y0+margin+6.0,b[3],b[4];shape=b[5].shape,fixture=b[5].fixture,pad=b[5].pad,inner=b[5].inner) for b in built]
+    placed = [CHESSRendering.Slot(b[5].name,b[1]-x0+margin,b[2]-y0+margin+6.0,b[3],b[4];shape=b[5].shape,fixture=b[5].fixture,pad=b[5].pad,inner=b[5].inner,label=b[5].label) for b in built]
     return CHESSRendering.SlotLayout(name,W,H,placed)
 end
 
@@ -284,12 +325,19 @@ function slotting_scene(deck::Deck,slotting::SlottingDict;theme=:light,title::Ab
     return _slotting_scene(deck_layout(deck;name=title),deck,slotting,theme,title)
 end
 
+# A plate placed in a stack position goes in the bottom layer of that stack.
+function _layer_path(layout,path)
+    length(path) == 1 || return path
+    s = CHESSRendering.find_slot(layout,path)[1]
+    return isempty(s.inner) ? path : vcat(path,s.inner[1].name)
+end
+
 function _slotting_scene(layout,deck,slotting,theme,title)
     flat = vec(collect(deck))
     order(lw) = (findfirst(p->p.name==slotting[lw][1].name,flat),slotting[lw][2] isa Integer ? slotting[lw][2] : LinearIndices(slots(slotting[lw][1]))[slotting[lw][2]])
     for lw in keys(slotting)
         isnothing(order(lw)[1]) && throw(ArgumentError("deck position \"$(slotting[lw][1].name)\" of \"$(CHESSCore.name(lw))\" is not on the deck"))
     end
-    entries = [CHESSRendering.Entry(_slot_path(slotting[lw]...),CHESSCore.name(lw);kind=string(kindname(lw))) for lw in sort!(collect(keys(slotting));by=order)]
+    entries = [CHESSRendering.Entry(_layer_path(layout,_slot_path(slotting[lw]...)),CHESSCore.name(lw);kind=string(kindname(lw))) for lw in sort!(collect(keys(slotting));by=order)]
     return CHESSRendering.scene(layout;entries=entries,theme=theme,title=title)
 end

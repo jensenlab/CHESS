@@ -170,7 +170,7 @@ end
         md = render_protocol(p; image_dir = dir)
         @test occursin("![Deck layout of reader](deck-pc-deck.svg)", md)
         svg = read(joinpath(dir, "deck-pc-deck.svg"), String)
-        @test occursin("<svg", svg) && occursin(">bench<", svg) && occursin("plate (locked)", svg) && occursin(">a<", svg)
+        @test occursin("<svg", svg) && occursin(">bench<", svg) && occursin("Plate (locked)", svg) && occursin(">a<", svg)
         @test occursin("Unload: Move `plate` to `incubator`.", md)
         @test !occursin("![", render_protocol(p))
         @test_throws ArgumentError render_protocol(p; format = :text, image_dir = dir)
@@ -185,7 +185,7 @@ end
     mktempdir() do dir
         render_protocol(q; image_dir = dir, layouts = Dict("reader" => layout))
         svg = read(joinpath(dir, "deck-pc-deck.svg"), String)
-        @test occursin(">left<", svg) && occursin(">right<", svg) && occursin(">plate<", svg)
+        @test occursin(">left<", svg) && occursin(">right<", svg) && occursin(">Plate<", svg)
         bad = Protocol("deck", [ST("pc", "pourcast"; handler = "reader",
                                    loading = [Dict("child" => "plate", "parent" => "bench", "slot" => "middle")],
                                    transfers = [Dict("source" => "water/A1", "destination" => "plate/A1", "quantity" => "1 mL")])]; roles = ROLE_NAMES)

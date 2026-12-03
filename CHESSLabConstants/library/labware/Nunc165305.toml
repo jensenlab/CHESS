@@ -11,13 +11,15 @@ notes = "Treated (Nunclon Delta) for adherent cell culture; the registry does no
 interfaces = ["SBSFootprint"]
 [body]
 [body.shape]
-kind = "box"
+kind = "rounded_box"
 length = "127.76 mm"
 width = "85.48 mm"
 height = "14.35 mm"
+corner_radius = "3 mm"
+bottom_chamfer = "6 mm"
 [body.source]
 kind = "estimate"
-origin = "footprint of ANSI/SLAS 1-2004 and nominal plate height of ANSI/SLAS 2-2004; no Thermo drawing for 165305"
+origin = "footprint of ANSI/SLAS 1-2004 and nominal plate height of ANSI/SLAS 2-2004; no Thermo drawing for 165305; corner radius 3 mm and the chamfer leg length are estimates; that the plate has two chamfers on its bottom corners (the last-row corners) is stated by Ben (2026-12-02)"
 [layout]
 [[layout.slots]]
 builder = "grid"

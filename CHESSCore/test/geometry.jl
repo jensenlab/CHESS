@@ -30,6 +30,8 @@ contains(s,parts...) = s !== nothing && all(p -> occursin(p,s),parts)
     @test volume(RoundedBox(10u"mm",10u"mm",1u"mm";corner_radius=5u"mm")) ≈ π*25*u"μL"   # radius of half the side is a disc
     @test_throws ArgumentError RoundedBox(10u"mm",10u"mm",1u"mm";corner_radius=6u"mm")
     @test_throws ArgumentError RoundedBox(10u"mm",10u"mm",1u"mm";a1_chamfer=10u"mm")
+    @test RoundedBox(10u"mm",10u"mm",1u"mm";bottom_chamfer=2u"mm").bottom_chamfer == 2.0
+    @test_throws ArgumentError RoundedBox(10u"mm",10u"mm",1u"mm";bottom_chamfer=5u"mm")
     c = Cylinder(10u"mm",20u"mm")
     @test volume(c) ≈ π*25*20*u"μL"
     @test dimensions(bounding_box(c)) == (10u"mm",10u"mm",20u"mm")

@@ -60,13 +60,14 @@ function _draw_slots!(prims, slots, ox, oy, prefix, T, captions)
         cx, cy = ox + s.x, oy + s.y
         ref = isempty(prefix) ? s.name : prefix * "/" * s.name
         push!(prims, _slot_box(s, cx, cy, ref, T))
-        if captions && !isempty(s.name)
+        shown = isempty(s.label) ? s.name : s.label
+        if captions && !isempty(shown)
             if isempty(prefix)
-                lines, fs = caption_lines(s.name, max(s.w, 40.0))
+                lines, fs = caption_lines(shown, max(s.w, 40.0))
                 append!(prims, text_lines(cx, cy - s.h / 2 - 1.2 - length(lines) * 0.6fs, lines, fs; anchor = :middle, fill = T.faint, role = :caption, ref = ref))
             else
                 inner_w = s.shape === :circle ? 0.78 * min(s.w, s.h) : s.w - 2.0
-                lines, fs = caption_lines(s.name, inner_w; fsmax = 3.4, fsmin = 2.2, maxlines = 2)
+                lines, fs = caption_lines(shown, inner_w; fsmax = 3.4, fsmin = 2.2, maxlines = 2)
                 ty = s.shape === :circle || !isempty(s.fixture) ? cy - (isempty(s.fixture) ? 0.0 : 4.0) : cy - s.h / 2 + 1.0 + 0.6fs * length(lines)
                 append!(prims, text_lines(cx, ty, lines, fs; anchor = :middle, fill = T.faint, role = :caption, ref = ref))
             end
@@ -81,6 +82,7 @@ function _draw_slots!(prims, slots, ox, oy, prefix, T, captions)
 end
 
 function _draw_item!(prims, s::Slot, cx, cy, ref, e::Entry, i, T)
+    e = Entry(e.path, display_name(e.name); kind = e.kind, details = e.details)
     col = item_color(T, i)
     tc = on_fill(T, col)
     if s.shape === :circle
@@ -159,7 +161,7 @@ function _legend!(prims, entries, x, y, T)
         k in keys || push!(keys, k)
     end
     heads = vcat(["Name", "Slot", "Kind"], keys)
-    cols = [[e.name, join(e.path, "/"), e.kind, [get(Dict(e.details), k, "") for k in keys]...] for e in entries]
+    cols = [[display_name(e.name), join(display_name.(e.path), "/"), display_name(e.kind), [get(Dict(e.details), k, "") for k in keys]...] for e in entries]
     gap = 8.0
     xs = Float64[x + 8.0]
     for (j, h) in enumerate(heads)

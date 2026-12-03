@@ -86,7 +86,7 @@ end
         sc = scene(SlotLayout("Bench", w, h, sl); entries = [Entry("1", long; kind = "Conical50")])
         @test any(p -> p isa Label && p.role === :number, sc.prims)
         @test !any(p -> p isa Label && p.role === :name, sc.prims)
-        @test any(p -> p isa Label && p.role === :legend && p.text == long, sc.prims)
+        @test any(p -> p isa Label && p.role === :legend && p.text == display_name(long), sc.prims)
     end
 
     @testset "fit_text ladder" begin
@@ -131,7 +131,7 @@ end
     @testset "svg output" begin
         svg = to_svg(scene(cobra; entries = es, theme = :dark))
         @test startswith(svg, "<svg ") && endswith(strip(svg), "</svg>")
-        @test occursin("Stock plate, 384-well", svg)
+        @test occursin("Stock Plate, 384-Well", svg)
         @test_throws ArgumentError scene_theme(:sepia)
     end
 end
@@ -241,6 +241,22 @@ end
         slot = find_slot(nested, split(p.ref, "/"))
         @test abs(p.x - (6.0 + slot[2])) < 1e-9 && abs(p.y - (6.0 + 8.0 + slot[3])) < slot[1].h / 2
     end
+end
+
+@testset "readable names, slot labels and sockets" begin
+    @test display_name("TubeRack50ML_WellNames_0001") == "Tube Rack 50 mL 1"
+    @test display_name("input_stack") == "Input Stack"
+    @test display_name("Bottle1L") == "Bottle 1 L"
+    @test display_name("A12") == "A12"
+    @test display_name("LC3") == "LC3"
+
+    layout = SlotLayout("deck", 120.0, 60.0, [Slot("input_stack", 60.0, 30.0, 40.0, 30.0; label = "Input Stack")])
+    cap = only(filter(p -> p.role === :caption, scene(layout).prims))
+    @test cap.text == "Input Stack"
+
+    sc = grid_scene(WellGrid(2, 3; shape = :circle, well = 20.0, pitch = 30.0, slotted = true, socket = (24.0, 24.0)))
+    @test count(p -> p.role === :socket, sc.prims) == 6
+    @test !any(p -> p.role === :socket, grid_scene(WellGrid(2, 3; shape = :circle, well = 20.0, pitch = 30.0, slotted = true)).prims)
 end
 
 @testset "arrange, scatter and files" begin

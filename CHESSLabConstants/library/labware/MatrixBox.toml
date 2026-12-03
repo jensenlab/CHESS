@@ -13,6 +13,11 @@ pitch_y = "9 mm"
 rows = 8
 cols = 12
 accepts = ["CryoTubeBore"]
+[layout.slots.envelope]
+kind = "box"
+length = "8 mm"
+width = "8 mm"
+height = "30 mm"
 [layout.source]
 kind = "estimate"
-origin = "8 x 12 cell grid from the former registry; pitch is the standard 9 mm well pitch, not a vendor drawing"
+origin = "8 x 12 cell grid from the former registry; pitch is the standard 9 mm well pitch, not a vendor drawing; the tube sockets are square (Ben, 2026-12-03) and the 8 mm by 8 mm by 30 mm socket size is an estimate"

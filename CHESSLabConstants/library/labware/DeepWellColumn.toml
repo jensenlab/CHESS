@@ -31,10 +31,15 @@ kind = "estimate"
 origin = "trough positions at the standard well pitch of ANSI/SLAS 4-2004 along the plate; troughs are centred on the plate; the footprint is stated to comply with ANSI/SLAS 1-2004 by the Corning catalog"
 [well]
 capacity = "7000 µL"
+[well.shape]
+kind = "box"
+length = "8 mm"
+width = "72 mm"
+height = "38 mm"
 [well.source]
 kind = "document"
 document = "Fisher UK listing RES-MW12-HP (84 mL, 12 channels) and Sigma-Aldrich listing (7 mL per trough)"
-revision = "retrieved 2026-11"
+revision = "retrieved 2026-11; trough shape is an estimate (Ben, 2026-12-02: each trough spans the plate width or height): 8 mm wide, 72 mm long (the plate height less end walls) and 38 mm deep, the depth of a deep-well plate well (Ben, 2026-12-02; the plate is 44 mm high); the stated volume is the catalog figure and is smaller than the full trough volume"
 [materials.body]
 material = "polypropylene"
 [materials.body.source]

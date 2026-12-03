@@ -52,10 +52,11 @@ end
 Box(length,width,height) = Box(_mm(length),_mm(width),_mm(height))
 
 """
-    RoundedBox(length, width, height; corner_radius=0mm, a1_chamfer=0mm)
+    RoundedBox(length, width, height; corner_radius=0mm, a1_chamfer=0mm, bottom_chamfer=0mm)
 
 A box whose vertical edges are rounded with `corner_radius`. `a1_chamfer` cuts the A1 corner (the corner
-at minimum x and minimum y) by that leg length, as the notched corner of a microplate.
+at minimum x and minimum y) by that leg length, as the notched corner of a microplate. `bottom_chamfer` cuts
+the two corners at maximum y (the corners of the last row) by that leg length.
 """
 struct RoundedBox <: Shape
     length::Float64
@@ -63,15 +64,17 @@ struct RoundedBox <: Shape
     height::Float64
     corner_radius::Float64
     a1_chamfer::Float64
-    function RoundedBox(length::Float64,width::Float64,height::Float64,corner_radius::Float64,a1_chamfer::Float64)
+    bottom_chamfer::Float64
+    function RoundedBox(length::Float64,width::Float64,height::Float64,corner_radius::Float64,a1_chamfer::Float64,bottom_chamfer::Float64)
         _positive("length",length); _positive("width",width); _positive("height",height)
         0 <= corner_radius <= min(length,width)/2 || throw(ArgumentError("corner_radius must be between 0 and half the shorter side ($(min(length,width)/2) mm), got $corner_radius mm"))
         0 <= a1_chamfer < min(length,width) || throw(ArgumentError("a1_chamfer must be between 0 and the shorter side, got $a1_chamfer mm"))
-        new(length,width,height,corner_radius,a1_chamfer)
+        0 <= bottom_chamfer < min(length,width)/2 || throw(ArgumentError("bottom_chamfer must be between 0 and half the shorter side, got $bottom_chamfer mm"))
+        new(length,width,height,corner_radius,a1_chamfer,bottom_chamfer)
     end
 end
-RoundedBox(length,width,height;corner_radius=0u"mm",a1_chamfer=0u"mm") =
-    RoundedBox(_mm(length),_mm(width),_mm(height),_mm(corner_radius),_mm(a1_chamfer))
+RoundedBox(length,width,height;corner_radius=0u"mm",a1_chamfer=0u"mm",bottom_chamfer=0u"mm") =
+    RoundedBox(_mm(length),_mm(width),_mm(height),_mm(corner_radius),_mm(a1_chamfer),_mm(bottom_chamfer))
 
 """
     Cylinder(diameter, height)
@@ -214,7 +217,7 @@ The volume of `shape`. Exact for every shape except an overlapping [`Composite`]
 volume(s::Box) = uconvert(u"mL",s.length*s.width*s.height*u"mm^3")
 function volume(s::RoundedBox)
     c = s.corner_radius
-    area = s.length*s.width - (4-π)*c^2 - s.a1_chamfer^2/2
+    area = s.length*s.width - (4-π)*c^2 - s.a1_chamfer^2/2 - s.bottom_chamfer^2
     uconvert(u"mL",area*s.height*u"mm^3")
 end
 volume(s::Cylinder) = uconvert(u"mL",π*(s.diameter/2)^2*s.height*u"mm^3")
@@ -226,7 +229,8 @@ volume(s::Composite) = sum(volume(p) for (p,_) in s.parts)
 
 Base.show(io::IO,s::Box) = print(io,"Box(",s.length," × ",s.width," × ",s.height," mm)")
 Base.show(io::IO,s::RoundedBox) = print(io,"RoundedBox(",s.length," × ",s.width," × ",s.height," mm, corner radius ",s.corner_radius," mm",
-    s.a1_chamfer > 0 ? ", A1 chamfer $(s.a1_chamfer) mm" : "",")")
+    s.a1_chamfer > 0 ? ", A1 chamfer $(s.a1_chamfer) mm" : "",
+    s.bottom_chamfer > 0 ? ", bottom chamfers $(s.bottom_chamfer) mm" : "",")")
 Base.show(io::IO,s::Cylinder) = print(io,"Cylinder(⌀",s.diameter," × ",s.height," mm)")
 Base.show(io::IO,s::Frustum) = print(io,"Frustum(⌀",s.bottom_diameter," to ⌀",s.top_diameter," × ",s.height," mm)")
 Base.show(io::IO,s::Composite) = print(io,"Composite(",length(s.parts)," parts)")
@@ -249,6 +253,7 @@ width = "85.48 mm"
 height = "14.35 mm"
 corner_radius = "3 mm"
 a1_chamfer = "5 mm"          # optional
+bottom_chamfer = "5 mm"      # optional, both corners of the last row
 ```
 
 A `composite` has `[[body.parts]]` tables, each a shape with optional `x`, `y` and `z` offsets.
@@ -273,7 +278,8 @@ function parse_shape(t::Fields)
         elseif kind == "rounded_box"
             RoundedBox(q("length"),q("width"),q("height");
                 corner_radius = coalesce(read_quantity(t,"corner_radius",u"mm"),0u"mm"),
-                a1_chamfer = coalesce(read_quantity(t,"a1_chamfer",u"mm"),0u"mm"))
+                a1_chamfer = coalesce(read_quantity(t,"a1_chamfer",u"mm"),0u"mm"),
+                bottom_chamfer = coalesce(read_quantity(t,"bottom_chamfer",u"mm"),0u"mm"))
         elseif kind == "cylinder"
             Cylinder(q("diameter"),q("height"))
         elseif kind == "frustum"

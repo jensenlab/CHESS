@@ -10,13 +10,15 @@ notes = "Not tissue-culture treated. Recommended working volume is 20 to 80 µL;
 interfaces = ["SBSFootprint"]
 [body]
 [body.shape]
-kind = "box"
+kind = "rounded_box"
 length = "127.76 mm"
 width = "85.48 mm"
 height = "14.22 mm"
+corner_radius = "3 mm"
+a1_chamfer = "6 mm"
 [body.source]
 kind = "estimate"
-origin = "footprint of ANSI/SLAS 1-2004; height 14.22 mm is Corning's figure for the 384-well plate family (search-result summary of Corning's dimension sheets), not a sheet for catalog 3680"
+origin = "footprint of ANSI/SLAS 1-2004; height 14.22 mm is Corning's figure for the 384-well plate family (search-result summary of Corning's dimension sheets), not a sheet for catalog 3680; corner radius 3 mm and the chamfer leg length are estimates; that the plate has the chamfer is stated by Ben (2026-12-02)"
 [layout]
 [[layout.slots]]
 builder = "grid"

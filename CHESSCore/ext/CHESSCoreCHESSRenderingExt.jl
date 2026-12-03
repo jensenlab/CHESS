@@ -64,7 +64,7 @@ function _body_keywords(p)
         d = CHESSCore.dimensions(CHESSCore.bounding_box(b))
         kw = (; width = _mm(d[1]), height = _mm(d[2]), chamfer = 0.0)
         b isa CHESSCore.RoundedBox || return kw
-        return (; kw..., corner = _mm(b.corner_radius), chamfer = _mm(b.a1_chamfer))
+        return (; kw..., corner = _mm(b.corner_radius), chamfer = _mm(b.a1_chamfer), bottom_chamfer = _mm(b.bottom_chamfer))
     end
     "SBSFootprint" in p.interfaces && return (; width = CHESSRendering.SBS_FOOTPRINT[1], height = CHESSRendering.SBS_FOOTPRINT[2], chamfer = 0.0)
     return (;)
@@ -160,12 +160,13 @@ function CHESSCore.well_grid(l::Labware; kwargs...)
     R, C = holder ? _slot_dims(p) : shape(l)
     R * C >= 1 || throw(ArgumentError("labware \"$(name(l))\" has no wells or slots to draw"))
     if !holder && R * C == 1 && !_issbs(p)
-        return CHESSRendering.WellGrid(1, 1; name = name(l), _vessel_keywords(p)..., kwargs...)
+        return CHESSRendering.WellGrid(1, 1; name = CHESSRendering.display_name(name(l)), _vessel_keywords(p)..., kwargs...)
     end
     body = _body_keywords(p)
     if !haskey(body, :width) && _issbs(p)
         body = (; width = CHESSRendering.SBS_FOOTPRINT[1], height = CHESSRendering.SBS_FOOTPRINT[2])
     end
+    body = (; chamfer = 0.0, body...)   # a corner is cut only where the product states a chamfer
     xy = holder ? _slot_centres(p, R, C) : _well_centres(p, R, C)
     pitch = xy === nothing ? missing : _pitch(xy)
     kw = (;)
@@ -192,7 +193,9 @@ function CHESSCore.well_grid(l::Labware; kwargs...)
             m = haskey(kw, :pitch) ? minimum(kw.pitch) : 9.0
             kw = (; kw..., shape = :circle, well = (m >= 15 ? 0.9 : 0.78) * m)
         end
-        return CHESSRendering.WellGrid(R, C; name = name(l), kw..., slotted = true, kwargs...)
+        env = isempty(p.slots) ? missing : first(p.slots).envelope
+        socket = env isa CHESSCore.Box || env isa CHESSCore.RoundedBox ? (_mm(env.length), _mm(env.width)) : nothing   # a square pocket for a round tube
+        return CHESSRendering.WellGrid(R, C; name = CHESSRendering.display_name(name(l)), kw..., slotted = true, socket = socket, kwargs...)
     end
     kw = (; kw..., _well_keywords(ismissing(p.well) ? missing : p.well.shape)...)
     if !haskey(kw, :shape)
@@ -204,7 +207,7 @@ function CHESSCore.well_grid(l::Labware; kwargs...)
             kw = (; kw..., shape = :circle, well = 0.85 * pitch_known)
         end
     end
-    return CHESSRendering.WellGrid(R, C; name = name(l), kw..., kwargs...)
+    return CHESSRendering.WellGrid(R, C; name = CHESSRendering.display_name(name(l)), kw..., kwargs...)
 end
 
 function CHESSCore.labware_scene(l::Labware; well_heatmap::Bool = false, grid = CHESSCore.well_grid(l), kwargs...)

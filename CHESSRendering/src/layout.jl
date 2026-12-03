@@ -8,13 +8,14 @@ const SBS_FOOTPRINT = (127.76, 85.48)
 const SBS_SLOT = (SBS_FOOTPRINT[1] + 6.0, SBS_FOOTPRINT[2] + 6.0)
 
 """
-    Slot(name, x, y, w, h; shape = :rect, accepts = String[], fixture = "", pad, inner = Slot[])
+    Slot(name, x, y, w, h; shape = :rect, accepts = String[], fixture = "", pad, inner = Slot[], label = "")
 
 A named place that holds one item, drawn as a box (`shape = :rect`) or a circle (`:circle`) of `w` by `h` mm
 centred on `(x, y)`. An item placed in the slot fills it less `pad` mm on every side (3 for rectangles, 0 for
 circles by default). `accepts` lists the kinds of item the slot takes, empty for any. A non-empty `fixture`
 marks a slot that is always occupied by the named fixture, such as a waste position or a tip box. `inner`
-holds slots nested in this one, with coordinates relative to its centre.
+holds slots nested in this one, with coordinates relative to its centre. `label` is the text drawn for the slot's
+name when that should read differently from `name`, which stays the key; it is empty to draw `name`.
 """
 struct Slot
     name::String
@@ -27,14 +28,15 @@ struct Slot
     fixture::String
     pad::Float64
     inner::Vector{Slot}
+    label::String
 end
 
 function Slot(name::AbstractString, x::Real, y::Real, w::Real, h::Real; shape::Symbol = :rect,
               accepts = String[], fixture::AbstractString = "", pad::Real = shape === :circle ? 0.0 : 3.0,
-              inner::AbstractVector{Slot} = Slot[])
+              inner::AbstractVector{Slot} = Slot[], label::AbstractString = "")
     shape in (:rect, :circle) || throw(ArgumentError("slot shape must be :rect or :circle, got :$shape"))
     return Slot(String(name), Float64(x), Float64(y), Float64(w), Float64(h), shape, String.(accepts),
-                String(fixture), Float64(pad), collect(inner))
+                String(fixture), Float64(pad), collect(inner), String(label))
 end
 
 """
