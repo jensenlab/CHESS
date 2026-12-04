@@ -98,7 +98,7 @@ ArgumentError: Attribute kind Turbidity already exists
 ```
 
 CHESS already includes many common names, such as `Turbidity`. Use the registered
-constant, or pick a new name. `@reagent`, `@species`, and `@organism` do not check, and silently
+constant, or pick a new name. `@reagent` and `@species` do not check, and silently
 replace an existing registration. See [Registering Lab Constants](registering-lab-constants.md).
 
 ## Databases
