@@ -83,10 +83,10 @@ function vc_to_stock(vc::DataFrame,units::DataFrame;kwargs...)
                 error("units provided are in a quantity format, did you mean to use the quantity (q) format?")
             end
             component = component_dict[r]
-            expected = component isa Organism ? dimension(u"OD*mL") : component isa Liquid ? dimension(u"mL") : dimension(u"g")
-            kind = component isa Organism ? "biomass" : component isa Liquid ? "volume" : "mass"
+            expected = component isa Strain ? dimension(u"OD*mL") : component isa Liquid ? dimension(u"mL") : dimension(u"g")
+            kind = component isa Strain ? "biomass" : component isa Liquid ? "volume" : "mass"
             dimension(un)*dimension(unit(vol)) == expected || error(
-                "concentration unit $un for $(component isa Organism ? "organism" : "reagent") $r is not dimensionally consistent with a total of $(unit(vol)) -- expected units that combine to a $kind")
+                "concentration unit $un for $(component isa Strain ? "organism" : "reagent") $r is not dimensionally consistent with a total of $(unit(vol)) -- expected units that combine to a $kind")
             quant = ((vc[row,r] * un) *vol)
             st +=  quant * component_dict[r]
         end

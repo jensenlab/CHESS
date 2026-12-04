@@ -280,7 +280,7 @@ end
 
 
 StructUtils.lowerkey(::JSON.JSONWriteStyle, x::CHESSCore.Reagent) = JSON.json(component_to_string(x))
-StructUtils.lowerkey(::JSON.JSONWriteStyle, x::CHESSCore.Organism) = JSON.json(x)
+StructUtils.lowerkey(::JSON.JSONWriteStyle, x::CHESSCore.Strain) = JSON.json(component_to_string(x))
 StructUtils.lowerkey(::JSON.JSONWriteStyle, x::CHESSCore.Attribute) = JSON.json(x)
 StructUtils.lowerkey(::JSON.JSONWriteStyle, x::DataType) = JSON.json(x)
 

@@ -6,6 +6,7 @@ include("registry.jl")
 include("geometry.jl")
 include("products.jl")
 include("chemistry.jl")
+include("organisms.jl")
 
 # test new unit parsing
 @testset "NewUnitParsing" begin
@@ -20,7 +21,7 @@ y="SMU_UA159"
     @test rgt"paba" isa Solid
     @test rgt"water" isa Liquid
     @test reagentparse(x,reagent_context=[CHESSCore,TestChemOrg]) == rgt"water"
-    @test org"SMU_UA159" isa Organism
+    @test org"SMU_UA159" isa Strain
     @test orgparse(y,org_context=[CHESSCore,TestChemOrg]) == org"SMU_UA159"
     @test loc"WP96" === WP96 # loc"..." looks a product up in the registry
     @test attr"TestHumidity" === TestChemOrg.TestHumidity # attr"..." mirrors loc"..."'s lab-module search
@@ -71,7 +72,7 @@ end
     @test any(r -> r.name === :water && r.module_ === TestChemOrg, summary.reagents)
     @test any(c -> c.name === Symbol("TestNa⁺") && c.module_ === TestChemOrg, summary.species)
     @test any(s -> s.name === :test_stock_recipe && s.module_ === TestChemOrg, summary.stocks)
-    @test any(o -> o.name === :SMU_UA159 && o.genus == "Streptococcus", summary.organisms)
+    @test any(o -> o.name == "SMU_UA159" && o.scientific_name == "Streptococcus mutans", summary.organisms)
     @test any(l -> l.name == "WP96" && l.kind == :labware, summary.locations)
     @test any(l -> l.name == "BioSpa" && l.kind == :instrument && l.is_instrument, summary.locations)
     @test any(a -> a.name === :TestHumidity && a.unit == u"percent", summary.attributes)
@@ -1222,7 +1223,6 @@ end
     @test symbol(H⁺) != Symbol(name(H⁺))
     @test symbol(rgt"water") == :water
     @test symbol(spc"Na+") == Symbol("Na+")
-    @test symbol(org"SMU_UA159") == :SMU_UA159
 
     # show now prints the recoverable symbol, not the display name
     @test sprint(show,H⁺) == "H⁺"
@@ -1505,19 +1505,6 @@ end
     @test location_id(nothing) === nothing
     @test is_active(nothing) == false
     @test is_locked(nothing) == false
-end
-
-@testset "Organism accessors and display" begin
-    @test genus(org"SMU_UA159") == "Streptococcus"
-    @test species(org"SMU_UA159") == "mutans"
-    @test strain(org"SMU_UA159") == "UA159"
-    @test name(org"SMU_UA159") == "Streptococcus mutans UA159"
-
-    # ad hoc, unregistered Organism -- show falls back to name() via the ArgumentError-catch branch,
-    # mirroring the existing Reagent/Species show-fallback tests in "symbol(x) reverse lookup"
-    transient_org = Organism("Genus","species","strain")
-    @test_throws ArgumentError symbol(transient_org)
-    @test sprint(show,transient_org) == name(transient_org)
 end
 
 @testset "Detailed MIME\"text/plain\" Location reports" begin
@@ -1804,7 +1791,7 @@ end
     @test out isa Mixture && solids(out)[rgt"paba"] ≈ 4u"g"
     @test solids(stock(w))[rgt"paba"] ≈ 6u"g" && liquids(stock(w))[rgt"water"] ≈ 100u"mL"
     # Organism, widened signature takes a Biomass
-    w=mk(); out=CHESSCore.withdraw!(w,0.5u"OD*mL";class=Organism)
+    w=mk(); out=CHESSCore.withdraw!(w,0.5u"OD*mL";class=Strain)
     @test organisms(out)[org] ≈ 0.5u"OD*mL" && isempty(liquids(out)) && isempty(solids(out))
     @test organisms(stock(w))[org] ≈ 1.5u"OD*mL" && liquids(stock(w))[rgt"water"] ≈ 100u"mL"
     # Solution: the liquid phase, solutes in proportion, organisms stay
@@ -1812,7 +1799,7 @@ end
     @test out isa Solution && liquids(out)[rgt"water"] ≈ 50u"mL" && solids(out)[rgt"paba"] ≈ 5u"g"
     @test solids(stock(w))[rgt"paba"] ≈ 5u"g" && organisms(stock(w))[org] ≈ 2u"OD*mL"
     # removing a whole class changes the stock type
-    w=mk(); CHESSCore.withdraw!(w,2u"OD*mL";class=Organism); @test stock(w) isa Solution
+    w=mk(); CHESSCore.withdraw!(w,2u"OD*mL";class=Strain); @test stock(w) isa Solution
     w=mk(); CHESSCore.withdraw!(w,100u"mL";class=Liquid); @test stock(w) isa Culture # organisms and solids remain
     w=Well(nothing,"s",Well1000000;stock=(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
     CHESSCore.withdraw!(w,100u"mL";class=Solution); @test stock(w) isa Empty
@@ -1823,7 +1810,7 @@ end
     @test_throws MixingError CHESSCore.withdraw!(w,11u"g";class=Solid)
     @test_throws MixingError CHESSCore.withdraw!(w,101u"mL";class=Solution)
     @test_throws ErrorException CHESSCore.withdraw!(w,1u"mL";class=Solid) # wrong dimension
-    @test_throws ErrorException CHESSCore.withdraw!(w,1u"g";class=Organism)
+    @test_throws ErrorException CHESSCore.withdraw!(w,1u"g";class=Strain)
     @test_throws ArgumentError CHESSCore.withdraw!(w,1u"mL";class=Gas)
     @test_throws ArgumentError CHESSCore.withdraw!(w,1u"mL";class=Mixture)
     @test stock(w)==stock(mk()) # failed withdrawals leave the well untouched
@@ -1837,7 +1824,7 @@ end
     @test stock(a)==stock(b) && liquids(stock(a))[rgt"water"] ≈ 50u"mL" && solids(stock(a))[rgt"paba"] ≈ 5u"g"
     # transfer! and discard! carry the class; aseptic handling is unchanged
     D=mk(); R=Well(nothing,"r",Well1000000)
-    transfer!(D,R,1u"OD*mL";class=Organism)
+    transfer!(D,R,1u"OD*mL";class=Strain)
     @test organisms(stock(R))[org] ≈ 1u"OD*mL" && isempty(liquids(stock(R)))
     @test organisms(stock(D))[org] ≈ 1u"OD*mL"
     discard!(D,20u"mL";class=Liquid)

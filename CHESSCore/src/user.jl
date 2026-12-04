@@ -32,7 +32,6 @@ function register_lab(lab_module::Module)
         for (reagent,products) in _reagent_products(lab_module), product in products
             add_reagent_product!(reagent,product)
         end
-        merge!(CHESSCore.orgprops,_orgprops(lab_module))
         merge!(CHESSCore.attribute_kinds,_attributekinds(lab_module))
         merge!(CHESSCore.read_kinds,_readkinds(lab_module))
         merge!(CHESSCore.stock_recipes,_stockrecipes(lab_module))

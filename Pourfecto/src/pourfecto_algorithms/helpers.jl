@@ -95,14 +95,14 @@ function planning_concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Liq
 end
 
 """
-    planning_concentration(stock::CHESSCore.Stock, ingredient::CHESSCore.Organism)
+    planning_concentration(stock::CHESSCore.Stock, ingredient::CHESSCore.Strain)
 
 `CHESSCore.concentration` is unambiguous for organisms: `Biomass` (`OD*mL`) never shares a stock's
 plain Mass/Volume total dimension, so it always takes the cross-dimension ratio branch and
 deterministically returns plain `OD` -- already the fixed unit `normalize_inputs` needs. This
 method still forces the unit explicitly, for symmetry with the `Solid`/`Liquid` cases above.
 """
-function planning_concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Organism)
+function planning_concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
     ingredient in stock || return 0*u"OD"
     return uconvert(u"OD",CHESSCore.concentration(stock,ingredient))
 end

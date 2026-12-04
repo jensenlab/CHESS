@@ -10,14 +10,14 @@ LiquidDict=Dict{Liquid,Unitful.Volume}
 """
     const Biomass
 
-Quantity type for tracking how much of an [`Organism`](@ref) is present in a [`Culture`](@ref).
+Quantity type for tracking how much of a [`Strain`](@ref) is present in a [`Culture`](@ref).
 Dimensionally `OD * Volume` (reusing `JensenLabUnits.AbsorbanceVolume`), so `biomass/volume`
 recovers an OD reading by construction. `Biomass` is an absolute, conserved quantity -- like
 `Unitful.Mass` for a [`Solid`](@ref) -- not a value derived from a Culture's current liquid volume.
 """
 const Biomass = JensenLabUnits.AbsorbanceVolume
 
-OrganismDict=Dict{Organism,Biomass}
+OrganismDict=Dict{Strain,Biomass}
 
 
 """
@@ -84,7 +84,7 @@ end
 """
     struct Culture <: Stock
 
-`Culture` objects are stocks that contain at least one [`Organism`](@ref), each carrying a
+`Culture` objects are stocks that contain at least one [`Strain`](@ref), each carrying a
 [`Biomass`](@ref) quantity. Cultures may contain any number of [`Solid`](@ref) or [`Liquid`](@ref)
 components, and may have zero liquid volume (biomass is an absolute quantity, not derived from the
 Culture's current volume).
@@ -170,7 +170,7 @@ end
 """
     organisms(::Stock)
 return the `organisms` property of a Stock (an `OrganismDict`, a `Dict` mapping each present
-[`Organism`](@ref) to its [`Biomass`](@ref)). If no organisms are present, return `OrganismDict()`.
+[`Strain`](@ref) to its [`Biomass`](@ref)). If no organisms are present, return `OrganismDict()`.
 """
 organisms(c::Stock)=OrganismDict()
 organisms(c::Culture)=c.organisms
@@ -271,12 +271,12 @@ function *(quantity::Unitful.Amount,chemical::Liquid)
 end
 
 """
-    *(quantity::Biomass,organism::Organism)
+    *(quantity::Biomass,organism::Strain)
 
 Overload the `*` operator to construct a Culture from a [`Biomass`](@ref) quantity of an
-[`Organism`](@ref). This is the standard way to write an inoculum, e.g. `5u"OD*mL" * ecoli`.
+[`Strain`](@ref). This is the standard way to write an inoculum, e.g. `5u"OD*mL" * ecoli`.
 """
-function *(quantity::Biomass,organism::Organism)
+function *(quantity::Biomass,organism::Strain)
     return Stock(OrganismDict(organism=>quantity),SolidDict(),LiquidDict())
 end
 
@@ -393,7 +393,7 @@ function Base.hash(s::Stock, h::UInt)
 end 
 
 
-function Base.in(str::Organism,stock::Stock)
+function Base.in(str::Strain,stock::Stock)
     return haskey(organisms(stock),str)
 end
 

@@ -50,7 +50,7 @@ function dict_to_stock(d::Dict; reagent_context=CHESSCore, org_context=CHESSCore
     end
     org = OrganismDict()
     for (n, amt) in d["organisms"]
-        org[string_to_component(n, Organism; org_context, kwargs...)] = amt["amount"] * string_to_unit(amt["unit"])
+        org[string_to_component(n, Strain; org_context, kwargs...)] = amt["amount"] * string_to_unit(amt["unit"])
     end
     return Stock(org, sol, liq)
 end

@@ -59,7 +59,7 @@ is_locked(::Well)=true
 """
     is_sterile(well::Well)
 
-Whether `well` is sterile. A new well is not. A well holding any [`Organism`](@ref) is not sterile,
+Whether `well` is sterile. A new well is not. A well holding any [`Strain`](@ref) is not sterile,
 whatever its sterile flag says. The flag is set by `observe!(well, :sterile, true)` and carried by
 [`transfer!`](@ref) and [`discard!`](@ref) (see their `aseptic` keyword). It is separate from
 [`sterilize!`](@ref), which removes organisms from the stock.
@@ -124,7 +124,7 @@ end
 
 Remove all [`Species`](@ref) components from the [`Stock`](@ref) object contained in the well.
 
-* `drain!` leaves behind any [`Organism`](@ref)s *
+* `drain!` leaves behind any [`Strain`](@ref)s *
 
 See also: [`sterilize!`](@ref),[`empty!`](@ref). To preview this without mutating `x`, see
 [`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
@@ -152,7 +152,7 @@ With `class` set, only one component class is withdrawn and every other componen
 
 - `Liquid`: `quant` is a volume taken proportionally from the liquids; dissolved solids and organisms stay.
 - `Solid`: `quant` is a mass taken proportionally from the solids.
-- `Organism`: `quant` is a [`Biomass`](@ref) taken proportionally from the organisms.
+- `Strain`: `quant` is a [`Biomass`](@ref) taken proportionally from the organisms.
 - `Solution`: `quant` is a volume taken from the liquid phase, that is the liquids together with the
   solids dissolved in them, in proportion to the liquid volume. Organisms stay. (Here `Solution` names a
   class of components, not the [`Stock`](@ref) subtype.)
@@ -184,10 +184,10 @@ _scaled(d,factor)=typeof(d)(k=>v*factor for (k,v) in d)
 
 # the part of `st` that withdrawing `quant` of `class` takes; every other component is left out
 function _class_slice(st::Stock,quant,class)
-    class in (Liquid,Solid,Organism,Solution) || throw(ArgumentError("class must be Liquid, Solid, Organism or Solution, not $class"))
+    class in (Liquid,Solid,Strain,Solution) || throw(ArgumentError("class must be Liquid, Solid, Strain or Solution, not $class"))
     present,have,dim=if class===Solid
         solids(st),sum(values(solids(st));init=0u"g"),Unitful.dimension(u"g")
-    elseif class===Organism
+    elseif class===Strain
         organisms(st),sum(values(organisms(st));init=0u"OD*mL"),Unitful.dimension(u"OD*mL")
     else # Liquid and Solution are both measured as a volume of liquid
         liquids(st),sum(values(liquids(st));init=0u"mL"),Unitful.dimension(u"mL")
@@ -199,7 +199,7 @@ function _class_slice(st::Stock,quant,class)
     zero_s=SolidDict(); zero_l=LiquidDict(); zero_o=OrganismDict()
     sl=class===Solid||class===Solution ? _scaled(solids(st),factor) : zero_s
     ll=class===Liquid||class===Solution ? _scaled(liquids(st),factor) : zero_l
-    ol=class===Organism ? _scaled(organisms(st),factor) : zero_o
+    ol=class===Strain ? _scaled(organisms(st),factor) : zero_o
     return Stock(ol,sl,ll)
 end
 

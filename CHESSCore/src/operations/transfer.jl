@@ -4,7 +4,7 @@
 
 Remove `quantity` from `donor` and move it to `recipient`
 
-With `class` set to `Liquid`, `Solid`, `Organism` or `Solution`, only that class of component is moved, as in
+With `class` set to `Liquid`, `Solid`, `Strain` or `Solution`, only that class of component is moved, as in
 [`withdraw!`](@ref); `quantity` is then a volume, mass or [`Biomass`](@ref) of that class. The default `nothing`
 moves a proportional slice of everything.
 
