@@ -52,13 +52,21 @@ Each table below is listed as `Name(column, column, ...)`.
 
 `Components(ID, Type)`, `Reagents(ComponentID, Name, Type, MolecularWeight, Density, CID)`,
 `Species(ID, Name, Charge, Formula, MolecularWeight, CID)`, `Dissolutions(ID, ReagentComponentID,
-SpeciesID, Coefficient)`, and `Organisms(ID, ComponentID, Genus, Species, Strain)` persist the
-`Reagent`, `Species`, `Organism`, and `Dissolution` types of `CHESSCore`. A species with an
+SpeciesID, Coefficient)`, and `Strains(ID, ComponentID, Name)` persist the
+`Reagent`, `Species`, `Strain`, and `Dissolution` types of `CHESSCore`. A species with an
 elemental formula stores the formula as a Hill-order string and no molecular weight, since the weight
 derives from the formula. A species without a formula stores its molecular weight. A species' PubChem ID
 is stored in `Species.CID`. It is descriptive and not part of the species' natural key. The
 `Reagents.CID` column belongs to databases written before PubChem IDs moved to species. It is no longer
 read, and [`migrate_chemistry!`](@ref) copies it onto the species of a reagent made of one species.
+
+A strain is stored as its internal name only, with a `Components` row of type `Strain`, in the same way
+that a reagent has a `Components` row. The taxon, parent, genotype, markers, aliases and properties of a
+strain stay in its `StrainEntry` in the library and are not copied into the database. A strain read back
+from the database is a `Strain` with that name, which resolves against the registered entry when one is
+loaded and is still a valid component when none is. Databases written before the `Strains` table existed
+hold an `Organisms` table. It is not migrated and is no longer read. A new database creates `Strains`
+empty, and replaying the ledger through reconstruction fills it.
 
 A database created before the `Chemicals` and `CompositionRules` tables were renamed `Species` and
 `Dissolutions` is converted by

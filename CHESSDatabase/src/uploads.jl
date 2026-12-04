@@ -64,7 +64,7 @@ Execute and upload a CHESS operation to a CHESS Database. If an error occurs in 
 
 `aseptic` (`transfer!` and `discard!` only) is passed to the operation and recorded with it; left out, the operation's own default (`true`) applies.
 
-`class` (`transfer!` and `discard!` only) is `Liquid`, `Solid`, `Organism` or `Solution`: the operation takes only that class of component (see [`withdraw!`](@ref)) and the class is recorded with it. Left out, every component is taken.
+`class` (`transfer!` and `discard!` only) is `Liquid`, `Solid`, `Strain` or `Solution`: the operation takes only that class of component (see [`withdraw!`](@ref)) and the class is recorded with it. Left out, every component is taken.
 
 `slot` and `placement` (`move_into!` and the parent form of `observe!` only) are passed to the operation as in [`move_into!`](@ref). The slot and [`CHESSCore.Placement`](@ref) the child then holds (the anchor cell, rotation and stack end) are recorded with the movement.
 
@@ -269,28 +269,22 @@ function upload_dissolution(reagent_component_id::Integer,reagent::Reagent)
 end
 
 """
-    get_component_id(str::Organism)
+    get_component_id(str::Strain)
 
-Return the `Components.ID`/`Organisms.ComponentID` for `str`, uploading it first (via
-`upload_component`) if no row with a matching natural key (genus/species/strain) already
-exists.
+Return the `Components.ID`/`Strains.ComponentID` for `str`, uploading it first (via
+`upload_component`) if no row with its internal name exists. Only the identity is stored: the
+taxon, lineage, genotype, markers and properties stay in the registered [`StrainEntry`](@ref).
 """
-function get_component_id(str::Organism)
-    conds,params = sql_where(
-        "Genus"=>genus(str),
-        "Species"=>species(str),
-        "Strain"=>strain(str),
-    )
-    id = query_db("SELECT ComponentID FROM Organisms WHERE $conds",params)
+function get_component_id(str::Strain)
+    id = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(str.name,))
     nrow(id)==1 && return id[1,1]
     return upload_component(str)
 end
 
-function upload_component(str::Organism)
-    execute_db("INSERT INTO Components(Type) Values(?)",("Organism",))
+function upload_component(str::Strain)
+    execute_db("INSERT INTO Components(Type) Values(?)",("Strain",))
     id=query_db("SELECT Max(ID) FROM Components")[1,1]
-    execute_db("INSERT INTO Organisms(ComponentID,Genus,Species,Strain) Values(?,?,?,?)",
-        (id,genus(str),species(str),strain(str)))
+    execute_db("INSERT INTO Strains(ComponentID,Name) Values(?,?)",(id,str.name))
     return id
 end
 

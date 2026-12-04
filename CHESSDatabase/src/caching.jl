@@ -174,7 +174,7 @@ function cache(s::Stock)
         end
         orgs=organisms(s)
         for org in reagents(orgs)
-            org_id=get_component_id(org)  # uploads a new organism if necessary
+            org_id=get_component_id(org)  # uploads a new strain if necessary
             quant=orgs[org]
             execute_db("INSERT OR IGNORE INTO CachedComponents(StockID,ComponentID,Quantity,Unit) Values(?,?,?,?)",
                 (id,org_id,Float64(ustrip(quant)),string(unit(quant))))

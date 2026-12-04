@@ -96,7 +96,7 @@ the donor exactly as it was:
 |:-----------|:----------------------------|:-------------------------------------------------------------------------------|
 | `Liquid`   | volume                      | liquids, in proportion; dissolved solids and organisms stay                    |
 | `Solid`    | mass                        | solids, in proportion                                                          |
-| `Organism` | [`Biomass`](@ref), e.g. `1u"OD*mL"` | organisms, in proportion                                               |
+| `Strain`   | [`Biomass`](@ref), e.g. `1u"OD*mL"` | organisms, in proportion                                               |
 | `Solution` | volume                      | the liquid phase: liquids and the solids dissolved in them, in proportion to the liquid volume; organisms stay |
 
 Here `Solution` names a class of components, not the [`Stock`](@ref) subtype of the same name.
