@@ -115,15 +115,13 @@ function create_db(path)
         );
         """
 
-    create_Organisms="""
-        CREATE TABLE Organisms(
+    create_Strains="""
+        CREATE TABLE Strains(
             ID INTEGER PRIMARY KEY NOT NULL,
             ComponentID INTEGER,
-            Genus TEXT,
-            Species TEXT,
-            Strain TEXT,
+            Name TEXT NOT NULL,
             FOREIGN KEY(ComponentID) REFERENCES Components(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
-            Unique(Genus,Species,Strain)
+            Unique(Name)
         );
         """
 
@@ -709,7 +707,7 @@ function create_db(path)
     DBInterface.execute(db,create_Reagents)
     DBInterface.execute(db,create_Species)
     DBInterface.execute(db,create_Dissolutions)
-    DBInterface.execute(db,create_Organisms)
+    DBInterface.execute(db,create_Strains)
     DBInterface.execute(db,create_Attributes)
     DBInterface.execute(db,create_EnvironmentAttributes)
     #operations

@@ -1,16 +1,17 @@
-# Selection: a transfer or discard can take one class of component (Liquid, Solid, Organism or Solution, see
+# Selection: a transfer or discard can take one class of component (Liquid, Solid, Strain or Solution, see
 # `withdraw!`) instead of a proportional slice of everything. The class is recorded in the ComponentClass column of
 # the operation's row, and replay applies it with the same CHESSCore functions. NULL means every component, which
 # is what every row made before the column existed did.
 
 # the classes a row can record, and the text stored for each
-const _CLASS_TEXT = Dict{Any,String}(Liquid=>"liquid",Solid=>"solid",Organism=>"organism",Solution=>"solution")
+# the text for Strain stays "organism", the value rows already hold
+const _CLASS_TEXT = Dict{Any,String}(Liquid=>"liquid",Solid=>"solid",Strain=>"organism",Solution=>"solution")
 const _CLASS_FROM_TEXT = Dict{String,Any}(v=>k for (k,v) in _CLASS_TEXT)
 
 # the value written to ComponentClass: `missing` (NULL) for no class
 _class_text(::Nothing) = missing
 function _class_text(class)
-    haskey(_CLASS_TEXT,class) || throw(ArgumentError("class must be Liquid, Solid, Organism or Solution, not $class"))
+    haskey(_CLASS_TEXT,class) || throw(ArgumentError("class must be Liquid, Solid, Strain or Solution, not $class"))
     return _CLASS_TEXT[class]
 end
 
@@ -69,7 +70,7 @@ _operation_kwargs(aseptic,class) = merge(_operation_kwargs(aseptic),isnothing(cl
 function _class_total(st::Stock,class)
     if class === Solid
         return sum(values(solids(st));init=0u"g")
-    elseif class === Organism
+    elseif class === Strain
         return sum(values(organisms(st));init=0u"OD*mL")
     else # Liquid and Solution are both measured as a volume of liquid
         return sum(values(liquids(st));init=0u"mL")
