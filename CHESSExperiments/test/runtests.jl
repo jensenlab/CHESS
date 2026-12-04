@@ -6,11 +6,12 @@ using CHESSCore, Unitful
 @reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
 @reagent dmso "DMSO" Liquid 78.13u"g/mol" 1.1u"g/mL" 679
 @reagent alanine "alanine" Solid 89.09u"g/mol" missing 5950
-@organism SMU_UA159 "Streptococcus" "mutans" "UA159"
 end
 CHESSCore.register_lab(TestFactorLab)
 const test_reagent_context = [CHESSCore, TestFactorLab]
-const test_org_context = [CHESSCore, TestFactorLab]
+# Strains are registry entries looked up by internal name or alias.
+CHESSCore.register!(Taxon("Streptococcus_mutans"; scientific_name = "Streptococcus mutans"))
+CHESSCore.register!(StrainEntry("SMU_UA159"; taxon = "Streptococcus_mutans", display_name = "Streptococcus mutans UA159"))
 
 """
     mock_runmap(n_runs, n_pos, n_neg) -> RunMap
@@ -192,10 +193,10 @@ end
 @testset "factor classification" begin
     @test factor_destination(:alanine; reagent_context = test_reagent_context) == :reagent
     @test factor_destination(:atmosphere_test; reagent_context = test_reagent_context) == :condition
-    @test factor_destination(:SMU_UA159; org_context = test_org_context) == :organism
-    @test_throws ArgumentError factor_destination(:never_a_factor_or_reagent; reagent_context = test_reagent_context, org_context = test_org_context)
+    @test factor_destination(:SMU_UA159) == :organism
+    @test_throws ArgumentError factor_destination(:never_a_factor_or_reagent; reagent_context = test_reagent_context)
 
-    cols = classify_columns([:alanine, :atmosphere_test, :SMU_UA159]; reagent_context = test_reagent_context, org_context = test_org_context)
+    cols = classify_columns([:alanine, :atmosphere_test, :SMU_UA159]; reagent_context = test_reagent_context)
     @test cols.reagent == [:alanine]
     @test cols.condition == [:atmosphere_test]
     @test cols.organism == [:SMU_UA159]
@@ -240,15 +241,15 @@ end
     # and the cell value is a Biomass magnitude (paired with a unit), not a strain-name string.
     row = (alanine = 10.0, SMU_UA159 = 0.5)
     stock, orgs = resolve_stock(row, [:alanine], [:SMU_UA159];
-        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context, org_context = test_org_context)
+        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context)
     @test stock isa CHESSCore.Culture
-    @test haskey(CHESSCore.organisms(stock), TestFactorLab.SMU_UA159)
-    @test CHESSCore.organisms(stock)[TestFactorLab.SMU_UA159] == 0.5u"OD*mL"
+    @test haskey(CHESSCore.organisms(stock), Strain("SMU_UA159"))
+    @test CHESSCore.organisms(stock)[Strain("SMU_UA159")] == 0.5u"OD*mL"
     @test orgs[:SMU_UA159] == 0.5
 
     row_missing = (alanine = 10.0, SMU_UA159 = missing)
     stock_no_org, orgs2 = resolve_stock(row_missing, [:alanine], [:SMU_UA159];
-        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context, org_context = test_org_context)
+        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context)
     @test stock_no_org isa CHESSCore.Mixture
     @test ismissing(orgs2[:SMU_UA159])
 end
@@ -274,7 +275,7 @@ end
             columns = Dict("Ala (g)" => :alanine, "SMU_UA159 (OD*mL)" => :SMU_UA159),
             units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"),
         )
-        expt = parse_design(path; column_map = cmap, reagent_context = test_reagent_context, org_context = test_org_context)
+        expt = parse_design(path; column_map = cmap, reagent_context = test_reagent_context)
         @test Set(propertynames(expt.design)) == Set([:alanine, :SMU_UA159])
         @test expt.design.alanine == [10, 5]
         @test expt.design.SMU_UA159 == [0.5, 1.0]
@@ -282,7 +283,7 @@ end
 
         bad_path = joinpath(dir, "bad.csv")
         write(bad_path, "Mystery,Ala (g)\nfoo,10\n")
-        @test_throws ArgumentError parse_design(bad_path; column_map = cmap, reagent_context = test_reagent_context, org_context = test_org_context)
+        @test_throws ArgumentError parse_design(bad_path; column_map = cmap, reagent_context = test_reagent_context)
     end
 end
 
@@ -319,7 +320,7 @@ end
 
     wells = trues(2, 4) # 8 wells/plate
     scheduled = schedule_blocked_layout(experiment, wells, (:positive, :negative);
-        org_context = test_org_context, reagent_context = test_reagent_context)
+        reagent_context = test_reagent_context)
 
     lay = layout(scheduled)
     @test count(lay.run) == 4
@@ -417,7 +418,7 @@ end
 
     wells = trues(2, 2) # exactly 4 wells: 2 samples + 1 control + 1 duplicate well
     scheduled = schedule_blocked_layout(experiment, wells, (:positive,);
-        org_context = test_org_context, reagent_context = test_reagent_context)
+        reagent_context = test_reagent_context)
 
     lay = layout(scheduled)
     @test count(lay.run) == 3 # samples 1,2 + the expanded control row, each placed exactly once
