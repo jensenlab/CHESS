@@ -175,7 +175,7 @@ end
 
 """
     schedule_blocked_layout(experiment::CHESSExperiments.Experiment, wells::BitMatrix, placeable_roles;
-                             plate_solver="greedy", reagent_context=CHESSCore, org_context=CHESSCore,
+                             plate_solver="greedy", reagent_context=CHESSCore,
                              kwargs...) -> CHESSExperiments.Experiment
 
 Expand every control template (see [`CHESSExperiments.expand_control_templates`](@ref)), partition the
@@ -202,7 +202,7 @@ pre-check is done; those functions already refuse to silently misplace anything.
 """
 function CHESSExperiments.schedule_blocked_layout(experiment::CHESSExperiments.Experiment,
         wells::BitMatrix, placeable_roles; plate_solver::String = "greedy",
-        reagent_context = CHESSCore, org_context = CHESSCore, kwargs...)
+        reagent_context = CHESSCore, kwargs...)
     expanded = CHESSExperiments.expand_control_templates(experiment)
     design = expanded.design
     n_total = DataFrames.nrow(design)
@@ -249,7 +249,7 @@ function CHESSExperiments.schedule_blocked_layout(experiment::CHESSExperiments.E
     result = CHESSExperiments.with_parameter(result, :plate_conditions, plate_conditions)
     result = CHESSExperiments.with_parameter(result, :run_map, run_maps)
     result = CHESSExperiments.with_parameter(result, :plate_maps, plate_maps)
-    return CHESSExperiments.populate_well_conditions(result; reagent_context = reagent_context, org_context = org_context)
+    return CHESSExperiments.populate_well_conditions(result; reagent_context = reagent_context)
 end
 
 end # module CHESSExperimentsRunMapsExt
