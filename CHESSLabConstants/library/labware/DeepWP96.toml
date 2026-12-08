@@ -1,7 +1,6 @@
 # VWR 96-well deep-well plate with automation notches, 2.2 mL, sterile polypropylene, square wells with a V bottom.
 # Stated by the VWR/Avantor listing for 76329-998: well volume, material, sterility, bottom shape. The listing gives
-# no dimensions. The plate height is an estimate from 2.2 mL deep-well plates of this format (about 44 mm), and the
-# well shape is left out because the V bottom makes a box a poor fit for the 2.2 mL volume. The capacity was 2000 µL
+# no dimensions. Height, well opening and depth are measured; the well is modelled as a box without its V bottom. The capacity was 2000 µL
 # in the former registry; the listing states 2.2 mL.
 vendor = "VWR"
 catalog_number = "76329-998"
@@ -15,8 +14,9 @@ length = "127.76 mm"
 width = "85.48 mm"
 height = "44 mm"
 [body.source]
-kind = "estimate"
-origin = "footprint of ANSI/SLAS 1-2004; height of about 44 mm is typical of 2.2 mL deep-well plates of this format, not a VWR sheet for 76329-998"
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -33,10 +33,14 @@ document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
 revision = "2004"
 [well]
 capacity = "2200 µL"
+[well.shape]
+kind = "box"
+length = "8.25 mm"
+width = "8.25 mm"
+height = "41.6 mm"
 [well.source]
-kind = "document"
-document = "VWR/Avantor product listing 76329-998 (2.2 mL, square V-bottom wells)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity 2.2 mL from the VWR/Avantor listing 76329-998; square opening 8.25 mm and depth 41.6 mm measured (Ben David, 2026-12-08); the V bottom is not modelled"
 [materials.body]
 material = "polypropylene"
 [materials.body.source]

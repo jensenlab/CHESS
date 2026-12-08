@@ -21,6 +21,11 @@ document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
 revision = "2004"
 [well]
 capacity = "200 µL"
+[well.shape]
+kind = "frustum"
+bottom_diameter = "2.5 mm"
+top_diameter = "5.5 mm"
+height = "15 mm"
 [well.source]
 kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+origin = "capacity 200 µL from the former CHESSLabConstants registry; round conical well estimated from a standard 0.2 mL PCR tube"

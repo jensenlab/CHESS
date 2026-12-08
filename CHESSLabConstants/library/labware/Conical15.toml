@@ -8,9 +8,9 @@ kind = "cylinder"
 diameter = "17.5 mm"
 height = "118.5 mm"
 [body.source]
-kind = "document"
-document = "Corning product page 430791 (O.D. 17.5 mm, length 118.5 mm, both approximate)"
-revision = "retrieved 2026-11"
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
 [layout]
 [[layout.slots]]
 name = "1"
@@ -22,10 +22,22 @@ kind = "estimate"
 origin = "one well at the axis of the tube"
 [well]
 capacity = "15000 µL"
+[well.shape]
+kind = "composite"
+[[well.shape.parts]]
+kind = "frustum"
+bottom_diameter = "5 mm"
+top_diameter = "14.4 mm"
+height = "21.1 mm"
+[[well.shape.parts]]
+kind = "frustum"
+bottom_diameter = "14.4 mm"
+top_diameter = "15.25 mm"
+height = "96.4 mm"
+z = "21.1 mm"
 [well.source]
-kind = "document"
-document = "Corning product page 430791 (capacity 15 mL)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity from the vendor page; mouth diameter 15.25 mm, inside depth 117.5 mm and straight wall length 96.4 mm measured (Ben David, 2026-12-08); the 5 mm tip diameter is estimated; the 14.4 mm diameter at the foot of the wall is estimated"
 [materials.body]
 material = "polypropylene"
 [materials.body.source]

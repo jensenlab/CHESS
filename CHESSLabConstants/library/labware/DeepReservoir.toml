@@ -1,6 +1,6 @@
 # Axygen RES-SW96-HP: non-sterile polypropylene high-profile reagent reservoir on the ANSI/SLAS footprint, sold by Corning.
 # Stated by the Corning/Axygen catalog and retailer listings (Fisher, Sigma-Aldrich): capacity, material. Not stated: the
-# outside height (estimated) and the trough dimensions, so the entry has no well shape. The trough positions are
+# outside height (measured) and the trough dimensions (the well shape is an estimate). The trough positions are
 # estimated at the standard well pitch.
 vendor = "Axygen"
 catalog_number = "RES-SW96-HP"
@@ -12,10 +12,11 @@ interfaces = ["SBSFootprint"]
 kind = "box"
 length = "127.76 mm"
 width = "85.48 mm"
-height = "44 mm"
+height = "31 mm"
 [body.source]
-kind = "estimate"
-origin = "footprint of ANSI/SLAS 1-2004 (Ben, 2026-11-27: these reservoirs have the SBS standard dimensions); height of about 44 mm is an estimate for a high-profile reservoir, not a Corning sheet"
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -31,10 +32,14 @@ kind = "estimate"
 origin = "trough positions at the standard well pitch of ANSI/SLAS 4-2004 along the plate; troughs are centred on the plate; the footprint is stated to comply with ANSI/SLAS 1-2004 by the Corning catalog"
 [well]
 capacity = "240000 µL"
+[well.shape]
+kind = "box"
+length = "120 mm"
+width = "78 mm"
+height = "27 mm"
 [well.source]
-kind = "document"
-document = "Fisher listing 14-222-423 and Corning eCatalog RES-SW96-HP-SI (capacity 240 mL)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity 240 mL from Fisher listing 14-222-423 and Corning eCatalog RES-SW96-HP-SI; the inside of the trough could not be measured and is estimated from the measured outside dimensions"
 [materials.body]
 material = "polypropylene"
 [materials.body.source]
