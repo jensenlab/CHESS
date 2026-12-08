@@ -54,14 +54,16 @@ Markdown.parse(join(rows, "\n"))
 
 ## Organisms
 
+Strains registered by the library, from `library/strains/`. See [Organisms & Cultures](../manual/organisms-cultures.md).
+
 ```@eval
 using CHESS.CHESSLabConstants, CHESS.CHESSCore, Markdown
 
 summary = CHESSCore.registry_summary([CHESSLabConstants])
 
-rows = ["| Name | Display name | Taxon | Scientific name | Parent |", "|---|---|---|---|---|"]
+rows = ["| Name | Display name | Taxon | Scientific name | Parent | Aliases |", "|---|---|---|---|---|---|"]
 for o in sort(collect(summary.organisms); by=x->string(x.name))
-    push!(rows, "| `$(o.name)` | $(o.display_name) | `$(o.taxon)` | $(o.scientific_name) | $(ismissing(o.parent) ? "--" : o.parent) |")
+    push!(rows, "| `$(o.name)` | $(o.display_name) | `$(o.taxon)` | $(o.scientific_name) | $(ismissing(o.parent) ? "--" : o.parent) | $(isempty(o.aliases) ? "--" : join(["$(a.kind) $(a.value)" for a in o.aliases], ", ")) |")
 end
 Markdown.parse(join(rows, "\n"))
 ```

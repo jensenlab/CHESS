@@ -102,7 +102,7 @@ the donor exactly as it was:
 Here `Solution` names a class of components, not the [`Stock`](@ref) subtype of the same name.
 
 ```julia
-transfer!(culture, fresh, 1u"OD*mL"; class = Organism)   # inoculate without the medium
+transfer!(culture, fresh, 1u"OD*mL"; class = Strain)   # inoculate without the medium
 discard!(culture, 20u"mL"; class = Liquid)               # pour off liquid, keep cells and solids
 transfer!(stock_bottle, flask, 50u"mL"; class = Solution) # a volume of solution with its solutes
 ```

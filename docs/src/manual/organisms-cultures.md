@@ -4,43 +4,259 @@
 DocTestSetup = :(using CHESS)
 ```
 
-A [`Culture`](@ref) tracks living organisms as well as chemicals. An [`Organism`](@ref) is a
-species and strain identity with the fields `genus`, `species`, and `strain`. Each `Organism` in a
-`Culture` carries a [`Biomass`](@ref CHESSCore.Biomass) quantity.
+A [`Culture`](@ref) tracks living organisms as well as chemicals. The organism in a stock is a
+[`Strain`](@ref), a lab-named organism identified by an internal name such as `SMU_UA159`. Each
+`Strain` in a `Culture` carries a [`Biomass`](@ref CHESSCore.Biomass) quantity.
 
-## Registering an organism
+What is known about an organism is kept apart from the stock component, in the same way that a
+[`Reagent`](@ref) is a name and its [`ReagentEntry`](@ref) holds the data. A `Strain` holds only its
+name. Its taxon, lineage, genotype, markers and properties are registry entries loaded from the
+library of data files, and are looked up by name. A strain with no registered entry is still a valid
+component; nothing is known about it.
 
-CHESS already includes several lab strains. The [`@organism`](@ref) macro defines a new one:
+## Taxa, strains and constructs
 
-```jldoctest organisms
-julia> @organism BSU_168 "Bacillus" "subtilis" "168"
-Bacillus subtilis 168
+Three kinds of registry entry describe organisms.
 
-julia> genus(BSU_168)
-"Bacillus"
+| Entry | Describes | Key |
+|:------|:----------|:----|
+| [`Taxon`](@ref) | a kind of organism, such as *Streptococcus mutans*, with default properties | file name |
+| [`StrainEntry`](@ref) | a lab-named organism: taxon, parent, genotype, constructs, markers, aliases, properties | internal name |
+| [`Construct`](@ref) | a DNA construct, such as a plasmid, that a strain carries | file name |
 
-julia> species(BSU_168)
-"subtilis"
+Only `Strain` is a stock component. Taxa and constructs are reference data. The model records
+identity, lineage, genotype and selection. Freezer tubes, boxes, storage dates and optical density at
+storage are inventory and are not part of it.
 
-julia> strain(BSU_168)
-"168"
+### Taxon
 
-julia> name(BSU_168)
-"Bacillus subtilis 168"
+A taxon needs a `scientific_name` and may give an `ncbi_taxon_id`, a `gtdb_name` and default
+properties. The NCBI identifier gives access to the ranked lineage, so lineage is not stored. An
+isolate with no formal species attaches to the lowest rank that exists, such as a genus, and the
+isolate code belongs to the strain. A cell line is a strain of a taxon such as *Homo sapiens*.
+
+```toml
+# library/taxa/Streptococcus_mutans.toml
+scientific_name = "Streptococcus mutans"
 ```
 
-`name(x)` joins all three fields. `show(x)` prints the binding name (`BSU_168`), as it does for
-[`Reagent`](@ref) and [`Species`](@ref).
+### Strain
 
-## Recalling with `@org_str`
+The file name of a strain is its internal name. A strain needs a `display_name` and a `taxon`, the
+file name of a taxon. Everything else is optional: a `parent` strain, a free-text `genotype`, the
+`constructs` it carries, `[[marker]]` tables, `creator`, `source`, `notes`, `[[alias]]` tables and
+`[properties.*]` tables.
 
-[`@org_str`](@ref) looks up organisms registered by CHESS or a lab module, like
-[`@loc_str`](@ref), [`@attr_str`](@ref), [`@rgt_str`](@ref), and [`@spc_str`](@ref):
+```toml
+# library/strains/SMU_UA159.toml
+display_name = "Streptococcus mutans UA159"
+taxon = "Streptococcus_mutans"
+
+[[alias]]
+kind = "ATCC"
+value = "700610"
+```
+
+### Alias
+
+An alias is a typed alternative identifier: a culture collection number (`ATCC`, `NRRL`, `DSM`,
+`NCTC`), a registry identifier such as Cellosaurus, or a lab shorthand. Every alias resolves to its
+strain, so `org"700610"` and `org"SMU_UA159"` are the same strain. A name or alias identifies only one
+strain.
+
+### Lineage
+
+The `parent` of a strain is the strain it was derived from. Following parents gives the lineage,
+which ends at a strain with no parent. Registering the entries checks that every parent exists and
+that no lineage loops.
+
+### Marker
+
+A marker records what it confers, an optional working concentration, and where it sits. The location
+is `chromosome` or the name of a construct. A strain gets its markers from two places: those declared
+by its constructs, and the `[[marker]]` tables in its own file, which describe chromosomal markers.
+Markers are not inherited through `parent`. A deletion or a cassette swap can remove a marker the
+parent carried, so each strain states the markers it has.
+
+### Construct
+
+A construct is a DNA construct such as a plasmid. It has a `kind`, and optionally a `parent`
+construct, an `origin`, a `host_range`, a `sequence` and `[[marker]]` tables. `sequence` is a path or
+accession of a sequence file. The sequence itself is not held in the entry. The markers of a
+construct sit on the construct.
+
+```toml
+# library/constructs/pRW18.toml
+kind = "plasmid"
+parent = "pRW17"
+origin = "pDL278"
+host_range = "Gram-positive and Gram-negative"
+sequence = "sequences/pRW18.gb"
+
+[[marker]]
+confers = "spectinomycin resistance"
+concentration = "400 µg/mL"
+```
+
+### Properties
+
+Biosafety, growth conditions and doubling time are properties of a taxon or a strain. A property is a
+`[properties.<name>]` table with a `value`, an optional `note` and a `[properties.<name>.source]`
+table in the format used by the rest of the library: a `kind` of `document`, `estimate` or
+`measured`, a `document`, and a `revision`.
+
+```toml
+[properties.growth_temperature]
+value = "37 °C"
+
+[properties.growth_temperature.source]
+kind = "document"
+document = "ATCC 700610 product sheet"
+revision = "2026"
+```
+
+The permitted names and the kind of value each takes are listed in [`property_kinds`](@ref).
+Quantities are strings with a unit, such as `"37 °C"` or `"45 min"`. `biosafety_level` and
+`risk_group` are integers from 1 to 4. `recombinant` is a boolean and applies to strains only.
+
+A property is optional, and an unknown property is absent rather than defaulted. The value on a taxon
+is the default for its strains, and a strain's own value overrides it. [`property`](@ref) returns the
+strain's value, then the taxon's, and `missing` when neither states it:
+
+```jldoctest organisms
+julia> property(org"SMU_UA159", :biosafety_level)
+missing
+```
+
+## Looking up strains
+
+[`@org_str`](@ref) recalls a registered strain by internal name or alias, like [`@loc_str`](@ref),
+[`@attr_str`](@ref), [`@rgt_str`](@ref), and [`@spc_str`](@ref). [`orgparse`](@ref) is the same
+lookup as a function, and [`find_strain`](@ref) is the lookup without trimming. A name that is not
+registered raises an error that lists the closest registered names.
 
 ```jldoctest organisms
 julia> org"SMU_UA159"
 SMU_UA159
+
+julia> org"700610"
+SMU_UA159
+
+julia> name(org"SMU_UA159")
+"Streptococcus mutans UA159"
+
+julia> taxon(org"SMU_UA159").scientific_name
+"Streptococcus mutans"
+
+julia> [(a.kind, a.value) for a in aliases(org"SMU_UA159")]
+1-element Vector{Tuple{String, String}}:
+ ("ATCC", "700610")
 ```
+
+`show` prints the internal name. `name` returns the display name of a registered strain and
+the internal name otherwise.
+
+Other functions read one facet of a strain: [`strain_entry`](@ref) for the whole entry,
+[`parent_strain`](@ref), [`lineage`](@ref), [`genotype`](@ref), [`constructs`](@ref) and
+[`markers`](@ref). Each returns an empty or `missing` result for a strain that is not registered.
+
+## Registering strains
+
+Registering a strain means adding a file to `library/strains/`, and likewise for taxa and
+constructs. [Registering lab constants](registering-lab-constants.md#Organism-data-files) describes
+the loading order and the checks. [`check_organism_registries`](@ref) verifies the references between
+entries after a library is loaded.
+
+Entries can also be built in code and registered with [`register!`](@ref). This is how the examples
+below add organisms that are not in the library.
+
+### Integrated modification
+
+A strain derived from a parent by chromosomal integration of a reporter cassette, with a
+spectinomycin marker, is written as:
+
+```toml
+# library/strains/RMW395.toml
+display_name = "SSO 6715 S3::P255-mScarlet"
+taxon = "Streptococcus_sobrinus"
+parent = "SSO_6715"
+creator = "RMW"
+genotype = "S3: P255-mScarlet"
+
+[[marker]]
+confers = "spectinomycin resistance"
+concentration = "400 µg/mL"
+location = "chromosome"
+
+[properties.recombinant]
+value = true
+note = "Carries an integrated reporter cassette"
+
+[properties.recombinant.source]
+kind = "document"
+document = "Strains.xlsx"
+revision = "Streptococci sheet"
+```
+
+Integrated cassettes, deletions and promoter swaps are recorded only in the `genotype` text. They
+have no construct entry, so strains that share a cassette are related only through that text.
+
+### Plasmid-carrying strain
+
+A strain that carries a plasmid lists the construct instead of repeating its markers. The markers
+come from the construct entry:
+
+```toml
+# library/strains/SMU_UA159_pRW18.toml
+display_name = "SMU UA159 pRW18"
+taxon = "Streptococcus_mutans"
+parent = "SMU_UA159"
+constructs = ["pRW18"]
+genotype = "pRW18: P23:mNeonGreen"
+```
+
+The same two cases built in code, with a taxon, a plasmid and two strains:
+
+```jldoctest organisms
+julia> register!(Taxon("Bacillus_subtilis"; scientific_name = "Bacillus subtilis"));
+
+julia> register!(StrainEntry("BSU_168"; taxon = "Bacillus_subtilis", display_name = "Bacillus subtilis 168"));
+
+julia> register!(Construct("pDemo", "plasmid", missing, missing, missing, missing,
+                           [Marker("spectinomycin resistance", missing, "pDemo")], missing));
+
+julia> register!(StrainEntry("BSU_168_pDemo"; taxon = "Bacillus_subtilis", parent = "BSU_168",
+                             constructs = ["pDemo"], genotype = "pDemo"));
+
+julia> register!(StrainEntry("BSU_168_cat"; taxon = "Bacillus_subtilis", parent = "BSU_168",
+                             genotype = "amyE::cat",
+                             markers = [Marker("chloramphenicol resistance", missing, "chromosome")]));
+
+julia> lineage(org"BSU_168_pDemo")
+2-element Vector{Strain}:
+ BSU_168_pDemo
+ BSU_168
+
+julia> [m.confers for m in markers(org"BSU_168_pDemo")]
+1-element Vector{String}:
+ "spectinomycin resistance"
+
+julia> [m.confers for m in markers(org"BSU_168_cat")]
+1-element Vector{String}:
+ "chloramphenicol resistance"
+
+julia> markers(org"BSU_168")
+Marker[]
+```
+
+`BSU_168` has no markers although both descendants do, and `BSU_168_cat` does not carry the
+spectinomycin marker of its sibling: markers follow constructs and explicit entries, not the parent link.
+
+## Database
+
+The database stores a strain as its internal name only. See
+[Database architecture](db-architecture.md) for the `Strains` table. [Experiments](experiments.md)
+describes how organism columns of a design are matched to strains by name or alias.
 
 ## Biomass
 
@@ -55,7 +271,7 @@ The unit `OD` is one of the units that CHESS adds to Unitful. [`JensenLabUnits`]
 the relative fluorescence unit `RFU`, `X` for an unspecified concentration such as 2X media, and
 `xg` for relative centrifugal force. It is loaded with `CHESSCore`.
 
-Multiplying a `Biomass` quantity by an `Organism` writes an inoculum, as multiplying a quantity by
+Multiplying a `Biomass` quantity by a [`Strain`](@ref) writes an inoculum, as multiplying a quantity by
 a `Reagent` builds a `Mixture` or `Solution`:
 
 ```jldoctest organisms
@@ -71,7 +287,7 @@ volume, shows as infinite until it is mixed into a liquid.
 
 ## Promoting a Stock to a Culture
 
-Adding a quantified `Organism` to any `Stock` promotes it to a `Culture`. The example uses the
+Adding a quantified `Strain` to any `Stock` promotes it to a `Culture`. The example uses the
 saline from [Stocks](stocks.md). `Biomass` is conserved under mixing, subtraction, and scaling, like
 solids and liquids, so diluting or mixing a culture dilutes or combines its organisms:
 
@@ -109,7 +325,7 @@ julia> diluted = 10u"mL" * culture # dilute to 10 mL total; biomass scales with 
 
 The `OD` column above is the culture's current optical density, `Biomass / quantity(culture)`,
 where `quantity(::Stock)` is the total liquid volume. It is derived on demand and never stored on
-the `Organism`.
+the `Strain`.
 
 ### Removing organisms
 
