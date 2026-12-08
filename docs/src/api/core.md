@@ -19,5 +19,5 @@ This page lists the error types CHESSCore throws and [`register_lab`](@ref CHESS
 
 ```@autodocs
 Modules = [CHESS.CHESSCore]
-Pages = ["CHESSCore.jl", "user.jl", "exceptions.jl"]
+Pages = ["CHESSCore.jl", "user.jl", "exceptions.jl", "registry/check.jl"]
 ```

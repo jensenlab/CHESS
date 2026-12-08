@@ -66,7 +66,7 @@ control-placement stage. Every other node is placed first by `place_runs`.
 A registered labware product replaces a hand-built `wells::BitMatrix`:
 
 ```julia
-using PlateMaps, CHESSCore, CHESSLabConstants
+using PlateMaps, CHESSCore, CHESSLibrary
 
 pms = schedule_platemap(loc"WP96", edges, run_nodes)
 ```

@@ -105,7 +105,7 @@ julia> cmap = DesignColumnMap(
            values = Dict(:atmosphere => Dict("aerobic" => :aerobic, "anaerobic" => :anaerobic)),
            units = Dict(:glucose => "g/L", :EAL_01 => "OD*mL"));
 
-julia> ctx = [CHESSCore, CHESSLabConstants];
+julia> ctx = [CHESSCore, CHESSLibrary];
 
 julia> expt = parse_design(path; column_map = cmap, reagent_context = ctx);
 

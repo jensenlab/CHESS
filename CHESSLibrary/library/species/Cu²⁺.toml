@@ -1,0 +1,12 @@
+display_name = "Cu2+"
+charge = 2
+formula = "Cu"
+pubchemid = 27099
+
+[ion_parameters]
+a = 6.0
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

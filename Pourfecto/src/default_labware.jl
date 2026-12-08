@@ -9,7 +9,7 @@
 ##
 ## The labware Pourfecto used to define locally via `@labware` (WP96, WP384, DeepWP96,
 ## DeepReservoir, DeepWellColumn, DeepWellRow, brPCR96, Bottle1L/500mL/250mL, Conical50/15) is
-## registered as products in CHESSLabConstants (`loc"WP96"`, etc.) and built with `build_location`.
+## registered as products in CHESSLibrary (`loc"WP96"`, etc.) and built with `build_location`.
 ## `stocks`/`add_stock!` moved to
 ## `CHESSCore.Labware` (`CHESSCore/src/locations/Labware.jl`) since they were generic
 ## labware-filling conveniences with no JLIMS/Pourfecto-specific logic; `length(lw::Labware)` was

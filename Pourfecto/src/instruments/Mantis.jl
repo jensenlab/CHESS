@@ -4,7 +4,7 @@ abstract type Mantis <: InstrumentModel end
 # `categories` field (a different-purpose, externally-owned field with no exclusivity enforced
 # between tags). Used for both the deck positions below and the Mask branches further down, so the
 # two can't drift apart. mantis_aspirate_kinds includes :FilterBottle1L (tagged :Bottle in
-# CHESSLabConstants, treated the same as the other bottle kinds for Mantis's aspirate mechanism; a bottle
+# CHESSLibrary, treated the same as the other bottle kinds for Mantis's aspirate mechanism; a bottle
 # stays on the bench with tubing to the instrument, and placing it in a position is the instruction to
 # connect the tubing).
 # :TipReservoir is a 200 uL tip loaded with sample; it goes straight into an LC3 position.

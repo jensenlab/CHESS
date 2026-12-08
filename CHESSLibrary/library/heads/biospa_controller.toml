@@ -1,0 +1,9 @@
+vendor = "Agilent"
+catalog_number = "n/a"
+product_name = "BioSpa controller"
+[capabilities]
+actuatable_attributes = ["CO2", "Humidity", "LinearShaking", "Temperature"]
+performable_operations = ["move_into!", "set_attribute!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLibrary registry (instruments.jl)"

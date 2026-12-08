@@ -33,7 +33,7 @@ function _chemprops(m::Module)
     if isdefined(m,chemprops_name)
         getproperty(m,chemprops_name)
     else
-        Core.eval(m,:(const $chemprops_name = Dict{Symbol,Tuple{Union{Unitful.MolarMass,Missing},Union{Unitful.Density,Missing}}}()))
+        Core.eval(m,:(const $chemprops_name = Dict{Symbol,Tuple{Union{$(Unitful.MolarMass),Missing},Union{$(Unitful.Density),Missing}}}()))
     end
 end
 
@@ -53,6 +53,7 @@ include("./registry/hash.jl")
 include("./registry/reader.jl")
 include("./registry/families.jl")
 include("./registry/loader.jl")
+include("./registry/check.jl")
 include("./registry/materials.jl")
 include("./registry/interfaces.jl")
 include("./geometry/shapes.jl")
@@ -174,6 +175,8 @@ export registry_summary
 export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, entries, content_hash, entry_identity
 export RegistryLoadError, DuplicateEntryError, UnknownEntryError
 export Source, DocumentSource, MeasuredSource, EstimateSource
+export entry_origins, check_library
+public library_schema_version
 export load_entry, load_directory, load_library, load_registered_libraries, @library_data, register_family!, family_names
 export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff
 export HoldingInterface, Predicate, register_predicate!, check_interface, require_interfaces

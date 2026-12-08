@@ -74,7 +74,9 @@ The entries of type `E` registered under their names. Obtain one with [`registry
 """
 struct Registry{E<:RegistryEntry}
     name::Symbol
-    entries::Dict{String,E}
+    entries::Dict{String,E} # name => entry
+    definitions::Dict{String,Dict{String,E}} # name => library => that library's definition
+    files::Dict{Tuple{String,String},String} # (library, name) => data file
 end
 
 entry_type(::Registry{E}) where {E} = E
@@ -97,7 +99,7 @@ function define_registry!(::Type{E}) where {E<:RegistryEntry}
         existing isa Registry{E} || throw(ArgumentError("a registry named :$rname is already defined for a different entry type"))
         return existing
     end
-    reg = Registry{E}(rname,Dict{String,E}())
+    reg = Registry{E}(rname,Dict{String,E}(),Dict{String,Dict{String,E}}(),Dict{Tuple{String,String},String}())
     registries[rname] = reg
     push!(registry_order,rname)
     reg
@@ -115,23 +117,78 @@ function registry(rname::Symbol)
     registries[rname]
 end
 
+# The state of a library load: the files not read yet, so that a reference loads its target first, and the
+# entries being read, to report cycles.
+struct LoadContext
+    library::String
+    pending::Dict{Tuple{Symbol,String},String} # (registry, name) => file
+    stack::Vector{Tuple{Symbol,String}}
+end
+LoadContext(library::AbstractString) = LoadContext(String(library),Dict{Tuple{Symbol,String},String}(),Tuple{Symbol,String}[])
+
+const load_context = Base.ScopedValues.ScopedValue{Union{Nothing,LoadContext}}(nothing)
+
+# library => the references its entries made while they loaded
+const library_references = Dict{String,Set{@NamedTuple{from::Tuple{Symbol,String},to::Tuple{Symbol,String}}}}()
+
+# Run when an entry is added to its registry, for state derived from it.
+on_register(::RegistryEntry) = nothing
+
+# Every field but the name, compared between the definitions of two libraries.
+_definition(e::E) where {E<:RegistryEntry} = join(["$f="*canonical(getfield(e,f)) for f in fieldnames(E) if f !== :name],";")
+
+_origin_text(library,file) = isempty(file) ? library : "$library ($file)"
+
 """
     register!(entry)
 
-Validate `entry` and add it to its registry. Registering an entry with the same name and the same
-[`content_hash`](@ref) as a registered one changes nothing; the same name with different content throws
-[`DuplicateEntryError`](@ref). Returns the registered entry.
+Validate `entry` and add it to its registry, recording the library it comes from: the one being loaded, or
+`"session"` for an entry registered from code.
+
+Registering a name that is already registered changes nothing when the definitions agree: the same
+[`content_hash`](@ref) within one library, and every field the same between two libraries. Otherwise it throws
+[`DuplicateEntryError`](@ref), which names both origins. No library takes priority. Returns the registered entry.
 """
 function register!(entry::E) where {E<:RegistryEntry}
     reg = registry(E)
     validate(entry)
+    context = load_context[]
+    library = context === nothing ? "session" : context.library
+    file = context === nothing ? "" : get(context.pending,(reg.name,entry.name),"")
     existing = get(reg.entries,entry.name,nothing)
-    if existing !== nothing
-        old, new = content_hash(existing), content_hash(entry)
-        old == new || throw(DuplicateEntryError(reg.name,entry.name,old,new))
+    if existing === nothing
+        reg.entries[entry.name] = entry
+        reg.definitions[entry.name] = Dict(library => entry)
+        reg.files[(library,entry.name)] = file
+        on_register(entry)
+        return entry
+    end
+    definitions = get!(() -> Dict{String,E}(),reg.definitions,entry.name)
+    own = get(definitions,library,nothing)
+    if own !== nothing
+        content_hash(own) == content_hash(entry) || _duplicate(reg,library,file,own,library,file,entry)
         return existing
     end
-    reg.entries[entry.name] = entry
+    for (other,definition) in definitions
+        _definition(definition) == _definition(entry) ||
+            _duplicate(reg,other,get(reg.files,(other,entry.name),""),definition,library,file,entry)
+    end
+    definitions[library] = entry
+    reg.files[(library,entry.name)] = file
+    existing
+end
+
+_duplicate(reg,old_library,old_file,old,new_library,new_file,new) = throw(DuplicateEntryError(reg.name,new.name,
+    content_hash(old),content_hash(new),_origin_text(old_library,old_file),_origin_text(new_library,new_file)))
+
+"""
+    entry_origins(E, name)
+
+The libraries that define the entry of type `E` named `name`, sorted. Empty when no entry has that name.
+"""
+function entry_origins(::Type{E},name::AbstractString) where {E<:RegistryEntry}
+    reg = registry(E)
+    haskey(reg.entries,name) ? sort!(collect(keys(reg.definitions[name]))) : String[]
 end
 
 """
@@ -141,8 +198,19 @@ The entry of type `E` registered as `name`. Throws [`UnknownEntryError`](@ref) i
 """
 function lookup_entry(::Type{E},name::AbstractString) where {E<:RegistryEntry}
     reg = registry(E)
+    _resolve_reference(reg.name,String(name))
     haskey(reg.entries,name) || throw(UnknownEntryError(reg.name,String(name),collect(keys(reg.entries))))
     reg.entries[name]
+end
+
+# During a library load, read the referenced file first if it is still pending, and record the reference.
+function _resolve_reference(rname::Symbol,name::String)
+    context = load_context[]
+    (context === nothing || isempty(context.stack)) && return nothing
+    from = context.stack[end]
+    push!(get!(valtype(library_references),library_references,context.library),(from = from,to = (rname,name)))
+    haskey(context.pending,(rname,name)) && _load_pending!(context,(rname,name))
+    nothing
 end
 
 """

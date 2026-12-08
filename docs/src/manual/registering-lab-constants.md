@@ -32,25 +32,54 @@ registered by macros; they are product entries described in [Products](core-conc
 
 [`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
 `CHESSCore.labmodules` and, unless `lab_module` is `CHESSCore`, merges the module's registries into
-the central ones: `chemprops`, `orgprops`, `attribute_kinds`, `read_kinds`, and
-`stock_recipes`. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
+the central ones: `chemprops`, `dissolutions`, `attribute_kinds`, `read_kinds`, and
+`stock_recipes`. It then loads the module's data files. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
 module can therefore be developed and tested alone, because its own dictionary works before
 `register_lab` is called, and is merged into the shared namespace once, typically from the module's
 `__init__`.
 
 ## Duplicate registration
 
-[`@attribute`](@ref), [`@read`](@ref), and [`@stock`](@ref) throw
-`ArgumentError` when a name is registered twice, checked against the central registry. `MyLab`
-already registered `Turbidity`, so registering it again fails:
+A name may be defined more than once only with the same definition. A differing definition is an error that
+names both origins, whether the two come from data files or from [`@attribute`](@ref), [`@read`](@ref) and
+[`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
+unit fails:
 
 ```jldoctest registering
-julia> @attribute Turbidity u"percent"
-ERROR: ArgumentError: Attribute kind Turbidity already exists
+julia> @attribute Turbidity u"OD"
+ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. Registered entries are never edited in place; give the changed entry a new name.
 ```
 
-[`@reagent`](@ref) and [`@species`](@ref) have no such check. Registering a
-name again with these macros rebinds it to the new value without a warning.
+Within one session, [`@reagent`](@ref) and [`@species`](@ref) have no such check when a name is registered
+again. A conflict between two lab modules is still found by `register_lab`.
+
+## Libraries
+
+A library is a Julia package that holds mostly data files. `CHESSLibrary` is the public library, and a lab keeps
+its own data in a package that depends on it, so that loading the lab package loads both:
+
+```julia
+module MyLabLibrary
+using CHESSCore, CHESSLibrary
+CHESSCore.@library_data "../library"
+CHESSCore.@define_chemistry "../library"
+function __init__()
+    CHESSCore.register_lab(MyLabLibrary)
+    CHESSCore.register_acid_base_systems!(MyLabLibrary)
+end
+end
+```
+
+An entry may refer to any entry of its own library or of a library it depends on. A reagent can be composed of
+species from another library. References are resolved across the whole library, so file names do not matter. A
+missing reference or a cycle of references is an error that names the file. `entry_origins` returns the
+libraries that define an entry.
+
+The `Project.toml` of a library states the version of its data format as `library_schema = 1`. A CHESS that
+reads an older format refuses to load it.
+
+[`check_library`](@ref) validates a loaded library before a release. It checks that the library refers only to
+itself and to its declared dependencies, and that no name of an earlier release has been removed or used again.
 
 ## Namespaces
 
@@ -78,7 +107,7 @@ All string macros use the same lookup:
           turbidity() = attr"Turbidity"
           end
    ERROR: LoadError: ArgumentError: Symbol `Turbidity` was found in the globally registered lab module MyLab
-   but was not in the provided list of lab modules CHESSCore, CHESSLabConstants.
+   but was not in the provided list of lab modules CHESSCore, CHESSLibrary.
 
    (Consider `using MyLab` in your module?)
    ```
@@ -91,7 +120,7 @@ logged if the values differ.
 ## Browsing registered constants
 
 [`registry_summary`](@ref) collects every registered constant into one `NamedTuple`, keyed by
-category. It is the fastest way to see what a lab module such as `CHESSLabConstants` defines:
+category. It is the fastest way to see what a lab module such as `CHESSLibrary` defines:
 
 ```jldoctest registering
 julia> registry_summary([CHESSCore, MyLab]).reagents
@@ -109,10 +138,11 @@ with `@stock`.
 
 ## Reagent and species data files
 
-The species and reagents of `CHESSLabConstants` are data files, one TOML file per entry, in
-`CHESSLabConstants/library/species/` and `CHESSLabConstants/library/reagents/`. The file name is the label the
-constant is bound to, so `reagents/boric_acid.toml` defines `CHESSLabConstants.boric_acid`. A species file gives a
-`display_name`, a `charge`, one of `formula`, `molar_mass` or `opaque = true`, and optionally a `pubchemid`. A
+The species and reagents of `CHESSLibrary` are data files, one TOML file per entry, in
+`CHESSLibrary/library/species/` and `CHESSLibrary/library/reagents/`. The file name is the label the
+constant is bound to, so `reagents/boric_acid.toml` defines `CHESSLibrary.boric_acid`. A species file gives a
+`display_name`, a `charge`, one of `formula`, `molar_mass` or `opaque = true`, and optionally a `pubchemid` and an
+`[ion_parameters]` group with the ion size `a` in Ångströms, the parameter `b` and their source. A
 reagent file gives a `display_name`, a `phase` (`solid`, `liquid` or `gas`), an optional `density`, and these groups:
 
 - `[composition]` gives one of `formula`, `molar_mass`, `opaque = true` or `species`, with an optional `pubchemid`.
@@ -128,12 +158,12 @@ reagent file gives a `display_name`, a `phase` (`solid`, `liquid` or `gas`), an 
 
 The identity of a reagent is its phase, name, molar mass and density, as before. A file with an unknown key, a species
 that is not in the library or a `pka` list of the wrong length is an error that names the file, the group and the key.
-`CHESSLabConstants/test/chemistry_baseline.txt` records every species, reagent, dissolution, product and acid/base
+`CHESSLibrary/test/chemistry_baseline.txt` records every species, reagent, dissolution, product and acid/base
 system, and a test compares the loaded library with it.
 
 ## Generating data files
 
-`CHESSLabConstants` has functions that help write the data of a lab module. They are used while the module is
+`CHESSLibrary` has functions that help write the data of a lab module. They are used while the module is
 being written and are not needed to use registered constants. [`register_reagent!`](@ref) and
 [`register_species!`](@ref) return the text of the data file of a constant, ready to save as
 `library/reagents/<label>.toml` or `library/species/<label>.toml`. Neither registers anything or writes a file.
@@ -149,7 +179,7 @@ charge given. When PubChem's formula cannot be used, because its charge disagree
 as an elemental formula, the function warns and the file keeps the stored molar mass.
 
 ```julia
-using CHESSLabConstants
+using CHESSLibrary
 
 print(register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
 # display_name = "Boric Acid"
@@ -190,7 +220,7 @@ one ID is not reported as a conflict. Other species that share an ID are reporte
 no ID are listed when asked for.
 
 ```julia
-using CHESSLabConstants
+using CHESSLibrary
 
 findings = audit_pubchem()
 ```
@@ -201,7 +231,7 @@ block. [`fetch_pubchem_records`](@ref) fills a dictionary as it goes, so passing
 the next call continues where the first stopped and fetches nothing it already holds:
 
 ```julia
-records = Dict{Int,Union{CHESSLabConstants.PubChemRecord,Nothing}}()
+records = Dict{Int,Union{CHESSLibrary.PubChemRecord,Nothing}}()
 findings = audit_pubchem(; records)   # may stop early with a PubChemThrottled error
 findings = audit_pubchem(; records)   # later: fetches only what is missing
 ```
@@ -209,7 +239,7 @@ findings = audit_pubchem(; records)   # later: fetches only what is missing
 A formula check cannot find an ID that was copied together with its formula from the wrong compound. Read
 the `pubchem_title` column for any species that was added by a lookup.
 
-To record many PubChem IDs at once, `CHESSLabConstants/tools/apply_species_cids.jl` reads a CSV file with the
+To record many PubChem IDs at once, `CHESSLibrary/tools/apply_species_cids.jl` reads a CSV file with the
 columns `label`, `decision`, and `cid`, and adds the ID of every row whose decision is `cid` to the
 species file of that label as `pubchemid`. It makes a dry run unless it is given `--write`, never changes a file that
 already has an ID, and with `--audit` checks the changed species with `audit_pubchem`.
@@ -220,10 +250,10 @@ stocks built from registered constants.
 ## Organism data files
 
 Organisms are data files, one TOML file per entry, in three directories of a library:
-`library/taxa/`, `library/strains/` and `library/constructs/`. `CHESSLabConstants` holds taxa and no strains; the
+`library/taxa/`, `library/strains/` and `library/constructs/`. `CHESSLibrary` holds taxa and no strains; the
 strains in these examples are made up. The file name is the name of the entry, so
 `strains/EAL_01.toml` defines the strain `EAL_01`, which is recalled with `org"EAL_01"`. The library loads
-the directories in that order, and `CHESSLabConstants` then calls `check_organism_registries`, which reports every
+the directories together, and `register_lab` then calls `check_organism_registries`, which reports every
 parent, taxon or construct that does not exist and every lineage that loops.
 
 A taxon is a kind of organism and needs a `scientific_name`. It may give an `ncbi_taxon_id`, a `gtdb_name` and

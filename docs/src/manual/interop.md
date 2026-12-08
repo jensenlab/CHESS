@@ -30,7 +30,7 @@ a molar amount. It is exact and does not depend on the stock having a total. The
 [Reagent columns](#Reagent-columns-must-match-a-registered-name)):
 
 ```jldoctest interop
-julia> ctx = [CHESSCore, CHESSLabConstants];
+julia> ctx = [CHESSCore, CHESSLibrary];
 
 julia> bottle = build_location(loc"Bottle500mL", "Bottle 1");
 

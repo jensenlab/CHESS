@@ -1,0 +1,28 @@
+vendor = "Gilson"
+catalog_number = "PlateMaster"
+product_name = "PlateMaster 96-channel head"
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLibrary registry (instruments.jl)"
+
+[liquid_handling]
+model = "PlateMaster"
+routing = "identity"
+[[liquid_handling.pistons]]
+count = 1
+actuator = "continuous"
+repeater = "single"
+aspirate_min = "1 µL"
+aspirate_max = "220 µL"
+dispense_min = "1 µL"
+dispense_max = "220 µL"
+dead_pad = 1
+[liquid_handling.aspirate]
+shape = [8, 12]
+capacity = "200 µL"
+connects = "all"
+[liquid_handling.source]
+kind = "estimate"
+origin = "values of the former Pourfecto head definition"

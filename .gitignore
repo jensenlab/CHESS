@@ -6,15 +6,15 @@ Manifest.toml
 Benjamin_David_PhD_Thesis.pdf
 docs/build/
 docs/src/examples/
-CHESSLabConstants/src/organisms/private/
+CHESSLibrary/src/organisms/private/
 dev_scripts/
 Reagent_StockList.xlsx
-CHESSLabConstants/src/chemicals/Snitkin_Chemicals.xlsx
-CHESSLabConstants/src/chemicals/~$Snitkin_Chemicals.xlsx
+CHESSLibrary/src/chemicals/Snitkin_Chemicals.xlsx
+CHESSLibrary/src/chemicals/~$Snitkin_Chemicals.xlsx
 RunMaps/bug_reports/
 CHESSRendering/dev_examples/
 docs/DESIGN_chemistry_modeling.md
-CHESSLabConstants/templates/
+CHESSLibrary/templates/
 
-CHESSLabConstants/analysis/fit_opaque_titration.jl
+CHESSLibrary/analysis/fit_opaque_titration.jl
 docs/ph_model_notes/

@@ -1,6 +1,6 @@
 module Pourfecto
 
-using Unitful, CHESSCore, CHESSLabConstants, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, CHESSRendering, Random, CSV , Dates, Preferences
+using Unitful, CHESSCore, CHESSLibrary, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, CHESSRendering, Random, CSV , Dates, Preferences
 
 import InteractiveUtils: subtypes
 import JSONTables: objecttable, jsontable

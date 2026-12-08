@@ -1,4 +1,4 @@
-using Test, CHESSParsers, CHESSCore, CHESSLabConstants, DataFrames, Dates, Unitful, XLSX
+using Test, CHESSParsers, CHESSCore, CHESSLibrary, DataFrames, Dates, Unitful, XLSX
 
 import CHESSParsers: format_registry, detect, parse_raw
 

@@ -20,48 +20,115 @@ function load_entry(::Type{E},file::AbstractString) where {E<:RegistryEntry}
         read_string(r,"name") == name || fail(r,"name","must equal the file name \"$name\" (or be omitted)")
     end
     _apply_family(registry_name(E),r)
-    entry = parse_entry(E,name,r)
-    entry isa E || throw(ArgumentError("parse_entry for $E returned a $(typeof(entry))"))
-    _check_unused(r)
-    try
-        validate(entry)
+    entry = try
+        parsed = parse_entry(E,name,r)
+        parsed isa E || error("parse_entry for $E returned a $(typeof(parsed))")
+        _check_unused(r)
+        validate(parsed)
+        parsed
     catch e
-        e isa ArgumentError || rethrow()
-        throw(RegistryLoadError(file,String[],nothing,e.msg))
+        e isa Union{ArgumentError,UnknownEntryError} || rethrow()
+        throw(RegistryLoadError(file,String[],nothing,e isa ArgumentError ? e.msg : sprint(showerror,e)))
     end
     entry
 end
 
 """
-    load_directory(E, dir)
+    library_schema_version
 
-Load every `.toml` file in `dir`, in name order, as entries of type `E` and register them. Returns the
-registered entries. Unknown-geometry warnings from fit checks made during validation are not shown.
+The version of the library data format this CHESSCore reads. A library states its own as `library_schema` in
+its `Project.toml`.
 """
-function load_directory(::Type{E},dir::AbstractString) where {E<:RegistryEntry}
-    files = sort!(filter(f -> endswith(f,".toml"),readdir(dir;join=true)))
+const library_schema_version = 1
+
+# The name and schema version in the `Project.toml` beside the library directory `root`.
+function _library_project(root::AbstractString)
+    file = joinpath(dirname(rstrip(abspath(root),'/')),"Project.toml")
+    isfile(file) ? TOML.parsefile(file) : Dict{String,Any}()
+end
+
+_library_name(root::AbstractString) = get(_library_project(root),"name",abspath(root))
+
+function _check_schema(root::AbstractString,library::AbstractString)
+    v = get(_library_project(root),"library_schema",library_schema_version)
+    v isa Integer || throw(ArgumentError("library $library: library_schema in Project.toml must be an integer"))
+    v <= library_schema_version || throw(ArgumentError(
+        "library $library uses data schema $v, and this CHESSCore reads schema $library_schema_version; update CHESS"))
+    nothing
+end
+
+# Read the pending file of `key` and register its entry.
+function _load_pending!(context::LoadContext,key::Tuple{Symbol,String})
+    file = context.pending[key]
+    if key in context.stack
+        cycle = [context.stack[findfirst(==(key),context.stack):end]; key]
+        throw(RegistryLoadError(file,String[],nothing,"reference cycle: "*join(("$r \"$n\"" for (r,n) in cycle)," -> ")))
+    end
+    push!(context.stack,key)
+    try
+        register!(load_entry(entry_type(registry(key[1])),file))
+        delete!(context.pending,key)
+    finally
+        pop!(context.stack)
+    end
+    nothing
+end
+
+# Load the data directories `dirs` (pairs of entry type and directory) of one library. Every file is known
+# before the first is read, so an entry may refer to any other entry of the library.
+function _load_directories(library::AbstractString,dirs)
+    context = LoadContext(library)
+    order = Tuple{Symbol,String}[]
+    for (E,dir) in dirs
+        _check_schema(dirname(dir),library)
+        for file in sort!(filter(f -> endswith(f,".toml"),readdir(dir;join=true)))
+            key = (registry_name(E),String(first(splitext(basename(file)))))
+            context.pending[key] = file
+            push!(order,key)
+        end
+    end
     # validating a configuration fits its installed products; unknown geometry is expected in a library
     without_geometry_warnings() do
-        [register!(load_entry(E,f)) for f in files]
+        Base.ScopedValues.with(load_context => context) do
+            for key in order
+                haskey(context.pending,key) && _load_pending!(context,key)
+            end
+        end
     end
+    [registry(r).entries[n] for (r,n) in order]
 end
 
 """
-    load_library(root)
+    load_directory(E, dir; library)
+
+Load every `.toml` file in `dir` as entries of type `E` and register them. Returns the registered entries, in
+file name order. `library` is recorded as their origin; by default it is the name in the `Project.toml` of the
+package holding the library directory. Unknown-geometry warnings from fit checks made during validation are not
+shown.
+"""
+function load_directory(::Type{E},dir::AbstractString;library::AbstractString=_library_name(dirname(dir))) where {E<:RegistryEntry}
+    Vector{E}(_load_directories(library,[(E,String(dir))]))
+end
+
+"""
+    load_library(root; library)
 
 Load a library: a directory holding one sub-directory per registry (named by
-[`registry_directory`](@ref), for example `materials/`), each with one TOML file per entry. Registries
-load in the order they were defined, so an entry may refer to entries of an earlier registry. Sub-directories
-for registries that are not defined (a package that is not loaded) are skipped, as are registries
-with no sub-directory.
+[`registry_directory`](@ref), for example `materials/`), each with one TOML file per entry. References are
+resolved across the whole library, so file names and load order do not matter; a missing reference or a cycle of
+references is an error naming the file. Entries may also refer to libraries loaded earlier. Sub-directories for
+registries that are not defined (a package that is not loaded) are skipped, as are registries with no
+sub-directory.
 """
-function load_library(root::AbstractString)
+function load_library(root::AbstractString;library::AbstractString=_library_name(root))
     isdir(root) || throw(ArgumentError("library directory $root does not exist"))
+    dirs = Tuple{DataType,String}[]
     for rname in registry_order
         E = entry_type(registries[rname])
         dir = joinpath(root,registry_directory(E))
-        isdir(dir) && load_directory(E,dir)
+        isdir(dir) && push!(dirs,(E,dir))
     end
+    _load_directories(library,dirs)
     nothing
 end
 
@@ -75,7 +142,7 @@ from its `__init__` once the registry is defined.
 function load_registered_libraries(::Type{E}) where {E<:RegistryEntry}
     for m in labmodules, root in _library_dirs(m)
         dir = joinpath(root,registry_directory(E))
-        isdir(dir) && load_directory(E,dir)
+        isdir(dir) && load_directory(E,dir;library=string(nameof(m)))
     end
     nothing
 end
@@ -114,6 +181,8 @@ macro library_data(relative_path)
     dir = normpath(joinpath(dirname(String(__source__.file)),relative_path))
     isdir(dir) || throw(ArgumentError("@library_data: $dir does not exist"))
     deps = String[dir]
+    project = joinpath(dirname(rstrip(dir,'/')),"Project.toml")
+    isfile(project) && push!(deps,project)
     for (root,dirs,files) in walkdir(dir)
         append!(deps,joinpath.(root,dirs))
         append!(deps,joinpath.(root,files))

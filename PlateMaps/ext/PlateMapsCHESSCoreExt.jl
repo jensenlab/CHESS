@@ -7,7 +7,7 @@ using PlateMaps, CHESSCore
 
 Derive an active-well `BitMatrix` from the well grid of a labware product -- geometry only (not the
 well's contents, capacity or stocks), so a caller with a product registered (e.g. via
-`CHESSLabConstants`) does not have to hand-build `trues(R,C)`. A product without wells throws an
+`CHESSLibrary`) does not have to hand-build `trues(R,C)`. A product without wells throws an
 `ArgumentError`.
 """
 function PlateMaps.wells_from_product(product::CHESSCore.LabwareProduct)

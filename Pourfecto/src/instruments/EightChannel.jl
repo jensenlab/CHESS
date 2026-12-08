@@ -5,7 +5,7 @@ abstract type EightChannel <: InstrumentModel end
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). Includes :brPCR96 (tagged :PCRLabware, not :WellPlate, in
-# CHESSLabConstants) since Mask genuinely supports it -- deck admissibility must match, or that
+# CHESSLibrary) since Mask genuinely supports it -- deck admissibility must match, or that
 # support is unreachable dead code. eight_channel_wellplate_kinds is *derived* from this table
 # (below), so deck admissibility, effective_head_size, and Mask geometry can never drift apart.
 const eight_channel_mask_rules = [

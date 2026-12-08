@@ -49,7 +49,7 @@ const RESERVED_DESIGN_COLUMNS = (:control_role, :duplicates, :_block_key)
 
 - `levels`: a stored zero-argument closure returning the currently-valid set of values -- e.g.
   `() -> (:aerobic, :anaerobic)` for a closed, static vocabulary, or `() -> keys(some_registry)` for
-  an open, growing one (organism, backed by `CHESSLabConstants`). One field/type serves both cases;
+  an open, growing one (organism, backed by `CHESSLibrary`). One field/type serves both cases;
   the difference is entirely in what the closure captures.
 """
 struct CategoricalFactor <: Factor

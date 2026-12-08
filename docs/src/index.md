@@ -21,11 +21,11 @@ The repository holds a family of packages, grouped by role.
   `set_attribute!`, and `record_read!`.
 - **[`CHESSDatabase`](api/database.md)** keeps an append-only SQLite history of every operation. Its
   reconstruction algorithms replay the history into `CHESSCore` objects on demand.
-- **[`CHESSLabConstants`](api/labconstants.md)** is a starter set of registered lab constants:
+- **[`CHESSLibrary`](api/library.md)** is a starter set of registered lab constants:
   reagents, organisms (taxa, strains and constructs), location kinds, instruments, and standard stock recipes. It is built with the
   registration macros of `CHESSCore` and can serve as a template for the constants of another lab.
 - **`CHESS`** is the umbrella package. It re-exports `CHESSCore`, `CHESSDatabase`,
-  `CHESSLabConstants`, and `Unitful`, so loading `CHESS` loads all of them.
+  `CHESSLibrary`, and `Unitful`, so loading `CHESS` loads all of them.
 - **[`CHESSParsers`](api/parsers.md)** parses instrument export files into a `DataFrame`, `CHESSCore`
   reads, or JSON. `CHESS` does not re-export it, so it is loaded separately.
 
@@ -75,6 +75,6 @@ other than CHESS, such as Pourfecto, set `--project` to the directory of that pa
 - The **Manual** describes the core concepts of CHESS in the order that they build on each other,
   starting with [Locations](manual/core-concepts.md).
 - The **[API Reference](api/core.md)** lists every documented function, macro, and type of
-  `CHESSCore`, `CHESSDatabase`, `CHESSLabConstants`, and `CHESSParsers`.
+  `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `CHESSParsers`.
 
 

@@ -6,7 +6,7 @@ abstract type PlateMaster <: InstrumentModel end
 # exclusivity enforced between tags). Same membership as EightChannel.jl's table today --
 # independently defined so the two can diverge later without any shared state to reason about,
 # matching how the rest of these two already-duplicated files work. Includes :brPCR96 (tagged
-# :PCRLabware, not :WellPlate, in CHESSLabConstants) since Mask genuinely supports it.
+# :PCRLabware, not :WellPlate, in CHESSLibrary) since Mask genuinely supports it.
 # platemaster_wellplate_kinds is *derived* from this table (below), so deck admissibility,
 # effective_head_size, and Mask geometry can never drift apart.
 const platemaster_mask_rules = [

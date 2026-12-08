@@ -1,8 +1,0 @@
-vendor = "Hudson"
-catalog_number = "n/a"
-product_name = "PlateCrane gripper"
-[capabilities]
-performable_operations = ["move_into!"]
-[capabilities.source]
-kind = "estimate"
-origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

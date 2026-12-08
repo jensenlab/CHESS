@@ -38,7 +38,7 @@ abstract type Cobra <: InstrumentModel end
 
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
-# exclusivity enforced between tags). Narrower than CHESSLabConstants' :WellPlate category -- Cobra
+# exclusivity enforced between tags). Narrower than CHESSLibrary' :WellPlate category -- Cobra
 # has no support for DeepReservoir/DeepWellColumn/DeepWellRow, so they're deliberately excluded here
 # too. cobra_wellplate_kinds is *derived* from this table (below), so deck admissibility and Mask
 # geometry can never drift apart -- there is only one place this is declared.

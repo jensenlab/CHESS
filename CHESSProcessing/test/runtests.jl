@@ -1,4 +1,4 @@
-using Test, CHESSProcessing, CHESSExperiments, RunMaps, PlateMaps, CHESSParsers, CHESSCore, CHESSLabConstants,
+using Test, CHESSProcessing, CHESSExperiments, RunMaps, PlateMaps, CHESSParsers, CHESSCore, CHESSLibrary,
     DataFrames, Dates, Statistics, Unitful, GaussianProcesses, CHESSRendering
 
 const NO_PLATES = Pair{String,PlateMap{Int}}[]

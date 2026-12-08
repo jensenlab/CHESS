@@ -150,7 +150,7 @@ julia> reads(plate["A1"])
 `record_reads!` comes from a CHESSParsers package extension that depends on `CHESSCore`. Parsing a
 file does not need `CHESSCore`, but recording the result onto a `Labware` does. Loading `CHESSCore`
 activates the extension, together with whatever registers the `ReadKind`s involved, such as
-`CHESSLabConstants`.
+`CHESSLibrary`.
 
 `labwareread_to_json` and `json_to_labwareread`, and the matching `environmentlog_to_json` and
 `json_to_environmentlog`, convert a result to a JSON string and back, for handing data to tools

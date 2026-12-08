@@ -1,0 +1,30 @@
+vendor = "Eppendorf"
+catalog_number = "n/a"
+product_name = "Eppendorf standard 8-channel pipette, P1200"
+notes = "Eppendorf standard (fixed tip spacing) 8-channel pipette, called P1200 by the lab (Ben, 2026-11-30); it replaces the generic P1000 8-channel. The head and its configurations keep the key names p1000_8, p1000_8_horizontal and p1000_8_vertical until the Pourfecto changes are made, when they are to be renamed to p1200_8. The aspirate range and tip capacity are the values of the former Pourfecto head definition, kept as the scheduling range; the Eppendorf catalog range was not found."
+interfaces = ["PipetteMount"]
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLibrary registry (instruments.jl)"
+
+[liquid_handling]
+model = "EightChannel"
+routing = "identity"
+[[liquid_handling.pistons]]
+count = 1
+actuator = "continuous"
+repeater = "single"
+aspirate_min = "200 µL"
+aspirate_max = "1000 µL"
+dispense_min = "200 µL"
+dispense_max = "1000 µL"
+dead_pad = 1
+[liquid_handling.aspirate]
+shape = [8, 1]
+capacity = "1200 µL"
+connects = "all"
+[liquid_handling.source]
+kind = "estimate"
+origin = "values of the former Pourfecto head definition"

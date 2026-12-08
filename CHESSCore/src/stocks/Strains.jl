@@ -328,31 +328,33 @@ strain_value(e::StrainEntry) = Strain(e.name)
 Check the references between registered taxa, constructs and strains that cannot be checked as each entry
 loads, because an entry may refer to another of its own registry that loads later: every `parent` of a
 construct or strain exists, no lineage loops, and every strain's construct and taxon exist. Throws
-`ArgumentError` listing every problem. A loader calls it once after loading a library.
+`ArgumentError` listing every problem with its file. [`register_lab`](@ref) calls it after loading a library.
 """
 function check_organism_registries()
     problems = String[]
+    in_file(E,n) = (files = [f for ((_,name),f) in registry(E).files if name == n && !isempty(f)];
+        isempty(files) ? "" : " (in $(join(sort!(files),", ")))")
     constructs = registry(Construct).entries
     strains = registry(StrainEntry).entries
-    for (set,label) in ((constructs,"construct"),(strains,"strain"))
+    for (set,label,E) in ((constructs,"construct",Construct),(strains,"strain",StrainEntry))
         for (n,e) in set
             ismissing(e.parent) && continue
-            haskey(set,e.parent) || push!(problems,"$label \"$n\" has parent \"$(e.parent)\", which is not registered")
+            haskey(set,e.parent) || push!(problems,"$label \"$n\" has parent \"$(e.parent)\", which is not registered"*in_file(E,n))
         end
         for n in keys(set)
             seen = Set{String}()
             cur = n
             while haskey(set,cur) && !ismissing(set[cur].parent)
-                cur in seen && (push!(problems,"the lineage of $label \"$n\" loops through \"$cur\""); break)
+                cur in seen && (push!(problems,"the lineage of $label \"$n\" loops through \"$cur\""*in_file(E,n)); break)
                 push!(seen,cur)
                 cur = set[cur].parent
             end
         end
     end
     for (n,e) in strains
-        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered")
+        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
         for c in e.constructs
-            haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered")
+            haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered"*in_file(StrainEntry,n))
         end
     end
     isempty(problems) || throw(ArgumentError("organism registries are inconsistent:\n  "*join(sort!(unique(problems)),"\n  ")))

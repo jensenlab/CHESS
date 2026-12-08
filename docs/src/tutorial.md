@@ -71,7 +71,7 @@ julia> deposit!(bottle["A1"], 250u"mL" * stock"lb_1000mL")
 julia> bottle = commit_location!(bottle);
 ```
 
-The organism is a made-up strain, registered here because `CHESSLabConstants` holds no strains (see
+The organism is a made-up strain, registered here because `CHESSLibrary` holds no strains (see
 [Organisms & Cultures](manual/organisms-cultures.md)):
 
 ```jldoctest tutorial

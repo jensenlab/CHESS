@@ -1,0 +1,15 @@
+vendor = "Thermo"
+catalog_number = "n/a"
+product_name = "Thermo Scientific Sorvall ST 8R refrigerated benchtop centrifuge"
+notes = "Model given by Ben (2026-11-30) as ST-8R. Catalog numbers for the ST 8R vary by voltage and rotor package (75007203 to 75007205 appear in search results), so none is recorded. Refrigeration is modelled as a temperature controller; rotors, buckets and spinning are not modelled."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "temperature_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLibrary registry; centres and pitches are placeholders, not measured"

@@ -3,7 +3,7 @@ abstract type Tempest <: InstrumentModel end
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). tempest_aspirate_kinds includes :FilterBottle1L (tagged
-# :Bottle in CHESSLabConstants), preserving Tempest's existing behavior (this instrument already
+# :Bottle in CHESSLibrary), preserving Tempest's existing behavior (this instrument already
 # treated it as aspirate-eligible). tempest_dispense_kinds is *derived* from tempest_mask_rules
 # (below), so deck admissibility and Mask geometry can never drift apart.
 const tempest_aspirate_kinds = Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])

@@ -37,7 +37,7 @@ and one `@autodocs` block.
 
 The main site builds with no warnings other than the expected "Skipping deployment" message. It runs
 more than 150 doctests, requires a docstring for every export, and treats an unresolved reference as
-an error. Every export of CHESSCore, CHESSDatabase, CHESSLabConstants, CHESSParsers,
+an error. Every export of CHESSCore, CHESSDatabase, CHESSLibrary, CHESSParsers,
 CHESSExperiments, RunMaps, and CHESSProcessing is named in the manual. The Pourfecto, PlateMaps, and
 CHESSRendering sites build with source and edit links.
 
@@ -98,7 +98,7 @@ Status column dated 2026-10-03, and the Round 1 resolution tables carry the stat
 | F4 | Moderate | [F] | CHESSDatabase docstrings | 48 of 72 exports have no docstring, including the whole `reconstruct_*`/`reconstruct_*!` family, most `upload_*` functions, `update`, `create_db`, `connect_SQLite`, `cache`, `encumber`, the `sql_*` transaction helpers, `get_last_sequence_id`, and `get_sequence_id`. 34 of the 72 are never mentioned in the manual either (for example `upload_run`, `upload_experiment`, `upload_design`, `observe`, `backfill_observations`, `observation_discrepancies`). | Resolved. Every CHESSDatabase export has a docstring, enforced by `checkdocs=:exports`, and every export is named in the manual. |
 | F5 | Moderate | [F] | CHESSCore docstrings | 17 exports have no docstring: `@org_str`, `Gas`, `JensenLabUnits`, `all_reagents`, `attribute_kinds`, `location_kinds`, `read_kinds`, `child_cost`, `parent_cost`, `orgparse`, `q_to_stock`, `vc_to_stock`, `stock_to_q`, `stock_to_vc`, `reagent_df`, `wells`, `withdraw!`. Several are the targets of the unresolved `@ref`s in G1. | Resolved. Every CHESSCore export has a docstring. |
 | F6 | Moderate | [F] | CHESSCore manual | About 55 exports appear nowhere in the manual, after discounting string macros. Notable groups: the error types `ChildNotFoundError`, `AmbiguousChildNameError`, `AmbiguousOccupancyRuleError`, `UncommittedLocationError`, `WellCapacityError`; the tree queries `ancestors`, `get_all_within`, `children_named`; the composition and occupancy rules `composition_rules`, `set_composition!`, `occupancy_rules`, `observe!`; the analytical-species API `AnalyticalSpecies`, `OpenSystemSpecies`, `acid_base_systems`, `ion_parameters`, `set_ion_parameters!`, `Kw`, `default_water_correction`; and the unknown-value API `UnknownValue`, `isunknown`. | Resolved. Every CHESSCore export is named in the manual, in the pages for hierarchy queries, occupancy rules, unknown values, stock components, composition and acid/base registries, open systems, and ion parameters. |
-| F7 | Moderate | [F] | `docs/src/manual/registering-lab-constants.md` | None of CHESSLabConstants' four exports (`register_reagent!`, `register_chemical!`, `register_organism!`, `get_mw_density`) is named in the manual, including on the page about registering lab constants. | Resolved. `registering-lab-constants.md` describes the four CHESSLabConstants exports. |
+| F7 | Moderate | [F] | `docs/src/manual/registering-lab-constants.md` | None of CHESSLibrary' four exports (`register_reagent!`, `register_chemical!`, `register_organism!`, `get_mw_density`) is named in the manual, including on the page about registering lab constants. | Resolved. `registering-lab-constants.md` describes the four CHESSLibrary exports. |
 | F8 | Moderate | [F] | `docs/src/manual/troubleshooting.md` | Covers five CHESSCore errors only. It has nothing on CHESSDatabase failures (uncommitted locations, ledger slot errors, encumbrance conflicts, cache repair), nothing on installation problems (Julia < 1.12, `Pkg.add(url=...)` instead of a local clone), and none of the error types listed in F6. | Resolved. Troubleshooting covers database errors, installation problems, and the error types listed in F6. |
 | F9 | Moderate | [F] | `docs/src/api/*.md` | Each API page is one sentence plus a single `@autodocs` block. `api/core.md` exceeds Documenter's 200 KiB size warning, and `make.jl` raises the threshold rather than splitting the page. Nothing points the reader to entry points or groups symbols by topic. | Partly resolved. The CHESSCore API is split into six topic pages with short introductions. The other API pages are still a short introduction and one `@autodocs` block. |
 | G1 | Moderate | [B] | Main site build | 66 unresolved `@ref`s: 57 in docstrings (42 in CHESSCore, 15 in CHESSDatabase) and 9 in manual pages. `warnonly=[:cross_references]` in `docs/make.jl` turns these into warnings. Detail below. | Resolved. The main-site build has no unresolved `@ref`s. |
@@ -147,7 +147,7 @@ The targets fall into four causes:
 |---|---|---|---|
 | CHESSCore | 189 | 70 (about 55 after discounting string macros) | 17 |
 | CHESSDatabase | 72 | 34 | 48 |
-| CHESSLabConstants | 4 | 4 | 0 |
+| CHESSLibrary | 4 | 4 | 0 |
 | CHESSParsers | 19 | 2 | 0 |
 | CHESSExperiments, CHESSProcessing, RunMaps | not measured | no manual exists | not measured |
 
@@ -248,7 +248,7 @@ Open.
 | Part 5 Pourfecto | `write_instrument_files` (Mantis) | One-line stub docstring | Open | `instruments/Mantis.jl:94-97` |
 | Part 5 Pourfecto | `objectives` | Typos "defualt", "scheudling" | Resolved | |
 | Part 5 Pourfecto | `InstrumentModel` | `jldoctest` with no expected output | Open | `types.jl:135`. Pourfecto's `makedocs` passes no `modules`, so this block is never run. |
-| Part 5 CHESSLabConstants | `get_mw_density` | "checmical" typo | Resolved | |
+| Part 5 CHESSLibrary | `get_mw_density` | "checmical" typo | Resolved | |
 
 ### Coverage gaps (Part 6)
 
@@ -311,7 +311,7 @@ the correct target or behavior is stated as a fact.
 
 **Scope:** `docs/src/manual/*` + `index.md` (21 files), `Pourfecto/docs/src/manual/*` +
 `examples/*` + `index.md`/`quickstart.md`/`citation.md` (17 files), 5 READMEs, and ~450 docstrings
-across `CHESSCore`, `CHESSDatabase`, `Pourfecto`, `CHESSLabConstants`. The three `@autodocs` API
+across `CHESSCore`, `CHESSDatabase`, `Pourfecto`, `CHESSLibrary`. The three `@autodocs` API
 stub pages (`docs/src/api/core.md`, `api/database.md`, `Pourfecto/docs/src/api_reference.md`) were
 left out of scope.
 
@@ -371,7 +371,7 @@ left out of scope.
 | CHESSCore | ~230 | 11 | 3 | 6 | 2 |
 | CHESSDatabase | ~25 documented (most internals undocumented) | 5 | 2 | 3 | 0 |
 | Pourfecto | ~104 | 11 | 4 | 4 | 3 |
-| CHESSLabConstants | ~9 | 1 | 0 | 0 | 1 |
+| CHESSLibrary | ~9 | 1 | 0 | 0 | 1 |
 
 **The single highest-priority fix in this whole audit:** `core-concepts.md` — the first manual
 chapter a new user reads — describes CHESS as having "exactly four concrete `Location` subtypes"
@@ -395,7 +395,7 @@ external-link host consistency.
 
 | File:line | Ref text | Target | Issue |
 |---|---|---|---|
-| `docs/src/manual/core-concepts.md:86` | `` [`Instrument`](@ref) `` | `Instrument` | No such type/struct/symbol exists anywhere in `CHESSCore`, `CHESSDatabase`, `CHESSLabConstants`, or `Pourfecto`. |
+| `docs/src/manual/core-concepts.md:86` | `` [`Instrument`](@ref) `` | `Instrument` | No such type/struct/symbol exists anywhere in `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, or `Pourfecto`. |
 | `docs/src/manual/core-concepts.md:102` | `` [`Instrument`](@ref) `` | `Instrument` | Same. |
 | `CHESSCore/src/locations/LocationKind.jl:19` (docstring) | `` [`Instrument`](@ref) `` | `Instrument` | Same broken ref, inside a docstring rather than a manual page. |
 | `Pourfecto/src/instruments/{Nimbus,Cobra,Mantis,Tempest}.jl` (docstrings for `batch_design`, `write_instrument_files`) | `` [`convert_design`](@ref) `` | `convert_design` | `convert_design` is defined in 4 files but has no docstring anywhere, so nothing exists for the `@ref` to resolve to. |
@@ -612,7 +612,7 @@ have no docstrings at all, so the reviewable surface was much smaller than the f
 | `pourfecto_algorithms/objectives.jl` | `objectives` | 170 | Minor | Typos: "non-defualt," "scheudling." |
 | `types.jl` | `InstrumentModel` | 126 | Minor | `jldoctest` block has no expected output; likely to fail if actually run. |
 
-#### CHESSLabConstants
+#### CHESSLibrary
 
 | File | Symbol | Line | Severity | Issue |
 |---|---|---|---|---|
@@ -621,7 +621,7 @@ have no docstrings at all, so the reviewable surface was much smaller than the f
 **Package-wide patterns:** `CHESSDatabase/src/uploads.jl` has the worst staleness of any single
 file in the docstring audit — three of its documented functions each have a distinct, unrelated
 defect. Pourfecto's `types.jl` struct docstrings (`Piston`, `Head`, `UnconstrainedPosition`) have
-drifted from real field lists, consistent with an unrecorded refactor. CHESSLabConstants is almost
+drifted from real field lists, consistent with an unrecorded refactor. CHESSLibrary is almost
 entirely clean — it's mostly data/registration files with sparse but accurate docstrings.
 
 ---
@@ -681,7 +681,7 @@ unclear whether it bypasses `deposit!`'s validation (e.g. capacity checks).
 relationship stated to `deposit!`.
 
 **2d. `location_kinds`** (the registry dict) is used throughout Pourfecto's docs before any
-explanation of where it's populated from (`CHESSLabConstants`, or a user's own `register_lab` call)
+explanation of where it's populated from (`CHESSLibrary`, or a user's own `register_lab` call)
 — a concept taught only in the CHESSCore manual, which Pourfecto's docs don't clearly require
 reading first.
 

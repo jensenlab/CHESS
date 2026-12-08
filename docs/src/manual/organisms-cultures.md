@@ -14,7 +14,7 @@ name. Its taxon, lineage, genotype, markers and properties are registry entries 
 library of data files, and are looked up by name. A strain with no registered entry is still a valid
 component; nothing is known about it.
 
-The organisms in these examples, such as *Examplococcus alpha*, are made up. `CHESSLabConstants` holds no
+The organisms in these examples, such as *Examplococcus alpha*, are made up. `CHESSLibrary` holds no
 strains, so the examples register theirs first:
 
 ```jldoctest organisms

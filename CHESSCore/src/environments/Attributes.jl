@@ -157,8 +157,8 @@ macro attribute(name,unit)
     n=Symbol(name)
     ln=Meta.quot(n)
     esc(quote
-        haskey(CHESSCore.attribute_kinds,$ln) && throw(ArgumentError("Attribute kind $($ln) already exists"))
         const $n = CHESSCore.AttributeKind($ln,$unit)
+        CHESSCore._check_redefinition(:attribute_kinds,CHESSCore.attribute_kinds,CHESSCore._attributekinds,$ln,$n,$(__module__))
         $(attributekind_expr(__module__,ln,n))
         $n
     end)

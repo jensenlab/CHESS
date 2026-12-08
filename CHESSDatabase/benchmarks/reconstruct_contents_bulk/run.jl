@@ -18,7 +18,7 @@
 # Output: results_dir/bulk_contents.csv (one row per cell), results_dir/breakdown.txt (where the time goes at the
 # largest N and E), results_dir/profile.txt (sampling profile of the same call).
 
-using CHESSCore, CHESSDatabase, CHESSLabConstants, Unitful, Dates, DataFrames, CSV, Profile, Printf
+using CHESSCore, CHESSDatabase, CHESSLibrary, Unitful, Dates, DataFrames, CSV, Profile, Printf
 
 include(joinpath(@__DIR__, "..", "common", "lab_simulator.jl"))
 
@@ -54,7 +54,7 @@ function build_ledger(n_wells::Int)
     wells = wells[1:n_wells]
     # bottles are cached last, after everything exists (see build_realistic_lab)
     for b in bottles
-        deposit!(b, 500_000u"µL" * CHESSLabConstants.water)
+        deposit!(b, 500_000u"µL" * CHESSLibrary.water)
     end
     cache.(bottles)
     for (i, w) in enumerate(wells)

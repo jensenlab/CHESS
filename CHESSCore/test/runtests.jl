@@ -894,7 +894,7 @@ end
 end
 
 # a stand-in atmospheric-CO2-style correction for this package's own tests -- CHESSCore has no
-# CHESSLabConstants dependency, so this mirrors (not reuses) CHESSLabConstants's registered default
+# CHESSLibrary dependency, so this mirrors (not reuses) CHESSLibrary's registered default
 set_default_water_correction!(OpenSystemSpecies(test_weak_acid_system,0.01u"mol/L"))
 
 @testset "pH: water_correction" begin

@@ -484,8 +484,8 @@ macro stock(name,expr)
     n = Symbol(name)
     ln = Meta.quot(n)
     esc(quote
-        haskey(CHESSCore.stock_recipes,$ln) && throw(ArgumentError("Stock recipe $($ln) already exists"))
         const $n = $expr
+        CHESSCore._check_redefinition(:stock_recipes,CHESSCore.stock_recipes,CHESSCore._stockrecipes,$ln,$n,$(__module__))
         $(stockrecipe_expr(__module__,ln,n))
         $n
     end)
