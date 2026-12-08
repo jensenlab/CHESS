@@ -1,6 +1,6 @@
 # CHESSLabConstants API Reference
 
-`CHESSLabConstants` is overwhelmingly *data* -- registered reagents, organisms, location kinds,
+`CHESSLabConstants` is overwhelmingly *data* -- registered reagents, species, strains, location kinds,
 instruments, and standard stock recipes, defined via `CHESSCore`'s registration macros (see
 [Registering Lab Constants](../manual/registering-lab-constants.md)). The tables below are built
 directly from [`registry_summary`](@ref), so they stay in sync with what's actually registered.
@@ -9,7 +9,6 @@ directly from [`registry_summary`](@ref), so they stay in sync with what's actua
 
 ```@docs
 register_reagent!
-register_organism!
 register_species!
 get_mw_density
 get_molecular_formula
@@ -55,14 +54,16 @@ Markdown.parse(join(rows, "\n"))
 
 ## Organisms
 
+Strains registered by the library, from `library/strains/`. See [Organisms & Cultures](../manual/organisms-cultures.md).
+
 ```@eval
 using CHESS.CHESSLabConstants, CHESS.CHESSCore, Markdown
 
 summary = CHESSCore.registry_summary([CHESSLabConstants])
 
-rows = ["| Name | Genus | Species | Strain |", "|---|---|---|---|"]
+rows = ["| Name | Display name | Taxon | Scientific name | Parent | Aliases |", "|---|---|---|---|---|---|"]
 for o in sort(collect(summary.organisms); by=x->string(x.name))
-    push!(rows, "| `$(o.name)` | $(o.genus) | $(o.species) | $(o.strain) |")
+    push!(rows, "| `$(o.name)` | $(o.display_name) | `$(o.taxon)` | $(o.scientific_name) | $(ismissing(o.parent) ? "--" : o.parent) | $(isempty(o.aliases) ? "--" : join(["$(a.kind) $(a.value)" for a in o.aliases], ", ")) |")
 end
 Markdown.parse(join(rows, "\n"))
 ```

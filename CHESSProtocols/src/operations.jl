@@ -1,4 +1,4 @@
-const COMPONENT_CLASSES = Dict{Symbol,Any}(:liquid => Liquid, :solid => Solid, :organism => Organism, :solution => Solution)
+const COMPONENT_CLASSES = Dict{Symbol,Any}(:liquid => Liquid, :solid => Solid, :organism => Strain, :solution => Solution)
 
 _class(::Nothing) = nothing
 function _class(x::Union{Symbol,AbstractString})

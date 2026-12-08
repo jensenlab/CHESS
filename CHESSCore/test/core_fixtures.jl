@@ -15,8 +15,6 @@ using CHESSCore, Unitful
 @reagent iron_nitrate "Iron Nitrate" Solid 179.86u"g/mol" missing  9815404
 @reagent lb "LB Broth" Solid missing missing missing
 
-@organism SMU_UA159 "Streptococcus" "mutans" "UA159"
-@organism SSA_SK36 "Streptococcus" "sanguinis" "SK36"
 @attribute TestHumidity u"percent"
 @read TestpH nothing
 @species TestNa⁺ "TestNa+" 1 22.99u"g/mol"
@@ -28,13 +26,6 @@ end
 
 CHESSCore.register_lab(TestChemOrg)
 
-@attribute Temperature u"°C"
-@attribute Pressure u"atm"
-@attribute LinearShaking u"Hz"
-@attribute Oxygen u"percent"
-@attribute Humidity u"percent"
-
-
 # Products. Labware and instruments are products in the registry; `fixture_entry` registers one from TOML text.
 function fixture_entry(E,name,text)
     mktempdir() do dir
@@ -43,6 +34,41 @@ function fixture_entry(E,name,text)
         return register!(load_entry(E,file))
     end
 end
+
+# Organisms. Taxa and strains are registry entries; `org"..."` looks a strain up by name or alias.
+const _doc_source = "kind = \"document\"\ndocument = \"core test fixture\"\nrevision = \"2026\"\n"
+fixture_entry(Taxon,"Streptococcus_mutans","""
+scientific_name = "Streptococcus mutans"
+ncbi_taxon_id = 1309
+[properties.growth_temperature]
+value = "37 °C"
+[properties.growth_temperature.source]
+$_doc_source
+[properties.biosafety_level]
+value = 2
+[properties.biosafety_level.source]
+$_doc_source
+""")
+fixture_entry(Taxon,"Streptococcus_sanguinis","scientific_name = \"Streptococcus sanguinis\"\n")
+fixture_entry(StrainEntry,"SMU_UA159","""
+display_name = "Streptococcus mutans UA159"
+taxon = "Streptococcus_mutans"
+[[alias]]
+kind = "ATCC"
+value = "ATCC 700610"
+""")
+fixture_entry(StrainEntry,"SSA_SK36","""
+display_name = "Streptococcus sanguinis SK36"
+taxon = "Streptococcus_sanguinis"
+""")
+
+@attribute Temperature u"°C"
+@attribute Pressure u"atm"
+@attribute LinearShaking u"Hz"
+@attribute Oxygen u"percent"
+@attribute Humidity u"percent"
+
+
 const _est = "kind = \"estimate\"\norigin = \"core test fixture\"\n"
 function _head(name;caps="")
     group = isempty(caps) ? "" : "[capabilities]\n$caps\n[capabilities.source]\n$_est"

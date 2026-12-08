@@ -111,7 +111,7 @@ end
 # The reagent or organism registered under `name` in CHESSCore or any registered lab module.
 function _component(name::AbstractString)
     mods = Module[CHESSCore; CHESSCore.labmodules]
-    for (parse, kw, T) in ((reagentparse, :reagent_context, Reagent), (orgparse, :org_context, Organism))
+    for (parse, kw, T) in ((reagentparse, :reagent_context, Reagent), (orgparse, :org_context, Strain))
         found = try
             parse(name; (kw => mods,)...)
         catch

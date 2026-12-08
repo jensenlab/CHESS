@@ -20,7 +20,7 @@ const RTOL = 1e-3
 
 display_unit(::CHESSCore.Solid) = u"mg"
 display_unit(::CHESSCore.Liquid) = u"µL"
-display_unit(::CHESSCore.Organism) = u"OD*mL"
+display_unit(::CHESSCore.Strain) = u"OD*mL"
 
 hits_target(planned, target) = iszero(target) ? iszero(planned) : isapprox(planned, target; rtol=RTOL)
 

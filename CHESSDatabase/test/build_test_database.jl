@@ -17,9 +17,13 @@ using CHESSCore, Unitful
 @reagent iron_nitrate "Iron Nitrate" Solid 179.86u"g/mol" missing  9815404
 @reagent lb "LB Broth" Solid missing missing missing
 
-@organism SMU_UA159 "Streptococcus" "mutans" "UA159"
-@organism SSA_SK36 "Streptococcus" "sanguinis" "SK36"
 end
+
+# strains are registry entries; the database stores only their names
+CHESSCore.register!(Taxon("Streptococcus_mutans";scientific_name="Streptococcus mutans"))
+CHESSCore.register!(Taxon("Streptococcus_sanguinis";scientific_name="Streptococcus sanguinis"))
+CHESSCore.register!(StrainEntry("SMU_UA159";taxon="Streptococcus_mutans",display_name="Streptococcus mutans UA159"))
+CHESSCore.register!(StrainEntry("SSA_SK36";taxon="Streptococcus_sanguinis",display_name="Streptococcus sanguinis SK36"))
 
 CHESSCore.register_lab(TestChemOrg)
 

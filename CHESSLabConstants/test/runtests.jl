@@ -21,8 +21,16 @@ end
 end
 
 @testset "Organisms resolve" begin
-    @test CHESSLabConstants.SMU_UA159 isa CHESSCore.Organism
-    @test CHESSCore.genus(CHESSLabConstants.SMU_UA159) == "Streptococcus"
+    strain = org"SMU_UA159"
+    @test strain isa CHESSCore.Strain
+    @test CHESSCore.taxon(strain).scientific_name == "Streptococcus mutans"
+    @test org"700610" == strain # ATCC alias
+    @test CHESSCore.name(strain) == "Streptococcus mutans UA159"
+    for n in ("SMU_UA159","SSA_SK36","SGO_CH1","SMU_UA140","SMU_T8","SMU_LAR01","SSO_6715")
+        @test CHESSCore.strain_entry(CHESSCore.Strain(n)) isa CHESSCore.StrainEntry
+    end
+    @test_throws ArgumentError orgparse("not_a_strain")
+    @test CHESSCore.check_organism_registries() === nothing
 end
 
 @testset "Products resolve" begin
@@ -100,13 +108,13 @@ end
     @test any(r -> r.name === :water && r.module_ === CHESSLabConstants, summary.reagents)
     @test any(c -> c.name === Symbol("Na⁺") && c.module_ === CHESSLabConstants, summary.species)
     @test any(s -> s.name === :thy_350mL && s.module_ === CHESSLabConstants, summary.stocks)
-    @test any(o -> o.name === :SMU_UA159 && o.genus == "Streptococcus", summary.organisms)
+    @test any(o -> o.name == "SMU_UA159" && o.scientific_name == "Streptococcus mutans", summary.organisms)
     @test any(l -> l.name == "WP96", summary.locations)
     @test any(a -> a.name === :Temperature && a.unit == u"°C", summary.attributes)
     @test any(r -> r.name === :Absorbance, summary.reads)
 end
 
-@testset "register_reagent!/register_organism! author-time tools (cache hits, no network)" begin
+@testset "register_reagent! author-time tools (cache hits, no network)" begin
     # a cached formula is used in place of the molecular weight (rows from an earlier run are cleared
     # first, so the test does not depend on the state of the local cache)
     CHESSLabConstants.DBInterface.execute(CHESSLabConstants._reagent_cache_db(),"DELETE FROM Reagents WHERE LabID IN ('boric_acid','unknown_broth')")
@@ -124,10 +132,6 @@ end
         "display_name = \"Unknown Broth\"\nphase = \"solid\"\n"
     @test CHESSLabConstants.register_reagent!(CHESSCore.Solid,"unknown_broth","Unknown Broth";opaque=true) ==
         "display_name = \"Unknown Broth\"\nphase = \"solid\"\n\n[composition]\nopaque = true\n"
-
-    CHESSLabConstants._cache_organism!("SMU_UA159","Streptococcus","mutans","UA159",missing,"")
-    orgline = CHESSLabConstants.register_organism!("SMU_UA159","Streptococcus","mutans","UA159")
-    @test orgline == "@organism SMU_UA159 \"Streptococcus\" \"mutans\" \"UA159\""
 end
 
 @testset "register_species! author-time tool (cache hit, no network)" begin

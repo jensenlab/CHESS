@@ -75,7 +75,7 @@ end
     get_species(id::Integer)
 
 Reconstruct a bare [`Species`](@ref) from the `Species` table by `ID` -- the direct, standalone
-counterpart of `get_component` for `Reagent`/`Organism`. `Species` reconstruction otherwise
+counterpart of `get_component` for `Reagent`/`Strain`. `Species` reconstruction otherwise
 only happens inline inside [`restore_dissolution!`](@ref) as part of rebuilding a `Reagent`'s
 `Dissolution`; this gives it the same testable, direct path.
 """
@@ -129,9 +129,10 @@ function get_component(id::Integer)
         restore_dissolution!(reagent,id)
         return reagent
 
-    elseif comp_type =="Organism"
-        c= query_db("SELECT Genus, Species, Strain FROM Organisms WHERE ComponentID = ?",(id,))[1,:]
-        return Organism(c["Genus"],c["Species"],c["Strain"])
+    elseif comp_type =="Strain"
+        c= query_db("SELECT Name FROM Strains WHERE ComponentID = ?",(id,))[1,:]
+        # the identity only: the registered entry (if any) supplies taxon, lineage and properties
+        return Strain(c["Name"])
     else
         error("component $id not found in the database")
         return nothing

@@ -2,7 +2,7 @@ using Pourfecto, CHESSCore, Unitful
 # define an organism and a chemical reagent, scheduled together in the same problem, to confirm
 # organism inoculation flows through the same volume-conservation LP as chemical transfers now
 # that Organism <: StockComponent and CHESSCore exposes quantity/concentration for it.
-organism = Organism("Genus","species","strain")
+organism = Strain("test_strain")
 drug = string_to_component("drug",Solid)
 water = string_to_component("water",Liquid)
 

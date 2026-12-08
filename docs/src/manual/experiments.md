@@ -40,7 +40,8 @@ a column name in this order:
 1. One of the [`RESERVED_DESIGN_COLUMNS`](@ref) (`:control_role`, `:duplicates`), used by
    scheduling.
 2. A registered reagent: the column holds an amount of that reagent (destination `:reagent`).
-3. A registered organism: the column holds a biomass of that organism (destination `:organism`).
+3. A registered strain, by internal name or alias: the column holds a biomass of that strain
+   (destination `:organism`).
 4. A registered [`Factor`](@ref), which names its own destination, usually `:condition`.
 
 Anything else is an error. Reagent and organism columns need no registration of their own, since
@@ -98,7 +99,7 @@ julia> cmap = DesignColumnMap(
 
 julia> ctx = [CHESSCore, CHESSLabConstants];
 
-julia> expt = parse_design(path; column_map = cmap, reagent_context = ctx, org_context = ctx);
+julia> expt = parse_design(path; column_map = cmap, reagent_context = ctx);
 
 julia> expt.design
 6×4 DataFrame
@@ -112,12 +113,13 @@ julia> expt.design
    5 │       0        0.01  missing     positive
    6 │       0  missing     missing     negative
 
-julia> classify_columns(propertynames(expt.design); reagent_context = ctx, org_context = ctx)
+julia> classify_columns(propertynames(expt.design); reagent_context = ctx)
 (reagent = [:glucose], organism = [:SMU_UA159], condition = [:atmosphere])
 ```
 
-`reagent_context` and `org_context` list the modules whose registered names count, here CHESS's
-own constants. [`is_registered_reagent`](@ref) is the test that identifies a reagent column:
+`reagent_context` lists the modules whose registered reagent names count, here CHESS's own
+constants. Organism columns are matched against the strain registry by internal name or alias, so
+they take no context argument. [`is_registered_reagent`](@ref) is the test that identifies a reagent column:
 
 ```jldoctest experiments
 julia> is_registered_reagent(:glucose; reagent_context = ctx), is_registered_reagent(:atmosphere; reagent_context = ctx)
@@ -135,7 +137,7 @@ reagents leave. It also returns each organism's biomass value, for per-well reco
 
 ```jldoctest experiments
 julia> stock, organisms = resolve_stock(expt.design[1, :], [:glucose], [:SMU_UA159];
-           units = cmap.units, reagent_context = ctx, org_context = ctx,
+           units = cmap.units, reagent_context = ctx,
            total_volume = 200u"µL", solvent = :water);
 
 julia> stock
@@ -222,7 +224,7 @@ takes the usable wells of one plate as a `BitMatrix` and the control roles to pl
 julia> using RunMaps, PlateMaps
 
 julia> scheduled = schedule_blocked_layout(expt, trues(2, 4), (:positive, :negative);
-           reagent_context = ctx, org_context = ctx);
+           reagent_context = ctx);
 
 julia> unique(layout(scheduled).labware)
 2-element Vector{Union{Missing, String}}:
@@ -263,7 +265,7 @@ julia> LAYOUT_COLUMNS
  :location_id
  :metadata
 
-julia> repopulated = populate_well_conditions(scheduled; reagent_context = ctx, org_context = ctx);
+julia> repopulated = populate_well_conditions(scheduled; reagent_context = ctx);
 
 julia> length(get_parameter(repopulated, :well_conditions)) == length(get_parameter(scheduled, :well_conditions))
 true

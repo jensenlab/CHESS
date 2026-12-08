@@ -22,7 +22,7 @@ The repository holds a family of packages, grouped by role.
 - **[`CHESSDatabase`](api/database.md)** keeps an append-only SQLite history of every operation. Its
   reconstruction algorithms replay the history into `CHESSCore` objects on demand.
 - **[`CHESSLabConstants`](api/labconstants.md)** is a starter set of registered lab constants:
-  reagents, organisms, location kinds, instruments, and standard stock recipes. It is built with the
+  reagents, organisms (taxa, strains and constructs), location kinds, instruments, and standard stock recipes. It is built with the
   registration macros of `CHESSCore` and can serve as a template for the constants of another lab.
 - **`CHESS`** is the umbrella package. It re-exports `CHESSCore`, `CHESSDatabase`,
   `CHESSLabConstants`, and `Unitful`, so loading `CHESS` loads all of them.

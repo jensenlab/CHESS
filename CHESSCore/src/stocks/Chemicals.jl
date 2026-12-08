@@ -17,7 +17,7 @@ a reagent is made of (see [`pubchemid`](@ref)).
 
 See also: [`Species`](@ref) for what a reagent breaks into once dissolved, [`@reagent`](@ref) for defining
 one, and [`StockComponent`](@ref) for the common dispatch/gathering ancestor `Reagent` shares
-with [`Organism`](@ref).
+with [`Strain`](@ref).
 """
 abstract type Reagent <: StockComponent end
 

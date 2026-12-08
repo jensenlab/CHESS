@@ -329,7 +329,7 @@ end
     # the operation of an instruction, for a target that records instead of applying
     fun, args, kw = instruction_operation(
         Instruction(:discard; source = "dst/A1", quantity = 1u"µL", class = :organism, aseptic = true), x -> x)
-    @test fun === discard! && args == ("dst/A1", 1u"µL") && kw == (aseptic = true, class = Organism)
+    @test fun === discard! && args == ("dst/A1", 1u"µL") && kw == (aseptic = true, class = Strain)
     @test instruction_operation(Instruction(:plan_read; location = "a", read = :r, unit = u"mL"), x -> x) ==
           (:plan_read, ("a", :r, u"mL"), NamedTuple())
     @test_throws ArgumentError instruction_operation(Instruction(:nonsense), x -> x)

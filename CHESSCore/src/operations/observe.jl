@@ -4,7 +4,7 @@
 Return a copy of `st` in which `component` is present at exactly `quant`, leaving every other
 component unchanged. A zero `quant` removes the component. `quant` must have the dimension the
 component is tracked in: mass for a [`Solid`](@ref), volume for a [`Liquid`](@ref), and
-[`Biomass`](@ref) for an [`Organism`](@ref).
+[`Biomass`](@ref) for a [`Strain`](@ref).
 
 See also: [`observe!`](@ref)
 """
@@ -16,7 +16,7 @@ function set_component(st::Stock,component::Liquid,quant::Unitful.Quantity)
     return Stock(copy(organisms(st)),copy(solids(st)),_set_quantity(liquids(st),component,quant,Unitful.Volume))
 end
 
-function set_component(st::Stock,component::Organism,quant::Unitful.Quantity)
+function set_component(st::Stock,component::Strain,quant::Unitful.Quantity)
     return Stock(_set_quantity(organisms(st),component,quant,Biomass),copy(solids(st)),copy(liquids(st)))
 end
 

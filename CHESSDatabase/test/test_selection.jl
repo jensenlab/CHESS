@@ -1,4 +1,4 @@
-# Component selection: transfers and discards that take one class of component (Liquid, Solid, Organism, Solution).
+# Component selection: transfers and discards that take one class of component (Liquid, Solid, Strain, Solution).
 # Every location is new (prefixed `sx`). Ground truth is an in-memory model built with CHESSCore operations.
 
 import CHESSDatabase: get_transfer_ancestors, _get_transfer_ancestors_global, LOCAL_KEY_LIMIT, BULK_FRACTION, _row_class,
@@ -25,7 +25,7 @@ sx_c = generate_location(Bottle1L,"sx c")[1,1]; sx_mc = sx_model("sx c")
 # one ledger of selective and proportional operations through a chain
 sx_ops = [
     (transfer!,sx_src,sx_a,20u"mL",(class=Liquid,)),
-    (transfer!,sx_src,sx_b,1u"OD*mL",(class=Organism,)),
+    (transfer!,sx_src,sx_b,1u"OD*mL",(class=Strain,)),
     (discard!,sx_src,4u"g",(class=Solid,)),
     (transfer!,sx_a,sx_c,5u"mL",(class=Solution,)),
     (discard!,sx_src,10u"mL",(class=Liquid,)),
@@ -176,7 +176,7 @@ end
     observe(w,rgt"water",100u"mL"); observe(w,sx_org,2u"OD*mL")
     observe(w.parent,Lot("SX Supplier","SX-1","SX-LOT"))
     d = generate_location(Bottle1L,"sx trace dest")[1,1]
-    upload(transfer!,w,d,1u"OD*mL";class=Organism)
+    upload(transfer!,w,d,1u"OD*mL";class=Strain)
     tr = trace_contents(location_id(d))
     @test nrow(tr) == 1 && tr.Component[1] == sx_org && tr.Lot[1].lot == "SX-LOT" && tr.Quantity[1] ≈ 1u"OD*mL"
     src_tr = trace_contents(location_id(w))

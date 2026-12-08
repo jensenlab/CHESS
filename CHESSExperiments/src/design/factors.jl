@@ -9,7 +9,7 @@ different question: where a resolved value ends up.
 `destination` values in use:
 - `:reagent` (`ContinuousFactor` only) -- feeds `Stock`-building (see [`resolve_stock`](@ref)).
 - `:organism` -- like `:reagent`, but for organisms: the *column name* identifies the organism/strain
-  (resolved structurally via `orgparse`, mirroring how a reagent column is recognized), and the *cell
+  (resolved structurally via `find_strain`, by strain name or alias, mirroring how a reagent column is recognized), and the *cell
   value* is a `Biomass` quantity (paired with a per-column unit) fed into `resolve_stock`, promoting
   the row's `Stock` to a `Culture`. Also recorded per-well (`:well_conditions`) as a technician-facing
   readout independent of scheduling. Not a `CategoricalFactor`/`ContinuousFactor` destination -- like
