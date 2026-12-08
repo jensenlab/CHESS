@@ -365,6 +365,66 @@ function register_acid_base_systems!(m::Module)
     nothing
 end
 
+# --- products added by another library ------------------------------------------------------------------------
+
+"""
+    ReagentProductsEntry
+
+Products a library adds to a reagent that it does not define: one file in the library's `reagent_products/`
+directory, named by the label of the reagent (`reagent_products/urea.toml`).
+
+```toml
+[[product]]                      # the fields of a product in a reagent file
+supplier = "Sigma-Aldrich"
+catalog_number = "U5128"
+```
+
+The products add to those of the reagent and of other libraries. The reagent itself is not redefined, and the
+library must depend on the one that defines it.
+"""
+struct ReagentProductsEntry <: RegistryEntry
+    name::String
+    products::Vector{ReagentProduct}
+end
+
+registry_name(::Type{ReagentProductsEntry}) = :reagent_products
+
+parse_entry(::Type{ReagentProductsEntry},name::String,r::Fields) = ReagentProductsEntry(name,_read_products(r))
+
+function validate(e::ReagentProductsEntry)
+    isempty(e.products) && throw(ArgumentError("reagent_products \"$(e.name)\" lists no [[product]]"))
+    lookup_entry(ReagentEntry,e.name)
+    nothing
+end
+
+function on_register(e::ReagentProductsEntry)
+    r = reagent_value(CHESSCore,lookup_entry(ReagentEntry,e.name))
+    foreach(p -> add_reagent_product!(r,p),e.products)
+end
+
+# Libraries add to one another's lists, so two libraries with different files for one reagent do not collide.
+# The registered entry holds the products of every library.
+function register!(entry::ReagentProductsEntry)
+    reg = registry(ReagentProductsEntry)
+    validate(entry)
+    context = load_context[]
+    library = context === nothing ? "session" : context.library
+    file = context === nothing ? "" : get(context.pending,(reg.name,entry.name),"")
+    definitions = get!(() -> Dict{String,ReagentProductsEntry}(),reg.definitions,entry.name)
+    own = get(definitions,library,nothing)
+    if own !== nothing
+        content_hash(own) == content_hash(entry) || _duplicate(reg,library,file,own,library,file,entry)
+        return reg.entries[entry.name]
+    end
+    definitions[library] = entry
+    reg.files[(library,entry.name)] = file
+    existing = get(reg.entries,entry.name,nothing)
+    products = existing === nothing ? entry.products : union(existing.products,entry.products)
+    reg.entries[entry.name] = ReagentProductsEntry(entry.name,products)
+    on_register(entry)
+    reg.entries[entry.name]
+end
+
 # --- documentation ------------------------------------------------------------------------------------------------
 
 function _species_doc(label::AbstractString,e::SpeciesEntry)

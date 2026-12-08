@@ -7,9 +7,8 @@ non-trivial instrument integration -- a real `Mask`/`MaskRule` table, deck layou
 compiler output (SoftLinx XML protocol files plus a `.slvp` workflow file) -- but it is genuinely
 lab-specific and will **not** function correctly in another lab without reconfiguration:
 
-- `settings["cobra_path"]` (the on-instrument-PC protocol directory) is set in the lab settings entry
-  (`pourfecto_settings/cobra.toml` of the lab library) and replaced by [`set_cobra_path!`](@ref) when a
-  path has been persisted; compiling without a path is an error.
+- `settings["cobra_path"]` (the on-instrument-PC protocol directory) is a path on one machine. It is set and
+  persisted with [`set_cobra_path!`](@ref); compiling without a path is an error.
 - `settings["plate_names"]` maps labware kinds to this lab's specific SoftLinx plate-type names (e.g.
   `"96 Costar"`) -- these must match your own SoftLinx installation's configured plate library, which
   may use different names even for physically identical plates.
@@ -25,6 +24,7 @@ Settings keys (the `[settings]` table of the lab settings entry):
 - `pause=true`: pause over each well before dispensing. If false, the instrument moves continuously while dispensing.
 - `predispenses=0`: force the instrument to predispense a shot of liquid before starting the run.
 - `cobra_path`: the local path the cobra should look for protocol files on the machine running the instrument.
+  It is not in the settings entry; set it with [`set_cobra_path!`](@ref).
 - `washtime`: how long the wash system should flush the nozzles for.
 - `AspPad`: force the cobra to overaspirate by this factor. Pourfecto takes this into account when planning.
   Defaults to the `dead_pad` of the head's pistons.
@@ -397,7 +397,7 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
   pad=settings(config)["AspPad"]
   maxASP=ustrip.(uconvert.(u"µL",map(x->x.asp[2],pistons(head(config))) ))
   maxShot=settings(config)["maxShot"]
-  cobra_location=settings(config)["cobra_path"]
+  cobra_location=get(settings(config),"cobra_path",nothing)
   cobra_location === nothing && throw(ArgumentError("the \"cobra_path\" setting of the cobra configuration is not set. Call Pourfecto.set_cobra_path!(\"...\") to set and persist it, or set settings(configurations[\"cobra\"])[\"cobra_path\"] directly for this session only."))
   # Check for issues with the design
 

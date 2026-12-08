@@ -161,6 +161,21 @@ that is not in the library or a `pka` list of the wrong length is an error that 
 `CHESSLibrary/test/chemistry_baseline.txt` records every species, reagent, dissolution, product and acid/base
 system, and a test compares the loaded library with it.
 
+## Products added by a library
+
+A library adds products to a reagent from another library with a file in its `library/reagent_products/`
+directory. The file name is the label of the reagent, and the file lists products as a reagent file does:
+
+```toml
+# library/reagent_products/urea.toml
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "U5128"
+```
+
+The products add to those already listed, and [`reagent_products`](@ref) returns all of them. The reagent keeps
+its definition. The library must declare the defining library as a dependency.
+
 ## Generating data files
 
 `CHESSLibrary` has functions that help write the data of a lab module. They are used while the module is

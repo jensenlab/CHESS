@@ -104,6 +104,7 @@ define_registry!(Material)
 define_registry!(HoldingInterface)
 define_registry!(SpeciesEntry)
 define_registry!(ReagentEntry)
+define_registry!(ReagentProductsEntry)
 define_registry!(Taxon)
 define_registry!(Construct)
 define_registry!(StrainEntry)
@@ -135,7 +136,7 @@ export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipe
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
-export @define_chemistry, SpeciesEntry, ReagentEntry, register_acid_base_systems! # data-file species and reagents
+export @define_chemistry, SpeciesEntry, ReagentEntry, ReagentProductsEntry, register_acid_base_systems! # data-file species and reagents
 export @species, @reagent, @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents

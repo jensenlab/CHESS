@@ -25,7 +25,6 @@ washtime = 8000
 AspPad = 1.125
 AspDistance = 1.5
 maxShot = 40
-cobra_path = "C:\\Users\\Dell\\University of Michigan Dropbox\\Benjamin David\\JensenLab\\Cobra\\"
 
 [plate_names]
 DeepWP96 = "Deep Well 2 ml"
