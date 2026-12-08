@@ -26,6 +26,15 @@ end
 
 CHESSCore.register_lab(TestChemOrg)
 
+# Products. Labware and instruments are products in the registry; `fixture_entry` registers one from TOML text.
+function fixture_entry(E,name,text)
+    mktempdir() do dir
+        file = joinpath(dir,name*".toml")
+        write(file,text)
+        return register!(load_entry(E,file))
+    end
+end
+
 # Organisms. Taxa and strains are registry entries; `org"..."` looks a strain up by name or alias.
 const _doc_source = "kind = \"document\"\ndocument = \"core test fixture\"\nrevision = \"2026\"\n"
 fixture_entry(Taxon,"Streptococcus_mutans","""
@@ -60,14 +69,6 @@ taxon = "Streptococcus_sanguinis"
 @attribute Humidity u"percent"
 
 
-# Products. Labware and instruments are products in the registry; `fixture_entry` registers one from TOML text.
-function fixture_entry(E,name,text)
-    mktempdir() do dir
-        file = joinpath(dir,name*".toml")
-        write(file,text)
-        return register!(load_entry(E,file))
-    end
-end
 const _est = "kind = \"estimate\"\norigin = \"core test fixture\"\n"
 function _head(name;caps="")
     group = isempty(caps) ? "" : "[capabilities]\n$caps\n[capabilities.source]\n$_est"

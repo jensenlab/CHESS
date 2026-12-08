@@ -170,7 +170,7 @@ end
     @test keytype(organisms(c)) === Strain
     @test c + 2u"OD*mL"*sk isa Culture
     @test Set(keys(organisms(c + 2u"OD*mL"*sk))) == Set([ua,sk])
-    @test dict_to_stock(stock_to_dict(c)) == c # strains round-trip by name
+    @test dict_to_stock(stock_to_dict(c;reagent_context=TestChemOrg);reagent_context=TestChemOrg) == c # strains round-trip by name
     @test stock_to_dict(c)["organisms"] |> keys |> collect == ["SMU_UA159"]
     out_solids,out_liquids,out_organisms = reagent_display(c)
     @test haskey(out_organisms,"Streptococcus mutans UA159") # tables use the display name
