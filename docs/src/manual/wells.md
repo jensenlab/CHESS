@@ -1,8 +1,16 @@
 # Wells: Depositing & Transferring Material
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = quote
+    using CHESS
+    register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
+    register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
+        aliases = [Alias("XCC", "XCC-0001")]))
+end
 ```
+
+The examples use a made-up strain, `EAL_01`, registered as described in
+[Organisms & Cultures](organisms-cultures.md).
 
 A `Well` holds exactly one [`Stock`](@ref), accessed with [`stock(w)`](@ref). Its capacity is fixed
 by the labware product it was built from ([`wellcapacity`](@ref)):
@@ -171,11 +179,11 @@ part of the contents. The examples use a fresh well holding a `Culture`:
 ```jldoctest wells
 julia> a3 = plate["A3"];
 
-julia> culture = small_saline + 1u"OD*mL" * org"SMU_UA159"
+julia> culture = small_saline + 1u"OD*mL" * org"EAL_01"
 100 μL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  1.00 mL OD  10.0 OD
+ Organisms  Name                    Biomass     OD
+────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  1.00 mL OD  10.0 OD
 
  Solids           Name             Amount  Concentration
 ─────────────────────────────────────────────────────────
@@ -216,7 +224,7 @@ julia> drain!(a4)
 
 julia> stock(a4)
 0 mL Culture (0 reagent(s))
- Organisms  Name                        Biomass     OD
-───────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  1.00 mL OD  Inf OD
+ Organisms  Name                    Biomass     OD
+───────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  1.00 mL OD  Inf OD
 ```

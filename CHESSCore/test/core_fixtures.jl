@@ -37,9 +37,9 @@ end
 
 # Organisms. Taxa and strains are registry entries; `org"..."` looks a strain up by name or alias.
 const _doc_source = "kind = \"document\"\ndocument = \"core test fixture\"\nrevision = \"2026\"\n"
-fixture_entry(Taxon,"Streptococcus_mutans","""
-scientific_name = "Streptococcus mutans"
-ncbi_taxon_id = 1309
+fixture_entry(Taxon,"Examplococcus_alpha","""
+scientific_name = "Examplococcus alpha"
+ncbi_taxon_id = 999999001
 [properties.growth_temperature]
 value = "37 °C"
 [properties.growth_temperature.source]
@@ -49,17 +49,17 @@ value = 2
 [properties.biosafety_level.source]
 $_doc_source
 """)
-fixture_entry(Taxon,"Streptococcus_sanguinis","scientific_name = \"Streptococcus sanguinis\"\n")
-fixture_entry(StrainEntry,"SMU_UA159","""
-display_name = "Streptococcus mutans UA159"
-taxon = "Streptococcus_mutans"
+fixture_entry(Taxon,"Examplococcus_beta","scientific_name = \"Examplococcus beta\"\n")
+fixture_entry(StrainEntry,"EAL_01","""
+display_name = "Examplococcus alpha 01"
+taxon = "Examplococcus_alpha"
 [[alias]]
-kind = "ATCC"
-value = "ATCC 700610"
+kind = "XCC"
+value = "XCC 0001"
 """)
-fixture_entry(StrainEntry,"SSA_SK36","""
-display_name = "Streptococcus sanguinis SK36"
-taxon = "Streptococcus_sanguinis"
+fixture_entry(StrainEntry,"EBE_01","""
+display_name = "Examplococcus beta 01"
+taxon = "Examplococcus_beta"
 """)
 
 @attribute Temperature u"°C"
@@ -114,24 +114,24 @@ $well
 """)
 end
 
-for n in ("TSBS","TDrawerSeat","TAltemisBore")
+for n in ("TFootprint","TDrawerSeat","TRackBore")
     register!(HoldingInterface(n,"core test interface",missing,missing,(;)))
 end
 
-const WP96 = _grid_product(LabwareProduct,"WP96",8,12;capacity="200 µL",interfaces=["TSBS"],body=(127,85))
-const WP384 = _grid_product(LabwareProduct,"WP384",16,24;capacity="80 µL",interfaces=["TSBS"],pitch=4.5,body=(127,85))
-const Bottle1L = _grid_product(LabwareProduct,"Bottle1L",1,1;capacity="1000 mL")
+const TPlate96 = _grid_product(LabwareProduct,"TPlate96",8,12;capacity="200 µL",interfaces=["TFootprint"],body=(127,85))
+const TPlate384 = _grid_product(LabwareProduct,"TPlate384",16,24;capacity="80 µL",interfaces=["TFootprint"],pitch=4.5,body=(127,85))
+const TBottle1L = _grid_product(LabwareProduct,"TBottle1L",1,1;capacity="1000 mL")
 const IronNitrateBottle = _grid_product(LabwareProduct,"IronNitrateBottle",1,1;capacity="1000 mL")
 const LBBottle = _grid_product(LabwareProduct,"LBBottle",1,1;capacity="1000 mL")
 const PabaBottle = _grid_product(LabwareProduct,"PabaBottle",1,1;capacity="50 mL")
-const AltemisTube = _grid_product(LabwareProduct,"AltemisTube",1,1;capacity="1 mL",interfaces=["TAltemisBore"],body=(6,6))
-const AltemisBox = _grid_product(LabwareProduct,"AltemisBox",8,12;accepts=["TAltemisBore"],env=(8,8))
-const BioSpaDrawer = _grid_product(LabwareProduct,"BioSpaDrawer",1,2;accepts=["TSBS"],interfaces=["TDrawerSeat"],pitch=130,rotations=[0,180])
+const TRackTube = _grid_product(LabwareProduct,"TRackTube",1,1;capacity="1 mL",interfaces=["TRackBore"],body=(6,6))
+const TTubeBox = _grid_product(LabwareProduct,"TTubeBox",8,12;accepts=["TRackBore"],env=(8,8))
+const TDrawer = _grid_product(LabwareProduct,"TDrawer",1,2;accepts=["TFootprint"],interfaces=["TDrawerSeat"],pitch=130,rotations=[0,180])
 
 # instruments: a head is the controller; an instrument is a product with that head fixed in a slot
 const ThermostatHead = _head("ThermostatHead";caps="actuatable_attributes = [\"Temperature\"]")
 const GateHead = _head("GateHead";caps="performable_operations = [\"move_into!\",\"transfer!\",\"set_attribute!\",\"record_read!\"]")
-const BioSpa = _grid_product(InstrumentProduct,"BioSpa",4,1;fused=false,accepts=["TDrawerSeat"],pitch=300,
+const THotel = _grid_product(InstrumentProduct,"THotel",4,1;fused=false,accepts=["TDrawerSeat"],pitch=300,
     extra="[[layout.slots]]\nname = \"controller\"\nx = \"0 mm\"\ny = \"0 mm\"\nfused = true\n",heads="controller = \"ThermostatHead\"")
 const IncubatorModelX = fixture_entry(InstrumentProduct,"IncubatorModelX","""
 vendor = "Test"
@@ -188,7 +188,7 @@ const Well1000000 = 1000000u"µL"
 
 # Uncommitted location tree built with `build_location` (no database calls, `location_id === nothing`) and plain
 # mutating calls. Only the instances referenced by DB-free testsets are built here.
-jensen_lab=build_location("Jensen Lab")
+test_lab=build_location("Test Lab")
 main_room=build_location("Main Room")
 culture_room=build_location("Culture Room")
 robot_room=build_location("Robot Room")
@@ -197,40 +197,40 @@ incubator2=build_location("Lower Incubator")
 shelf1=build_location("Upper Shelf")
 shelf2=build_location("Middle Shelf")
 shelf3=build_location("Lower Shelf")
-biospa1=build_location(BioSpa,"Biospa 1")
-dr1=build_location(BioSpaDrawer,"Drawer 1")
-dr2=build_location(BioSpaDrawer,"Drawer 2")
-dr3=build_location(BioSpaDrawer,"Drawer 3")
-dr4=build_location(BioSpaDrawer,"Drawer 4")
-l1=build_location(WP96,"Left")
-l2=build_location(WP96,"Left")
-l3=build_location(WP96,"Left")
-l4=build_location(WP96,"Left")
-r1=build_location(WP96,"Right")
-r2=build_location(WP96,"Right")
-r3=build_location(WP96,"Right")
-r4=build_location(WP96,"Right")
+hotel1=build_location(THotel,"Hotel 1")
+dr1=build_location(TDrawer,"Drawer 1")
+dr2=build_location(TDrawer,"Drawer 2")
+dr3=build_location(TDrawer,"Drawer 3")
+dr4=build_location(TDrawer,"Drawer 4")
+l1=build_location(TPlate96,"Left")
+l2=build_location(TPlate96,"Left")
+l3=build_location(TPlate96,"Left")
+l4=build_location(TPlate96,"Left")
+r1=build_location(TPlate96,"Right")
+r2=build_location(TPlate96,"Right")
+r3=build_location(TPlate96,"Right")
+r4=build_location(TPlate96,"Right")
 
-plate1=build_location(WP96)
+plate1=build_location(TPlate96)
 
-set_attribute!(jensen_lab,Temperature(25u"°C"))
-set_attribute!(jensen_lab,Pressure(1u"atm"))
-set_attribute!(biospa1,Temperature(37u"°C"))
+set_attribute!(test_lab,Temperature(25u"°C"))
+set_attribute!(test_lab,Pressure(1u"atm"))
+set_attribute!(hotel1,Temperature(37u"°C"))
 set_attribute!(incubator1,Temperature(37u"°C"))
 
-move_into!(jensen_lab,main_room)
-move_into!(jensen_lab,culture_room)
-move_into!(jensen_lab,robot_room)
+move_into!(test_lab,main_room)
+move_into!(test_lab,culture_room)
+move_into!(test_lab,robot_room)
 move_into!(culture_room,incubator1)
 move_into!(culture_room,incubator2)
 move_into!(incubator1,shelf1,true)
 move_into!(incubator1,shelf2,true)
 move_into!(incubator1,shelf3,true)
-move_into!(robot_room,biospa1)
-move_into!(biospa1,dr1,true;slot="A1")
-move_into!(biospa1,dr2,true;slot="B1")
-move_into!(biospa1,dr3,true;slot="C1")
-move_into!(biospa1,dr4,true;slot="D1")
+move_into!(robot_room,hotel1)
+move_into!(hotel1,dr1,true;slot="A1")
+move_into!(hotel1,dr2,true;slot="B1")
+move_into!(hotel1,dr3,true;slot="C1")
+move_into!(hotel1,dr4,true;slot="D1")
 move_into!(dr1,l1,true;slot="A1")
 move_into!(dr1,r1,true;slot="A2")
 move_into!(dr2,l2,true;slot="A1")
@@ -241,4 +241,4 @@ move_into!(dr4,l4,true;slot="A1")
 move_into!(dr4,r4,true;slot="A2")
 move_into!(main_room,plate1)
 
-st2 = build_location(WP96, "test single namer")
+st2 = build_location(TPlate96, "test single namer")

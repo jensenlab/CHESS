@@ -219,9 +219,10 @@ stocks built from registered constants.
 
 ## Organism data files
 
-The organisms of `CHESSLabConstants` are data files, one TOML file per entry, in three directories of the library:
-`library/taxa/`, `library/strains/` and `library/constructs/`. The file name is the name of the entry, so
-`strains/SMU_UA159.toml` defines the strain `SMU_UA159`, which is recalled with `org"SMU_UA159"`. The library loads
+Organisms are data files, one TOML file per entry, in three directories of a library:
+`library/taxa/`, `library/strains/` and `library/constructs/`. `CHESSLabConstants` holds taxa and no strains; the
+strains in these examples are made up. The file name is the name of the entry, so
+`strains/EAL_01.toml` defines the strain `EAL_01`, which is recalled with `org"EAL_01"`. The library loads
 the directories in that order, and `CHESSLabConstants` then calls `check_organism_registries`, which reports every
 parent, taxon or construct that does not exist and every lineage that loops.
 
@@ -229,23 +230,23 @@ A taxon is a kind of organism and needs a `scientific_name`. It may give an `ncb
 default `[properties.*]` tables:
 
 ```toml
-# library/taxa/Streptococcus_mutans.toml
-scientific_name = "Streptococcus mutans"
+# library/taxa/Examplococcus_alpha.toml
+scientific_name = "Examplococcus alpha"
 ```
 
 A strain is a lab-named organism. It needs a `display_name` and the `taxon` it belongs to, the file name of a taxon.
 It may give a `parent` strain, a free-text `genotype`, the `constructs` it carries, `[[marker]]` tables, `creator`,
 `source`, `notes`, and `[[alias]]` tables. An alias is a `kind` and a `value`, such as a culture collection number,
-and resolves to the strain: `org"700610"` is `org"SMU_UA159"`. A name or alias may identify only one strain.
+and resolves to the strain: `org"XCC-0001"` is `org"EAL_01"`. A name or alias may identify only one strain.
 
 ```toml
-# library/strains/SMU_UA159.toml
-display_name = "Streptococcus mutans UA159"
-taxon = "Streptococcus_mutans"
+# library/strains/EAL_01.toml
+display_name = "Examplococcus alpha 01"
+taxon = "Examplococcus_alpha"
 
 [[alias]]
-kind = "ATCC"
-value = "700610"
+kind = "XCC"
+value = "XCC-0001"
 ```
 
 A construct, such as a plasmid, gives a `kind` and optionally a `parent`, `origin`, `host_range`, `sequence` and

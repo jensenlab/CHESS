@@ -5,7 +5,7 @@ DocTestSetup = :(using CHESS)
 ```
 
 A [`Culture`](@ref) tracks living organisms as well as chemicals. The organism in a stock is a
-[`Strain`](@ref), a lab-named organism identified by an internal name such as `SMU_UA159`. Each
+[`Strain`](@ref), a lab-named organism identified by an internal name such as `EAL_01`. Each
 `Strain` in a `Culture` carries a [`Biomass`](@ref CHESSCore.Biomass) quantity.
 
 What is known about an organism is kept apart from the stock component, in the same way that a
@@ -14,13 +14,23 @@ name. Its taxon, lineage, genotype, markers and properties are registry entries 
 library of data files, and are looked up by name. A strain with no registered entry is still a valid
 component; nothing is known about it.
 
+The organisms in these examples, such as *Examplococcus alpha*, are made up. `CHESSLabConstants` holds no
+strains, so the examples register theirs first:
+
+```jldoctest organisms
+julia> register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"));
+
+julia> register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
+                             aliases = [Alias("XCC", "XCC-0001")]));
+```
+
 ## Taxa, strains and constructs
 
 Three kinds of registry entry describe organisms.
 
 | Entry | Describes | Key |
 |:------|:----------|:----|
-| [`Taxon`](@ref) | a kind of organism, such as *Streptococcus mutans*, with default properties | file name |
+| [`Taxon`](@ref) | a kind of organism, such as *Examplococcus alpha*, with default properties | file name |
 | [`StrainEntry`](@ref) | a lab-named organism: taxon, parent, genotype, constructs, markers, aliases, properties | internal name |
 | [`Construct`](@ref) | a DNA construct, such as a plasmid, that a strain carries | file name |
 
@@ -36,8 +46,8 @@ isolate with no formal species attaches to the lowest rank that exists, such as 
 isolate code belongs to the strain. A cell line is a strain of a taxon such as *Homo sapiens*.
 
 ```toml
-# library/taxa/Streptococcus_mutans.toml
-scientific_name = "Streptococcus mutans"
+# library/taxa/Examplococcus_alpha.toml
+scientific_name = "Examplococcus alpha"
 ```
 
 ### Strain
@@ -48,20 +58,20 @@ file name of a taxon. Everything else is optional: a `parent` strain, a free-tex
 `[properties.*]` tables.
 
 ```toml
-# library/strains/SMU_UA159.toml
-display_name = "Streptococcus mutans UA159"
-taxon = "Streptococcus_mutans"
+# library/strains/EAL_01.toml
+display_name = "Examplococcus alpha 01"
+taxon = "Examplococcus_alpha"
 
 [[alias]]
-kind = "ATCC"
-value = "700610"
+kind = "XCC"
+value = "XCC-0001"
 ```
 
 ### Alias
 
 An alias is a typed alternative identifier: a culture collection number (`ATCC`, `NRRL`, `DSM`,
 `NCTC`), a registry identifier such as Cellosaurus, or a lab shorthand. Every alias resolves to its
-strain, so `org"700610"` and `org"SMU_UA159"` are the same strain. A name or alias identifies only one
+strain, so `org"XCC-0001"` and `org"EAL_01"` are the same strain. A name or alias identifies only one
 strain.
 
 ### Lineage
@@ -86,12 +96,12 @@ accession of a sequence file. The sequence itself is not held in the entry. The 
 construct sit on the construct.
 
 ```toml
-# library/constructs/pRW18.toml
+# library/constructs/pEX2.toml
 kind = "plasmid"
-parent = "pRW17"
-origin = "pDL278"
+parent = "pEX1"
+origin = "pEX0"
 host_range = "Gram-positive and Gram-negative"
-sequence = "sequences/pRW18.gb"
+sequence = "sequences/pEX2.gb"
 
 [[marker]]
 confers = "spectinomycin resistance"
@@ -111,7 +121,7 @@ value = "37 °C"
 
 [properties.growth_temperature.source]
 kind = "document"
-document = "ATCC 700610 product sheet"
+document = "XCC-0001 product sheet"
 revision = "2026"
 ```
 
@@ -124,7 +134,7 @@ is the default for its strains, and a strain's own value overrides it. [`propert
 strain's value, then the taxon's, and `missing` when neither states it:
 
 ```jldoctest organisms
-julia> property(org"SMU_UA159", :biosafety_level)
+julia> property(org"EAL_01", :biosafety_level)
 missing
 ```
 
@@ -136,21 +146,21 @@ lookup as a function, and [`find_strain`](@ref) is the lookup without trimming. 
 registered raises an error that lists the closest registered names.
 
 ```jldoctest organisms
-julia> org"SMU_UA159"
-SMU_UA159
+julia> org"EAL_01"
+EAL_01
 
-julia> org"700610"
-SMU_UA159
+julia> org"XCC-0001"
+EAL_01
 
-julia> name(org"SMU_UA159")
-"Streptococcus mutans UA159"
+julia> name(org"EAL_01")
+"Examplococcus alpha 01"
 
-julia> taxon(org"SMU_UA159").scientific_name
-"Streptococcus mutans"
+julia> taxon(org"EAL_01").scientific_name
+"Examplococcus alpha"
 
-julia> [(a.kind, a.value) for a in aliases(org"SMU_UA159")]
+julia> [(a.kind, a.value) for a in aliases(org"EAL_01")]
 1-element Vector{Tuple{String, String}}:
- ("ATCC", "700610")
+ ("XCC", "XCC-0001")
 ```
 
 `show` prints the internal name. `name` returns the display name of a registered strain and
@@ -176,12 +186,12 @@ A strain derived from a parent by chromosomal integration of a reporter cassette
 spectinomycin marker, is written as:
 
 ```toml
-# library/strains/RMW395.toml
-display_name = "SSO 6715 S3::P255-mScarlet"
-taxon = "Streptococcus_sobrinus"
-parent = "SSO_6715"
-creator = "RMW"
-genotype = "S3: P255-mScarlet"
+# library/strains/LAB001.toml
+display_name = "EGA 01 S3::P1-reporter"
+taxon = "Examplococcus_gamma"
+parent = "EGA_01"
+creator = "ABC"
+genotype = "S3: P1-reporter"
 
 [[marker]]
 confers = "spectinomycin resistance"
@@ -194,8 +204,8 @@ note = "Carries an integrated reporter cassette"
 
 [properties.recombinant.source]
 kind = "document"
-document = "Strains.xlsx"
-revision = "Streptococci sheet"
+document = "strains.xlsx"
+revision = "strain sheet"
 ```
 
 Integrated cassettes, deletions and promoter swaps are recorded only in the `genotype` text. They
@@ -207,12 +217,12 @@ A strain that carries a plasmid lists the construct instead of repeating its mar
 come from the construct entry:
 
 ```toml
-# library/strains/SMU_UA159_pRW18.toml
-display_name = "SMU UA159 pRW18"
-taxon = "Streptococcus_mutans"
-parent = "SMU_UA159"
-constructs = ["pRW18"]
-genotype = "pRW18: P23:mNeonGreen"
+# library/strains/EAL_01_pEX2.toml
+display_name = "EAL 01 pEX2"
+taxon = "Examplococcus_alpha"
+parent = "EAL_01"
+constructs = ["pEX2"]
+genotype = "pEX2: P1:reporter"
 ```
 
 The same two cases built in code, with a taxon, a plasmid and two strains:
@@ -275,11 +285,11 @@ Multiplying a `Biomass` quantity by a [`Strain`](@ref) writes an inoculum, as mu
 a `Reagent` builds a `Mixture` or `Solution`:
 
 ```jldoctest organisms
-julia> inoculum = 1u"OD*mL" * org"SMU_UA159"
+julia> inoculum = 1u"OD*mL" * org"EAL_01"
 0 mL Culture (0 reagent(s))
- Organisms  Name                        Biomass     OD
-───────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  1.00 mL OD  Inf OD
+ Organisms  Name                    Biomass     OD
+───────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  1.00 mL OD  Inf OD
 ```
 
 The inoculum has no liquid, so its total quantity is 0 mL and its OD, biomass divided by liquid
@@ -296,9 +306,9 @@ julia> saline = 1u"mL" * rgt"water" + 5u"g" * rgt"sodium_chloride";
 
 julia> culture = saline + inoculum
 1.00 mL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  1.00 mL OD  1.00 OD
+ Organisms  Name                    Biomass     OD
+────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  1.00 mL OD  1.00 OD
 
  Solids           Name             Amount  Concentration
 ─────────────────────────────────────────────────────────
@@ -310,9 +320,9 @@ julia> culture = saline + inoculum
 
 julia> diluted = 10u"mL" * culture # dilute to 10 mL total; biomass scales with it
 10.0 mL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  10.0 mL OD  1.00 OD
+ Organisms  Name                    Biomass     OD
+────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  10.0 mL OD  1.00 OD
 
  Solids           Name             Amount  Concentration
 ─────────────────────────────────────────────────────────

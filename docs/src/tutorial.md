@@ -71,12 +71,22 @@ julia> deposit!(bottle["A1"], 250u"mL" * stock"lb_1000mL")
 julia> bottle = commit_location!(bottle);
 ```
 
-The starter culture is 5 mL of LB with 10 mL·OD of *S. mutans* biomass, in a 15 mL conical tube:
+The organism is a made-up strain, registered here because `CHESSLabConstants` holds no strains (see
+[Organisms & Cultures](manual/organisms-cultures.md)):
+
+```jldoctest tutorial
+julia> register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"));
+
+julia> register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
+                             aliases = [Alias("XCC", "XCC-0001")]));
+```
+
+The starter culture is 5 mL of LB with 10 mL·OD of *E. alpha* biomass, in a 15 mL conical tube:
 
 ```jldoctest tutorial
 julia> tube = build_location(loc"Conical15", "Starter culture");
 
-julia> deposit!(tube["A1"], 5u"mL" * stock"lb_1000mL" + 10u"OD*mL" * org"SMU_UA159")
+julia> deposit!(tube["A1"], 5u"mL" * stock"lb_1000mL" + 10u"OD*mL" * org"EAL_01")
 
 julia> tube = commit_location!(tube);
 
@@ -102,9 +112,9 @@ julia> inoculations = [upload(transfer!, tube["A1"], plate[w], 2u"µL") for w in
 
 julia> stock(plate["A1"])
 200 μL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-──────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  4.00 μL OD  0.0200 OD
+ Organisms  Name                    Biomass     OD
+──────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  4.00 μL OD  0.0200 OD
 
  Solids  Name      Amount   Concentration
 ──────────────────────────────────────────
@@ -115,7 +125,7 @@ julia> stock(plate["A1"])
  water    water  200 μL          100 %
 ```
 
-The well now holds 200 µL, with 4.00 µL·OD of *S. mutans* biomass.
+The well now holds 200 µL, with 4.00 µL·OD of *E. alpha* biomass.
 
 See [Wells: Depositing & Transferring Material](manual/wells.md).
 
@@ -180,9 +190,9 @@ julia> a2 = CHESSCore.location_id(plate["A2"]);
 
 julia> stock(reconstruct_location(a2))
 202 μL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-──────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  8.00 μL OD  0.0396 OD
+ Organisms  Name                    Biomass     OD
+──────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  8.00 μL OD  0.0396 OD
 
  Solids  Name      Amount   Concentration
 ──────────────────────────────────────────
@@ -218,9 +228,9 @@ correction was made:
 ```jldoctest tutorial
 julia> stock(reconstruct_location(a2, get_last_sequence_id(), recorded_before_fix))
 200 μL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-──────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  4.00 μL OD  0.0200 OD
+ Organisms  Name                    Biomass     OD
+──────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  4.00 μL OD  0.0200 OD
 
  Solids  Name      Amount   Concentration
 ──────────────────────────────────────────

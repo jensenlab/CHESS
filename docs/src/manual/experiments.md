@@ -1,8 +1,16 @@
 # Experimental Designs
 
 ```@meta
-DocTestSetup = :(using CHESS, CHESSExperiments, DataFrames)
+DocTestSetup = quote
+    using CHESS, CHESSExperiments, DataFrames
+    register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
+    register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
+        aliases = [Alias("XCC", "XCC-0001")]))
+end
 ```
+
+The examples use a made-up strain, `EAL_01`, registered as described in
+[Organisms & Cultures](organisms-cultures.md).
 
 `CHESSExperiments` describes what an experiment is meant to test, before anything is prepared: a
 design matrix of treatments, the factors its columns stand for, and the controls and replicates it
@@ -75,14 +83,14 @@ Registering a name that is already taken raises a [`DuplicateRegistrationError`]
 [`parse_design`](@ref) reads a design from a CSV file. Spreadsheet headers and values rarely match
 CHESS's names, so a [`DesignColumnMap`](@ref) translates them for this one file: `columns` maps each
 header to a factor name, `values` maps free-text cell values, and `units` gives one unit per reagent
-or organism column. Here glucose is a concentration, the *S. mutans* inoculum is a biomass, and the
+or organism column. Here glucose is a concentration, the *E. alpha* inoculum is a biomass, and the
 last two rows are control templates (see [Controls and replicates](#Controls-and-replicates)):
 
 ```jldoctest experiments
 julia> path = joinpath(mktempdir(), "design.csv");
 
 julia> write(path, """
-       Glucose (g/L),S. mutans (OD*mL),Atmosphere,control_role
+       Glucose (g/L),E. alpha (OD*mL),Atmosphere,control_role
        10,0.01,aerobic,
        5,0.01,aerobic,
        10,0.01,anaerobic,
@@ -92,10 +100,10 @@ julia> write(path, """
        """);
 
 julia> cmap = DesignColumnMap(
-           columns = Dict("Glucose (g/L)" => :glucose, "S. mutans (OD*mL)" => :SMU_UA159,
+           columns = Dict("Glucose (g/L)" => :glucose, "E. alpha (OD*mL)" => :EAL_01,
                           "Atmosphere" => :atmosphere),
            values = Dict(:atmosphere => Dict("aerobic" => :aerobic, "anaerobic" => :anaerobic)),
-           units = Dict(:glucose => "g/L", :SMU_UA159 => "OD*mL"));
+           units = Dict(:glucose => "g/L", :EAL_01 => "OD*mL"));
 
 julia> ctx = [CHESSCore, CHESSLabConstants];
 
@@ -103,7 +111,7 @@ julia> expt = parse_design(path; column_map = cmap, reagent_context = ctx);
 
 julia> expt.design
 6×4 DataFrame
- Row │ glucose  SMU_UA159   atmosphere  control_role
+ Row │ glucose  EAL_01      atmosphere  control_role
      │ Int64    Float64?    Symbol?     String15?
 ─────┼───────────────────────────────────────────────
    1 │      10        0.01  aerobic     missing
@@ -114,7 +122,7 @@ julia> expt.design
    6 │       0  missing     missing     negative
 
 julia> classify_columns(propertynames(expt.design); reagent_context = ctx)
-(reagent = [:glucose], organism = [:SMU_UA159], condition = [:atmosphere])
+(reagent = [:glucose], organism = [:EAL_01], condition = [:atmosphere])
 ```
 
 `reagent_context` lists the modules whose registered reagent names count, here CHESS's own
@@ -136,15 +144,15 @@ record.
 reagents leave. It also returns each organism's biomass value, for per-well records:
 
 ```jldoctest experiments
-julia> stock, organisms = resolve_stock(expt.design[1, :], [:glucose], [:SMU_UA159];
+julia> stock, organisms = resolve_stock(expt.design[1, :], [:glucose], [:EAL_01];
            units = cmap.units, reagent_context = ctx,
            total_volume = 200u"µL", solvent = :water);
 
 julia> stock
 200 μL Culture (2 reagent(s))
- Organisms  Name                        Biomass     OD
-──────────────────────────────────────────────────────────────
- SMU_UA159  Streptococcus mutans UA159  10.0 μL OD  0.0500 OD
+ Organisms  Name                    Biomass     OD
+──────────────────────────────────────────────────────────
+ EAL_01     Examplococcus alpha 01  10.0 μL OD  0.0500 OD
 
  Solids   Name       Amount   Concentration
 ────────────────────────────────────────────
@@ -156,7 +164,7 @@ julia> stock
 
 julia> organisms
 Dict{Symbol, Any} with 1 entry:
-  :SMU_UA159 => 0.01
+  :EAL_01 => 0.01
 ```
 
 [`resolve_conditions`](@ref) returns a row's `:condition` values as a plain `Dict`, checking
@@ -180,7 +188,7 @@ atmosphere:
 ```jldoctest experiments
 julia> expand_control_templates(expt).design
 8×5 DataFrame
- Row │ glucose  SMU_UA159   atmosphere  control_role  _block_key
+ Row │ glucose  EAL_01      atmosphere  control_role  _block_key
      │ Int64    Float64?    Symbol?     String15?     Tuple…?
 ─────┼──────────────────────────────────────────────────────────────
    1 │      10        0.01  aerobic     missing       missing
@@ -282,7 +290,7 @@ julia> well7 = only(filter(r -> isequal(r.run_index, 7), eachrow(lay)));
 
 julia> get_parameter(scheduled, :well_conditions)[(well7.labware, well7.well)]
 Dict{Symbol, Any} with 1 entry:
-  :SMU_UA159 => missing
+  :EAL_01 => missing
 ```
 
 [`schedule_layout`](@ref) is the lower-level form for a `RunMap` and plates you have already built

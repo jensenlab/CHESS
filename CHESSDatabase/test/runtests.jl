@@ -256,13 +256,13 @@ end
         @test r == r2
         @test hash(r) == hash(r2)
     end
-    org = Strain("UA159_rt") # a strain with no registered entry is still a component
+    org = Strain("EAL_01_rt") # a strain with no registered entry is still a component
     id_org = CHESSDatabase.get_component_id(org)
     org2 = CHESSDatabase.get_component(id_org)
     @test org == org2
     @test hash(org) == hash(org2)
-    @test CHESSDatabase.get_component_id(Strain("UA159_rt")) == id_org # one Strains row per internal name
-    @test nrow(query_db("SELECT * FROM Strains WHERE Name='UA159_rt'")) == 1
+    @test CHESSDatabase.get_component_id(Strain("EAL_01_rt")) == id_org # one Strains row per internal name
+    @test nrow(query_db("SELECT * FROM Strains WHERE Name='EAL_01_rt'")) == 1
 
     hplus_rt = CHESSCore.Species("H+_rt",1,"H")
     id_spc = CHESSDatabase.get_species_id(hplus_rt)

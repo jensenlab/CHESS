@@ -127,10 +127,10 @@ end
     fx_species!("FxAcid","display_name = \"FxAcid\"\ncharge = 0\nformula = \"C2H4O2\"\n")
     fx_species!("FxBase","display_name = \"FxBase\"\ncharge = -1\nformula = \"C2H3O2\"\n")
     text = "display_name = \"Fx Acid\"\nphase = \"liquid\"\ndensity = \"1.05 g/mL\"\n\n[composition]\nspecies = [{ name = \"FxAcid\", coefficient = 1 }]\n\n" *
-        "[[product]]\nsupplier = \"Sigma\"\ncatalog_number = \"A1\"\ngrade = \"ACS\"\n\n[[product]]\nsupplier = \"Fisher\"\nproduct_name = \"Acid\"\n\n" *
+        "[[product]]\nsupplier = \"Gamma\"\ncatalog_number = \"A1\"\ngrade = \"ACS\"\n\n[[product]]\nsupplier = \"Delta\"\nproduct_name = \"Acid\"\n\n" *
         "[acid_base]\nspecies = [\"@identity\", \"FxBase\"]\npka = [4.76]\n"
     e = fx_reagent("fx_acid",text)
-    @test length(e.products) == 2 && e.products[1].supplier == "Sigma" && e.products[1].grade == "ACS" && e.products[2].product_name == "Acid"
+    @test length(e.products) == 2 && e.products[1].supplier == "Gamma" && e.products[1].grade == "ACS" && e.products[2].product_name == "Acid"
     @test e.acid_base.species == ["@identity","FxBase"] && e.acid_base.pka == [4.76]
     r = define_reagent!(FxChem,"fx_acid")
     Core.eval(FxChem,:(const fx_acid = $r))

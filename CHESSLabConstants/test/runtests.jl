@@ -20,15 +20,17 @@ end
     @test ismissing(CHESSCore.molecular_weight(CHESSLabConstants.yeast_extract))
 end
 
+# The public library holds no strains, so the tests register made-up ones.
+CHESSCore.register!(CHESSCore.Taxon("Examplococcus_alpha";scientific_name="Examplococcus alpha"))
+CHESSCore.register!(CHESSCore.StrainEntry("EAL_01";taxon="Examplococcus_alpha",display_name="Examplococcus alpha 01",
+    aliases=[CHESSCore.Alias("XCC","XCC-0001")]))
+
 @testset "Organisms resolve" begin
-    strain = org"SMU_UA159"
+    strain = org"EAL_01"
     @test strain isa CHESSCore.Strain
-    @test CHESSCore.taxon(strain).scientific_name == "Streptococcus mutans"
-    @test org"700610" == strain # ATCC alias
-    @test CHESSCore.name(strain) == "Streptococcus mutans UA159"
-    for n in ("SMU_UA159","SSA_SK36","SGO_CH1","SMU_UA140","SMU_T8","SMU_LAR01","SSO_6715")
-        @test CHESSCore.strain_entry(CHESSCore.Strain(n)) isa CHESSCore.StrainEntry
-    end
+    @test CHESSCore.taxon(strain).scientific_name == "Examplococcus alpha"
+    @test org"XCC-0001" == strain # alias
+    @test CHESSCore.name(strain) == "Examplococcus alpha 01"
     @test_throws ArgumentError orgparse("not_a_strain")
     @test CHESSCore.check_organism_registries() === nothing
 end
@@ -108,7 +110,7 @@ end
     @test any(r -> r.name === :water && r.module_ === CHESSLabConstants, summary.reagents)
     @test any(c -> c.name === Symbol("Na⁺") && c.module_ === CHESSLabConstants, summary.species)
     @test any(s -> s.name === :thy_350mL && s.module_ === CHESSLabConstants, summary.stocks)
-    @test any(o -> o.name == "SMU_UA159" && o.scientific_name == "Streptococcus mutans", summary.organisms)
+    @test any(o -> o.name == "EAL_01" && o.scientific_name == "Examplococcus alpha", summary.organisms)
     @test any(l -> l.name == "WP96", summary.locations)
     @test any(a -> a.name === :Temperature && a.unit == u"°C", summary.attributes)
     @test any(r -> r.name === :Absorbance, summary.reads)

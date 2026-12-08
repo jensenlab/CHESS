@@ -1,9 +1,17 @@
 # Stocks
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = quote
+    using CHESS
+    register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
+    register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
+        aliases = [Alias("XCC", "XCC-0001")]))
+end
 DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
+
+The examples use a made-up strain, `EAL_01`, registered as described in
+[Organisms & Cultures](organisms-cultures.md).
 
 A [`Stock`](@ref) is a combination of organisms and chemicals. It is what a `Well` holds. `Stock`
 is an abstract type, and the concrete subtype depends on the contents:
@@ -133,11 +141,11 @@ julia> all_reagents(saline)
  sodium_chloride
  water
 
-julia> all_components(saline + 1u"OD*mL" * org"SMU_UA159")
+julia> all_components(saline + 1u"OD*mL" * org"EAL_01")
 3-element Vector{StockComponent}:
  sodium_chloride
  water
- SMU_UA159
+ EAL_01
 
 julia> set_component(saline, rgt"sodium_chloride", 2u"g")
 1.00 mL Solution (2 reagent(s))

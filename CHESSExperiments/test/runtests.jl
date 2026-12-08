@@ -10,8 +10,8 @@ end
 CHESSCore.register_lab(TestFactorLab)
 const test_reagent_context = [CHESSCore, TestFactorLab]
 # Strains are registry entries looked up by internal name or alias.
-CHESSCore.register!(Taxon("Streptococcus_mutans"; scientific_name = "Streptococcus mutans"))
-CHESSCore.register!(StrainEntry("SMU_UA159"; taxon = "Streptococcus_mutans", display_name = "Streptococcus mutans UA159"))
+CHESSCore.register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
+CHESSCore.register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01"))
 
 """
     mock_runmap(n_runs, n_pos, n_neg) -> RunMap
@@ -193,13 +193,13 @@ end
 @testset "factor classification" begin
     @test factor_destination(:alanine; reagent_context = test_reagent_context) == :reagent
     @test factor_destination(:atmosphere_test; reagent_context = test_reagent_context) == :condition
-    @test factor_destination(:SMU_UA159) == :organism
+    @test factor_destination(:EAL_01) == :organism
     @test_throws ArgumentError factor_destination(:never_a_factor_or_reagent; reagent_context = test_reagent_context)
 
-    cols = classify_columns([:alanine, :atmosphere_test, :SMU_UA159]; reagent_context = test_reagent_context)
+    cols = classify_columns([:alanine, :atmosphere_test, :EAL_01]; reagent_context = test_reagent_context)
     @test cols.reagent == [:alanine]
     @test cols.condition == [:atmosphere_test]
-    @test cols.organism == [:SMU_UA159]
+    @test cols.organism == [:EAL_01]
 end
 
 @testset "resolve_stock: absolute mass/volume/molarity" begin
@@ -237,21 +237,21 @@ end
 end
 
 @testset "resolve_stock: organism promotes to Culture" begin
-    # organism factors work like reagent factors now: the column name (:SMU_UA159) IS the organism,
+    # organism factors work like reagent factors now: the column name (:EAL_01) IS the organism,
     # and the cell value is a Biomass magnitude (paired with a unit), not a strain-name string.
-    row = (alanine = 10.0, SMU_UA159 = 0.5)
-    stock, orgs = resolve_stock(row, [:alanine], [:SMU_UA159];
-        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context)
+    row = (alanine = 10.0, EAL_01 = 0.5)
+    stock, orgs = resolve_stock(row, [:alanine], [:EAL_01];
+        units = Dict(:alanine => "g", :EAL_01 => "OD*mL"), reagent_context = test_reagent_context)
     @test stock isa CHESSCore.Culture
-    @test haskey(CHESSCore.organisms(stock), Strain("SMU_UA159"))
-    @test CHESSCore.organisms(stock)[Strain("SMU_UA159")] == 0.5u"OD*mL"
-    @test orgs[:SMU_UA159] == 0.5
+    @test haskey(CHESSCore.organisms(stock), Strain("EAL_01"))
+    @test CHESSCore.organisms(stock)[Strain("EAL_01")] == 0.5u"OD*mL"
+    @test orgs[:EAL_01] == 0.5
 
-    row_missing = (alanine = 10.0, SMU_UA159 = missing)
-    stock_no_org, orgs2 = resolve_stock(row_missing, [:alanine], [:SMU_UA159];
-        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context)
+    row_missing = (alanine = 10.0, EAL_01 = missing)
+    stock_no_org, orgs2 = resolve_stock(row_missing, [:alanine], [:EAL_01];
+        units = Dict(:alanine => "g", :EAL_01 => "OD*mL"), reagent_context = test_reagent_context)
     @test stock_no_org isa CHESSCore.Mixture
-    @test ismissing(orgs2[:SMU_UA159])
+    @test ismissing(orgs2[:EAL_01])
 end
 
 @testset "resolve_conditions" begin
@@ -267,18 +267,18 @@ end
 @testset "parse_design" begin
     mktempdir() do dir
         path = joinpath(dir, "design.csv")
-        write(path, "Ala (g),SMU_UA159 (OD*mL)\n10,0.5\n5,1.0\n")
+        write(path, "Ala (g),EAL_01 (OD*mL)\n10,0.5\n5,1.0\n")
 
         # organism columns are resolved structurally now (like reagents): the column name IS the
         # organism, and its unit lives in `units` rather than a `values` string-translation.
         cmap = DesignColumnMap(
-            columns = Dict("Ala (g)" => :alanine, "SMU_UA159 (OD*mL)" => :SMU_UA159),
-            units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"),
+            columns = Dict("Ala (g)" => :alanine, "EAL_01 (OD*mL)" => :EAL_01),
+            units = Dict(:alanine => "g", :EAL_01 => "OD*mL"),
         )
         expt = parse_design(path; column_map = cmap, reagent_context = test_reagent_context)
-        @test Set(propertynames(expt.design)) == Set([:alanine, :SMU_UA159])
+        @test Set(propertynames(expt.design)) == Set([:alanine, :EAL_01])
         @test expt.design.alanine == [10, 5]
-        @test expt.design.SMU_UA159 == [0.5, 1.0]
+        @test expt.design.EAL_01 == [0.5, 1.0]
         @test get_parameter(expt, :column_map) === cmap
 
         bad_path = joinpath(dir, "bad.csv")
@@ -291,7 +291,7 @@ end
     matrix = DataFrame(
         atmosphere_test = [:aerobic, :aerobic, :anaerobic, :anaerobic],
         temperature_test = [37.0, 37.0, 37.0, 30.0],
-        strain_test = fill("SMU_UA159", 4),
+        strain_test = fill("EAL_01", 4),
     )
     experiment = Experiment(matrix)
     blocking_cols, groups = partition_by_blocking(experiment)
@@ -311,11 +311,11 @@ end
 @testset "schedule_blocked_layout" begin
     matrix = DataFrame(
         atmosphere_test = [:aerobic, :aerobic, :anaerobic, :anaerobic],
-        SMU_UA159 = [0.5, 0.5, 0.5, missing],
+        EAL_01 = [0.5, 0.5, 0.5, missing],
     )
     experiment = Experiment(matrix; metadata = Dict(
         :positive_controls => 1, :negative_controls => 1,
-        :column_map => DesignColumnMap(units = Dict(:SMU_UA159 => "OD*mL")),
+        :column_map => DesignColumnMap(units = Dict(:EAL_01 => "OD*mL")),
     ))
 
     wells = trues(2, 4) # 8 wells/plate
@@ -333,13 +333,13 @@ end
 
     wcond = get_parameter(scheduled, :well_conditions)
     @test length(wcond) == 4
-    @test all(haskey(v, :SMU_UA159) for v in values(wcond))
+    @test all(haskey(v, :EAL_01) for v in values(wcond))
 
     row4 = only(filter(r -> !ismissing(r.run_index) && r.run_index == 4, eachrow(lay)))
-    @test ismissing(wcond[(row4.labware, row4.well)][:SMU_UA159])
+    @test ismissing(wcond[(row4.labware, row4.well)][:EAL_01])
 
     row1 = only(filter(r -> !ismissing(r.run_index) && r.run_index == 1, eachrow(lay)))
-    @test wcond[(row1.labware, row1.well)][:SMU_UA159] == 0.5
+    @test wcond[(row1.labware, row1.well)][:EAL_01] == 0.5
 
     # an infeasible group (zero usable wells, but rows to place) errors clearly, naming the group
     huge = Experiment(DataFrame(atmosphere_test = fill(:aerobic, 20)); metadata = Dict(:positive_controls => 0, :negative_controls => 0))
