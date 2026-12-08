@@ -44,7 +44,7 @@ end
     # a value no source supports is unknown, never a default
     @test ismissing(P.lookup_entry(P.LabwareProduct,"QPCRPlate96").body)
     @test ismissing(P.lookup_entry(P.LabwareProduct,"Bottle500mL").sterile)
-    @test P.lookup_entry(P.LabwareProduct,"Conical50").sources.body isa P.EstimateSource
+    @test P.lookup_entry(P.LabwareProduct,"FilterBottle1L").sources.body isa P.EstimateSource
 end
 
 @testset "Instrument capabilities come from heads" begin
