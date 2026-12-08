@@ -9,7 +9,7 @@ A [`Culture`](@ref) tracks living organisms as well as chemicals. The organism i
 `Strain` in a `Culture` carries a [`Biomass`](@ref CHESSCore.Biomass) quantity.
 
 What is known about an organism is kept apart from the stock component, in the same way that a
-[`Reagent`](@ref) is a name and its [`ReagentEntry`](@ref) holds the data. A `Strain` holds only its
+[`Reagent`](@ref) is a name and its `ReagentEntry` holds the data. A `Strain` holds only its
 name. Its taxon, lineage, genotype, markers and properties are registry entries loaded from the
 library of data files, and are looked up by name. A strain with no registered entry is still a valid
 component; nothing is known about it.
@@ -167,7 +167,7 @@ constructs. [Registering lab constants](registering-lab-constants.md#Organism-da
 the loading order and the checks. [`check_organism_registries`](@ref) verifies the references between
 entries after a library is loaded.
 
-Entries can also be built in code and registered with [`register!`](@ref). This is how the examples
+Entries can also be built in code and registered with `register!`. This is how the examples
 below add organisms that are not in the library.
 
 ### Integrated modification

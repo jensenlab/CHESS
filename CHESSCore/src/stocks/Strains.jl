@@ -7,7 +7,7 @@ properties) is the [`StrainEntry`](@ref) registered under that name, reached wit
 [`taxon`](@ref), [`aliases`](@ref), [`lineage`](@ref), [`markers`](@ref) and [`property`](@ref). A strain
 with no registered entry is valid: it has no taxon, no markers and no properties.
 
-This mirrors [`Reagent`](@ref) and [`ReagentEntry`](@ref): the value is cheap to build, copy and use as a
+This mirrors [`Reagent`](@ref) and `ReagentEntry`: the value is cheap to build, copy and use as a
 dictionary key, and the data is loaded from the library.
 
 Look a registered strain up by name or alias with `org"NAME"` ([`@org_str`](@ref)) or [`orgparse`](@ref).
@@ -24,7 +24,7 @@ end
 
 One sourced property of a taxon or strain, such as `growth_temperature`. `value` is an integer, a `Bool`, a
 string or a `Unitful` quantity depending on the property (see [`property_kinds`](@ref)); `source` is the
-[`Source`](@ref) that supports it; `note` is free text, for example the medium a doubling time was measured in.
+`Source` that supports it; `note` is free text, for example the medium a doubling time was measured in.
 """
 struct Property
     value::Union{Bool,Int,String,Unitful.AbstractQuantity}
@@ -136,7 +136,7 @@ end
 
 The data-file form of a kind of organism, such as *Streptococcus mutans*: one file in a library's `taxa/`
 directory, named by the label strains refer to it by (`Streptococcus_mutans.toml`). The counterpart of
-[`SpeciesEntry`](@ref) for organisms.
+`SpeciesEntry` for organisms.
 
 ```toml
 scientific_name = "Streptococcus mutans"
