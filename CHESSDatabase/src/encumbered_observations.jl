@@ -55,7 +55,7 @@ end
 Record the planned observation that `loc` has `facet` (`:sterile`, `:locked` or `:active`) equal to `value`.
 [`encumber`](@ref) calls this for `encumber(protocol_id, observe!, loc, facet, value)`. `:sterile` is recorded in
 `EncumberedObservations` (`Facet`, `Value`); `:locked` and `:active` are recorded as the planned lock or activation they equal
-(`EncumberedLocks`, `EncumberedActivity`), so [`get_encumbrance_status`](@ref) names them `Lock` and `Activity`.
+(`EncumberedLocks`, `EncumberedActivity`), so `get_encumbrance_status` names them `Lock` and `Activity`.
 """
 function encumber_observation(encumberid::Integer,loc::Location,facet::Symbol,value)
     if facet === :sterile
