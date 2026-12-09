@@ -205,6 +205,14 @@ function _library_dirs(m::Module)
     end
 end
 
+# `register_lab` reads the tables a lab module keeps in hidden constants and creates one that is missing, which is an
+# error while another package precompiles and loads the module as a dependency (the module is closed). A library of data
+# files only, one that defines no reagents or attributes of its own, would have none, so the macro creates them all.
+function _declare_lab_tables(m::Module)
+    _chemprops(m); _dissolutions(m); _reagent_products(m); _attributekinds(m); _readkinds(m); _stockrecipes(m)
+    nothing
+end
+
 """
     @library_data relative_path
 
@@ -238,6 +246,7 @@ macro library_data(relative_path)
     quote
         $(map(d -> :(Base.include_dependency($d)),deps)...)
         push!($(_library_dirs)($mod),$dir)
+        $(_declare_lab_tables)($mod)
         nothing
     end |> esc
 end

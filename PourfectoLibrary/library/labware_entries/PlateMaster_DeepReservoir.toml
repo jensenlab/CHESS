@@ -1,0 +1,13 @@
+description = "DeepReservoir on the PlateMaster"
+model = "PlateMaster"
+labware = "DeepReservoir"
+
+[aspirate]
+archetype = "blanket"
+
+[dispense]
+archetype = "blanket"
+
+[source]
+kind = "estimate"
+origin = "the former Pourfecto name list for the PlateMaster, converted without change; not reviewed against the instrument"

@@ -1,0 +1,118 @@
+abstract type Tempest <: InstrumentModel end
+
+# The labware the Tempest uses is data: the entries of the `Tempest` model in `labware_entries`. It aspirates from the tubes and
+# bottles it names and dispenses with its eight nozzles into the plates whose well pitch they reach.
+
+## Compiling Functions 
+
+
+function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},slotting::SlottingDict,config::Configuration{Tempest})
+
+    # helper function that converts the design and slotting scheme into operations for the mantis
+    
+    all(map(x-> x[1] in deck(config),values(slotting))) || ArgumentError("All deck positions in the SlottingDict must be present on the deck")
+    S=length(sources)
+    src_idx = vcat([fill(i,length(sources[i])) for i in 1:S]...)
+    within_src_index = vcat([1:length(sources[i]) for i in 1:S]...) 
+     T=length(targets)
+    tgt_idx = vcat([fill(i,length(targets[i])) for i in 1:T]...)
+    within_tgt_index = vcat([1:length(targets[i]) for i in 1:T]...) 
+
+    source_names = String[]
+
+    for row in 1:nrow(design)
+        lw = sources[src_idx[row]]
+        if can_aspirate(lw,slotting[lw][1])
+            push!(source_names,"$(CHESSCore.name(lw))_$(CHESSCore.name.(children(lw))[within_src_index[row]])")
+        else
+            error("labware $(CHESSCore.name(lw)) cannot be used as a source in its slotted location")
+        end 
+    end 
+
+    for col in 1:ncol(design)
+        lw = targets[tgt_idx[col]]
+        if can_dispense(lw,slotting[lw][1])
+            # do nothing 
+        else 
+            error("labware $(CHESSCore.name(lw)) cannot be used as a target in its slotted location")
+        end 
+    end 
+
+    if length(targets) > 1 
+        designs = DataFrame[]
+        for i in eachindex(targets)
+            idxs = findall(x-> x==i ,src_idx)
+            lw_design = design[:,idxs]
+            push!(designs,lw_design)
+        end 
+        return designs, source_names 
+    else
+
+
+        return design, source_names 
+    end 
+end 
+
+
+function write_tempest_dl(filename::String,design::DataFrame,target::Labware,source_names::Vector{String},config::Configuration{Tempest})
+    n_stocks=nrow(design)
+    outfile=open(filename,"w")
+    platefilename=plate_name(config,target)
+    print(outfile,join(["Version            :", 6],'\t'),"\r\n")
+    print(outfile,join(["Plate type name    :", platefilename],'\t'),"\r\n")
+    print(outfile,join(["Priority Delays    :", 0],'\t'),"\r\n")
+    R,C=CHESSCore.shape(target)
+
+    for i in 1:n_stocks 
+        vols=Vector(design[i,:])
+        vols=reshape(vols,R,C)
+        print(outfile,join(["Reagent Name    :", source_names[i]],'\t'),"\r\n")
+        print(outfile,join(["Barcode            :"],'\t'),"\r\n")
+        print(outfile,join(["Priority           :", 1],'\t'),"\r\n")
+        for r in 1:R
+            print(outfile,join(vols[r,:],'\t'),"\r\n")
+        end 
+    end 
+    close(outfile)
+end
+    
+function write_instrument_files(directory::AbstractString,design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},config::Configuration{Tempest},slotting::SlottingDict=slotting_greedy(vcat(sources,targets),config);kwargs...) 
+
+    protocol_name = basename(directory)
+    dispenses, source_names =convert_design(design,sources,targets,slotting,config)
+    if ~isdir(directory)
+        mkdir(directory)
+    end
+
+
+    N = 1 
+    if dispenses isa Vector{DataFrame}
+        N = length(dispenses) 
+    end 
+    if N == 1  # single dispense file 
+        filename=joinpath(directory,protocol_name*".dl.txt")
+        write_tempest_dl(filename,dispenses,targets[1],source_names,config)
+    else  # multidispense 
+
+        allequal(kind.(targets)) || error("all targets must be the same plate type for a tempest multidispense protocol")
+
+        protocol_names = [protocol_name*i for i in 1:N]
+        for i in 1:N 
+            filename=joinpath(directory,protocol_names[i]*".dl.txt")
+            write_tempest_dl(filename,dispenses[i],targets[i],source_names,config)
+        end 
+        mdlbasename=protocol_name*".mdl.txt"
+        outpath=joinpath(directory,mdlbasename)
+        outfile=open(outpath,"w")
+        print(outfile,join(["LP:$(plate_name(config,targets[1])).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
+        for i in 1:n
+            print(outfile,join(["P:$i","TP:1","DL:$(protocol_names[i])"],'\t'),"\r\n")
+        end
+        close(outfile)
+    end
+    
+    #delay_header=vcat(n_stocks,repeat([0,""],n_stocks))
+
+    return nothing 
+end
+

@@ -1,0 +1,17 @@
+description = "WP384 on the PlateMaster"
+model = "PlateMaster"
+labware = "WP384"
+
+[aspirate]
+archetype = "sliding_window"
+v_spacing = 2
+h_spacing = 2
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 2
+h_spacing = 2
+
+[source]
+kind = "estimate"
+origin = "converted from the former geometry rule of the PlateMaster (channel pitch and well pitch); not reviewed against the instrument"

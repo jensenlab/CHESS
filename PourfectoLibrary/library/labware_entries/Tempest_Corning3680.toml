@@ -1,0 +1,12 @@
+description = "Corning3680 on the Tempest"
+model = "Tempest"
+labware = "Corning3680"
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 2
+h_spacing = 1
+
+[source]
+kind = "estimate"
+origin = "converted from the former geometry rule of the Tempest (channel pitch and well pitch); not reviewed against the instrument"

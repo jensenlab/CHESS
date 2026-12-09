@@ -1,6 +1,0 @@
-description = "Default run settings of the deck layout nimbus_four_channel."
-deck = "nimbus_four_channel"
-
-[settings]
-max_tip_use = 10
-n_channels = 4
