@@ -121,10 +121,10 @@ end
 
 # Load the data directories `dirs` (pairs of entry type and directory) of one library. Every file is known
 # before the first is read, so an entry may refer to any other entry of the library.
-function _load_directories(library::AbstractString,dirs)
+function _load_directories(library::AbstractString,dirs;record::Bool=true)
     context = LoadContext(library)
     order = Tuple{Symbol,String}[]
-    foreach(root -> _record_library(library,root),unique(dirname(dir) for (_,dir) in dirs))
+    record && foreach(root -> _record_library(library,root),unique(dirname(dir) for (_,dir) in dirs))
     for (E,dir) in dirs
         _check_schema(dirname(dir),library)
         for file in sort!(filter(f -> endswith(f,".toml"),readdir(dir;join=true)))
@@ -150,10 +150,11 @@ end
 Load every `.toml` file in `dir` as entries of type `E` and register them. Returns the registered entries, in
 file name order. `library` is recorded as their origin; by default it is the name in the `Project.toml` of the
 package holding the library directory. Unknown-geometry warnings from fit checks made during validation are not
-shown.
+shown. The library is not recorded in [`loaded_libraries`](@ref): `dir` need not be part of a library
+directory, and the library hash covers every file next to it.
 """
 function load_directory(::Type{E},dir::AbstractString;library::AbstractString=_library_name(dirname(dir))) where {E<:RegistryEntry}
-    Vector{E}(_load_directories(library,[(E,String(dir))]))
+    Vector{E}(_load_directories(library,[(E,String(dir))];record=false))
 end
 
 """

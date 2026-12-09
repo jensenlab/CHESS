@@ -58,7 +58,7 @@ end
     @test_throws ArgumentError stock"unregistered_intermediate"
 
     # duplicate registration under the same name throws
-    @test stock_duplicate_error isa ArgumentError
+    @test stock_duplicate_error isa DuplicateEntryError
 end
 
 @testset "registry entries print as their type and name" begin
