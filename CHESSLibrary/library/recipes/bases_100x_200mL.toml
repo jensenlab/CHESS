@@ -1,0 +1,17 @@
+description = "100x nucleobase stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "200 mL"
+
+[[ingredient]]
+reagent = "adenine"
+amount = "500 mg"
+
+[[ingredient]]
+reagent = "guanine"
+amount = "500 mg"
+
+[[ingredient]]
+reagent = "uracil"
+amount = "500 mg"

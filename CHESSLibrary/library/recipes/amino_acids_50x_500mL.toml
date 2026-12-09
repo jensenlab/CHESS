@@ -1,0 +1,81 @@
+description = "50x amino acid stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "500 mL"
+
+[[ingredient]]
+reagent = "alanine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "arginine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "aspartic_acid"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "asparagine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "glutamic_acid"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "glutamine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "glycine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "histidine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "isoleucine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "leucine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "lysine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "methionine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "phenylalanine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "proline"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "serine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "threonine"
+amount = "5 g"
+
+[[ingredient]]
+reagent = "tryptophan"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "tyrosine"
+amount = "2.5 g"
+
+[[ingredient]]
+reagent = "valine"
+amount = "2.5 g"

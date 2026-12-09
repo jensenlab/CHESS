@@ -1,0 +1,13 @@
+description = "THY (ATCC 2716)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "thb"
+amount = "30 g"
+
+[[ingredient]]
+reagent = "yeast_extract"
+amount = "20 g"

@@ -13,13 +13,9 @@ include("./pubchem_audit.jl")
 include("./environments/attributes.jl")
 include("./reads/reads.jl")
 
-# Species and reagents (with their dissolutions, products and acid/base systems), one TOML file per entry.
+# Species, reagents (with their dissolutions, products and acid/base systems) and stock recipes, one TOML file per entry.
 CHESSCore.@define_chemistry "../library"
 include("./chemicals/lab_parameters.jl")
-
-include("./standard_stocks/thy.jl")
-include("./standard_stocks/cdm.jl")
-include("./standard_stocks/align_base_media.jl")
 
 export get_mw_density, get_molecular_formula, register_reagent!, register_species!, fetch_pubchem_records, audit_pubchem
 

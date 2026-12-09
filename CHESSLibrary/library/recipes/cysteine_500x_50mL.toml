@@ -1,0 +1,9 @@
+description = "500x cysteine stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "50 mL"
+
+[[ingredient]]
+reagent = "cysteine"
+amount = "16.25 g"

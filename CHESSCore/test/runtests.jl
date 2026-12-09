@@ -6,6 +6,7 @@ include("registry.jl")
 include("geometry.jl")
 include("products.jl")
 include("chemistry.jl")
+include("recipes.jl")
 include("organisms.jl")
 
 # test new unit parsing

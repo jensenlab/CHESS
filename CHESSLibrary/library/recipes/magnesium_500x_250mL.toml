@@ -1,0 +1,9 @@
+description = "500x magnesium stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "250 mL"
+
+[[ingredient]]
+reagent = "magnesium_sulfate_heptahydrate"
+amount = "87.5 g"

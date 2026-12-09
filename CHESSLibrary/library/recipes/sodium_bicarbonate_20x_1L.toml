@@ -1,0 +1,9 @@
+description = "20x sodium bicarbonate stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "1 L"
+
+[[ingredient]]
+reagent = "sodium_bicarbonate"
+amount = "50 g"

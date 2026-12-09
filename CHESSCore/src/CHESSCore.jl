@@ -83,6 +83,7 @@ include("./stocks/Stocks.jl")
 include("./stocks/StockDisplay.jl")
 include("./stocks/AcidBase.jl")
 include("./stocks/ChemistryData.jl")
+include("./stocks/Recipes.jl")
 include("./stocks/Composition.jl")
 include("./locations/Well.jl")
 include("./locations/LocationDisplay.jl")
@@ -115,6 +116,7 @@ define_registry!(HoldingInterface)
 define_registry!(SpeciesEntry)
 define_registry!(ReagentEntry)
 define_registry!(ReagentProductsEntry)
+define_registry!(RecipeEntry)
 define_registry!(Taxon)
 define_registry!(Construct)
 define_registry!(StrainEntry)
@@ -147,6 +149,7 @@ export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
 export @define_chemistry, SpeciesEntry, ReagentEntry, ReagentProductsEntry, register_acid_base_systems! # data-file species and reagents
+export RecipeEntry, RecipeIngredient, FinalVolume, TemplateStep, recipe_stock, recipe_amounts, recipe_problems, recipe_volume # data-file recipes
 export @species, @reagent, @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents

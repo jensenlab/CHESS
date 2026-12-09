@@ -1,0 +1,37 @@
+description = "M9 Minimal Medium (ATCC 2511). The phosphates are as the lab makes it: anhydrous Na2HPO4 (Sigma S9763, confirmed in the 2026-10 M9 repeat; about 1.9 times the moles of 12.8 g heptahydrate) and monobasic KH2PO4 (not K2HPO4). The ATCC sheet says only \"Na2HPO4\"."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "sodium_phosphate_di_anhydrous"
+amount = "12.8 g"
+
+[[ingredient]]
+reagent = "potassium_phosphate_mono"
+amount = "3 g"
+
+[[ingredient]]
+reagent = "sodium_chloride"
+amount = "0.5 g"
+
+[[ingredient]]
+reagent = "ammonium_chloride"
+amount = "1 g"
+
+[[ingredient]]
+recipe = "m9_glucose"
+amount = "20 mL"
+
+[[ingredient]]
+recipe = "m9_magnesium_sulfate"
+amount = "2 mL"
+
+[[ingredient]]
+recipe = "m9_calcium_chloride"
+amount = "0.1 mL"
+
+[[ingredient]]
+recipe = "m9_thiamine"
+amount = "0.1 mL"

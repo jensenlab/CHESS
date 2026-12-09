@@ -1,0 +1,9 @@
+description = "Thiamine supplement for M9."
+
+[final_volume]
+diluent = "water"
+volume = "10 mL"
+
+[[ingredient]]
+reagent = "thiamine"
+amount = "0.05 g"

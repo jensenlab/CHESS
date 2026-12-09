@@ -1,0 +1,9 @@
+description = "Gifu Anaerobic Broth, Modified (GAM)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "gifu_anaerobic_broth"
+amount = "41.7 g"

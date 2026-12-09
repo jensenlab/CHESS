@@ -1,0 +1,49 @@
+description = "1000x vitamin stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "50 mL"
+
+[[ingredient]]
+reagent = "paba"
+amount = "10 mg"
+
+[[ingredient]]
+reagent = "biotin"
+amount = "10 mg"
+
+[[ingredient]]
+reagent = "folic_acid"
+amount = "40 mg"
+
+[[ingredient]]
+reagent = "niacinamide"
+amount = "50 mg"
+
+[[ingredient]]
+reagent = "b_nadp"
+amount = "125 mg"
+
+[[ingredient]]
+reagent = "pantothenate"
+amount = "100 mg"
+
+[[ingredient]]
+reagent = "pyridoxal"
+amount = "50 mg"
+
+[[ingredient]]
+reagent = "pyridoxamine"
+amount = "50 mg"
+
+[[ingredient]]
+reagent = "riboflavin"
+amount = "100 mg"
+
+[[ingredient]]
+reagent = "thiamine"
+amount = "50 mg"
+
+[[ingredient]]
+reagent = "vitamin_b12"
+amount = "5 mg"

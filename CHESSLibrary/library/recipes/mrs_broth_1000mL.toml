@@ -1,0 +1,9 @@
+description = "MRS Broth (ATCC 416)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "mrs_broth"
+amount = "55 g"

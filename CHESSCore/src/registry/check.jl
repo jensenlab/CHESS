@@ -31,7 +31,8 @@ Validate the loaded library `lib` before a release, throwing `ArgumentError` wit
 - `Project.toml` states a `library_schema`;
 - its entries refer only to entries of itself, `CHESSCore` and the dependencies its `Project.toml` declares;
 - no entry of an earlier release of the same major version has been removed;
-- no name removed in an earlier release is used again.
+- no name removed in an earlier release is used again;
+- every recipe's template adds each ingredient and names only ingredients ([`recipe_problems`](@ref)).
 
 Loading `lib` has already checked that every reference resolves, that no references form a cycle and that no
 definition conflicts with another loaded library. `releases` lists the git refs of earlier releases; by default
@@ -58,6 +59,11 @@ function check_library(lib::Module;releases=nothing)
         origins = entry_origins(entry_type(registry(to[1])),to[2])
         isempty(origins) || !isdisjoint(origins,allowed) || push!(problems,
             "$(from[1]) \"$(from[2])\" refers to $(to[1]) \"$(to[2])\" of $(join(origins,", ")), which is not a declared dependency")
+    end
+
+    for (n,definitions) in registry(RecipeEntry).definitions
+        haskey(definitions,library) || continue
+        foreach(p -> push!(problems,"recipe \"$n\": $p"),recipe_problems(definitions[library]))
     end
 
     names = Set{String}()

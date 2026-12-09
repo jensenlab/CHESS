@@ -1,0 +1,13 @@
+description = "Todd-Hewitt broth with yeast extract."
+
+[final_volume]
+diluent = "water"
+volume = "350 mL"
+
+[[ingredient]]
+reagent = "thb"
+amount = "12.95 g"
+
+[[ingredient]]
+reagent = "yeast_extract"
+amount = "1.75 g"

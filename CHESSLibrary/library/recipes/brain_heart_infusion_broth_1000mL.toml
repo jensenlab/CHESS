@@ -1,0 +1,9 @@
+description = "Brain Heart Infusion Broth (ATCC 44)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "bhi"
+amount = "37 g"

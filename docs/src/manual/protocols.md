@@ -421,3 +421,23 @@ A step type supplies its template as a `render_step` method, or as the `render` 
 the parts. All 27 version 1 types have a template. A type without one is rendered generically as
 `type (version n): name = value, ...`. `has_render_template` tells whether a type has its own, and
 `render_protocol(p; strict = true)` throws for a type that does not, so a package can require templates.
+
+## Protocols from recipes
+
+A stock recipe (see [Stocks](stocks.md)) holds the amounts of one batch, so a protocol for making the stock is
+generated from it. [`recipe_protocol`](@ref) takes a recipe and a batch, either a number of batches or the volume of
+stock wanted, and returns a [`Protocol`](@ref) with every amount scaled to the batch:
+
+```julia
+julia> p = recipe_protocol("thy_350mL", 1u"L");
+
+julia> [(s.type, get(s.params, "source", "")) for s in p.steps]
+3-element Vector{Tuple{String, String}}:
+ ("weigh_in", "thb")
+ ("weigh_in", "yeast_extract")
+ ("bring_to_volume", "")
+```
+
+The protocol declares a role for the vessel (`vessel`), for each ingredient and for the diluent. Each is bound to a
+well when the protocol is compiled. A recipe with no template adds its ingredients in the order listed and brings the
+stock to volume. The steps of a recipe's template become protocol steps, and the amounts are filled in from the recipe.

@@ -235,3 +235,72 @@ julia> stock"lb_1000mL"
 ───────────────────────────────────────
  water    water  1.00 L          100 %
 ```
+
+## Recipes as data files
+
+A library keeps its stock recipes as data files, one file in its `recipes/` directory for each recipe. The file
+name is the recipe name. Loading the library binds the recipe to a constant of the lab module and registers it for
+`stock"..."`, so `stock"lb_1000mL"` above is the recipe `CHESSLibrary/library/recipes/lb_1000mL.toml`. Unlike
+[`@stock`](@ref), every recipe in a library is recalled by `stock"..."`, including recipes that other recipes use as
+ingredients.
+
+```toml
+description = "Todd-Hewitt broth with yeast extract."
+
+[final_volume]
+diluent = "water"
+volume = "350 mL"
+
+[[ingredient]]
+reagent = "thb"
+amount = "12.95 g"
+
+[[ingredient]]
+reagent = "yeast_extract"
+amount = "1.75 g"
+```
+
+The amounts are those of one batch. An ingredient is a reagent, with a mass (a volume for a liquid), or another
+recipe, with a volume of the stock that recipe makes. A recipe states one of two things about its volume:
+
+- Without `[final_volume]`, the batch is the amounts added.
+- With `[final_volume]`, the stock is brought to `volume` with the liquid reagent `diluent`. The amount of diluent is
+  not written. [`recipe_stock`](@ref) adds the volume that the other ingredients leave, using
+  [`volume_estimate`](@ref).
+
+[`recipe_stock`](@ref) builds the [`Stock`](@ref) of a recipe, scaled by a number of batches or to a volume, and
+[`recipe_amounts`](@ref) lists the amounts to add:
+
+```julia-repl
+julia> recipe = CHESSCore.lookup_entry(RecipeEntry, "thy_350mL");
+
+julia> recipe_stock(recipe, 1u"L")
+1.00 L Solution (3 reagent(s))
+```
+
+### Templates
+
+A recipe that needs special handling lists the steps that make it, in order, as `[[template]]` entries. A step names
+the type of a [`CHESSProtocols`](protocols.md) step and the ingredients it adds. It never carries an amount, which the
+recipe gives once. A step can carry a `note` for the technician, and `[template.params]` for the step type's other
+parameters.
+
+```toml
+[[template]]
+step = "make_solution"
+ingredients = ["thb", "agar"]
+note = "Stir while heating."
+
+[[template]]
+step = "autoclave"
+[template.params]
+temperature = "121 °C"
+pressure = "1.1 atm"
+time = "20 minute"
+```
+
+Every ingredient must be added by some step, and a step names only ingredients of the recipe. [`recipe_problems`](@ref)
+lists the faults of a template, and `check_library` rejects a library with a recipe that has any. A recipe without a
+template needs no handling beyond adding the ingredients in order and bringing the stock to volume.
+[`recipe_protocol`](@ref CHESSProtocols.recipe_protocol) turns a recipe into a protocol for a batch size; see
+[Protocols](protocols.md).

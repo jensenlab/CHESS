@@ -460,9 +460,10 @@ end
 """
     @define_chemistry relative_path
 
-Bind the species and reagents of the library at `relative_path` (relative to the file containing the macro call) to
-constants of the lab module: `species/Na⁺.toml` defines `Na⁺` and `reagents/water.toml` defines `water`, each with a
-docstring, so that `spc"Na+"`, `rgt"water"` and `MyLab.water` work. The data files are read when the macro expands
+Bind the species, reagents and recipes of the library at `relative_path` (relative to the file containing the macro
+call) to constants of the lab module: `species/Na⁺.toml` defines `Na⁺` and `reagents/water.toml` defines `water`, each
+with a docstring, so that `spc"Na+"`, `rgt"water"` and `MyLab.water` work. `recipes/thy_350mL.toml` defines
+`thy_350mL`, the [`Stock`](@ref) of one batch of the [`RecipeEntry`](@ref), which `stock"thy_350mL"` also finds. The data files are read when the macro expands
 and their entries are registered, so a data error stops the module from loading with the file and field named. The
 directory must also be declared with [`@library_data`](@ref), which makes editing a data file recompile the module and
 loads the library into the registries at run time. A species or reagent defined here must not use a label that
@@ -486,10 +487,12 @@ macro define_chemistry(relative_path)
     isdir(dir) || throw(ArgumentError("@define_chemistry: $dir does not exist"))
     species_dir = joinpath(dir,registry_directory(SpeciesEntry))
     reagent_dir = joinpath(dir,registry_directory(ReagentEntry))
-    dirs = [(E,d) for (E,d) in ((SpeciesEntry,species_dir),(ReagentEntry,reagent_dir)) if isdir(d)]
+    recipe_dir = joinpath(dir,registry_directory(RecipeEntry))
+    dirs = [(E,d) for (E,d) in ((SpeciesEntry,species_dir),(ReagentEntry,reagent_dir),(RecipeEntry,recipe_dir)) if isdir(d)]
     loaded = _load_directories(string(nameof(__module__)),dirs)
     species = SpeciesEntry[e for e in loaded if e isa SpeciesEntry]
     reagents = ReagentEntry[e for e in loaded if e isa ReagentEntry]
+    recipes = RecipeEntry[e for e in loaded if e isa RecipeEntry]
     body = Expr(:block)
     for e in species
         sym = Symbol(e.name)
@@ -501,6 +504,7 @@ macro define_chemistry(relative_path)
         push!(body.args,:(const global $sym = $CHESSCore.define_reagent!($(__module__),$(e.name))))
         push!(body.args,:(@doc $(_reagent_doc(e.name,e)) $sym))
     end
+    append!(body.args,_recipe_bindings(__module__,recipes))
     push!(body.args,:nothing)
     esc(body)
 end

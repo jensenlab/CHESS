@@ -1,0 +1,9 @@
+description = "Marine Medium (ATCC 0002)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "marine_broth"
+amount = "37.4 g"

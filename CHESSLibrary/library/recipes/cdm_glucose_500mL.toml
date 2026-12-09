@@ -1,0 +1,53 @@
+description = "Chemically defined medium with glucose, made from the concentrated stocks."
+
+[final_volume]
+diluent = "water"
+volume = "500 mL"
+
+[[ingredient]]
+recipe = "iron_1000x_50mL"
+amount = "0.5 mL"
+
+[[ingredient]]
+recipe = "phosphates_25x_1L"
+amount = "20 mL"
+
+[[ingredient]]
+recipe = "magnesium_500x_250mL"
+amount = "1 mL"
+
+[[ingredient]]
+recipe = "manganese_1000x_250mL"
+amount = "0.5 mL"
+
+[[ingredient]]
+recipe = "sodium_acetate_50x_500mL"
+amount = "10 mL"
+
+[[ingredient]]
+recipe = "amino_acids_50x_500mL"
+amount = "10 mL"
+
+[[ingredient]]
+recipe = "vitamins_1000x_50mL"
+amount = "0.5 mL"
+
+[[ingredient]]
+recipe = "bases_100x_200mL"
+amount = "5 mL"
+
+[[ingredient]]
+recipe = "calcium_chloride_1000x_50mL"
+amount = "0.5 mL"
+
+[[ingredient]]
+recipe = "cysteine_500x_50mL"
+amount = "1 mL"
+
+[[ingredient]]
+recipe = "sodium_bicarbonate_20x_1L"
+amount = "25 mL"
+
+[[ingredient]]
+reagent = "glucose"
+amount = "5 g"

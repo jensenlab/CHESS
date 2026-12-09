@@ -20,6 +20,7 @@ include("steps/composites.jl")
 include("trace.jl")
 include("render.jl")
 include("steps/register.jl")
+include("recipes.jl")
 include("stages.jl")
 include("database_target.jl")
 
@@ -43,6 +44,7 @@ export MemoryTarget, FileTarget, file_record, write_record, read_record
 export validate_protocol, dry_run, emit!, resolve
 export compile, Compilation, StepRecord, CompileStamp, succeeded, PASSES
 export pourcast_transfers, pourcast_steps, register_pourcast!, clear_pourcasts!
+export recipe_protocol
 export parse_quantity, quantity_string, STEP_TYPES_V1, register_step_types_v1!
 export instruction_operation, target_stamp
 export DatabaseTarget, CommitRecord, commit!

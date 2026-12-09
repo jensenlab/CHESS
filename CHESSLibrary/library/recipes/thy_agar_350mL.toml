@@ -1,0 +1,9 @@
+description = "Todd-Hewitt agar with yeast extract: thy_350mL with agar added."
+
+[[ingredient]]
+recipe = "thy_350mL"
+amount = "350 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "5.25 g"

@@ -102,6 +102,21 @@ end
     @test stock"cdm_glucose_500mL" === CHESSLibrary.cdm_glucose_500mL
 end
 
+@testset "Stock recipes are data files" begin
+    recipes = CHESSCore.entries(CHESSCore.RecipeEntry)
+    @test length(recipes) >= 40
+    @test all(isempty ∘ CHESSCore.recipe_problems,recipes)
+    # a recipe made up to a volume holds that volume of diluent plus the solids' share
+    thy = CHESSCore.lookup_entry(CHESSCore.RecipeEntry,"thy_350mL")
+    @test CHESSCore.recipe_volume(thy) == 350u"mL"
+    @test CHESSCore.recipe_stock(thy) == CHESSCore.recipe_stock(thy,1)
+    @test CHESSCore.recipe_stock(thy,350u"mL") == CHESSLibrary.thy_350mL
+    # recipes refer to other recipes: the agar medium holds one batch of the broth
+    @test CHESSCore.recipe_stock(CHESSCore.lookup_entry(CHESSCore.RecipeEntry,"lb_agar_1000mL")) ≈
+          CHESSLibrary.lb_1000mL + 15u"g"*CHESSLibrary.agar
+    @test isnothing(CHESSCore.check_library(CHESSLibrary;releases = String[]))
+end
+
 @testset "registry_summary picks up CHESSLibrary via labmodules" begin
     summary = CHESSCore.registry_summary()
 
