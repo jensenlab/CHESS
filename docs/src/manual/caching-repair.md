@@ -90,7 +90,7 @@ julia> query_db("SELECT ID, StockID, LedgerID FROM CachedContents WHERE Location
  Row │ ID     StockID  LedgerID
      │ Int64  Int64    Int64
 ─────┼──────────────────────────
-   1 │     9        2         2
+   1 │     2        2         2
    2 │    97        3         4
 
 julia> update(transfer!, reconstruct_location(CHESSCore.location_id(committed["A1"])),
@@ -101,7 +101,7 @@ julia> query_db("SELECT ID, StockID, LedgerID FROM CachedContents WHERE Location
  Row │ ID     StockID  LedgerID
      │ Int64  Int64    Int64
 ─────┼──────────────────────────
-   1 │     9        2         2
+   1 │     2        2         2
    2 │    97        3         4
    3 │    98        4         4
 

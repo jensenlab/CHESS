@@ -74,7 +74,7 @@ snapshot is not stored again. A reagent's snapshot includes the species in its d
 everything the reagent refers to. [`record_definition!`](@ref) stores a snapshot and
 [`definition_history`](@ref) lists them.
 
-[`get_component`](@ref) and [`get_species`](@ref) read the snapshot recorded at or before a `time` (the first one,
+`get_component` and [`get_species`](@ref CHESSDatabase.get_species) read the snapshot recorded at or before a `time` (the first one,
 when `time` is earlier than all of them). The reconstruction functions pass their own `time`, so an experiment is
 reconstructed with the definitions current at its time and the result does not depend on the library files.
 A database that has no snapshots reads the current tables.

@@ -21,7 +21,7 @@ julia> plate = build_location(loc"WP96", "Plate 1");
 julia> a1 = plate["A1"];
 
 julia> wellcapacity(a1)
-400 μL
+360.0 μL
 
 julia> stock(a1)
 Empty Stock
@@ -36,7 +36,7 @@ capacity. The examples use the saline from [Stocks](stocks.md):
 julia> saline = 1u"mL" * rgt"water" + 5u"g" * rgt"sodium_chloride";
 
 julia> deposit!(a1, saline)
-ERROR: Well Capacity Error: 1 mL is greater than the well's capacity (400 μL)
+ERROR: Well Capacity Error: 1 mL is greater than the well's capacity (360.0 μL)
 
 julia> small_saline = 100u"µL" * saline
 100 μL Solution (2 reagent(s))

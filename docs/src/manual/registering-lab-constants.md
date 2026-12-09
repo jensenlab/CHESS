@@ -2,6 +2,7 @@
 
 ```@meta
 DocTestSetup = :(using CHESS)
+DocTestFilters = [r"and by [^.]*?\.? Registered" => s"and by Main. Registered"]
 ```
 
 Five macros register lab constants: [`@attribute`](@ref), `@read`, [`@species`](@ref), [`@reagent`](@ref), and

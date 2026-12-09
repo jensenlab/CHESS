@@ -2,6 +2,7 @@
 
 ```@meta
 DocTestSetup = :(using CHESS)
+DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 This page describes how [locations](core-concepts.md) move within a hierarchy.
@@ -112,7 +113,7 @@ the open slots of its product. A slot takes a child when both rules hold:
   both shapes are known.
 
 A slot also limits how many children it takes: a single slot holds one, a grid of cells holds as many
-as fit without overlap, and a stack takes children at either end. [`fit`](@ref) returns the verdict and
+as fit without overlap, and a stack takes children at either end. [`fit`](@ref CHESSCore.fit) returns the verdict and
 the reasons.
 
 ```jldoctest movement
@@ -121,6 +122,8 @@ julia> deck = build_location(loc"BenchDeck", "Deck");
 julia> deck_plate = build_location(loc"WP96", "Plate 2");
 
 julia> move_into!(deck, deck_plate)
+┌ Warning: Unknown geometry: the slot has no envelope for slot "benchtop_1"; the declared rule decides
+└ @ CHESSCore ...
 
 julia> slot(deck_plate)
 "benchtop_1"
@@ -128,7 +131,7 @@ julia> slot(deck_plate)
 
 When `move_into!` is called with no `slot`, the first open slot, in the order of the product, that
 takes the child is used. The keywords `slot` and `placement` choose a slot and a
-[`Placement`](@ref) (anchor cell, rotation and stack end) explicitly:
+[`Placement`](@ref CHESSCore.Placement) (anchor cell, rotation and stack end) explicitly:
 
 ```julia
 move_into!(deck, deck_plate; slot = "benchtop_2", placement = CHESSCore.Placement(rotation = 90))

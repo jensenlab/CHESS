@@ -78,7 +78,7 @@ other than CHESS, such as Pourfecto, set `--project` to the directory of that pa
 ```julia
 using CHESS
 
-room = build_location(loc"Room", "Main Room")
+room = build_location("Main Room")
 plate = build_location(loc"WP96", "Plate 1")
 move_into!(room, plate)
 

@@ -2,6 +2,7 @@
 
 ```@meta
 DocTestSetup = :(using CHESS)
+DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 This tutorial follows one small experiment from start to finish: setting up a lab, preparing
@@ -32,13 +33,14 @@ See [Database Architecture](manual/db-architecture.md) for what the database con
 ## Build the lab
 
 [`generate_location`](@ref) builds a location and commits it to the database in one step, giving it
-a permanent ID. The lab is a room with a bench, an incubator, and a plate reader, all of which are
-kinds that CHESS already includes:
+a permanent ID. The lab is a room with a bench, an incubator, and a plate reader. The room and the bench
+are named places without a product; the incubator and the plate reader are instrument products that CHESS
+already includes:
 
 ```jldoctest tutorial
-julia> room = generate_location(loc"Room", "Room 101");
+julia> room = generate_location("Room 101");
 
-julia> bench = generate_location(loc"Bench", "Bench 1");
+julia> bench = generate_location("Bench 1");
 
 julia> incubator = generate_location(loc"Incubator", "Incubator");
 
@@ -66,7 +68,7 @@ multiplying it by a volume scales it:
 ```jldoctest tutorial
 julia> bottle = build_location(loc"Bottle500mL", "LB bottle");
 
-julia> deposit!(bottle["A1"], 250u"mL" * stock"lb_1000mL")
+julia> deposit!(bottle[1], 250u"mL" * stock"lb_1000mL")
 
 julia> bottle = commit_location!(bottle);
 ```
@@ -86,7 +88,7 @@ The starter culture is 5 mL of LB with 10 mL·OD of *E. alpha* biomass, in a 15 
 ```jldoctest tutorial
 julia> tube = build_location(loc"Conical15", "Starter culture");
 
-julia> deposit!(tube["A1"], 5u"mL" * stock"lb_1000mL" + 10u"OD*mL" * org"EAL_01")
+julia> deposit!(tube[1], 5u"mL" * stock"lb_1000mL" + 10u"OD*mL" * org"EAL_01")
 
 julia> tube = commit_location!(tube);
 
@@ -106,9 +108,9 @@ julia> plate = generate_location(loc"WP96", "Growth plate");
 
 julia> upload(move_into!, bench, plate);
 
-julia> for w in ("A1", "A2", "A3"); upload(transfer!, bottle["A1"], plate[w], 198u"µL"); end
+julia> for w in ("A1", "A2", "A3"); upload(transfer!, bottle[1], plate[w], 198u"µL"); end
 
-julia> inoculations = [upload(transfer!, tube["A1"], plate[w], 2u"µL") for w in ("A1", "A2")];
+julia> inoculations = [upload(transfer!, tube[1], plate[w], 2u"µL") for w in ("A1", "A2")];
 
 julia> stock(plate["A1"])
 200 μL Culture (2 reagent(s))
@@ -131,13 +133,15 @@ See [Wells: Depositing & Transferring Material](manual/wells.md).
 
 ## Incubate
 
-The incubator is set to 37 °C, and the plate goes onto its first shelf. The wells inherit the
+The incubator is set to 37 °C, and the plate goes into it. The wells inherit the
 incubator's temperature through the location hierarchy:
 
 ```jldoctest tutorial
 julia> upload(set_attribute!, incubator, attr"Temperature"(37u"°C"));
 
-julia> upload(move_into!, incubator[1], plate);
+julia> upload(move_into!, incubator, plate);
+┌ Warning: Unknown geometry: the slot has no envelope for slot "shelf_1"; the declared rule decides
+└ @ CHESSCore ...
 
 julia> environment(plate["A1"])
 Dict{Symbol, Attribute} with 1 entry:
@@ -153,7 +157,9 @@ Passing `instrument=reader` checks that the reader can record reads and stores w
 took them:
 
 ```jldoctest tutorial
-julia> upload(move_into!, reader[1], plate);
+julia> upload(move_into!, reader, plate);
+┌ Warning: Unknown geometry: the slot has no envelope for slot "plate"; the declared rule decides
+└ @ CHESSCore ...
 
 julia> for (w, od) in (("A1", 0.42), ("A2", 0.39), ("A3", 0.05))
            upload(record_read!, plate[w], read"Absorbance"(od * u"OD"); instrument=reader)
@@ -178,7 +184,7 @@ julia> recorded_before_fix = now();
 
 julia> sleep(1)  # only so that the correction gets a later timestamp in this quick demo
 
-julia> update(transfer!, tube["A1"], plate["A2"], 4u"µL"; replace=get_sequence_id(inoculations[2]));
+julia> update(transfer!, tube[1], plate["A2"], 4u"µL"; replace=get_sequence_id(inoculations[2]));
 ```
 
 `update` also applies the transfer to the in-memory objects it is given, so `plate` and `tube` now
