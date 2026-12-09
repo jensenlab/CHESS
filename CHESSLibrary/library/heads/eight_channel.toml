@@ -24,6 +24,7 @@ dead_pad = 1
 shape = [8, 1]
 capacity = "1200 µL"
 connects = "all"
+pitch = "9 mm"
 [liquid_handling.source]
 kind = "estimate"
-origin = "values of the former Pourfecto head definition"
+origin = "values of the former Pourfecto head definition; the 9 mm channel pitch is the pitch of an SBS 96-well plate, which heads of this kind are built to match (estimate)"

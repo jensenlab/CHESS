@@ -1,0 +1,5 @@
+description = "Placeholder plate names for the tempest. Replace them with the plate names of your installation of its control software."
+
+[names]
+WP96 = "placeholder_96.pd.txt"
+WP384 = "placeholder_384.pd.txt"

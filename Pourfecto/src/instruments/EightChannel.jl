@@ -1,24 +1,6 @@
 abstract type EightChannel <: InstrumentModel end
 
-## Decks
-
-# Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# the product's categories (a different-purpose, externally-owned field with no
-# exclusivity enforced between tags). Includes :brPCR96 (tagged :PCRLabware, not :WellPlate, in
-# CHESSLibrary) since Mask genuinely supports it -- deck admissibility must match, or that
-# support is unreachable dead code. eight_channel_wellplate_kinds is *derived* from this table
-# (below), so deck admissibility, effective_head_size, and Mask geometry can never drift apart.
-const eight_channel_mask_rules = [
-    MaskRule(Set([:WP96,:DeepWP96,:brPCR96]), :aspirate, :sliding_window, (;)),
-    MaskRule(Set([:WP96,:DeepWP96,:brPCR96]), :dispense, :sliding_window, (;)),
-    MaskRule(Set([:WP384]), :aspirate, :sliding_window, (;v_spacing=2,h_spacing=2)), # channels are spaced to hit every other well row
-    MaskRule(Set([:WP384]), :dispense, :sliding_window, (;v_spacing=2,h_spacing=2)),
-    MaskRule(Set([:DeepReservoir]), :aspirate, :blanket, (;)), # single channel SLAS style reservoir only
-    MaskRule(Set([:DeepReservoir]), :dispense, :blanket, (;)),
-    MaskRule(Set([:DeepWellColumn,:DeepWellRow]), :aspirate, :sliding_window, (;)), # head is wider/taller than the labware in one dimension -- effective_head_size collapses that dimension automatically
-    MaskRule(Set([:DeepWellColumn,:DeepWellRow]), :dispense, :sliding_window, (;)),
-]
-const eight_channel_wellplate_kinds = union((r.kinds for r in eight_channel_mask_rules)...)
+# The labware an eight-channel pipette uses is data: the `EightChannel` entry of `labware_allowances`.
 
 ## Masks
 
@@ -28,9 +10,7 @@ const eight_channel_wellplate_kinds = union((r.kinds for r in eight_channel_mask
 
 function effective_head_size(h::Head{EightChannel},l::Labware,direction::Symbol)
      H,L = compute_mask_sizes(h,l,direction)
-     if !(kindname(l) in eight_channel_wellplate_kinds)
-        return H
-     end
+     has_rule(h,l) || return H
      r = H[1]
      c = H[2]
      if H[1] > L[1] && H[1] <= 8 # based on typical spacing
@@ -42,8 +22,3 @@ function effective_head_size(h::Head{EightChannel},l::Labware,direction::Symbol)
      return (r,c)
 end
 
-
-
-
-Mask(h::Head{EightChannel},l::Labware) = build_mask_from_rules(h,l,eight_channel_mask_rules)
-mask_rules(::Type{EightChannel}) = eight_channel_mask_rules

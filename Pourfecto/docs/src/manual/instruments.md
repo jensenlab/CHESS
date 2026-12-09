@@ -36,44 +36,44 @@ The [`Mask`](@ref) entry in the [API Reference](@ref) gives its fields.
 
 ### Mask rules
 
-The recommended way to define a mask is a table of [`MaskRule`](@ref)s, one for each combination of
-labware kinds, direction, and geometry archetype. [`build_mask_from_rules`](@ref) turns the table
-into a mask. Deriving both the mask and the deck admissibility (the `labware` field of
-`ConstrainedPosition`) from one table keeps them consistent, and the table is what the
-[conformance test kit](@ref pourfecto_testing_instruments) uses for automatic coverage testing.
-[`MaskRule`](@ref), [`build_mask_from_rules`](@ref), and [`mask_rules_for`](@ref) are described in
-the [API Reference](@ref).
+The mask of a head is built from the labware allowances of its instrument model. A
+[`LabwareAllowance`](@ref) entry (`labware_allowances/` of a library) names the model and lists rules, one for
+each combination of labware and direction. A rule gives either a list of labware names, which allows
+exactly those, or `labware = "grid"`, which allows every labware whose wells form a grid that the channels of
+the head reach: the well pitch of the labware must be a whole multiple of the channel pitch of the head, or
+the reverse (see [`resolve_rule`](@ref)). Where the data gives no pitch, a labware is refused unless a rule
+lists it by name. The geometry rules apply to labware with more than one well. A rule can also set the
+mask archetype and its options (`v_spacing`, `h_spacing`, `v_out`, `h_out`). Later rules take priority over
+earlier ones. The deck positions admit the labware that the slots hold and the rules allow, so
+the mask and the deck stay consistent. Both come from [`build_mask_from_rules`](@ref) and
+[`mask_rules_for`](@ref), which the [conformance test kit](@ref pourfecto_testing_instruments) uses for
+automatic coverage testing.
 
-### Example: mask rules for Cobra
+### Example: allowances for Cobra
 
-```julia
-const cobra_mask_rules = [
-    MaskRule(Set([:WP96,:DeepWP96]), :aspirate, :sliding_window, (;)),
-    MaskRule(Set([:WP96,:DeepWP96]), :dispense, :sliding_window, (;v_out=true)), # the mask can exit the plate vertically
-    MaskRule(Set([:WP384]), :aspirate, :sliding_window, (;v_spacing=2)),
-    MaskRule(Set([:WP384]), :dispense, :sliding_window, (;v_spacing=2,v_out=true)),
-]
-const cobra_wellplate_kinds = union((r.kinds for r in cobra_mask_rules)...)
+```toml
+description = "Plates of the Cobra"
+model = "Cobra"
+
+[[rule]]
+labware = "grid"
+directions = ["aspirate"]
+
+[[rule]]
+labware = "grid"
+directions = ["dispense"]
+v_out = true # the mask can exit the plate vertically
 ```
 
-The Cobra head aspirates from and dispenses into `:WP96` and `:DeepWP96` plates with the
+The Cobra aspirates from and dispenses into every plate its four channels reach, with the
 `:sliding_window` archetype, in which the channel grid of the head slides across the well grid of the
-labware. Dispensing can also overhang the plate edge vertically (`v_out=true`). `:WP384` plates use
-the same archetype with `v_spacing=2`, because the 4-channel head of the Cobra touches only every
-other row at the finer pitch of a 384-well plate. `cobra_wellplate_kinds`, the set of labware kinds
-that the deck positions of the Cobra admit, is derived from the same table with `union`, so the deck
-and the mask stay consistent.
+labware. Dispensing can also overhang the plate edge vertically (`v_out = true`). On a 384-well plate the
+channels touch only every other row, which the pitch ratio gives without a further option. The channel
+pitch is the `pitch` of the channel bank in the `[liquid_handling]` table of the head product.
 
-Two lines connect the rule table to the instrument:
-
-```julia
-Mask(h::Head{Cobra}, l::Labware) = build_mask_from_rules(h, l, cobra_mask_rules)
-mask_rules_for(::Configuration{Cobra}) = cobra_mask_rules
-```
-
-The first line is required for scheduling. The second is optional but recommended. Without it, the
-mask-coverage check of the conformance test kit skips the instrument and shows a warning. A `Mask`
-method without a rule table is not wrong, only unverified.
+A model with no allowances has a trivial mask, one that allows no interface between the head and any
+labware. Instruments that need further labware list it by name in a rule. The method `Mask(h::Head{I}, l::Labware)`
+needs no per-instrument code.
 
 An instrument whose geometry does not fit `:sliding_window` or `:blanket` can call the lower-level
 functions directly or use a custom predicate. The fields of `Mask` (`asp`, `disp`, `asp_positions`,
@@ -204,6 +204,6 @@ Pourfecto.TestUtils.test_pourcast_compilation
 ## Example: Cobra
 
 `Pourfecto/src/instruments/Cobra.jl` covers all four parts: the piston, head, deck, and settings, a
-`MaskRule` table, a `packing_greedy` override, and a `write_instrument_files` implementation that
+labware allowances entry, a `packing_greedy` override, and a `write_instrument_files` implementation that
 writes vendor XML. Its module docstring lists which parts are specific to the Jensen Lab and would
 change for another lab or another Cobra deployment.

@@ -168,7 +168,7 @@ function test_mask_coverage(config::Pourfecto.Configuration; kinds=default_test_
         mask = Pourfecto.Mask(Pourfecto.head(config),lw)
 
         for direction in (:aspirate,:dispense)
-            rule_idx = findfirst(rule -> rule.direction==direction && (rule.kinds===:all || k in rule.kinds),rules)
+            rule = Pourfecto.resolve_rule(rules,Pourfecto.head(config),lw,direction)
 
             H = Pourfecto.compute_mask_sizes(Pourfecto.head(config),lw,direction)[1]
             Heff = Pourfecto.effective_head_size(Pourfecto.head(config),lw,direction)
@@ -178,8 +178,8 @@ function test_mask_coverage(config::Pourfecto.Configuration; kinds=default_test_
             predicate = direction == :aspirate ? Pourfecto.asp(mask) : Pourfecto.disp(mask)
 
             actual = _tally_actual_visits(predicate,P,raw_C,W)
-            expected = isnothing(rule_idx) ? zeros(Int,r,c) :
-                _reference_visits(H,Heff,(r,c),rules[rule_idx].archetype;rules[rule_idx].kwargs...)
+            expected = isnothing(rule) ? zeros(Int,r,c) :
+                _reference_visits(H,Heff,(r,c),rule[1].archetype;rule[2]...)
             result = @test actual == expected
             ok &= result isa Test.Pass
         end

@@ -20,43 +20,38 @@ abstract type NimbusFourChannel <: InstrumentModel end
 # Headroom batch_design_four_channel keeps free of every channel load at its default settings; see effective_capacity.
 compiler_reserve(::Type{NimbusFourChannel}) = NIMBUS_ASPIRATE_BUFFER + NIMBUS_DEAD_VOLUME_BUFFER + nimbus_rounding_margin()
 
-# The deck is the same physical Nimbus deck as single-channel mode, built from the lab data like every deck.
-const nimbus_4ch_deep_well_kinds = Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow])
-const nimbus_4ch_admissible_kinds = union(Set([:Conical15,:Conical50]), nimbus_4ch_deep_well_kinds)
+# The labware is the same as for single-channel mode, the `NimbusFourChannel` entry of `labware_allowances`: channel
+# parallelism is a compile-time concern, invisible to the MILP.
 
-## Masks -- deliberately identical in shape/coverage to single-channel Nimbus's, per the instrument's
-## own docstring above: channel parallelism is a compile-time concern, invisible to the MILP.
-const nimbus_4ch_mask_rules = [
-    MaskRule(nimbus_4ch_admissible_kinds, :aspirate, :sliding_window, (;)),
-    MaskRule(nimbus_4ch_admissible_kinds, :dispense, :sliding_window, (;)),
-]
-Mask(h::Head{NimbusFourChannel},l::Labware) = build_mask_from_rules(h,l,nimbus_4ch_mask_rules)
-mask_rules(::Type{NimbusFourChannel}) = nimbus_4ch_mask_rules
+"""
+    NIMBUS_FOUR_CHANNEL_PITCH
+
+The smallest distance between two active channels of the 4-channel Nimbus head, 18 mm: double the 9 mm pitch of an
+8-channel head, confirmed against a real compiled protocol (see
+`Pourfecto/src/instruments/templates/esthetically_sticking_multichannel_rounding.csv`), which dispenses into rows A,C,E,G
+(stride 2) of a 96-well plate and then makes a second full pass into B,D,F,H.
+"""
+const NIMBUS_FOUR_CHANNEL_PITCH = 18.0
 
 """
     four_channel_row_spacing(kind_name::Symbol) -> Int
+    four_channel_row_spacing(l::Labware) -> Int
 
-Minimum well-row spacing (in well-grid units) required between two active channels on the
-4-channel Nimbus head, for a labware of kind `kind_name`. The 4-channel head's physical pitch is
-double that of an 8-channel head, so wherever the existing 8-channel-pitch instruments
-(`EightChannel`/`Cobra`/`PlateMaster`) use a given `v_spacing` for a labware kind (`v_spacing=1`
-for `:WP96`-family kinds, `v_spacing=2` for `:WP384`, see `EightChannel.jl`'s
-`eight_channel_mask_rules`), this instrument's minimum row spacing for that same kind is **2x**
-that value -- confirmed directly against a real compiled protocol (see
-`Pourfecto/src/instruments/templates/esthetically_sticking_multichannel_rounding.csv`): it
-dispenses into rows A,C,E,G (stride 2) on a 96-well-format plate, then a second full pass into
-B,D,F,H.
-
-This is an explicit per-kind lookup (mirroring how `MaskRule` kwargs already hand-set `v_spacing`
-per kind, e.g. `eight_channel_mask_rules`), not a formula derived from labware grid dimensions --
-that derivation breaks down for non-well-plate labware (e.g. a 2-row tube rack, where physical tube
-spacing is already coarser than any well-plate row pitch). The values below are the real hardware
-constraint as described during design and should be validated against the physical instrument
-before relying on them for a real protocol; kinds not listed default to `2` (the 96-well-pitch
-baseline).
+Minimum well-row spacing (in well-grid units) required between two active channels on the 4-channel Nimbus head,
+for a labware of kind `kind_name`: [`NIMBUS_FOUR_CHANNEL_PITCH`](@ref) divided by the row pitch of the wells of the
+labware, rounded up (2 for the 9 mm rows of a 96-well plate, 4 for the 4.5 mm rows of a 384-well plate). A labware
+with no recorded row pitch, such as a tube rack or a name that is not a product, gets `2`, the 96-well-pitch baseline.
+The physical values should be validated against the instrument before relying on them for a real protocol.
 """
 function four_channel_row_spacing(kind_name::Symbol)
-    kind_name === :WP384 && return 4
-    return 2
+    product = try
+        CHESSCore.lookup_product(String(kind_name))
+    catch e
+        e isa CHESSCore.UnknownEntryError || rethrow()
+        return 2
+    end
+    product isa CHESSCore.LabwareProduct || return 2
+    row_pitch = well_pitch(product)[1]
+    ismissing(row_pitch) ? 2 : max(1,ceil(Int,NIMBUS_FOUR_CHANNEL_PITCH/row_pitch - 1e-6))
 end
 four_channel_row_spacing(l::Labware) = four_channel_row_spacing(kindname(l))

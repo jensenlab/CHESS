@@ -112,14 +112,17 @@ end
 """
     MaskRule(kinds, direction, archetype, kwargs)
 
-One declarative rule in an instrument's admissibility/geometry table: `kinds` (a `Set{Symbol}` of
-product names, or the sentinel `:all` for an instrument with no kind-based restriction, e.g.
-`SingleChannel`) may be used in `direction` (`:aspirate`/`:dispense`) via `archetype`
-(`:sliding_window`/`:blanket`), built with `kwargs` (spacing/overhang kwargs for `:sliding_window`;
-ignored for `:blanket`). An instrument's full admissibility+geometry definition is a
-`Vector{MaskRule}`; `build_mask_from_rules` consumes it to build a real `Mask`, and the same table can
-be walked generically (by kind, by direction) to derive that instrument's overall admissible-kind set
-or to independently verify its `Mask` output -- see `Pourfecto/test/masks.jl`.
+One rule of an instrument's labware table: `kinds` says which labware the rule covers, `direction`
+(`:aspirate`/`:dispense`) which use it allows and `archetype` (`:sliding_window`/`:blanket`) how the mask is
+built, with `kwargs` (spacing/overhang keywords for `:sliding_window`; ignored for `:blanket`). `kinds` is a
+`Set{Symbol}` of product names, `:all` (no restriction, as for a hand-held pipette) or `:grid`: every labware
+whose wells form a grid that the head reaches, with the channel spacing worked out from the head's channel
+pitch and the well pitch of the labware (see [`LabwareAllowance`](@ref)).
+
+The rules of an instrument model are data, the loaded [`LabwareAllowance`](@ref) entries for the model, see
+[`mask_rules`](@ref). [`build_mask_from_rules`](@ref) consumes them to build a real `Mask`, and the same table
+can be walked generically with [`resolve_rule`](@ref) to derive which labware a head operates or to
+independently verify its `Mask` output -- see `Pourfecto/test/masks.jl`.
 """
 struct MaskRule
     kinds::Union{Set{Symbol},Symbol}
@@ -128,29 +131,99 @@ struct MaskRule
     kwargs::NamedTuple
 end
 
+# the distance between the centres of neighbouring wells, in mm, for the rows (along y) and the columns (along x) of
+# a labware product, `missing` where a direction has a single well
+const well_pitch_cache = IdDict{CHESSCore.LabwareProduct,NTuple{2,Union{Missing,Float64}}}()
+function well_pitch(p::CHESSCore.LabwareProduct)
+    get!(well_pitch_cache,p) do
+        fused = CHESSCore._fused_slots(p)
+        any(s -> ismissing(s.centre),fused) && return (missing,missing)
+        step(values) = (v = sort!(unique(round.(values;digits=3))); length(v) > 1 ? minimum(diff(v)) : missing)
+        (step([s.centre[2] for s in fused]),step([s.centre[1] for s in fused]))
+    end
+end
+
+# the pitch of the channels of `h` in `direction`, `missing` when it is not recorded
+function channel_pitch(h::Head,direction::Symbol)
+    isnothing(h.product) && return missing
+    lh = CHESSCore.facet(h.product,:liquid_handling)
+    lh isa LiquidHandling || return missing
+    bank = direction == :aspirate ? lh.aspirate : dispense_bank(lh)
+    ismissing(bank.pitch) ? missing : ustrip(u"mm",bank.pitch)
+end
+
+# how many wells apart the channels of a head land in one direction of the labware, `nothing` when they cannot
+function channel_spacing(channels::Integer,pitch,wells::Integer,well_pitch)
+    (channels == 1 || wells == 1) && return 1 # one channel, or a single well that the whole head collapses onto
+    (ismissing(pitch) || ismissing(well_pitch)) && return nothing
+    ratio = pitch/well_pitch
+    n = round(Int,ratio)
+    n >= 1 && isapprox(ratio,n;atol=1e-3) ? n : nothing
+end
+
+# the spacing keywords of a labware that `h` reaches by geometry in `direction`, `nothing` when it does not
+function grid_spacing(h::Head,l::Labware,direction::Symbol)
+    L = CHESSCore.shape(l)
+    prod(L) > 1 || return nothing # a single well has no grid; it is allowed by name only
+    H = compute_mask_sizes(h,l,direction)[1]
+    pitch = channel_pitch(h,direction)
+    rows, cols = well_pitch(CHESSCore.product(l))
+    v = channel_spacing(H[1],pitch,L[1],rows)
+    w = channel_spacing(H[2],pitch,L[2],cols)
+    (isnothing(v) || isnothing(w)) ? nothing : (v_spacing = v,h_spacing = w)
+end
+
+"""
+    resolve_rule(rules::Vector{MaskRule},h::Head,l::Labware,direction::Symbol)
+
+The rule of `rules` that lets `h` use `l` in `direction`, with the keyword arguments to build its mask with, as a
+tuple `(rule, kwargs)`, or `nothing` when no rule does. A rule that names the labware (or `:all`) wins over a rule
+by geometry; among the rules of one kind the later one wins. For a rule by geometry the keywords are those of the
+rule plus the channel spacing of the head on the labware.
+"""
+function resolve_rule(rules::Vector{MaskRule},h::Head,l::Labware,direction::Symbol)
+    k = kindname(l)
+    found = nothing
+    for rule in rules
+        rule.direction == direction || continue
+        (rule.kinds === :all || (rule.kinds isa Set && k in rule.kinds)) && (found = (rule,rule.kwargs))
+    end
+    isnothing(found) || return found
+    for rule in rules
+        (rule.direction == direction && rule.kinds === :grid) || continue
+        spacing = grid_spacing(h,l,direction)
+        isnothing(spacing) || (found = (rule,merge(rule.kwargs,spacing)))
+    end
+    found
+end
+
+# whether any rule of the head's instrument model lets it use `l`
+function has_rule(h::Head{I},l::Labware) where {I<:InstrumentModel}
+    rules = mask_rules(I)
+    !isnothing(rules) && any(d -> !isnothing(resolve_rule(rules,h,l,d)),(:aspirate,:dispense))
+end
+
 """
     build_mask_from_rules(h::Head,l::Labware,rules::Vector{MaskRule}) -> Mask
 
-Build a real `Mask` for `(h,l)` by finding, per direction, the first rule in `rules` whose `kinds`
-admits `kindname(l)` (or is `:all`) and building that rule's archetype. A direction with no matching
-rule defaults to the trivial always-false mask, exactly matching every instrument's existing
-"unsupported kind" fallback.
+Build a real `Mask` for `(h,l)` by finding, per direction, the rule of `rules` that applies (see
+[`resolve_rule`](@ref)) and building that rule's archetype. A direction with no matching rule defaults to the
+trivial always-false mask, exactly matching every instrument's "unsupported kind" fallback.
 """
 function build_mask_from_rules(h::Head,l::Labware,rules::Vector{MaskRule})
-    k = kindname(l)
     asp, asp_positions = (x,y,z)->false, (0,0)
     disp, disp_positions = (x,y,z)->false, (0,0)
-    for rule in rules
-        (rule.kinds === :all || k in rule.kinds) || continue
-        pred, positions = rule.archetype == :sliding_window ? sliding_window_mask(h,l,rule.direction;rule.kwargs...) :
-                           rule.archetype == :blanket ? blanket_mask(h,l,rule.direction) :
+    for direction in (:aspirate,:dispense)
+        resolved = resolve_rule(rules,h,l,direction)
+        isnothing(resolved) && continue
+        rule, kwargs = resolved
+        pred, positions = rule.archetype == :sliding_window ? sliding_window_mask(h,l,direction;kwargs...) :
+                           rule.archetype == :blanket ? blanket_mask(h,l,direction) :
                            error("MaskRule archetype must be :sliding_window or :blanket, got $(rule.archetype)")
-        if rule.direction == :aspirate
+        if direction == :aspirate
             asp, asp_positions = pred, positions
-        elseif rule.direction == :dispense
-            disp, disp_positions = pred, positions
         else
-            error("MaskRule direction must be :aspirate or :dispense, got $(rule.direction)")
+            disp, disp_positions = pred, positions
         end
     end
     return Mask(h,l,asp,disp,asp_positions,disp_positions)
@@ -160,12 +233,17 @@ end
     mask_rules(I::Type{<:InstrumentModel}) -> Union{Vector{MaskRule},Nothing}
     mask_rules_for(config::Configuration) -> Union{Vector{MaskRule},Nothing}
 
-Return the `MaskRule` table backing the instrument model `I` (or `config`'s model), for generic inspection --
-e.g. the deck of a configuration admits the labware kinds these rules operate on, and
-`Pourfecto/test/masks.jl`'s single generic Mask-coverage testset walks the table to independently verify any
-registered instrument's `Mask` output, including a new instrument added later, as long as it defines its own
-`mask_rules(::Type{X}) = x_mask_rules` method alongside its `Mask`.
-Defaults to `nothing` for instruments with no kind-based rule table.
+Return the `MaskRule` table of the instrument model `I` (or `config`'s model), for generic inspection: the rules
+of the loaded [`LabwareAllowance`](@ref) entries for the model, or `nothing` when there are none. The deck of a
+configuration admits the labware these rules let its head use, and `Pourfecto/test/masks.jl`'s single generic
+Mask-coverage testset walks the table to independently verify any registered instrument's `Mask` output.
+An instrument defined in code can add its own method `mask_rules(::Type{X})`.
 """
-mask_rules(::Type{<:InstrumentModel}) = nothing
 mask_rules_for(::Configuration{I}) where {I<:InstrumentModel} = mask_rules(I)
+
+# Every model's mask is built from its rules; a model with no rules operates nothing. A method for `Head{X}` of a
+# model defined in another package is more specific than this one and wins.
+function Mask(h::Head{I},l::Labware) where {I<:InstrumentModel}
+    rules = mask_rules(I)
+    isnothing(rules) ? Mask(h,l,(x,y,z)->false,(x,y,z)->false,(0,0),(0,0)) : build_mask_from_rules(h,l,rules)
+end

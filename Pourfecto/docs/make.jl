@@ -1,4 +1,4 @@
-using Documenter, Literate, Pourfecto
+using Documenter, Literate, CHESSLibrary, CHESSReference, Pourfecto
 
 const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
 const GENERATED_DIR = joinpath(@__DIR__, "src", "examples")

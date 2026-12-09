@@ -1,24 +1,9 @@
 abstract type Mantis <: InstrumentModel end
 
-# Pourfecto-owned, explicit admissibility sets -- deliberately decoupled from product's
-# `categories` field (a different-purpose, externally-owned field with no exclusivity enforced
-# between tags). Used for both the deck positions below and the Mask branches further down, so the
-# two can't drift apart. mantis_aspirate_kinds includes :FilterBottle1L (tagged :Bottle in
-# CHESSLibrary, treated the same as the other bottle kinds for Mantis's aspirate mechanism; a bottle
-# stays on the bench with tubing to the instrument, and placing it in a position is the instruction to
-# connect the tubing).
-# :TipReservoir is a 200 uL tip loaded with sample; it goes straight into an LC3 position.
-const mantis_aspirate_kinds = Set([:Conical15,:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L,:TipReservoir])
-const mantis_dispense_kinds = Set([:WP96,:WP384,:brPCR96])
-
-## Mantis Masks
-
-const mantis_mask_rules = [
-    MaskRule(mantis_aspirate_kinds, :aspirate, :sliding_window, (;)), # mantis can only aspirate from these labware
-    MaskRule(mantis_dispense_kinds, :dispense, :sliding_window, (;)), # mantis can only dispense into these labware
-]
-Mask(h::Head{Mantis},l::Labware) = build_mask_from_rules(h,l,mantis_mask_rules)
-mask_rules(::Type{Mantis}) = mantis_mask_rules
+# The labware the Mantis uses is data: the `Mantis` entry of `labware_allowances`. It aspirates from the tubes and
+# bottles it names (a bottle stays on the bench with tubing to the instrument, and placing it in a position is the
+# instruction to connect the tubing; a TipReservoir is a 200 uL tip loaded with sample that goes straight into an LC3
+# position) and dispenses into any plate its dispense nozzle reaches.
 
 
 

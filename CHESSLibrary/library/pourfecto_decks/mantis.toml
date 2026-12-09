@@ -26,8 +26,3 @@ role = "source"
 shape = "circle"
 cell = [1, 3]
 grid = [1, 24]
-
-[plate_names]
-WP96 = "PT3-96-Assay.pd.txt"
-WP384 = "PT9-384-Assay.pd.txt"
-brPCR96 = "breakaway_pcr_96.pd.txt"

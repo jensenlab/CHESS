@@ -128,11 +128,11 @@ end
 
 # --- decks from the instrument product -------------------------------------------------------------------
 
-# The settings of the lab data that `cfg` was built from, found by instrument and position names.
+# The deck layout of the library data that `cfg` was built from, found by instrument and position names.
 function _settings_for(cfg::Configuration)
     isnothing(cfg.instrument) && return nothing
     names = Set(p.name for p in vec(cfg.deck))
-    for s in CHESSCore.entries(PourfectoSettings)
+    for s in CHESSCore.entries(PourfectoDeck)
         s.configuration.instrument.name == cfg.instrument.name && Set(p.name for p in s.positions) == names && return s
     end
     return nothing

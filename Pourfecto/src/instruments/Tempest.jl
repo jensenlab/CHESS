@@ -1,24 +1,7 @@
 abstract type Tempest <: InstrumentModel end
 
-# Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# the product's categories (a different-purpose, externally-owned field with no
-# exclusivity enforced between tags). tempest_aspirate_kinds includes :FilterBottle1L (tagged
-# :Bottle in CHESSLibrary), preserving Tempest's existing behavior (this instrument already
-# treated it as aspirate-eligible). tempest_dispense_kinds is *derived* from tempest_mask_rules
-# (below), so deck admissibility and Mask geometry can never drift apart.
-const tempest_aspirate_kinds = Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
-
-const tempest_mask_rules = [
-    MaskRule(tempest_aspirate_kinds, :aspirate, :sliding_window, (;)), # tempest can only aspirate from these labware
-    MaskRule(Set([:WP96]), :dispense, :sliding_window, (;)),
-    MaskRule(Set([:WP384]), :dispense, :sliding_window, (;v_spacing=2,h_spacing=2)), # 384 well plates only
-]
-const tempest_dispense_kinds = union((r.kinds for r in tempest_mask_rules if r.direction==:dispense)...)
-
-## Tempest Masks
-
-Mask(h::Head{Tempest},l::Labware) = build_mask_from_rules(h,l,tempest_mask_rules)
-mask_rules(::Type{Tempest}) = tempest_mask_rules
+# The labware the Tempest uses is data: the `Tempest` entry of `labware_allowances`. It aspirates from the tubes and
+# bottles it names and dispenses with its eight nozzles into the plates whose well pitch they reach.
 
 ## Compiling Functions 
 

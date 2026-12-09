@@ -1,0 +1,11 @@
+description = "Labware of the four-channel Nimbus: the same as in single-channel mode."
+model = "NimbusFourChannel"
+
+# tubes and the one-well reservoir have no well grid, so they are named
+[[rule]]
+labware = ["Conical15", "Conical50", "DeepReservoir"]
+directions = ["aspirate", "dispense"]
+
+[[rule]]
+labware = "grid"
+directions = ["aspirate", "dispense"]

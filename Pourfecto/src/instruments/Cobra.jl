@@ -16,15 +16,15 @@ lab-specific and will **not** function correctly in another lab without reconfig
   specifically -- a different Cobra deployment (or a different liquid handler entirely) needs its own
   `write_instrument_files` method producing whatever file format its own control software expects.
 - The deck is read from the Cobra's CHESS instrument product and the head from its `liquid_handling` facet;
-  the mask rules (`cobra_mask_rules`) reflect the physical layout of this lab's specific Cobra unit and may
-  not generalize even to a different Cobra unit with a different deck configuration.
+  the labware it works with is the `Cobra` entry of the `labware_allowances` data, see [`LabwareAllowance`](@ref), and its
+  deck layout and run settings are data entries too.
 
 Settings keys (the `[settings]` table of the lab settings entry):
 
 - `pause=true`: pause over each well before dispensing. If false, the instrument moves continuously while dispensing.
 - `predispenses=0`: force the instrument to predispense a shot of liquid before starting the run.
 - `cobra_path`: the local path the cobra should look for protocol files on the machine running the instrument.
-  It is not in the settings entry; set it with [`set_cobra_path!`](@ref).
+  It is not in the run settings; set it with [`set_cobra_path!`](@ref).
 - `washtime`: how long the wash system should flush the nozzles for.
 - `AspPad`: force the cobra to overaspirate by this factor. Pourfecto takes this into account when planning.
   Defaults to the `dead_pad` of the head's pistons.
@@ -36,19 +36,9 @@ instrument in your own package, using this file as a template, rather than modif
 """
 abstract type Cobra <: InstrumentModel end
 
-# Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# the product's categories (a different-purpose, externally-owned field with no
-# exclusivity enforced between tags). Narrower than CHESSLibrary' :WellPlate category -- Cobra
-# has no support for DeepReservoir/DeepWellColumn/DeepWellRow, so they're deliberately excluded here
-# too. cobra_wellplate_kinds is *derived* from this table (below), so deck admissibility and Mask
-# geometry can never drift apart -- there is only one place this is declared.
-const cobra_mask_rules = [
-    MaskRule(Set([:WP96,:DeepWP96]), :aspirate, :sliding_window, (;)),
-    MaskRule(Set([:WP96,:DeepWP96]), :dispense, :sliding_window, (;v_out=true)), # the mask can exit the plate vertically
-    MaskRule(Set([:WP384]), :aspirate, :sliding_window, (;v_spacing=2)),
-    MaskRule(Set([:WP384]), :dispense, :sliding_window, (;v_spacing=2,v_out=true)), # the mask can exit the plate vertically
-]
-const cobra_wellplate_kinds = union((r.kinds for r in cobra_mask_rules)...)
+# The labware the Cobra uses is data: the `Cobra` entry of `labware_allowances` in the public library. Its rules are
+# worked out from the pitch of the head and the well pitch of the plate, and the head may hang over the edge of a plate
+# vertically when it dispenses.
 
 """
     set_cobra_path!(path)
@@ -58,20 +48,20 @@ stored in LocalPreferences.toml) and apply it to the current session immediately
 """
 function set_cobra_path!(path::AbstractString)
     @set_preferences!("cobra_path" => path)
-    configurations["cobra"].settings["cobra_path"] = path
+    for c in values(configurations)
+        c isa Configuration{Cobra} && (c.settings["cobra_path"] = path)
+    end
     return path
 end
 
-# a path persisted with `set_cobra_path!` replaces the one of the settings entry
+# a path belongs to the machine the instrument runs on, so the run settings do not hold one; the one persisted with
+# `set_cobra_path!` is added to the settings of every Cobra configuration
 function apply_preferences!(::Type{Cobra},settings::InstrumentSettings)
     path = @load_preference("cobra_path",nothing)
     isnothing(path) || (settings["cobra_path"] = path)
     return settings
 end
 
-## Cobra Masks
-Mask(h::Head{Cobra},l::Labware) = build_mask_from_rules(h,l,cobra_mask_rules)
-mask_rules(::Type{Cobra}) = cobra_mask_rules
 
 
 ## Cobra Compiling Functions 

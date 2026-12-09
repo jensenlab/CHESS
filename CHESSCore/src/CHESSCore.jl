@@ -27,6 +27,16 @@ Unitful.promote_unit(::S,::T) where {S<:Unitful.MassUnits,T<:Unitful.MassUnits} 
 
 const labmodules = Vector{Module}()
 
+"""
+    on_lab_registered(f)
+
+Call `f(lab_module)` each time [`register_lab`](@ref) has loaded a lab module's library. A package that builds
+objects from its own registries (as Pourfecto builds configurations) registers a function here from its
+`__init__`, so that libraries loaded after the package are taken up too.
+"""
+const lab_registered_hooks = Function[]
+on_lab_registered(f::Function) = (f in lab_registered_hooks || push!(lab_registered_hooks,f); nothing)
+
 function _chemprops(m::Module)
     #A hidden symbol which will be automatically attached to any module defining chemicals, allowing CHESSCore.register() to merge in the units from that module
     chemprops_name = Symbol("#JLIMS_chemmprops")

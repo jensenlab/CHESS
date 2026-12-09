@@ -3,20 +3,8 @@ abstract type Nimbus <: InstrumentModel end
 # Headroom batch_design keeps free of every channel load at its default settings; see effective_capacity.
 compiler_reserve(::Type{Nimbus}) = NIMBUS_ASPIRATE_BUFFER + NIMBUS_DEAD_VOLUME_BUFFER + nimbus_rounding_margin()
 
-# Explicit kind names, not product categories. The union of every kind a Nimbus deck position admits;
-# a position admits the kinds its slot holds (see `LiquidHandling`/`Configuration(::PourfectoSettings)`) that
-# the mask rules below operate on.
-const nimbus_deep_well_kinds = Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow])
-const nimbus_admissible_kinds = union(Set([:Conical15,:Conical50]), nimbus_deep_well_kinds)
-
-## Nimbus Masks
-
-const nimbus_mask_rules = [
-    MaskRule(nimbus_admissible_kinds, :aspirate, :sliding_window, (;)),
-    MaskRule(nimbus_admissible_kinds, :dispense, :sliding_window, (;)),
-]
-Mask(h::Head{Nimbus},l::Labware) = build_mask_from_rules(h,l,nimbus_mask_rules)
-mask_rules(::Type{Nimbus}) = nimbus_mask_rules
+# The labware the Nimbus uses is data: the `Nimbus` entry of `labware_allowances`. A deck position admits the labware its
+# slot holds (see `LiquidHandling`/`Configuration(::PourfectoSettings)`) that the rules let the head use.
 
 
 

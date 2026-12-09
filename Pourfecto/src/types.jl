@@ -460,7 +460,8 @@ asp_positions(M::Mask) = M.asp_positions
 disp_positions(M::Mask) = M.disp_positions 
 
 
-Mask(h::Head,l::Labware)= Mask(h,l,(x,y,z)->false,(x,y,z)->false,(0,0),(0,0)) # by default, masks are trivial --- they do not allow any interface between the head and labware. Each mask must be dfefined in the instrument definition. 
+# By default a mask is built from the labware allowances of the head's instrument model, see `Mask(h::Head{I},l::Labware)` in mask_utils.jl;
+# a model with none has a trivial mask, one that does not allow any interface between the head and labware.
 
 
 

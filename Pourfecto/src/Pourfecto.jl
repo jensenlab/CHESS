@@ -1,6 +1,6 @@
 module Pourfecto
 
-using Unitful, CHESSCore, CHESSLibrary, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, CHESSRendering, Random, CSV , Dates, Preferences
+using Unitful, CHESSCore, AbstractTrees, DataFrames , JuMP , Gurobi , JSON, CHESSRendering, Random, CSV , Dates, Preferences
 
 import InteractiveUtils: subtypes
 import JSONTables: objecttable, jsontable
@@ -155,7 +155,7 @@ export InstrumentSettings
 export pistons, aspirate_channels, dispense_channels, channel_routing, aspirate_mask, dispense_mask # Head accessors
 export head, deck, settings, slots, labware, kindname, can_aspirate, can_dispense # Configuration/DeckPosition accessors
 
-export Mask, MaskRule, build_mask_from_rules, mask_rules_for # the mask/geometry system
+export Mask, MaskRule, build_mask_from_rules, resolve_rule, mask_rules_for # the mask/geometry system
 export asp, disp, asp_positions, disp_positions # Mask accessors, for a custom hand-written Mask method
 export sliding_window_mask, blanket_mask, effective_head_size # mask archetypes/primitives
 export compute_positions, compute_mask_sizes
@@ -172,7 +172,7 @@ export configurations, objectives # constants
 
 export set_cobra_path! # persistent instrument-specific settings
 
-export LiquidHandling, PistonGroup, ChannelBank, PourfectoSettings, register_lab_configurations!, plate_name # lab data: head facet and settings entries
+export LiquidHandling, PistonGroup, ChannelBank, LabwareAllowance, PourfectoDeck, PourfectoSettings, PlateNames, register_lab_configurations!, plate_name # library data: head facet, labware allowances, deck layouts, run settings and plate names
 export Reserved, reserved, waste_location, slot_well, deck_position # fixtures reserved in a deck
 
 export component_to_string, string_to_component # string interface for reagents/organisms

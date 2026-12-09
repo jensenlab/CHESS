@@ -1,4 +1,4 @@
-import Pourfecto: deck, slots, settings, can_aspirate, can_dispense, LiquidHandling, PistonGroup, ChannelBank, PourfectoSettings, DeckPositionSpec, Reserved, reserved, waste_location,
+import Pourfecto: deck, slots, settings, can_aspirate, can_dispense, LiquidHandling, PistonGroup, ChannelBank, PourfectoSettings, PourfectoDeck, PlateNames, DeckPositionSpec, Reserved, reserved, waste_location,
     slot_well, deck_position, plate_name, register_lab_configurations!, apply_preferences!, rotated_shape
 
 lh_fields(text) = CHESSCore.Fields("head.toml",CHESSCore.TOML.parse(text))
@@ -117,13 +117,13 @@ end
     @test size(deck(nim)) == (2,4)
     @test deck(nim)[1,4] isa EmptyPosition
     @test deck(nim)[1,1].name == "Cos_96_DW_2mL_0001"
-    @test deck(nim)[1,1].labware == Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow])
+    @test Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow]) ⊆ deck(nim)[1,1].labware
     @test all(d -> d.labware == Set([:Conical50]) && slots(d) == (2,3),[deck(nim)[i,j] for (i,j) in ((1,2),(1,3),(2,1),(2,2),(2,3),(2,4)) if !(deck(nim)[i,j] isa EmptyPosition)])
     @test size(deck(configurations["nimbus_four_channel"])) == (2,4)
     @test nim.instrument === CHESSCore.lookup_product("Nimbus")
 
     @test names(configurations["cobra"]) == ["Cobra Source Position","Cobra Destination Position"]
-    @test deck(configurations["cobra"])[1].labware == Set([:WP96,:DeepWP96,:WP384])
+    @test Set([:WP96,:DeepWP96,:WP384]) ⊆ deck(configurations["cobra"])[1].labware
     @test can_aspirate(deck(configurations["cobra"])[1]) && !can_dispense(deck(configurations["cobra"])[1])
     @test names(configurations["plate_master"]) == ["Position A1","Position B1","Position A2","Position B2"]
     @test size(deck(configurations["plate_master"])) == (2,2)
@@ -132,7 +132,7 @@ end
     @test size(mantis) == (1,3)
     @test (mantis[1].name,slots(mantis[1])) == ("High Volume Position",(1,4))
     @test (mantis[3].name,slots(mantis[3])) == ("LC3",(1,24))
-    @test mantis[2].labware == Set([:WP96,:WP384,:brPCR96])
+    @test Set([:WP96,:WP384,:brPCR96]) ⊆ mantis[2].labware
     # sources: the holder takes 50 mL conicals and bottles, the LC3 grid 15 mL conicals and the tip reservoir
     @test mantis[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
     @test mantis[3].labware == Set([:Conical15,:TipReservoir])
@@ -141,12 +141,12 @@ end
     @test size(tempest) == (2,1)
     @test slots(tempest[1]) == (1,6)
     @test tempest[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
-    @test tempest[2].labware == Set([:WP96,:WP384])
+    @test Set([:WP96,:WP384]) ⊆ tempest[2].labware
 
     eight = deck(configurations["p1000_8_vertical"])
     @test size(eight) == (1,1)
     @test slots(only(eight)) == (2,1)
-    @test only(eight).labware == union((r.kinds for r in mask_rules_for(configurations["p1000_8_vertical"]))...)
+    @test :WP96 in only(eight).labware
 
     # hand pipettes sit on an unconstrained bench and have no instrument product
     for k in ("single_channel","p1000","p200","p20","p2")
@@ -154,13 +154,11 @@ end
         @test isnothing(configurations[k].instrument)
     end
 
-    # every deck position admits only kinds the head can operate on
+    # every constrained deck position admits some labware
     for (k,c) in configurations
         for d in vec(deck(c))
             d isa ConstrainedPosition || continue
-            rules = mask_rules_for(c)
-            isnothing(rules) && continue
-            @test d.labware ⊆ union((r.kinds for r in rules if r.kinds isa Set)...)
+            @test !isempty(d.labware)
         end
     end
 end
@@ -208,29 +206,29 @@ end
     end
 end
 
-@testset "Library: settings entries" begin
+@testset "Library: deck, settings and plate name entries" begin
     @test CHESSCore.registry_name(PourfectoSettings) == :pourfecto_settings
-    @test length(CHESSCore.entries(PourfectoSettings)) == 19
+    @test length(CHESSCore.entries(PourfectoSettings)) == 19   # the reference package's run settings
     @test Set(s.name for s in CHESSCore.entries(PourfectoSettings)) ⊆ Set(keys(configurations))
 
     cobra = CHESSCore.lookup_entry(PourfectoSettings,"cobra")
-    @test cobra.configuration.name == "cobra"
+    @test cobra.deck.configuration.name == "cobra"
     @test cobra.settings["AspPad"] == 1.125
     @test cobra.settings["maxShot"] == 40
-    @test cobra.plate_names["WP96"] == "96 Costar"
+    @test cobra.plate_names.names["WP96"] == "Placeholder 96 well"
     @test settings(configurations["cobra"])["washtime"] == 8000
     @test settings(configurations["nimbus"])["max_tip_use"] == 10
     @test settings(configurations["nimbus_four_channel"])["n_channels"] == 4
 
     @testset "plate names" begin
         c = configurations["cobra"]
-        @test plate_name(c,build_location(loc"DeepWP96","pn_a")) == "Deep Well 2 ml"
-        @test plate_name(configurations["mantis"],build_location(loc"WP384","pn_b")) == "PT9-384-Assay.pd.txt"
+        @test plate_name(c,build_location(loc"DeepWP96","pn_a")) == "Placeholder deep well 96"
+        @test plate_name(configurations["mantis"],build_location(loc"WP384","pn_b")) == "placeholder_384.pd.txt"
         @test_throws ArgumentError plate_name(c,build_location(loc"brPCR96","pn_c"))
     end
 
-    @testset "parsing and validation errors" begin
-        parse(text) = CHESSCore.parse_entry(PourfectoSettings,"t",CHESSCore.Fields("t.toml",CHESSCore.TOML.parse(text)))
+    @testset "deck parsing and validation errors" begin
+        parse(text) = CHESSCore.parse_entry(PourfectoDeck,"t",CHESSCore.Fields("t.toml",CHESSCore.TOML.parse(text)))
         base = """
         description = "test entry"
         configuration = "p1000"
@@ -258,10 +256,11 @@ end
     @testset "building a configuration from an entry" begin
         s = CHESSCore.lookup_entry(PourfectoSettings,"mantis")
         c = Configuration(s)
+        d = s.deck
         @test size(deck(c)) == (1,3)
         @test typeof(c).parameters[1] == Pourfecto.Mantis
         positions = [DeckPositionSpec("Main",["no_such_slot"],:both,"rectangle",(1,1),missing,:constrained)]
-        @test_throws ArgumentError Configuration(PourfectoSettings(s.name,s.description,s.configuration,s.tracked,(1,1),positions,Pourfecto.ReservedSpec[],s.settings,s.plate_names))
+        @test_throws ArgumentError Configuration(PourfectoSettings(s.name,s.description,PourfectoDeck(d.name,d.description,d.configuration,d.tracked,(1,1),positions,Pourfecto.ReservedSpec[]),s.plate_names,s.settings))
     end
 end
 

@@ -1,0 +1,12 @@
+description = "Plates of an eight-channel pipette: any plate its channels reach, and the deep reservoir."
+model = "EightChannel"
+
+[[rule]]
+labware = "grid"
+directions = ["aspirate", "dispense"]
+
+# a single well that every channel reaches: a one-well reservoir of SLAS size
+[[rule]]
+labware = ["DeepReservoir"]
+directions = ["aspirate", "dispense"]
+archetype = "blanket"

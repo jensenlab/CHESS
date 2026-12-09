@@ -60,8 +60,7 @@ end
     # the Nimbus takes its head from the configuration
     nimbus = P.lookup_entry(P.InstrumentProduct,"Nimbus")
     @test !P.is_capable(nimbus)
-    @test P.is_capable(P.lookup_entry(P.InstrumentConfiguration,"nimbus"))
-    @test P.is_capable(P.lookup_entry(P.InstrumentConfiguration,"nimbus_four_channel"))
+    # the Nimbus configurations are the reference package's
 end
 
 @testset "Thermal cycler blocks fit PCR labware by cells" begin
@@ -87,9 +86,6 @@ end
 end
 
 @testset "Configurations install fixtures and heads" begin
-    nimbus = P.lookup_entry(P.InstrumentConfiguration,"nimbus")
-    @test any(i -> i.product.name == "NimbusTipRack" && i.slot == "position_4",nimbus.installed)
-    @test count(i -> i.product.name == "NimbusConical50Rack",nimbus.installed) == 6
     h = P.lookup_entry(P.InstrumentConfiguration,"eight_channel_horizontal")
     @test only(h.installed).placement.rotation == 90
     @test only(P.lookup_entry(P.InstrumentConfiguration,"eight_channel_vertical").installed).placement.rotation == 0

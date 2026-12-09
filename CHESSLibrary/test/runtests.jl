@@ -38,7 +38,6 @@ end
 @testset "Products resolve" begin
     @test loc"WP96" isa CHESSCore.LabwareProduct
     @test CHESSCore.lookup_product("Nimbus") isa CHESSCore.InstrumentProduct
-    @test CHESSCore.is_capable(CHESSCore.lookup_entry(CHESSCore.InstrumentConfiguration,"nimbus"))
     @test !CHESSCore.is_capable(loc"Nimbus") # the head is installed by a configuration
     @test CHESSCore.is_capable(loc"Cobra") # a fixed head
     plate = build_location(loc"WP96","plate")
@@ -84,7 +83,6 @@ end
     @test CHESSCore.readable_types(loc"Epoch2") == Set([:Absorbance,:Fluorescence])
     @test CHESSCore.performable_operations(loc"Cobra") == Set([CHESSCore.transfer!])
     @test isempty(CHESSCore.actuatable_attributes(loc"Cobra"))
-    @test CHESSCore.performable_operations(P(CHESSCore.InstrumentConfiguration,"nimbus")) == Set([CHESSCore.transfer!])
     @test CHESSCore.performable_operations(loc"PlateCrane") == Set([CHESSCore.move_into!])
     @test CHESSCore.readable_types(loc"pHMeter") == Set([:pH])
     @test CHESSCore.actuatable_attributes(loc"CO2Incubator") == Set([:Temperature,:Humidity,:CO2])

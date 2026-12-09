@@ -25,6 +25,7 @@ dead_pad = 1
 shape = [8, 1]
 capacity = "1300 µL"
 connects = "all"
+pitch = "9 mm"
 [liquid_handling.source]
 kind = "estimate"
-origin = "range 120 to 1200 µL from the Fisher listing for the Research plus Move It 1200; tip capacity estimated about 10% above the maximum; adjustable spacing not modelled"
+origin = "range 120 to 1200 µL from the Fisher listing for the Research plus Move It 1200; tip capacity estimated about 10% above the maximum; adjustable spacing not modelled; the channel pitch is set to the 9 mm of an SBS 96-well plate, the spacing of this head being adjustable and not modelled (estimate)"

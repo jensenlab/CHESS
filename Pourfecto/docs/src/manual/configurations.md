@@ -30,8 +30,16 @@ builds each one when it loads, from three pieces of lab data:
 - the CHESS instrument configuration, whose instrument product gives the deck slots and whose mounted head
   gives the head,
 - the [`LiquidHandling`](@ref) facet of that head product, which holds the pistons, channels and plumbing,
-- a [`PourfectoSettings`](@ref) entry, which maps the slots to Pourfecto's deck positions, names the fixtures
-  a deck reserves (such as the Nimbus waste conical) and holds the instrument settings and plate names.
+- a [`PourfectoDeck`](@ref) entry, which maps the slots to Pourfecto's deck positions and names the fixtures
+  a deck reserves (such as the Nimbus waste conical). A manufacturer-fixed layout is in the public library; a
+  layout that a lab arranges is in the lab's library,
+- a [`PourfectoSettings`](@ref) entry, which names a deck layout and holds the run settings and, through a
+  [`PlateNames`](@ref) entry, the plate names of the machine.
+
+Pourfecto loads no library itself. It builds configurations from the libraries that the session loaded, so a
+session uses `using CHESSLibrary, CHESSReference` (or the lab's own library) before planning. The package
+`CHESSReference` holds the deck layouts of this repository's lab (such as the Nimbus), default run settings and
+placeholder plate names, and a new lab can load it to plan a run at once.
 
 ```julia 
 configurations 
@@ -39,18 +47,21 @@ configurations
 
 An 8-channel pipette has one head product. The orientation of an `_horizontal` or `_vertical` configuration
 is the mount rotation of its CHESS configuration. A lab adds an instrument by adding a head product with a
-`[liquid_handling]` table and a `pourfecto_settings/` entry to its library, then calling
+`[liquid_handling]` table, a `pourfecto_decks/` entry and a `pourfecto_settings/` entry to its library, then calling
 [`register_lab_configurations!`](@ref) if its module registers after Pourfecto loads. The mask rules, the
 algorithms, slotting, batching and the file writers of an instrument model stay in code.
 
 ```@docs
 LiquidHandling
+LabwareAllowance
+PourfectoDeck
+PlateNames
 PourfectoSettings
 register_lab_configurations!
 ```
 
 !!! warning 
-    Pre-defined configurations may need changes for other labs or workflows. For example, the ARI Cobra settings entry contains Jensen Lab file paths.
+    Pre-defined configurations may need changes for other labs or workflows. For example, the plate names of a Cobra are the names in the plate library installed on that machine.
 
 ## Creating New Configurations 
 

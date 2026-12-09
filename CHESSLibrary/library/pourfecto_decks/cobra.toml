@@ -17,16 +17,3 @@ slots = ["destination"]
 role = "destination"
 shape = "rectangle"
 cell = [2, 1]
-
-[settings]
-pause = true
-predispenses = 0
-washtime = 8000
-AspPad = 1.125
-AspDistance = 1.5
-maxShot = 40
-
-[plate_names]
-DeepWP96 = "Deep Well 2 ml"
-WP96 = "96 Costar"
-WP384 = "384 Well p/n 3575 3576"

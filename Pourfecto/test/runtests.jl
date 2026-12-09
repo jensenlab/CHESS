@@ -1,4 +1,5 @@
 using Pourfecto
+using CHESSLibrary, CHESSReference   # the libraries the tests plan with; Pourfecto loads none itself
 using Test, CHESSCore, Unitful, AbstractTrees, CSV, DataFrames , Random
 using SCIP
 

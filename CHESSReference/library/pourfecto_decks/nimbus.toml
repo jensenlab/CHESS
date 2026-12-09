@@ -1,5 +1,5 @@
-description = "Nimbus with a four-channel head."
-configuration = "nimbus_four_channel"
+description = "Nimbus with a single-channel head: a plate rack, six conical-tube racks and a tip rack."
+configuration = "nimbus"
 
 [deck]
 size = [2, 4]
@@ -64,9 +64,5 @@ cell = [2, 4]
 position = "TubeRack50ML_WellNames_0006"
 slot = 5
 labware = "Conical50"
-name = "NimbusFourChannelWasteConical"
+name = "NimbusWasteConical"
 waste = true
-
-[settings]
-max_tip_use = 10
-n_channels = 4

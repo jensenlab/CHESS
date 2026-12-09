@@ -748,6 +748,16 @@ function group_reagents(demands::AbstractVector, volumes::AbstractVector{<:Real}
 end
 
 """
+    rack_source(l::Labware,config::Configuration) -> Bool
+
+Whether `l` is a single-well labware, a tube, that a rack position of `config` with two rows of slots holds and that its
+head operates. [`place_labware`](@ref) arranges the sources into whole rack columns of two, so it applies to exactly
+these.
+"""
+rack_source(l::Labware,config::Configuration) = prod(CHESSCore.shape(l)) == 1 &&
+    any(p -> p isa ConstrainedPosition && slots(p)[1] == 2 && can_place(l,p,config),deck(config))
+
+"""
     place_labware(slotting, design, sources, targets, config::Configuration{NimbusFourChannel}; reload_weight=8.0) -> SlottingDict
 
 Placement for the 4-channel Nimbus. Grouping and channels follow tube position
@@ -769,12 +779,12 @@ also chooses each reagent's group and channel:
 
 Aspirate cost here depends only on which slots are free, not on grouping or channel order (any two
 reagents fit any free column with the lower channel on row A), so optimizing those first and then
-placing loses nothing. Returns `slotting` unchanged unless every source is a 50 mL conical, or if not
-enough free rack slots exist.
+placing loses nothing. Returns `slotting` unchanged unless every source is a single-well labware that the
+two-row racks of the deck hold (see [`rack_source`](@ref)), or if not enough free rack slots exist.
 """
 function place_labware(slotting::SlottingDict,design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},config::Configuration{NimbusFourChannel};
     reload_weight::Real=8.0)
-    all(s -> kindname(s) == :Conical50, sources) || return slotting
+    all(s -> rack_source(s,config), sources) || return slotting
     df = convert_design_four_channel(design,sources,targets,slotting,config)
     key_of(lw) = (slotting[lw][1].name, slot_well(slotting[lw][1],slotting[lw][2]))
     rows_of = Dict{Tuple{String,String},Vector{Int}}()

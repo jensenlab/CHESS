@@ -1,0 +1,6 @@
+description = "Placeholder plate names for the cobra. Replace them with the plate names of your installation of its control software."
+
+[names]
+DeepWP96 = "Placeholder deep well 96"
+WP96 = "Placeholder 96 well"
+WP384 = "Placeholder 384 well"

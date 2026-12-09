@@ -1,25 +1,7 @@
 abstract type PlateMaster <: InstrumentModel end
 
 
-# Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
-# the product's categories (a different-purpose, externally-owned field with no
-# exclusivity enforced between tags). Same membership as EightChannel.jl's table today --
-# independently defined so the two can diverge later without any shared state to reason about,
-# matching how the rest of these two already-duplicated files work. Includes :brPCR96 (tagged
-# :PCRLabware, not :WellPlate, in CHESSLibrary) since Mask genuinely supports it.
-# platemaster_wellplate_kinds is *derived* from this table (below), so deck admissibility,
-# effective_head_size, and Mask geometry can never drift apart.
-const platemaster_mask_rules = [
-    MaskRule(Set([:WP96,:DeepWP96,:brPCR96]), :aspirate, :sliding_window, (;)),
-    MaskRule(Set([:WP96,:DeepWP96,:brPCR96]), :dispense, :sliding_window, (;)),
-    MaskRule(Set([:WP384]), :aspirate, :sliding_window, (;v_spacing=2,h_spacing=2)), # channels are spaced to hit every other well row
-    MaskRule(Set([:WP384]), :dispense, :sliding_window, (;v_spacing=2,h_spacing=2)),
-    MaskRule(Set([:DeepReservoir]), :aspirate, :blanket, (;)), # single channel SLAS style reservoir only
-    MaskRule(Set([:DeepReservoir]), :dispense, :blanket, (;)),
-    MaskRule(Set([:DeepWellColumn,:DeepWellRow]), :aspirate, :sliding_window, (;)), # head is wider/taller than the labware in one dimension -- effective_head_size collapses that dimension automatically
-    MaskRule(Set([:DeepWellColumn,:DeepWellRow]), :dispense, :sliding_window, (;)),
-]
-const platemaster_wellplate_kinds = union((r.kinds for r in platemaster_mask_rules)...)
+# The labware the PlateMaster uses is data: the `PlateMaster` entry of `labware_allowances`.
 
 ## Masks
 
@@ -29,9 +11,7 @@ const platemaster_wellplate_kinds = union((r.kinds for r in platemaster_mask_rul
 
 function effective_head_size(h::Head{PlateMaster},l::Labware,direction::Symbol)
      H,L = compute_mask_sizes(h,l,direction)
-     if !(kindname(l) in platemaster_wellplate_kinds)
-        return H
-     end
+     has_rule(h,l) || return H
      r = H[1]
      c = H[2]
      if H[1] > L[1] && H[1] <= 8 # based on typical spacing
@@ -43,6 +23,3 @@ function effective_head_size(h::Head{PlateMaster},l::Labware,direction::Symbol)
      return (r,c)
 end
 
-
-Mask(h::Head{PlateMaster},l::Labware) = build_mask_from_rules(h,l,platemaster_mask_rules)
-mask_rules(::Type{PlateMaster}) = platemaster_mask_rules

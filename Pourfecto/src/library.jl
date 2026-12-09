@@ -20,21 +20,26 @@ struct PistonGroup
 end
 
 """
-    ChannelBank(shape, capacity, connects)
+    ChannelBank(shape, capacity, connects, pitch=missing)
 
 The channels of a head in one direction: an array of `shape` (one or two sizes, as the head hangs at
 rotation 0) of identical channels of `capacity`. `connects` says which pistons reach which channels:
-`:all` (every piston reaches every channel) or `:identity` (piston `i` reaches channel `i`).
+`:all` (every piston reaches every channel) or `:identity` (piston `i` reaches channel `i`). `pitch` is the
+distance between neighbouring channels, in both directions of a two-dimensional array; it is `missing` when it
+is not recorded, and a bank of one channel has none. The labware rules that follow from geometry need it, see
+[`LabwareAllowance`](@ref).
 """
 struct ChannelBank
     shape::Vector{Int}
     capacity::Unitful.Volume
     connects::Symbol
+    pitch::Union{Missing,Unitful.Length}
 end
+ChannelBank(shape,capacity,connects) = ChannelBank(shape,capacity,connects,missing)
 
 Base.length(b::ChannelBank) = prod(b.shape)
-Base.:(==)(a::ChannelBank,b::ChannelBank) = a.shape == b.shape && a.capacity == b.capacity && a.connects == b.connects
-Base.hash(b::ChannelBank,h::UInt) = hash((b.shape,b.capacity,b.connects),h)
+Base.:(==)(a::ChannelBank,b::ChannelBank) = a.shape == b.shape && a.capacity == b.capacity && a.connects == b.connects && isequal(a.pitch,b.pitch)
+Base.hash(b::ChannelBank,h::UInt) = hash((b.shape,b.capacity,b.connects,b.pitch),h)
 
 """
     LiquidHandling(model, pistons, aspirate, dispense, routing)
@@ -66,12 +71,15 @@ dead_pad = 1.125
 shape = [4]
 capacity = "1000 µL"
 connects = "identity"
+pitch = "9 mm"
 [liquid_handling.source]
 kind = "estimate"
 origin = "values of the former Pourfecto head definition"
 ```
 
 Add a `[liquid_handling.dispense]` table, with the same keys as `aspirate`, when the dispense channels differ.
+Give the `pitch` of a bank of several channels: the labware rules that follow from geometry compare it with the well
+pitch of a plate.
 """
 struct LiquidHandling <: CHESSCore.Facet
     model::String
@@ -114,7 +122,10 @@ function read_channel_bank(t::CHESSCore.Fields)
     shape = _read_int_pair(t,"shape";count=1:2)
     capacity = CHESSCore.read_quantity(t,"capacity",u"µL";required=true)
     connects = CHESSCore.read_choice(t,"connects",(:all,:identity);required=true)
-    ChannelBank(shape,capacity,connects)
+    pitch = CHESSCore.read_quantity(t,"pitch",u"mm")
+    ismissing(pitch) || prod(shape) > 1 || CHESSCore.fail(t,"pitch","a bank of one channel has no pitch")
+    ismissing(pitch) || pitch > zero(pitch) || CHESSCore.fail(t,"pitch","must be positive")
+    ChannelBank(shape,capacity,connects,pitch)
 end
 
 function CHESSCore.parse_facet(::Type{LiquidHandling},r::CHESSCore.Fields)
@@ -173,7 +184,7 @@ function Head(product::CHESSCore.HeadProduct,rotation::Integer=0)
         channels(d),connection_mask(d.connects,np,nd),routing,product)
 end
 
-## Settings
+## Deck layouts, run settings and plate names
 
 """
     DeckPositionSpec(name, slots, role, shape, cell, grid, kind)
@@ -211,16 +222,16 @@ struct ReservedSpec
 end
 
 """
-    PourfectoSettings
+    PourfectoDeck
 
-A lab's Pourfecto entry for one instrument configuration: the CHESS [`InstrumentConfiguration`](@ref) it
-names (whose instrument product gives the deck slots and whose mounted head gives the
-[`LiquidHandling`](@ref) facet), the deck positions that map the slots to Pourfecto's, the reserved fixtures,
-the instrument `settings` and the `plate_names` that instrument files use for labware kinds. The entry name
-is the name the configuration is registered under in [`configurations`](@ref). Fields: `name`,
-`description`, `configuration`, `tracked`, `deck_size`, `positions`, `reserved`, `settings`, `plate_names`.
+A deck layout: the CHESS [`InstrumentConfiguration`](@ref) it names (whose instrument product gives the deck
+slots and whose mounted head gives the [`LiquidHandling`](@ref) facet), the deck positions that map the slots to
+Pourfecto's, and the reserved fixtures. The run settings and plate names of a lab refer to a layout and do not
+change it, so a layout fixed by the manufacturer is written once, in the public library, and a layout that a lab
+arranges is written by that lab. Fields: `name`, `description`, `configuration`, `tracked`, `deck_size`,
+`positions`, `reserved`.
 
-Data file (`pourfecto_settings/example.toml` of a lab library):
+Data file (`pourfecto_decks/example.toml` of a library):
 
 ```toml
 description = "Example liquid handler"
@@ -250,18 +261,12 @@ slot = 1
 labware = "Conical50"
 name = "ExampleWasteConical"
 waste = true
-
-[settings]
-max_tip_use = 10
-
-[plate_names]
-WP96 = "96 well plate"
 ```
 
 A position with `kind = "unconstrained"` or `kind = "empty"` needs no `slots`. With `tracked = false` the
 configuration is not linked to its instrument product, as for a hand-held pipette on a bench.
 """
-struct PourfectoSettings <: CHESSCore.RegistryEntry
+struct PourfectoDeck <: CHESSCore.RegistryEntry
     name::String
     description::String
     configuration::CHESSCore.InstrumentConfiguration
@@ -269,8 +274,62 @@ struct PourfectoSettings <: CHESSCore.RegistryEntry
     deck_size::Tuple{Int,Int}
     positions::Vector{DeckPositionSpec}
     reserved::Vector{ReservedSpec}
+end
+
+CHESSCore.registry_name(::Type{PourfectoDeck}) = :pourfecto_decks
+
+"""
+    PlateNames
+
+The names that the control software of an instrument gives to kinds of labware, such as `"96 Costar"` for `WP96`.
+They must match the plate library installed on the machine, so they belong to a lab and not to a deck. Fields:
+`name`, `description`, `names`.
+
+Data file (`plate_names/example.toml`):
+
+```toml
+description = "Plate names of the example installation"
+
+[names]
+WP96 = "96 well plate"
+```
+"""
+struct PlateNames <: CHESSCore.RegistryEntry
+    name::String
+    description::String
+    names::Dict{String,String}
+end
+
+CHESSCore.registry_name(::Type{PlateNames}) = :plate_names
+
+"""
+    PourfectoSettings
+
+The run settings of one instrument configuration: the [`PourfectoDeck`](@ref) it runs on, the instrument
+`settings` and, optionally, the [`PlateNames`](@ref) its instrument files use. The entry name is the name the
+configuration is registered under in [`configurations`](@ref). Fields: `name`, `description`, `deck`,
+`plate_names`, `settings`.
+
+Data file (`pourfecto_settings/example.toml`):
+
+```toml
+description = "Run settings of the example liquid handler"
+deck = "example"
+plate_names = "example"
+
+[settings]
+max_tip_use = 10
+```
+
+A file path is not a run setting. It belongs to the machine the instrument runs on and is stored with
+[`set_cobra_path!`](@ref) and its relatives.
+"""
+struct PourfectoSettings <: CHESSCore.RegistryEntry
+    name::String
+    description::String
+    deck::PourfectoDeck
+    plate_names::Union{Missing,PlateNames}
     settings::Dict{String,Any}
-    plate_names::Dict{String,String}
 end
 
 CHESSCore.registry_name(::Type{PourfectoSettings}) = :pourfecto_settings
@@ -282,7 +341,7 @@ function _read_free_table(r::CHESSCore.Fields,key::AbstractString)
     Dict{String,Any}(t.table)
 end
 
-function CHESSCore.parse_entry(::Type{PourfectoSettings},name::String,r::CHESSCore.Fields)
+function CHESSCore.parse_entry(::Type{PourfectoDeck},name::String,r::CHESSCore.Fields)
     description = CHESSCore.read_string(r,"description")
     configuration = CHESSCore.read_reference(r,"configuration",CHESSCore.InstrumentConfiguration)
     tracked = CHESSCore.read_bool(r,"tracked";default=true)
@@ -302,30 +361,179 @@ function CHESSCore.parse_entry(::Type{PourfectoSettings},name::String,r::CHESSCo
         push!(reserved,ReservedSpec(CHESSCore.read_string(t,"position"),CHESSCore.read_integer(t,"slot";required=true),
             CHESSCore.read_string(t,"labware"),CHESSCore.read_string(t,"name"),CHESSCore.read_bool(t,"waste")))
     end
-    settings = _read_free_table(r,"settings")
-    plate_names = Dict{String,String}(k => string(v) for (k,v) in _read_free_table(r,"plate_names"))
-    PourfectoSettings(name,description,configuration,tracked,size,positions,reserved,settings,plate_names)
+    PourfectoDeck(name,description,configuration,tracked,size,positions,reserved)
 end
 
-function CHESSCore.validate(s::PourfectoSettings)
-    rows, cols = s.deck_size
+function CHESSCore.parse_entry(::Type{PlateNames},name::String,r::CHESSCore.Fields)
+    description = CHESSCore.read_string(r,"description")
+    names = Dict{String,String}(k => string(v) for (k,v) in _read_free_table(r,"names"))
+    PlateNames(name,description,names)
+end
+
+function CHESSCore.parse_entry(::Type{PourfectoSettings},name::String,r::CHESSCore.Fields)
+    description = CHESSCore.read_string(r,"description")
+    deck = CHESSCore.read_reference(r,"deck",PourfectoDeck)
+    plate_names = CHESSCore.read_reference(r,"plate_names",PlateNames;required=false)
+    PourfectoSettings(name,description,deck,plate_names,_read_free_table(r,"settings"))
+end
+
+function CHESSCore.validate(d::PourfectoDeck)
+    rows, cols = d.deck_size
     seen = Set{Tuple{Int,Int}}()
-    for p in s.positions
+    for p in d.positions
         (1 <= p.cell[1] <= rows && 1 <= p.cell[2] <= cols) ||
             throw(ArgumentError("position \"$(p.name)\" is at cell $(p.cell), outside the $rows × $cols deck"))
         p.cell in seen && throw(ArgumentError("two positions are at cell $(p.cell) of the deck"))
         push!(seen,p.cell)
     end
     length(seen) == rows*cols || throw(ArgumentError("the $rows × $cols deck has $(length(seen)) positions; every cell needs one"))
-    allunique(p.name for p in s.positions) || throw(ArgumentError("position names must be unique"))
-    for r in s.reserved
-        any(p -> p.name == r.position,s.positions) ||
+    allunique(p.name for p in d.positions) || throw(ArgumentError("position names must be unique"))
+    for r in d.reserved
+        any(p -> p.name == r.position,d.positions) ||
             throw(ArgumentError("reserved fixture \"$(r.name)\" is in position \"$(r.position)\", which the deck does not have"))
     end
-    count(r -> r.waste,s.reserved) <= 1 || throw(ArgumentError("at most one reserved fixture can be the waste target"))
-    hs = CHESSCore.heads(s.configuration)
-    length(hs) == 1 || throw(ArgumentError("configuration \"$(s.configuration.name)\" has $(length(hs)) heads; a Pourfecto configuration needs exactly one"))
+    count(r -> r.waste,d.reserved) <= 1 || throw(ArgumentError("at most one reserved fixture can be the waste target"))
+    hs = CHESSCore.heads(d.configuration)
+    length(hs) == 1 || throw(ArgumentError("configuration \"$(d.configuration.name)\" has $(length(hs)) heads; a Pourfecto configuration needs exactly one"))
 end
+
+## Labware allowances
+
+"""
+    AllowanceRule(labware, directions, archetype, kwargs)
+
+One rule of a [`LabwareAllowance`](@ref). `labware` is `:grid` (every labware whose wells form a grid that the head
+can reach, found from geometry), `:all` (every labware) or a `Set` of product names. `directions` are `:aspirate`
+and `:dispense`, `archetype` is `:sliding_window` or `:blanket` and `kwargs` the keyword arguments of the mask.
+"""
+struct AllowanceRule
+    labware::Union{Symbol,Set{Symbol}}
+    directions::Vector{Symbol}
+    archetype::Symbol
+    kwargs::NamedTuple
+end
+
+"""
+    LabwareAllowance
+
+The labware an instrument model can aspirate from and dispense into, as rules. A rule either names labware, an
+override that allows it whatever its recorded dimensions, or says `labware = "grid"`, which allows every labware
+whose wells form a grid that the channels of the head can reach: a head of one channel reaches any well grid, and a
+head of several channels with a `pitch` reaches a grid whose well pitch divides that pitch (a 9 mm head reaches
+every well of a 96-well plate and every other well and row of a 384-well plate). The spacing of the channels in
+well units follows from the two pitches. Labware with a single well has no grid and is allowed only by name.
+
+Fields: `name`, `description`, `model`, `rules`. The model is the name of an [`InstrumentModel`](@ref) subtype.
+A library can add rules for a model in an entry of its own; the rules of all loaded entries for a model add up.
+Rules that name labware win over rules by geometry, and among rules of the same kind the later one wins.
+
+Data file (`labware_allowances/Cobra.toml`):
+
+```toml
+description = "Plates of the Cobra"
+model = "Cobra"
+
+[[rule]]
+labware = "grid"
+directions = ["aspirate"]
+
+[[rule]]
+labware = "grid"
+directions = ["dispense"]
+v_out = true          # the channels may hang over the edge of the plate vertically
+
+[[rule]]
+labware = ["DeepReservoir"]
+directions = ["aspirate", "dispense"]
+archetype = "blanket"  # every channel may reach the one well
+```
+
+`v_spacing`, `h_spacing`, `v_out` and `h_out` are the keywords of [`sliding_window_mask`](@ref). A rule by geometry
+sets the spacing itself.
+"""
+struct LabwareAllowance <: CHESSCore.RegistryEntry
+    name::String
+    description::String
+    model::String
+    rules::Vector{AllowanceRule}
+end
+
+CHESSCore.registry_name(::Type{LabwareAllowance}) = :labware_allowances
+
+function _read_flag(t::CHESSCore.Fields,key::AbstractString)
+    v = CHESSCore._take(t,key)
+    v === missing && return missing
+    v isa Bool || CHESSCore.fail(t,key,"must be true or false, got $(repr(v))")
+    v
+end
+
+function _read_allowance_rule(t::CHESSCore.Fields)
+    v = CHESSCore._take(t,"labware")
+    labware = if v isa AbstractString && v in ("grid","all")
+        Symbol(v)
+    elseif v isa AbstractVector && !isempty(v) && all(x -> x isa AbstractString && !isempty(strip(x)),v)
+        for n in v
+            try
+                CHESSCore.lookup_entry(CHESSCore.LabwareProduct,String(n))
+            catch e
+                e isa CHESSCore.UnknownEntryError || rethrow()
+                CHESSCore.fail(t,"labware",sprint(showerror,e))
+            end
+        end
+        Set(Symbol.(v))
+    else
+        CHESSCore.fail(t,"labware","must be \"grid\", \"all\" or an array of labware product names, got $(repr(v))")
+    end
+    directions = Symbol.(CHESSCore.read_strings(t,"directions";required=true))
+    all(d -> d in (:aspirate,:dispense),directions) || CHESSCore.fail(t,"directions","must be \"aspirate\", \"dispense\" or both")
+    allunique(directions) || CHESSCore.fail(t,"directions","lists a direction twice")
+    archetype = coalesce(CHESSCore.read_choice(t,"archetype",(:sliding_window,:blanket)),:sliding_window)
+    kwargs = (;)
+    for key in ("v_spacing","h_spacing")
+        n = CHESSCore.read_integer(t,key;default=0)
+        n == 0 && continue
+        n >= 1 || CHESSCore.fail(t,key,"must be at least 1")
+        labware isa Set || CHESSCore.fail(t,key,"is set by geometry for labware = \"$labware\"; name the labware to set it")
+        kwargs = merge(kwargs,NamedTuple{(Symbol(key),)}((n,)))
+    end
+    for key in ("v_out","h_out")
+        f = _read_flag(t,key)
+        ismissing(f) || (kwargs = merge(kwargs,NamedTuple{(Symbol(key),)}((f,))))
+    end
+    AllowanceRule(labware,directions,archetype,kwargs)
+end
+
+function CHESSCore.parse_entry(::Type{LabwareAllowance},name::String,r::CHESSCore.Fields)
+    description = CHESSCore.read_string(r,"description")
+    model = CHESSCore.read_string(r,"model")
+    haskey(INSTRUMENT_TYPES,model) ||
+        CHESSCore.fail(r,"model","\"$model\" is not an instrument model; models: $(join(sort!(collect(keys(INSTRUMENT_TYPES))),", "))")
+    rules = AllowanceRule[_read_allowance_rule(t) for t in CHESSCore.read_tables(r,"rule";required=true)]
+    LabwareAllowance(name,description,model,rules)
+end
+
+# The rule tables of the loaded allowances, by model name. Cleared whenever a library is loaded.
+const allowance_cache = Dict{String,Union{Nothing,Vector{MaskRule}}}()
+
+"""
+    allowance_rules(model::AbstractString) -> Union{Vector{MaskRule},Nothing}
+
+The [`MaskRule`](@ref)s of every loaded [`LabwareAllowance`](@ref) for the instrument model called `model`, or
+`nothing` when none is loaded.
+"""
+function allowance_rules(model::AbstractString)
+    get!(allowance_cache,String(model)) do
+        allowances = sort!([a for a in CHESSCore.entries(LabwareAllowance) if a.model == model];by = a -> a.name)
+        isempty(allowances) && return nothing
+        rules = MaskRule[]
+        for a in allowances, r in a.rules, d in r.directions
+            push!(rules,MaskRule(r.labware,d,r.archetype,r.kwargs))
+        end
+        rules
+    end
+end
+
+mask_rules(::Type{I}) where {I<:InstrumentModel} = allowance_rules(string(nameof(I)))
 
 ## Building a configuration
 
@@ -372,28 +580,21 @@ function admitted(slot::CHESSCore.Slot)
     end
 end
 
-# the kinds the mask rules of `I` operate on in the directions a role uses; `nothing` for all kinds
-function operable_kinds(::Type{I},role::Symbol) where {I<:InstrumentModel}
+# whether the head can aspirate (a source) or dispense (a destination) with `l`, or either when the role is both
+function operable(h::Head{I},l::Labware,role::Symbol) where {I<:InstrumentModel}
     rules = mask_rules(I)
-    isnothing(rules) && return nothing
+    isnothing(rules) && return true
     directions = role == :source ? (:aspirate,) : role == :destination ? (:dispense,) : (:aspirate,:dispense)
-    kinds = Set{Symbol}()
-    for rule in rules
-        rule.direction in directions || continue
-        rule.kinds === :all && return nothing
-        union!(kinds,rule.kinds)
-    end
-    kinds
+    any(d -> !isnothing(resolve_rule(rules,h,l,d)),directions)
 end
 
-function deck_position(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec,::Type{I}) where {I<:InstrumentModel}
+function deck_position(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec,h::Head)
     asp, disp = p.role in (:source,:both), p.role in (:destination,:both)
     p.kind == :empty && return EmptyPosition(p.name)
     p.kind == :unconstrained && return UnconstrainedPosition(p.name,asp,disp,p.shape)
     cells = position_cells(c,p)
     kinds = reduce(intersect,admitted.(cells))
-    operable = operable_kinds(I,p.role)
-    isnothing(operable) || intersect!(kinds,operable)
+    filter!(k -> operable(h,CHESSCore.build_location(CHESSCore.lookup_product(String(k)),"probe"),p.role),kinds)
     grid = coalesce(p.grid,cell_grid([s.name for s in cells]))
     prod(grid) == length(cells) ||
         throw(ArgumentError("position \"$(p.name)\" has a $(grid[1]) × $(grid[2]) grid but covers $(length(cells)) slots"))
@@ -411,31 +612,33 @@ apply_preferences!(::Type{<:InstrumentModel},settings::InstrumentSettings) = set
 """
     Configuration(settings::PourfectoSettings)
 
-The [`Configuration`](@ref) a lab's [`PourfectoSettings`](@ref) describes: the deck from the slots of the
-CHESS instrument product (and the fixtures installed in them), the head from the [`LiquidHandling`](@ref)
-facet of the head the configuration mounts (turned by its mount rotation), the reserved fixtures and the
-settings of the entry.
+The [`Configuration`](@ref) the run settings describe: the deck from the slots of the CHESS instrument product of
+their [`PourfectoDeck`](@ref) (and the fixtures installed in them), the head from the [`LiquidHandling`](@ref) facet of
+the head the configuration mounts (turned by its mount rotation), the reserved fixtures, the settings of the entry
+and its plate names. A deck position admits the labware its slots hold that the head can operate, see
+[`LabwareAllowance`](@ref).
 """
 function Configuration(s::PourfectoSettings)
-    c = s.configuration
+    d = s.deck
+    c = d.configuration
     product = only(CHESSCore.heads(c))
     mounted = [i for i in c.installed if i.product isa CHESSCore.HeadProduct]
     rotation = isempty(mounted) ? 0 : only(mounted).placement.rotation
     head = Head(product,rotation)
     I = get_config_type(head)
-    deck = Matrix{DeckPosition}(undef,s.deck_size...)
-    for p in s.positions
-        deck[p.cell...] = deck_position(c,p,I)
+    deck = Matrix{DeckPosition}(undef,d.deck_size...)
+    for p in d.positions
+        deck[p.cell...] = deck_position(c,p,head)
     end
     positions = Dict(p.name => p for p in deck)
-    reserved = Reserved[Reserved(build_location(CHESSCore.lookup_product(r.labware),r.name),positions[r.position],r.slot,r.waste) for r in s.reserved]
+    reserved = Reserved[Reserved(build_location(CHESSCore.lookup_product(r.labware),r.name),positions[r.position],r.slot,r.waste) for r in d.reserved]
     for r in reserved
         1 <= r.slot <= prod(slots(r.position)) ||
             throw(ArgumentError("reserved fixture \"$(CHESSCore.name(r.labware))\" is in slot $(r.slot) of \"$(r.position.name)\", which has $(prod(slots(r.position))) slots"))
     end
     settings = apply_preferences!(I,InstrumentSettings(s.settings))
-    isempty(s.plate_names) || (settings["plate_names"] = Dict{String,Any}(s.plate_names))
-    Configuration{I}(head,deck,settings;instrument = s.tracked ? c.instrument : nothing,reserved)
+    ismissing(s.plate_names) || (settings["plate_names"] = Dict{String,Any}(s.plate_names.names))
+    Configuration{I}(head,deck,settings;instrument = d.tracked ? c.instrument : nothing,reserved)
 end
 
 get_config_type(::Head{I}) where {I} = I
@@ -449,20 +652,15 @@ settings entry. Throws `ArgumentError` if the entry names none.
 function plate_name(config::Configuration,l::Labware)
     names = get(settings(config),"plate_names",Dict{String,Any}())
     k = String(kindname(l))
-    haskey(names,k) || throw(ArgumentError("the settings of $(CHESSCore.name(config)) give no plate name for \"$k\"; add it to plate_names in the pourfecto_settings entry"))
+    haskey(names,k) || throw(ArgumentError("the settings of $(CHESSCore.name(config)) give no plate name for \"$k\"; name a plate_names entry that has it in the pourfecto_settings entry"))
     names[k]
 end
 
-"""
-    register_lab_configurations!()
+const pourfecto_registries = (LabwareAllowance,PlateNames,PourfectoDeck,PourfectoSettings)
 
-Register a [`Configuration`](@ref) in [`configurations`](@ref) for every [`PourfectoSettings`](@ref) entry of
-the libraries of the registered lab modules, loading the entries first. Pourfecto does this when it loads; call
-it again after registering a lab module that has a `pourfecto_settings/` directory. Entries already registered
-are left as they are. Returns the names registered.
-"""
-function register_lab_configurations!()
-    CHESSCore.load_registered_libraries(PourfectoSettings)
+# Register a Configuration for every run settings entry that has none yet. Returns the names registered.
+function register_new_configurations!()
+    empty!(allowance_cache)
     added = String[]
     for s in CHESSCore.entries(PourfectoSettings)
         haskey(configurations,s.name) && continue
@@ -472,8 +670,27 @@ function register_lab_configurations!()
     added
 end
 
+"""
+    register_lab_configurations!()
+
+Register a [`Configuration`](@ref) in [`configurations`](@ref) for every [`PourfectoSettings`](@ref) entry of the
+libraries loaded so far, loading the entries first. Pourfecto uses whatever libraries the session loaded: it
+registers the configurations of the libraries loaded before it when it loads, and those of a library loaded
+after it as soon as that library is registered, so this function is only needed to register entries added by
+hand. Entries already registered are left as they are. Returns the names registered.
+"""
+function register_lab_configurations!()
+    for E in pourfecto_registries
+        CHESSCore.load_registered_libraries(E)
+    end
+    register_new_configurations!()
+end
+
 function __init__()
-    CHESSCore.define_registry!(PourfectoSettings)
+    for E in pourfecto_registries
+        CHESSCore.define_registry!(E)
+    end
     CHESSCore.register_facet!(:heads,:liquid_handling,LiquidHandling;lazy=true)
+    CHESSCore.on_lab_registered(_ -> register_new_configurations!())
     register_lab_configurations!()
 end

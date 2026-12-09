@@ -42,6 +42,7 @@ function register_lab(lab_module::Module)
             load_library(dir;library=string(nameof(lab_module)))
         end
         check_organism_registries()
+        foreach(f -> f(lab_module),lab_registered_hooks)
     end
 end
 # Whether two definitions of one name in a lab table agree.
