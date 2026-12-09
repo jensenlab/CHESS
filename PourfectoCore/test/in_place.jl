@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 
 @testset "in-place labware name gating and same_well_pairs" begin
     plate_a = build_location(loc"WP96")
@@ -28,7 +28,7 @@ end
 
 @testset "scheduler rejects shared labware names unless allow_in_place" begin
     plate = build_location(loc"WP96")
-    c = [configurations["p200"],configurations["plate_master"]]
+    c = [configurations["p200_default"],configurations["plate_master_default"]]
 
     @test_throws ErrorException PourfectoCore.scheduler([plate],[plate],c)
     @test_throws ErrorException PourfectoCore.scheduler([plate],[plate],c;allow_in_place=false)

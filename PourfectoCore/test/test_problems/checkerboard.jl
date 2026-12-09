@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 # define three reagents for the problem 
 A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
@@ -24,8 +24,8 @@ for row in 1:8
 end 
 
 
-pc1 = pourfecto([A_reservoir,B_reservoir],[target_plate],["single_channel","eight_channel_vertical","eight_channel_horizontal","plate_master"])
-pc2 = pourfecto([A_reservoir,B_reservoir],[target_plate],["single_channel","eight_channel_vertical","eight_channel_horizontal","plate_master"];
+pc1 = pourfecto([A_reservoir,B_reservoir],[target_plate],["single_channel_default","eight_channel_vertical_default","eight_channel_horizontal_default","plate_master_default"])
+pc2 = pourfecto([A_reservoir,B_reservoir],[target_plate],["single_channel_default","eight_channel_vertical_default","eight_channel_horizontal_default","plate_master_default"];
 objective="min_active_flow")
 
 

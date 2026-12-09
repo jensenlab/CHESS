@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 # define four reagents for the problem 
 A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
@@ -36,7 +36,7 @@ end
 
 
 
-pc = pourfecto(conicals,[target_plate],["mantis"])
+pc = pourfecto(conicals,[target_plate],["mantis_default"])
 
 #compile("/Users/BDavid/Desktop/test_mantis_compile/",pc)
 

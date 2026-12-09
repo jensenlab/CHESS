@@ -47,7 +47,7 @@ end
 naoh_reservoir = build_location(loc"DeepReservoir")
 wells(naoh_reservoir)[1].stock = 100u"mL" * naoh
 
-configs = ["single_channel", "eight_channel_horizontal", "plate_master"]
+configs = ["single_channel_default", "eight_channel_horizontal_default", "plate_master_default"]
 ```
 
 Each well already holds 200 µL against a 400 µL physical capacity

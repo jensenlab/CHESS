@@ -36,7 +36,7 @@ const VARIANTS = Dict(
     "cuts2"         => (kappa=:effective, attrs=Pair{String,Any}["Cuts" => 2], bounds=false),
 )
 
-kappa_of(spec, d) = spec === :piston ? Pourfecto.maximum_shot(d) : spec === :effective ? Pourfecto.effective_capacity(d) : float(spec)
+kappa_of(spec, d) = spec === :piston ? PourfectoCore.maximum_shot(d) : spec === :effective ? PourfectoCore.effective_capacity(d) : float(spec)
 
 function make_objective(spec)
     function obj!(model::JuMP.Model, params; kwargs...)
@@ -46,7 +46,7 @@ function make_objective(spec)
         disp_nodes = model.ext[:pourfecto_disp_nodes]
         @variable(model, vn[1:A, 1:D] >= 0, Int)
         for a in 1:A, d in 1:D
-            if Pourfecto.is_valid_flow(asp_nodes[a], disp_nodes[d])
+            if PourfectoCore.is_valid_flow(asp_nodes[a], disp_nodes[d])
                 @constraint(model, kappa_of(spec.kappa, disp_nodes[d]) * vn[a, d] >= Q[a, d])
             else
                 fix(vn[a, d], 0; force=true)
@@ -56,7 +56,7 @@ function make_objective(spec)
             # per dispense node, the least total flow any feasible schedule sends to it, from one LP each;
             # the shots into the node are then at least ceil(L_d / kappa)
             t_lp = @elapsed for d in 1:D
-                valid = [a for a in 1:A if Pourfecto.is_valid_flow(asp_nodes[a], disp_nodes[d])]
+                valid = [a for a in 1:A if PourfectoCore.is_valid_flow(asp_nodes[a], disp_nodes[d])]
                 isempty(valid) && continue
                 set_objective_sense(model, MOI.MIN_SENSE)
                 @objective(model, Min, sum(Q[a, d] for a in valid))
@@ -86,8 +86,8 @@ function main()
     rows = NamedTuple[]
     for nm in names
         spec = VARIANTS[nm]
-        Pourfecto.objectives["variant"] = make_objective(spec)
-        Pourfecto._objective_MILP_["variant"] = true
+        PourfectoCore.objectives["variant"] = make_objective(spec)
+        PourfectoCore._objective_MILP_["variant"] = true
         r = schedule_timed(inst, ["variant"]; solver="Gurobi", timelimit=TIMELIMIT)
         n = round(Int, sum(JuMP.value.(r.pc.model_solution[:vn])))
         row = (instance=inst.name, variant=nm, status=r.obj_status[1], sched_s=round(r.obj_s[1], digits=2), shots=n, routes=count(>(FLOW_TOL), flows(r.pc)))

@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 # define an organism and a chemical reagent, scheduled together in the same problem, to confirm
 # organism inoculation flows through the same volume-conservation LP as chemical transfers now
 # that Organism <: StockComponent and CHESSCore exposes quantity/concentration for it.
@@ -25,7 +25,7 @@ for row in 1:8
 end
 
 pc = pourfecto([culture_reservoir,drug_reservoir],[target_plate],
-    ["single_channel","eight_channel_vertical","eight_channel_horizontal","plate_master"])
+    ["single_channel_default","eight_channel_vertical_default","eight_channel_horizontal_default","plate_master_default"])
 
 @testset "Organism Scheduling" begin
     @test all_planned_approx_target(pc;rtol=1e-3) # organism biomass and drug mass both hit target within tolerance

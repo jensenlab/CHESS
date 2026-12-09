@@ -1,7 +1,7 @@
 # [Defining a New Instrument](@id pourfecto_new_instrument)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 This page is for building support for a liquid handler that Pourfecto does not already include,
@@ -34,46 +34,57 @@ aspirate or dispense from anything yet.
 
 The [`Mask`](@ref) entry in the [API Reference](@ref) gives its fields.
 
-### Mask rules
+### Labware entries
 
-The mask of a head is built from the labware allowances of its instrument model. A
-[`LabwareAllowance`](@ref) entry (`labware_allowances/` of a library) names the model and lists rules, one for
-each combination of labware and direction. A rule gives either a list of labware names, which allows
-exactly those, or `labware = "grid"`, which allows every labware whose wells form a grid that the channels of
-the head reach: the well pitch of the labware must be a whole multiple of the channel pitch of the head, or
-the reverse (see [`resolve_rule`](@ref)). Where the data gives no pitch, a labware is refused unless a rule
-lists it by name. The geometry rules apply to labware with more than one well. A rule can also set the
-mask archetype and its options (`v_spacing`, `h_spacing`, `v_out`, `h_out`). Later rules take priority over
-earlier ones. The deck positions admit the labware that the slots hold and the rules allow, so
-the mask and the deck stay consistent. Both come from [`build_mask_from_rules`](@ref) and
-[`mask_rules_for`](@ref), which the [conformance test kit](@ref pourfecto_testing_instruments) uses for
-automatic coverage testing.
+The mask of a head is built from the labware entries of its instrument model. A
+[`LabwareEntry`](@ref) (`labware_entries/` of a library) admits one labware product on one model. Geometry
+never admits labware: a labware without an entry is refused, and the deck positions admit only the labware
+that has an entry. The entry holds, for each direction (`[aspirate]`, `[dispense]`), the mask archetype and its
+options (`v_spacing`, `h_spacing`, `v_out`, `h_out`), an optional `height` for the tip above the labware, and a
+`[source]` that says where the entry comes from (for example a measurement on the instrument, a document, or an
+estimate that has not been reviewed). An entry that lists only one direction admits only that direction. The
+name of an entry is the model and the labware name joined by an underscore, such as `Cobra_WP96`.
+The mask and the deck stay consistent because both come from the same entries
+([`build_mask_from_rules`](@ref), [`mask_rules_for`](@ref), which the
+[conformance test kit](@ref pourfecto_testing_instruments) uses for automatic coverage testing).
 
-### Example: allowances for Cobra
+Hand-held pipettes (`SingleChannel` and `Human`) are the exception. Their rules are in code and admit every
+labware.
+
+### Example: an entry for the Cobra
 
 ```toml
-description = "Plates of the Cobra"
+description = "WP96 on the Cobra"
 model = "Cobra"
+labware = "WP96"
 
-[[rule]]
-labware = "grid"
-directions = ["aspirate"]
+[aspirate]
+archetype = "sliding_window"
 
-[[rule]]
-labware = "grid"
-directions = ["dispense"]
+[dispense]
+archetype = "sliding_window"
 v_out = true # the mask can exit the plate vertically
+
+[source]
+kind = "estimate"
+origin = "channel pitch and well pitch; not reviewed against the instrument"
 ```
 
-The Cobra aspirates from and dispenses into every plate its four channels reach, with the
-`:sliding_window` archetype, in which the channel grid of the head slides across the well grid of the
-labware. Dispensing can also overhang the plate edge vertically (`v_out = true`). On a 384-well plate the
-channels touch only every other row, which the pitch ratio gives without a further option. The channel
-pitch is the `pitch` of the channel bank in the `[liquid_handling]` table of the head product.
+The Cobra aspirates from and dispenses into the plate with the `:sliding_window` archetype, in which the
+channel grid of the head slides across the well grid of the labware. Dispensing can also overhang the plate edge
+vertically (`v_out = true`). On a 384-well plate the channels touch only every other row, which the entry
+states as `v_spacing = 2`.
 
-A model with no allowances has a trivial mask, one that allows no interface between the head and any
-labware. Instruments that need further labware list it by name in a rule. The method `Mask(h::Head{I}, l::Labware)`
-needs no per-instrument code.
+### Suggesting entries
+
+[`suggest_labware_entry`](@ref) proposes an entry from the channel pitch of a head and the well pitch of a
+labware product, and [`suggest_labware_entries`](@ref) does so for every labware of a library that a model has no
+entry for. A suggestion carries an estimate source that says it has not been reviewed. [`labware_entry_toml`](@ref)
+renders it as a data file. A person checks the suggestion against the instrument, replaces the source, and adds the
+file to the library.
+
+A model with no entries has a trivial mask, one that allows no interface between the head and any
+labware. The method `Mask(h::Head{I}, l::Labware)` needs no per-instrument code.
 
 An instrument whose geometry does not fit `:sliding_window` or `:blanket` can call the lower-level
 functions directly or use a custom predicate. The fields of `Mask` (`asp`, `disp`, `asp_positions`,
@@ -165,14 +176,14 @@ load.
 
 ## [Testing an instrument](@id pourfecto_testing_instruments)
 
-`Pourfecto.TestUtils` is a submodule of reusable conformance checks. The test suite of Pourfecto runs
-the same checks on its seven built-in instruments. `using Pourfecto.TestUtils` loads them in another
+`PourfectoCore.TestUtils` is a submodule of reusable conformance checks. The test suite of Pourfecto runs
+the same checks on its seven built-in instruments. `using PourfectoCore.TestUtils` loads them in another
 test suite.
 
 **Tier 1** needs no solver and is safe for any CI:
 
 ```julia
-using Pourfecto, Pourfecto.TestUtils
+using Pourfecto, PourfectoCore.TestUtils
 
 @test test_instrument_interface(my_config)
 ```
@@ -195,15 +206,15 @@ a Pourfecto dependency and works as a free default. [Choosing a solver](@ref pou
 compares SCIP, HiGHS, and Gurobi.
 
 ```@docs
-Pourfecto.TestUtils.test_instrument_interface
-Pourfecto.TestUtils.test_mask_coverage
-Pourfecto.TestUtils.test_json_roundtrip
-Pourfecto.TestUtils.test_pourcast_compilation
+PourfectoCore.TestUtils.test_instrument_interface
+PourfectoCore.TestUtils.test_mask_coverage
+PourfectoCore.TestUtils.test_json_roundtrip
+PourfectoCore.TestUtils.test_pourcast_compilation
 ```
 
 ## Example: Cobra
 
-`Pourfecto/src/instruments/Cobra.jl` covers all four parts: the piston, head, deck, and settings, a
-labware allowances entry, a `packing_greedy` override, and a `write_instrument_files` implementation that
+`PourfectoCore/src/instruments/Cobra.jl` covers all four parts: the piston, head, deck, and settings,
+labware entries, a `packing_greedy` override, and a `write_instrument_files` implementation that
 writes vendor XML. Its module docstring lists which parts are specific to the Jensen Lab and would
 change for another lab or another Cobra deployment.

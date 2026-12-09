@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful, SCIP, DataFrames, CSV
+using PourfectoCore, CHESSCore, Unitful, SCIP, DataFrames, CSV
 using PourfectoCore.TestUtils
 
 @testset "Human instrument" begin
@@ -72,9 +72,9 @@ using PourfectoCore.TestUtils
         p1 = powder("powder_nacl",nacl)
         wat = bottle("water",900u"mL"*water)
         tgt = bottle("stock",5u"g"*nacl + 400u"mL"*water)
-        @test_throws PourfectoCore.StockCompatibilityError pourfecto([p1,wat],[tgt],["p200"])
+        @test_throws PourfectoCore.StockCompatibilityError pourfecto([p1,wat],[tgt],["p200_default"])
         # powder only through the human, liquid may use either
-        pc = pourfecto([p1,wat],[tgt],["human","p200"])
+        pc = pourfecto([p1,wat],[tgt],["human","p200_default"])
         steps = protocol_steps(pc)
         @test steps.instrument[steps.kind .== "weigh"] == ["Human"]
     end

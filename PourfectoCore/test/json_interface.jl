@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful, JuMP
+using PourfectoCore, CHESSCore, Unitful, JuMP
 # define three reagents for the problem 
 A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
@@ -31,7 +31,7 @@ end
 src_labware = [A_reservoir,B_reservoir,AB_reservoir]
 tgt_labware = [target_plate]
 
-pc1 = pourfecto(src_labware,tgt_labware,["single_channel","eight_channel_vertical"])
+pc1 = pourfecto(src_labware,tgt_labware,["single_channel_default","eight_channel_vertical_default"])
 
 
 
@@ -68,23 +68,23 @@ end
 write_read_json_roundtrip(pc1)
 
 @testset "Configuration.instrument links Layer 2 to a real instrument product" begin
-    @test CHESSCore.name(configurations["nimbus"].instrument) == "Nimbus"
-    @test CHESSCore.name(configurations["mantis"].instrument) == "Mantis"
-    @test CHESSCore.name(configurations["tempest"].instrument) == "Tempest"
-    @test CHESSCore.name(configurations["cobra"].instrument) == "Cobra"
-    @test CHESSCore.name(configurations["plate_master"].instrument) == "PlateMaster"
-    @test isnothing(configurations["single_channel"].instrument) # handheld pipette -- no instrument product
-    @test CHESSCore.name(configurations["nimbus"]) == "Nimbus"
-    @test CHESSCore.name(configurations["single_channel"]) == string(SingleChannel)
+    @test CHESSCore.name(configurations["nimbus_default"].instrument) == "Nimbus"
+    @test CHESSCore.name(configurations["mantis_default"].instrument) == "Mantis"
+    @test CHESSCore.name(configurations["tempest_default"].instrument) == "Tempest"
+    @test CHESSCore.name(configurations["cobra_default"].instrument) == "Cobra"
+    @test CHESSCore.name(configurations["plate_master_default"].instrument) == "PlateMaster"
+    @test isnothing(configurations["single_channel_default"].instrument) # handheld pipette -- no instrument product
+    @test CHESSCore.name(configurations["nimbus_default"]) == "Nimbus"
+    @test CHESSCore.name(configurations["single_channel_default"]) == string(SingleChannel)
 
     # kind round-trips through config_to_json/json_to_config -- pc1's own configs (single_channel,
     # eight_channel_vertical) only exercise the `kind === nothing` case above, so check a kind-bearing
     # config directly too.
-    cfg = configurations["nimbus"]
+    cfg = configurations["nimbus_default"]
     cfg2 = PourfectoCore.json_to_config(PourfectoCore.config_to_json(cfg))
     @test CHESSCore.name(cfg2.instrument) == CHESSCore.name(cfg.instrument)
 
-    cfg_nothing = configurations["single_channel"]
+    cfg_nothing = configurations["single_channel_default"]
     cfg_nothing2 = PourfectoCore.json_to_config(PourfectoCore.config_to_json(cfg_nothing))
     @test isnothing(cfg_nothing2.instrument)
 end

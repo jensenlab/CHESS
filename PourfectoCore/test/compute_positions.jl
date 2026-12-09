@@ -29,9 +29,9 @@ end
 
     @testset "eight channel vertical positions" begin
         vertical_eights = [
-            "p1000_8_vertical",
-            "p100_8_vertical",
-            "p10_8_vertical"
+            "p1000_8_vertical_default",
+            "p100_8_vertical_default",
+            "p10_8_vertical_default"
         ]
         eight_channels = map(x->configurations[x],vertical_eights)
         lw_sizes =Dict(
@@ -66,9 +66,9 @@ end
 
     @testset "eight channel horizontal positions" begin
         horizontal_eights = [
-            "p1000_8_horizontal",
-            "p100_8_horizontal",
-            "p10_8_horizontal"
+            "p1000_8_horizontal_default",
+            "p100_8_horizontal_default",
+            "p10_8_horizontal_default"
         ]
         eight_channels = map(x->configurations[x],horizontal_eights)
         lw_sizes =Dict(
@@ -104,7 +104,7 @@ end
 
     @testset "plate master positions" begin
 
-        pm = configurations["plate_master"]
+        pm = configurations["plate_master_default"]
         lw_sizes =Dict(
             :WP96 => (1,1),
             :WP384 => (2,2),

@@ -7,7 +7,7 @@
 #   julia --project=Pourfecto Pourfecto/benchmarks/min_shots_check/compiled_once.jl [vessels] [objective]
 
 using Pourfecto, CHESSCore, CSV, DataFrames, JuMP, Unitful
-import Pourfecto: convert_design, batch_design
+import PourfectoCore: convert_design, batch_design
 
 include(joinpath(@__DIR__, "..", "shot_count_scale", "generate_instances.jl"))
 include(joinpath(@__DIR__, "..", "shot_count_cost", "shot_model.jl"))
@@ -18,15 +18,15 @@ function main()
     inst = build_large_vessel_instance(n)
     r = schedule_timed(inst, [objective]; solver="Gurobi", timelimit=300)
     pc = r.pc
-    sources = Pourfecto.source_labware(pc)
-    targets = Pourfecto.target_labware(pc)
-    config = Pourfecto.configs(pc)[1]
-    reqs = Pourfecto.slotting_requirements(pc)
-    trf = Pourfecto.transfers_by_config(pc)[1]
+    sources = PourfectoCore.source_labware(pc)
+    targets = PourfectoCore.target_labware(pc)
+    config = PourfectoCore.configs(pc)[1]
+    reqs = PourfectoCore.slotting_requirements(pc)
+    trf = PourfectoCore.transfers_by_config(pc)[1]
     pairs = [(sources[i], targets[j]) for i in eachindex(sources) for j in eachindex(targets) if reqs[1][i, j]]
-    dicts = Pourfecto.packing_greedy(pairs, config)
-    src_idx, tgt_idx = Pourfecto.labware_indices(pc)
-    kappa = Pourfecto.effective_capacity(first(Pourfecto.compute_flow_nodes(Pourfecto.DispNode, [config], targets)))
+    dicts = PourfectoCore.packing_greedy(pairs, config)
+    src_idx, tgt_idx = PourfectoCore.labware_indices(pc)
+    kappa = PourfectoCore.effective_capacity(first(PourfectoCore.compute_flow_nodes(PourfectoCore.DispNode, [config], targets)))
 
     seen = falses(size(trf))
     as_compiled = once = 0
@@ -40,7 +40,7 @@ function main()
         masked = copy(full)
         masked[seen[si, ti]] .= 0.0
         seen[si, ti] .= true
-        sl = Pourfecto.place_labware(dicts[p], DataFrame(full, :auto), ps, pt, config)
+        sl = PourfectoCore.place_labware(dicts[p], DataFrame(full, :auto), ps, pt, config)
         for (design, tag) in ((full, :compiled), (masked, :once))
             sum(design) > 0 || continue
             df = convert_design(DataFrame(design, :auto), ps, pt, sl, config)

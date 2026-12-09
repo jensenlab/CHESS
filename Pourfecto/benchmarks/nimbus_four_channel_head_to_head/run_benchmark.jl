@@ -9,12 +9,12 @@
 # place_labware/convert_design_four_channel/batch_design_four_channel for 4-channel.
 
 using Pourfecto, CHESSCore, CSV, DataFrames, Random
-import Pourfecto: convert_design, batch_design, convert_design_four_channel, batch_design_four_channel, place_labware
+import PourfectoCore: convert_design, batch_design, convert_design_four_channel, batch_design_four_channel, place_labware
 
 include(joinpath(@__DIR__, "generate_instances.jl"))
 
-const NIMBUS = configurations["nimbus"]
-const NIMBUS_4CH = configurations["nimbus_four_channel"]
+const NIMBUS = configurations["nimbus_default"]
+const NIMBUS_4CH = configurations["nimbus_four_channel_default"]
 const REAGENT_COUNTS = [1, 2, 4, 8, 12, 16, 20, 24]
 const SEEDS = [1, 2, 3]
 

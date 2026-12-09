@@ -579,7 +579,10 @@ $(_pourfecto_kw_doc_())
 * `optimizer = Gurobi.Optimizer`: The JuMP-compatible optimizer used to solve the underlying models (e.g. `HiGHS.Optimizer`, `SCIP.Optimizer`).
 """
 function pourfecto(source_labware::Vector{<:CHESSCore.Labware},target_labware::Vector{<:CHESSCore.Labware},configs_string::Vector{<:AbstractString};kwargs...)
-        configs = map(x->configurations[x],configs_string)
+        configs = map(configs_string) do x
+            haskey(configurations,x) || throw(ArgumentError("No instrument configuration named \"$x\". Available: $(join(sort!(collect(keys(configurations))),", ")). The default configurations (names ending in `_default`) are provided by PourfectoLibrary (`using PourfectoLibrary` or `using Pourfecto`); a lab's own configurations come from its registered library."))
+            configurations[x]
+        end
         return scheduler(source_labware,target_labware,configs;kwargs...)
 end 
 

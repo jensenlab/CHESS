@@ -24,7 +24,7 @@ for i in 31:33
     design[2, i] = 100.0
 end
 
-config = configurations["nimbus"]
+config = configurations["nimbus_default"]
 settings(config)["max_tip_use"] = 3 # lowered just for this demonstration; affects this process only
 
 df = run_and_summarize("multi_source_tip_changes", design, Labware[source1, source2], Labware[target]; insert_blowouts=false)

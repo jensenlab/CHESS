@@ -1,7 +1,7 @@
 # [Pourcasts](@id pourfecto_pourcasts)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 A [`Pourcast`](@ref) is the result of a `pourfecto` run. It stores the inputs, results, and metadata of the run. [`pourfecto`](@ref) creates it. In the examples on this page, `sources` and `targets` are vectors of CHESSCore `Stock`s, `source_labware` and `target_labware` are vectors of CHESSCore `Labware`, and `configs` is a vector of [`Configuration`](@ref)s, as in the [Quick Start](@ref pourfecto_quickstart):
@@ -254,8 +254,8 @@ report = CSV.read(joinpath(directory, "solution_quality_report.csv"), DataFrame)
 The same check can be run on a solved `Pourcast` before compiling. `solution_quality` and `solution_quality_report` are not exported, so they are called with the module name:
 
 ```julia
-flags = Pourfecto.solution_quality(pc)         # BitMatrix, true where a slack fails tolerance
-report = Pourfecto.solution_quality_report(pc) # DataFrame of just the failures
+flags = PourfectoCore.solution_quality(pc)         # BitMatrix, true where a slack fails tolerance
+report = PourfectoCore.solution_quality_report(pc) # DataFrame of just the failures
 ```
 
 ### Comparing planned and target stocks

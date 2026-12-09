@@ -5,7 +5,7 @@
 #
 # For every registered configuration (plus the 200 uL pipette built in generate_instances.jl), asks for one
 # transfer of about 2.5x the configuration's largest dispense into a target that can hold it, schedules it with
-# Gurobi, compiles it with Pourfecto.compile, and reads back what the compiler wrote. A configuration whose
+# Gurobi, compiles it with PourfectoCore.compile, and reads back what the compiler wrote. A configuration whose
 # registered limits make that impossible with any tried labware is reported as not testable, with the reason.
 
 using Pourfecto, CHESSCore, CSV, DataFrames, Unitful, Gurobi
@@ -23,7 +23,7 @@ const LABWARE_CANDIDATES = [
     (:DeepReservoir, :WP384, 80.0),
 ]
 
-volume_limit(config) = maximum(ustrip(u"µL", p.disp[2]) for p in pistons(head(config)) if Pourfecto.piston_dimension(p) == :volume)
+volume_limit(config) = maximum(ustrip(u"µL", p.disp[2]) for p in pistons(head(config)) if PourfectoCore.piston_dimension(p) == :volume)
 
 function read_outputs(dir)
     csv_actions = Dict("Aspirate" => 0, "Dispense" => 0, "Blowout" => 0)
@@ -72,7 +72,7 @@ function survey_one(label, config)
             deposit!(wells(tgt)[1], volume * u"µL" * REAGENT)
             pc = pourfecto(Labware[src], Labware[tgt], [config]; optimizer=Gurobi.Optimizer, quiet=true)
             dir = mktempdir()
-            Pourfecto.compile(dir, pc)
+            PourfectoCore.compile(dir, pc)
             out = read_outputs(dir)
             rm(dir; recursive=true, force=true)
             needed = ceil(Int, volume / limit - 1e-9)

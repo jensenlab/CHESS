@@ -9,7 +9,7 @@ A volume above one pipette's capacity is performed as several shots. The schedul
 | File | Purpose |
 | --- | --- |
 | `generate_instances.jl` | Instance families and volume sweeps |
-| `shot_model.jl` | Shot-count helpers, the two probe objectives, a timed copy of `Pourfecto.scheduler` |
+| `shot_model.jl` | Shot-count helpers, the two probe objectives, a timed copy of `PourfectoCore.scheduler` |
 | `run_benchmark.jl` | Runs instances x objectives x solvers, compiles each schedule, writes `results/shot_count_results.csv` |
 | `compiler_survey.jl` | Per configuration, checks whether the compiler splits a volume above the pipette limit; writes `results/compiler_survey.csv` |
 | `results/RESULTS.md` | Findings |

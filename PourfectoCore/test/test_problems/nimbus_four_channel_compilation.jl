@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 # same style of end-to-end scenario as nimbus_compilation.jl, using the 4-channel Nimbus instead.
 # 3 solid reagents + 1 water diluent = 4 distinct sources, matching n_channels -- the current
 # "tip tied to reagent" model requires reagent (source) count <= channel count (see
@@ -34,6 +34,6 @@ for row in 1:8
     end
 end
 
-pc4 = pourfecto(conicals4,[target_plate4],["nimbus_four_channel"])
+pc4 = pourfecto(conicals4,[target_plate4],["nimbus_four_channel_default"])
 
 test_pourcast_compilation("NimbusFourChannel Compilation",pc4)

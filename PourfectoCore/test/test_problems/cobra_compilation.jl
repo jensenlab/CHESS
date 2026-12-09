@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful, Random, HiGHS
+using PourfectoCore, CHESSCore, Unitful, Random, HiGHS
 Random.seed!(48207531)
 
 # using the same setup as the combinatorial media test 
@@ -37,7 +37,7 @@ for p in 1:n_plates
 end 
 
 
-configurations["cobra"].settings["cobra_path"] = "C:\\Cobra\\"
+configurations["cobra_default"].settings["cobra_path"] = "C:\\Cobra\\"
 
 priority = PriorityDict("water" => typemax(UInt64))
 
@@ -46,7 +46,7 @@ priority = PriorityDict("water" => typemax(UInt64))
 # (the default objective, used here) has no MILP flag and no quadratic scheduling constraints, so
 # HiGHS's lack of indicator/quadratic-constraint support (which rules it out as the global default --
 # see runtests.jl) doesn't apply here.
-pc1 = pourfecto([source_deep_well],target_plates,[configurations["cobra"]];priority=priority,optimizer=HiGHS.Optimizer)
+pc1 = pourfecto([source_deep_well],target_plates,[configurations["cobra_default"]];priority=priority,optimizer=HiGHS.Optimizer)
 
 test_pourcast_compilation("Cobra Compilation",pc1)
 

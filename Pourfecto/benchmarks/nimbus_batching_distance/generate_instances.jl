@@ -2,7 +2,7 @@
 # solver, no real labware needed -- just DispenseItems on an 8x12 grid (DeepWP96's shape, the plate
 # size most Nimbus protocols target).
 
-using Pourfecto: DispenseItem
+using PourfectoCore: DispenseItem
 using Random
 
 const GRID_R = 8

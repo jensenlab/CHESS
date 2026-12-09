@@ -1,4 +1,4 @@
-module PourfectoCHESSProtocolsExt
+module PourfectoCoreCHESSProtocolsExt
 
 using PourfectoCore, CHESSProtocols, CHESSCore, Unitful
 

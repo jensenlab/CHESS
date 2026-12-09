@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful, Random
+using PourfectoCore, CHESSCore, Unitful, Random
 Random.seed!(48207531)
 
 reagents = [string_to_component("R$i",Solid) for i in 1:48]
@@ -46,7 +46,7 @@ end
 priority = PriorityDict("water" => typemax(UInt64))
 source_labware = [source_deep_well,water_deep_reservoir,water_bottle]
 source_labware2 = [source_deep_well,water_bottle]
-configs = ["single_channel","eight_channel_vertical","eight_channel_horizontal","plate_master"]
+configs = ["single_channel_default","eight_channel_vertical_default","eight_channel_horizontal_default","plate_master_default"]
 
 
 pc1 = pourfecto(source_labware,target_plates ,configs;priority=priority,solver_timelimit=45)

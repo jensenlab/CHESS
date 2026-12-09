@@ -1,4 +1,4 @@
-using Documenter, Literate, CHESSLibrary, CHESSReference, Pourfecto
+using Documenter, Literate, CHESSLibrary, PourfectoLibrary, PourfectoCore, Pourfecto
 
 const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
 const GENERATED_DIR = joinpath(@__DIR__, "src", "examples")
@@ -30,6 +30,7 @@ for file in readdir(joinpath(@__DIR__, "src", "manual"); join=true)
 end
 
 makedocs(sitename="Pourfecto.jl",
+modules=[PourfectoCore, PourfectoLibrary],
 repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
 # The single API page lists every documented name, with a source link on each.
 format=Documenter.HTML(size_threshold=300_000, size_threshold_warn=250_000),

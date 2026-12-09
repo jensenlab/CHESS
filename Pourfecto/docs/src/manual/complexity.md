@@ -1,7 +1,7 @@
 # [Time complexity](@id pourfecto_complexity)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 This page analyzes the asymptotic cost of the **planning** and **scheduling** phases of

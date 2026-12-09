@@ -5,6 +5,8 @@
 #     julia --project=CHESSLibrary CHESSLibrary/tools/compatibility_report.jl [output.md]
 
 using CHESSCore, CHESSLibrary
+# the liquid handlers (Cobra, Mantis, Nimbus, PlateMaster, Tempest) are products of PourfectoLibrary
+isnothing(Base.find_package("PourfectoLibrary")) || @eval using PourfectoLibrary
 
 # What the former occupancy rules allowed in each slot, by product name. `owner/slot` as in the new data.
 const OLD_PLATES = ["WP96","WP384"]

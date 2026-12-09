@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 # define four reagents for the problem 
 A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
@@ -40,9 +40,9 @@ end
 push!(target_plates,target_plate) 
 end 
 
-pc1 = pourfecto(conicals,[target_plates[1]],["tempest"]) # single dispense file 
+pc1 = pourfecto(conicals,[target_plates[1]],["tempest_default"]) # single dispense file 
  
-pc2 = pourfecto(conicals, target_plates, ["tempest"]) 
+pc2 = pourfecto(conicals, target_plates, ["tempest_default"]) 
 
 test_pourcast_compilation("Tempest Single Dispense",pc1)
 test_pourcast_compilation("Tempest Multi Dispense",pc2)

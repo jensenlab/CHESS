@@ -1,7 +1,7 @@
 # [The `pourfecto` method](@id pourfecto_method)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 Pourfecto separates liquid-handling protocol design into two related stages:

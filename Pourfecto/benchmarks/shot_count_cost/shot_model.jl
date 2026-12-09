@@ -19,25 +19,25 @@ const NIMBUS_RESERVE = 0.01 + 20.0 + 0.05
 Flow nodes and well-to-route maps for a problem, built the same way `build_scheduling_model` builds them.
 """
 function node_context(source_labware, target_labware, configs)
-    asp_nodes = Pourfecto.compute_flow_nodes(Pourfecto.AspNode, configs, source_labware)
-    disp_nodes = Pourfecto.compute_flow_nodes(Pourfecto.DispNode, configs, target_labware)
-    src_wellnames = vcat(Pourfecto.well_names.(source_labware)...)
-    tgt_wellnames = vcat(Pourfecto.well_names.(target_labware)...)
-    flow_connections = Pourfecto.compute_flow_connections(src_wellnames, tgt_wellnames, asp_nodes, disp_nodes)
+    asp_nodes = PourfectoCore.compute_flow_nodes(PourfectoCore.AspNode, configs, source_labware)
+    disp_nodes = PourfectoCore.compute_flow_nodes(PourfectoCore.DispNode, configs, target_labware)
+    src_wellnames = vcat(PourfectoCore.well_names.(source_labware)...)
+    tgt_wellnames = vcat(PourfectoCore.well_names.(target_labware)...)
+    flow_connections = PourfectoCore.compute_flow_connections(src_wellnames, tgt_wellnames, asp_nodes, disp_nodes)
     A, D = length(asp_nodes), length(disp_nodes)
-    valid = [Pourfecto.is_valid_flow(asp_nodes[a], disp_nodes[d]) for a in 1:A, d in 1:D]
+    valid = [PourfectoCore.is_valid_flow(asp_nodes[a], disp_nodes[d]) for a in 1:A, d in 1:D]
     # the planner's own per-shot limit of a route: the dispensing piston's maximum
-    kappa_piston = [valid[a, d] ? Pourfecto.maximum_shot(disp_nodes[d]) : Inf for a in 1:A, d in 1:D]
+    kappa_piston = [valid[a, d] ? PourfectoCore.maximum_shot(disp_nodes[d]) : Inf for a in 1:A, d in 1:D]
     # the limit the compiler actually uses: Nimbus reserves headroom for the aspirate buffer, the blowout dead volume and rounding
     kappa_compiler = [valid[a, d] ? compiler_shot_limit(disp_nodes[d]) : Inf for a in 1:A, d in 1:D]
     return (asp_nodes=asp_nodes, disp_nodes=disp_nodes, flow_connections=flow_connections, valid=valid,
             kappa_piston=kappa_piston, kappa_compiler=kappa_compiler, A=A, D=D)
 end
 
-function compiler_shot_limit(d::Pourfecto.DispNode)
-    limit = Pourfecto.maximum_shot(d)
-    cfg_type = Pourfecto.get_config_type(d.configuration)
-    return cfg_type <: Union{Pourfecto.Nimbus,Pourfecto.NimbusFourChannel} ? limit - NIMBUS_RESERVE : limit
+function compiler_shot_limit(d::PourfectoCore.DispNode)
+    limit = PourfectoCore.maximum_shot(d)
+    cfg_type = PourfectoCore.get_config_type(d.configuration)
+    return cfg_type <: Union{PourfectoCore.Nimbus,PourfectoCore.NimbusFourChannel} ? limit - NIMBUS_RESERVE : limit
 end
 
 shots(q::Real, kappa::Real) = q <= FLOW_TOL ? 0 : ceil(Int, q / kappa - 1e-9)
@@ -58,7 +58,7 @@ function schedule_counts(Q::AbstractMatrix, ctx)
     for a in 1:ctx.A
         n_active = count(active[a, :])
         n_active == 0 && continue
-        multi = Pourfecto.repeater_style(Pourfecto.pistons(Pourfecto.head(ctx.asp_nodes[a].mask))[ctx.asp_nodes[a].piston]) == Pourfecto.MultiRepeater
+        multi = PourfectoCore.repeater_style(PourfectoCore.pistons(PourfectoCore.head(ctx.asp_nodes[a].mask))[ctx.asp_nodes[a].piston]) == PourfectoCore.MultiRepeater
         asp += multi ? 1 : n_active
         if multi
             d_first = findfirst(active[a, :])
@@ -137,10 +137,10 @@ function probe_int_shots!(model::JuMP.Model, params; kwargs...)
     return model, params
 end
 
-Pourfecto.objectives["probe_weighted"] = probe_weighted!
-Pourfecto.objectives["probe_int_shots"] = probe_int_shots!
-Pourfecto._objective_MILP_["probe_weighted"] = false
-Pourfecto._objective_MILP_["probe_int_shots"] = true
+PourfectoCore.objectives["probe_weighted"] = probe_weighted!
+PourfectoCore.objectives["probe_int_shots"] = probe_int_shots!
+PourfectoCore._objective_MILP_["probe_weighted"] = false
+PourfectoCore._objective_MILP_["probe_int_shots"] = true
 
 
 ## Timed scheduler
@@ -164,23 +164,23 @@ const OPTIMIZERS = Dict("Gurobi" => Gurobi.Optimizer, "SCIP" => SCIP.Optimizer, 
 """
     schedule_timed(inst, objectives; solver, timelimit, enforce_minimum_shot) -> NamedTuple
 
-The steps of `Pourfecto.scheduler` with per-phase timing: build, planning, then each scheduling objective in turn
+The steps of `PourfectoCore.scheduler` with per-phase timing: build, planning, then each scheduling objective in turn
 (`objectives` is a vector of objective names, run in sequence as `pourfecto(objective=[...])` does). Returns the
 Pourcast, the planning solution, per-objective seconds and solver status.
 """
 function schedule_timed(inst, objectives::Vector{String}; solver::AbstractString, timelimit::Real=60, enforce_minimum_shot::Bool=false)
     optimizer = OPTIMIZERS[solver]
     kw = (; optimizer, quiet=true, solver_timelimit=timelimit, enforce_minimum_shot, objective=objectives)
-    params = Pourfecto.ParameterDict()
-    Pourfecto.pourfecto_version_metadata!(params)
+    params = PourfectoCore.ParameterDict()
+    PourfectoCore.pourfecto_version_metadata!(params)
     params[:allow_in_place] = false
 
-    (mdl, params, sources, targets), t_build = let r = @timed Pourfecto.build_scheduling_model(inst.sources, inst.targets, inst.configs, params; kw...)
+    (mdl, params, sources, targets), t_build = let r = @timed PourfectoCore.build_scheduling_model(inst.sources, inst.targets, inst.configs, params; kw...)
         r.value, r.time
     end
     ctx = node_context(inst.sources, inst.targets, inst.configs)
 
-    (_, t_plan) = let r = @timed Pourfecto.solve_planning_model(mdl, sources, targets, params; kw...)
+    (_, t_plan) = let r = @timed PourfectoCore.solve_planning_model(mdl, sources, targets, params; kw...)
         r.value, r.time
     end
     Vstar = copy(JuMP.value.(mdl[:V]))
@@ -191,19 +191,19 @@ function schedule_timed(inst, objectives::Vector{String}; solver::AbstractString
     obj_status = String[]
     for o in objectives
         r = @timed begin
-            Pourfecto.objectives[o](mdl, params; kw...)
+            PourfectoCore.objectives[o](mdl, params; kw...)
             optimize!(mdl)
-            Pourfecto.check_solve_status!(mdl, "scheduling")
+            PourfectoCore.check_solve_status!(mdl, "scheduling")
         end
         push!(obj_times, r.time)
         push!(obj_status, string(termination_status(mdl)))
     end
 
-    sol = Pourfecto.pourfecto_model_solution(mdl)
+    sol = PourfectoCore.pourfecto_model_solution(mdl)
     # the probe's sparse variable container cannot be written by pourcast_to_json (CartesianIndex keys), which compile needs
     probe_shots = haskey(sol, :probe_n) ? sum(values(sol[:probe_n].data)) : missing
     delete!(sol, :probe_n)
-    pc = Pourfecto.Pourcast(sources, targets, inst.sources, inst.targets, inst.configs, params, sol, objective_value(mdl))
+    pc = PourfectoCore.Pourcast(sources, targets, inst.sources, inst.targets, inst.configs, params, sol, objective_value(mdl))
     Vfinal = JuMP.value.(mdl[:V])
     return (pc=pc, ctx=ctx, Vstar=Vstar, Vfinal=Vfinal, build_s=t_build, plan_s=t_plan,
             obj_s=obj_times, obj_status=obj_status, probe_shots=probe_shots)

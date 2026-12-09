@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful, HiGHS
+using PourfectoCore, CHESSCore, Unitful, HiGHS
 
 water = string_to_component("water",Liquid)
 X = string_to_component("X",Liquid) # a reagent already present in the "existing" well content
@@ -96,7 +96,7 @@ end
     reservoir = build_location(loc"DeepReservoir")
     wells(reservoir)[1].stock = 100u"mL"*NaOH
 
-    c = [configurations["p200"],configurations["plate_master"]]
+    c = [configurations["p200_default"],configurations["plate_master_default"]]
 
     pc = pourfecto([reservoir,source_plate],[target_plate],c;allow_in_place=true,priority=PourfectoCore.PriorityDict("NaOH"=>UInt(0)))
 
@@ -126,7 +126,7 @@ end
     reservoir = build_location(loc"DeepReservoir")
     wells(reservoir)[1].stock = 100u"mL"*NaOH
 
-    c = [configurations["p200"],configurations["plate_master"]]
+    c = [configurations["p200_default"],configurations["plate_master_default"]]
 
     params = PourfectoCore.ParameterDict()
     model, params, sources, targets = PourfectoCore.build_scheduling_model(
@@ -167,7 +167,7 @@ end
     reservoir = build_location(loc"DeepReservoir")
     wells(reservoir)[1].stock = 100u"mL"*NaOH
 
-    c = [configurations["plate_master"]]
+    c = [configurations["plate_master_default"]]
 
     # Note: this scenario is checked only under the test suite's default SCIP, not HiGHS. HiGHS's
     # active-set solver has a known spurious-error quirk on solve_planning_model's tightly-bounded

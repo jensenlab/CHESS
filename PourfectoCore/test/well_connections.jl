@@ -49,7 +49,7 @@ is_wellplate_or_brpcr96(l::Labware) = kindname(l) in (:WP96,:WP384,:DeepWP96,:De
                     if typeof(ch_size) == Tuple{Int64}
                         ch_size = (ch_size[1],1)
                     end
-                    if con != "cobra"
+                    if con != "cobra_default"
                         if !is_wellplate_or_brpcr96(l) && ch_size != (1,1)
                             @test length(well_connections(node)) == 0
                         else

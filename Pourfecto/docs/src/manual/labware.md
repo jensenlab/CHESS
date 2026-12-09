@@ -3,7 +3,7 @@
 ## Creating Labware from Tables
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 To plan liquid handling workflows, Pourfecto needs to know how `Stock`s are held in physical labware. As for stocks, Pourfecto uses CHESSCore to create `Labware` objects.
 

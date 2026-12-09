@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, CHESSProtocols, Unitful
+using PourfectoCore, CHESSCore, CHESSProtocols, Unitful
 
 @testset "CHESSProtocols: a Pourcast as a pourcast step" begin
     nacl = string_to_component("NaCl", Solid)
@@ -56,7 +56,7 @@ end
     for (i, w) in enumerate(wells(tgt)[1:4])
         w.stock = 100u"µL" * water + (i - 1) * 1u"mg" * nacl
     end
-    pc = pourfecto(Labware[src], Labware[tgt], ["cobra"]; solver_timelimit = 30)
+    pc = pourfecto(Labware[src], Labware[tgt], ["cobra_default"]; solver_timelimit = 30)
 
     handler = build_location(loc"Cobra", "cobra")
     bench = build_location("bench")

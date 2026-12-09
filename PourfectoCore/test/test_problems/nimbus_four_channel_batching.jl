@@ -1,4 +1,4 @@
-import Pourfecto: convert_design_four_channel, batch_design_four_channel, channel_row,
+import PourfectoCore: convert_design_four_channel, batch_design_four_channel, channel_row,
     four_channel_row_spacing, compute_dispense_windows, order_windows, DispenseWindow,
     channel_event_sequence, compute_synchronized_cycles, assemble_windows,
     deck_position, place_labware, four_channel_permutations, source_position_order,
@@ -9,7 +9,7 @@ import Pourfecto: convert_design_four_channel, batch_design_four_channel, channe
 reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Position ID"])))
 
 @testset "NimbusFourChannel Batching" begin
-    waste_conical = only(filter(r -> r.waste,reserved(configurations["nimbus_four_channel"]))).labware
+    waste_conical = only(filter(r -> r.waste,reserved(configurations["nimbus_four_channel_default"]))).labware
 
     @testset "four_channel_row_spacing" begin
         @test four_channel_row_spacing(:DeepWP96) == 2
@@ -123,7 +123,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         target = build_location(loc"DeepWP96","nimbus4ch_batch_test_target")
         sources = Labware[source]
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
 
         R,C = size(target)
@@ -171,7 +171,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         sources = Labware[build_location(loc"Conical50","nimbus4ch_align_src$i") for i in 1:4]
         target = build_location(loc"DeepWP96","nimbus4ch_align_target")
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         R,C = size(target)
         well_col(letter_row,col) = (col-1)*R + letter_row
 
@@ -212,7 +212,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         sources = Labware[build_location(loc"Conical50","nimbus4ch_merge_src$i") for i in 1:2]
         target = build_location(loc"DeepWP96","nimbus4ch_merge_target")
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         # slotting_greedy takes slots in the iteration order of a Set, which is not guaranteed, so pin
         # the two conicals into two different racks instead of relying on its choice
@@ -285,7 +285,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             sources = Labware[build_location(loc"Conical50","nimbus4ch_syncA_src$i") for i in 1:2]
             target = build_location(loc"DeepWP96","nimbus4ch_syncA_target")
             targets = Labware[target]
-            config = configurations["nimbus_four_channel"]
+            config = configurations["nimbus_four_channel_default"]
             slotting = slotting_greedy(vcat(sources,targets),config)
             R,C = size(target)
             well_col(letter_row,col) = (col-1)*R + letter_row
@@ -329,7 +329,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             sources = Labware[build_location(loc"Conical50","nimbus4ch_syncB_src$i") for i in 1:2]
             target = build_location(loc"DeepWP96","nimbus4ch_syncB_target")
             targets = Labware[target]
-            config = configurations["nimbus_four_channel"]
+            config = configurations["nimbus_four_channel_default"]
             slotting = slotting_greedy(vcat(sources,targets),config)
             R,C = size(target)
             well_col(letter_row,col) = (col-1)*R + letter_row
@@ -365,7 +365,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
 
     @testset "placement: channels follow tube position, tubes placed to match the head" begin
         @testset "default place_labware leaves other instruments' slotting unchanged" begin
-            config = configurations["nimbus"]
+            config = configurations["nimbus_default"]
             sources = Labware[build_location(loc"Conical50","nimbus4ch_place_default_src")]
             targets = Labware[build_location(loc"DeepWP96","nimbus4ch_place_default_target")]
             slotting = slotting_greedy(vcat(sources,targets),config)
@@ -375,7 +375,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         end
 
         @testset "channels are handed out in tube-position order, not transfer-list order" begin
-            config = configurations["nimbus_four_channel"]
+            config = configurations["nimbus_four_channel_default"]
             # B1's reagent appears first in the transfer list, but A1 sorts first -> channel 1
             df = DataFrame("Source Labware ID"=>["RackX","RackX"],"Source Position ID"=>["B1","A1"],
                 "Volume (uL)"=>[30.0,30.0],"Destination Labware ID"=>["Plate","Plate"],
@@ -397,7 +397,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         sources = Labware[build_location(loc"Conical50","nimbus4ch_place_src$i") for i in 1:4]
         target = build_location(loc"DeepWP96","nimbus4ch_place_target")
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         R,C = size(target)
         well_col(letter_row,col) = (col-1)*R + letter_row
         Random.seed!(42)
@@ -452,7 +452,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "more reagents than channels: fixed groups" begin
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         _, effective_capacity = four_channel_capacities(config)
 
         @testset "groups are read from tube position, one swap trip between them" begin
@@ -536,7 +536,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         target = build_location(loc"DeepWP96","nimbus4ch_oversized_target")
         sources = Labware[source]
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
         well_col(letter_row,col) = (col-1)*R + letter_row
@@ -561,7 +561,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         target = build_location(loc"DeepWP96","nimbus4ch_priming_target")
         sources = Labware[source]
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
         well_col(letter_row,col) = (col-1)*R + letter_row
@@ -587,7 +587,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         sources = Labware[build_location(loc"Conical50","nimbus4ch_random_src$i") for i in 1:4]
         target = build_location(loc"DeepWP96","nimbus4ch_random_target")
         targets = Labware[target]
-        config = configurations["nimbus_four_channel"]
+        config = configurations["nimbus_four_channel_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
         well_col(letter_row,col) = (col-1)*R + letter_row
@@ -657,7 +657,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             sources = Labware[build_location(loc"Conical50","nimbus4ch_replay_src$i") for i in 1:4]
             target = build_location(loc"DeepWP96","nimbus4ch_replay_target")
             targets = Labware[target]
-            config = configurations["nimbus_four_channel"]
+            config = configurations["nimbus_four_channel_default"]
             slotting = slotting_greedy(vcat(sources,targets),config)
             R,C = size(target)
             well_col(letter_row,col) = (col-1)*R + letter_row
@@ -693,9 +693,9 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
     end
 
     @testset "regression: Nimbus.jl (single-channel) is untouched by this instrument's presence" begin
-        @test haskey(configurations,"nimbus")
-        @test haskey(configurations,"nimbus_four_channel")
-        @test configurations["nimbus"] !== configurations["nimbus_four_channel"]
+        @test haskey(configurations,"nimbus_default")
+        @test haskey(configurations,"nimbus_four_channel_default")
+        @test configurations["nimbus_default"] !== configurations["nimbus_four_channel_default"]
     end
 
 end

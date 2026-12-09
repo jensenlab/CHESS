@@ -11,7 +11,8 @@ const P = CHESSCore
     @test P.lookup_entry(P.HoldingInterface,"SBSFootprint") isa P.HoldingInterface
     @test length(P.entries(P.HoldingInterface)) >= 10
     @test length(P.entries(P.LabwareProduct)) >= 30
-    @test length(P.entries(P.InstrumentConfiguration)) >= 6
+    # the liquid handlers and their configurations are in PourfectoLibrary
+    @test isempty(P.entries(P.InstrumentConfiguration))
 end
 
 @testset "Every former labware kind has a product with the same name" begin
@@ -25,8 +26,9 @@ end
 end
 
 @testset "Every former instrument kind has an instrument product" begin
-    for k in ["Autoclave","Freezer","UltraLowFreezer","Refrigerator","Minifridge","BioSpa","Epoch2","Cytation5","Cytation10","SynergyH1","Cobra","PlateMaster","Incubator","Mantis","Nimbus",
-              "ProFlex","QuantStudio","SimpliAmp","Tempest","AnaerobicChamber","PanopticonChamber","PlateCarousel","PlateStack","PlateCrane","Balance","PrecisionBalance","CentrifugeST8R","CentrifugeXPro","ShakingIncubator","CO2Incubator",
+    # the liquid handlers (Cobra, Mantis, Nimbus, PlateMaster, Tempest) are products of PourfectoLibrary
+    for k in ["Autoclave","Freezer","UltraLowFreezer","Refrigerator","Minifridge","BioSpa","Epoch2","Cytation5","Cytation10","SynergyH1","Incubator",
+              "ProFlex","QuantStudio","SimpliAmp","AnaerobicChamber","PanopticonChamber","PlateCarousel","PlateStack","PlateCrane","Balance","PrecisionBalance","CentrifugeST8R","CentrifugeXPro","ShakingIncubator","CO2Incubator",
               "Microwave","HeatStirPlate","StirPlate","pHMeter","MilliQStation"]
         @test P.lookup_entry(P.InstrumentProduct,k) isa P.InstrumentProduct
     end
@@ -48,19 +50,12 @@ end
 end
 
 @testset "Instrument capabilities come from heads" begin
-    cobra = P.lookup_entry(P.InstrumentProduct,"Cobra")
-    @test P.is_capable(cobra)
-    @test transfer! in P.performable_operations(cobra)
     freezer = P.lookup_entry(P.InstrumentProduct,"Freezer")
     @test P.actuatable_attributes(freezer) == Set([:Temperature])
     @test P.actuatable_attributes(P.lookup_entry(P.InstrumentProduct,"BioSpa")) == Set([:Temperature,:Humidity,:CO2,:LinearShaking])
     @test P.readable_types(P.lookup_entry(P.InstrumentProduct,"Epoch2")) == Set([:Absorbance,:Fluorescence])
     @test P.readable_types(P.lookup_entry(P.InstrumentProduct,"pHMeter")) == Set([:pH])
     @test !P.is_capable(P.lookup_entry(P.InstrumentProduct,"Microwave"))
-    # the Nimbus takes its head from the configuration
-    nimbus = P.lookup_entry(P.InstrumentProduct,"Nimbus")
-    @test !P.is_capable(nimbus)
-    # the Nimbus configurations are the reference package's
 end
 
 @testset "Thermal cycler blocks fit PCR labware by cells" begin
@@ -79,21 +74,8 @@ end
     @test !P.fit(block1,occ("BreakawayPCRPlate"),P.Placement()).allowed
 end
 
-@testset "Tempest takes plates in stacks of 12" begin
-    tempest = P.lookup_entry(P.InstrumentProduct,"Tempest")
-    stack = only(s for s in tempest.slots if s.name == "input_stack")
-    @test stack.form isa P.Stack && stack.form.capacity == 12
-end
-
-@testset "Configurations install fixtures and heads" begin
-    h = P.lookup_entry(P.InstrumentConfiguration,"eight_channel_horizontal")
-    @test only(h.installed).placement.rotation == 90
-    @test only(P.lookup_entry(P.InstrumentConfiguration,"eight_channel_vertical").installed).placement.rotation == 0
-    @test P.lookup_entry(P.InstrumentConfiguration,"mantis").instrument.name == "Mantis"
-end
-
 @testset "Compatibility matrix on the library" begin
-    m = P.compatibility_matrix(P.lookup_entry(P.InstrumentProduct,"Cobra"))
+    m = P.compatibility_matrix(P.lookup_entry(P.InstrumentProduct,"Epoch2"))
     @test any(r -> r.product == "WP96" && r.verdict in (:accepted,:accepted_unknown_geometry),m.rows)
     @test !any(r -> r.product == "Conical15",m.rows)
     rack = P.compatibility_matrix(P.lookup_entry(P.LabwareProduct,"NimbusConical50Rack"))

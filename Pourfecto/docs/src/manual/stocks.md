@@ -8,7 +8,7 @@
 ## Creating Stocks from Tables 
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 Pourfecto represents source and target materials as CHESSCore `Stock` objects. Most workflows create them from tabular data with [`df_to_stock`](@ref) instead of constructing them by hand. This suits stocks read from CSV files, spreadsheets, notebooks, or forms.

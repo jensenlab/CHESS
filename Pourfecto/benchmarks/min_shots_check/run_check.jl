@@ -19,7 +19,7 @@ const TIMELIMIT = 300
 
 function compiled_dispenses(pc)
     dir = mktempdir()
-    Pourfecto.compile(dir, pc)
+    PourfectoCore.compile(dir, pc)
     aspirate = dispense = 0
     for (root, _, files) in walkdir(dir), f in files
         endswith(f, ".csv") || continue

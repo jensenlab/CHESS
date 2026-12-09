@@ -109,7 +109,7 @@ priority = PriorityDict("water" => typemax(UInt64))
 ## Running one point
 
 A single point builds the problem, calls [`pourfecto`](@ref) restricted to
-the `"tempest"` configuration, and times the call. The number of transfers is
+the `"tempest_default"` configuration, and times the call. The number of transfers is
 the count of nonzero entries in [`transfers`](@ref).
 
 ```julia
@@ -117,7 +117,7 @@ function run_point(n_plates::Int; solver_timelimit=300)
     problem = build_problem(n_plates)
 
     pc, elapsed = @timed pourfecto(
-        problem.sources, problem.targets, ["tempest"];
+        problem.sources, problem.targets, ["tempest_default"];
         priority=priority,
         optimizer=Gurobi.Optimizer,
         solver_timelimit=solver_timelimit,

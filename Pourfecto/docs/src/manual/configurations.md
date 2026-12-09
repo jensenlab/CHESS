@@ -1,7 +1,7 @@
 # [Configurations](@id pourfecto_configurations)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 Pourfecto uses **configurations** to describe the liquid-handling instruments available to a scheduling problem. A [`Configuration`](@ref) defines the physical and operational constraints of an instrument, including:
@@ -31,15 +31,17 @@ builds each one when it loads, from three pieces of lab data:
   gives the head,
 - the [`LiquidHandling`](@ref) facet of that head product, which holds the pistons, channels and plumbing,
 - a [`PourfectoDeck`](@ref) entry, which maps the slots to Pourfecto's deck positions and names the fixtures
-  a deck reserves (such as the Nimbus waste conical). A manufacturer-fixed layout is in the public library; a
-  layout that a lab arranges is in the lab's library,
+  a deck reserves (such as the Nimbus waste conical),
 - a [`PourfectoSettings`](@ref) entry, which names a deck layout and holds the run settings and, through a
   [`PlateNames`](@ref) entry, the plate names of the machine.
 
-Pourfecto loads no library itself. It builds configurations from the libraries that the session loaded, so a
-session uses `using CHESSLibrary, CHESSReference` (or the lab's own library) before planning. The package
-`CHESSReference` holds the deck layouts of this repository's lab (such as the Nimbus), default run settings and
-placeholder plate names, and a new lab can load it to plan a run at once.
+The package `PourfectoLibrary` holds the liquid-handler heads and instruments, the manufacturer-fixed deck
+layouts, the labware entries of every instrument model, and a default set of configurations, run settings and
+placeholder plate names. Every name of a default configuration, deck, run setting and plate-name entry ends in
+`_default` (`nimbus_default`, `cobra_default`). A new lab loads `PourfectoLibrary` (or `using Pourfecto`, which
+loads it) and plans a run at once. A lab that arranges its own decks defines the same configurations in its own
+library under its own names and plate names, and does not need `PourfectoLibrary` for the configurations.
+`PourfectoCore` alone loads no library. It builds configurations from the libraries that the session loaded.
 
 ```julia 
 configurations 
@@ -53,7 +55,10 @@ algorithms, slotting, batching and the file writers of an instrument model stay 
 
 ```@docs
 LiquidHandling
-LabwareAllowance
+LabwareEntry
+suggest_labware_entry
+suggest_labware_entries
+labware_entry_toml
 PourfectoDeck
 PlateNames
 PourfectoSettings

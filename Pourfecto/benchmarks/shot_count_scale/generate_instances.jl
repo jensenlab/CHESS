@@ -54,7 +54,7 @@ function build_tempest_instance(n_wells::Int; seed::Int=48207531)
         push!(targets, plt)
     end
     return (name="tm$n_wells", family=:tempest, size=n_wells, n_targets=n_wells, sources=sources, targets=targets,
-            configs=[configurations["tempest"]], config_labels=["tempest"],
+            configs=[configurations["tempest_default"]], config_labels=["tempest"],
             note="$n_wells wells in $n_plates WP384 plate(s), 20 reagents + water from 1 L bottles")
 end
 
@@ -87,7 +87,7 @@ function build_large_vessel_instance(n_targets::Int; volume::Real=2000.0)
     targets = Labware[conical50("$(tag)_tgt$i", (m * volume) * u"µL" * REAGENT_A + (m * volume / 2) * u"µL" * REAGENT_B)
                       for (i, m) in enumerate(mult)]
     return (name=tag, family=:large_vessel, size=n_targets, n_targets=n_targets, sources=sources, targets=targets,
-            configs=[configurations["nimbus"]], config_labels=["nimbus"],
+            configs=[configurations["nimbus_default"]], config_labels=["nimbus"],
             note="$n_targets Conical50 targets, A volumes [0.5,1,1.5,2]*$(round(Int, volume)) uL cycling, B half; $(n_a) A and $(n_b) B source conicals")
 end
 

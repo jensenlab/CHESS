@@ -40,7 +40,7 @@ The sweep is capped. Every skipped cell is still written to the CSV with a reaso
 - when planning produced no solution for an instance, its remaining objectives are skipped;
 - when the per-solver budget is spent, everything left is skipped.
 
-Compilation (`Pourfecto.compile`) is attempted up to 384 Tempest wells and 200 large vessels.
+Compilation (`PourfectoCore.compile`) is attempted up to 384 Tempest wells and 200 large vessels.
 
 ## Running
 

@@ -5,9 +5,9 @@
 # needed to run them.
 
 using Pourfecto, CHESSCore, Unitful, DataFrames, CSV
-import Pourfecto: well_to_cartesian, cartesian_to_well, waste_location
+import PourfectoCore: well_to_cartesian, cartesian_to_well, waste_location
 
-nimbus_waste_target = waste_location(configurations["nimbus"])
+nimbus_waste_target = waste_location(configurations["nimbus_default"])
 
 const OUTPUT_ROOT = joinpath(@__DIR__, "..", "..", "data", "nimbus_lab_testing")
 mkpath(OUTPUT_ROOT) # write_instrument_files uses mkdir (not mkpath), so the parent must already exist
@@ -35,7 +35,7 @@ function run_and_summarize(name::AbstractString, design::DataFrame, sources::Vec
     batch_ordering::Symbol=:greedy, volume_precision::Int=1, insert_blowouts::Bool=false,
     waste_target::Union{Nothing,Tuple{AbstractString,Union{AbstractString,Integer}}}=nimbus_waste_target,
     dead_volume_buffer::Real=0.0, aspirate_buffer::Real=0.01)
-    config = configurations["nimbus"]
+    config = configurations["nimbus_default"]
     slotting = slotting_greedy(vcat(sources, targets), config)
     outdir = joinpath(OUTPUT_ROOT, name)
     write_instrument_files(outdir, design, sources, targets, config, slotting;

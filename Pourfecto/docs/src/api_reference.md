@@ -6,7 +6,7 @@
 ## Full docstrings
 
 ```@autodocs
-Modules = [Pourfecto, Pourfecto.TestUtils]
+Modules = [PourfectoCore, PourfectoCore.TestUtils, PourfectoLibrary]
 Order = [:type, :constant, :function, :macro]
 Filter = x -> !(x isa Union{Type,Function}) || !(String(nameof(x)) in Main.MANUAL_DOCS)
 ```

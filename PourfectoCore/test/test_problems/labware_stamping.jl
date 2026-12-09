@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful, JuMP
+using PourfectoCore, CHESSCore, Unitful, JuMP
 # define three reagents for the problem 
 A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
@@ -28,7 +28,7 @@ for row in 1:8
     wells(target_plate)[row,2].stock = 200u"µL" *B_stock 
 end 
 
-configs_lw_stamp = ["single_channel","eight_channel_vertical"]
+configs_lw_stamp = ["single_channel_default","eight_channel_vertical_default"]
 src_labware = [A_reservoir,B_reservoir,AB_reservoir]
 tgt_labware = [target_plate]
 

@@ -1,4 +1,4 @@
-using Pourfecto, CHESSCore, Unitful
+using PourfectoCore, CHESSCore, Unitful
 # define four reagents for the problem 
 A = string_to_component("A",Solid)
 B = string_to_component("B",Solid) 
@@ -40,7 +40,7 @@ end
 push!(target_plates,target_plate) 
 end 
 
-pc1 = pourfecto(conicals,[target_plates[1]],["nimbus"]) # single dispense file 
+pc1 = pourfecto(conicals,[target_plates[1]],["nimbus_default"]) # single dispense file 
  
 
 test_pourcast_compilation("Nimbus Compilation",pc1)

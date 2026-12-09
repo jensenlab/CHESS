@@ -1,11 +1,11 @@
-import Pourfecto: convert_design, batch_design, waste_location, deck_position, slot_well
+import PourfectoCore: convert_design, batch_design, waste_location, deck_position, slot_well
 
 # the waste conical of the Nimbus: a fixture its settings entry reserves in a rack
-nimbus_waste = only(filter(r -> r.waste,reserved(configurations["nimbus"])))
+nimbus_waste = only(filter(r -> r.waste,reserved(configurations["nimbus_default"])))
 nimbus_waste_conical = nimbus_waste.labware
 nimbus_waste_slot = nimbus_waste.slot
 tuberack50mL_0006 = nimbus_waste.position
-nimbus_waste_target = waste_location(configurations["nimbus"])
+nimbus_waste_target = waste_location(configurations["nimbus_default"])
 nimbus_well(position,slot) = slot_well(position,slot)
 
 @testset "Nimbus Batching" begin
@@ -182,7 +182,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
         target = build_location(loc"DeepWP96","nimbus_batch_test_target")
         sources = Labware[source1,source2]
         targets = Labware[target]
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
 
         R,C = size(target) # 8 rows x 12 cols, column-major linear index
@@ -246,7 +246,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
         target = build_location(loc"DeepWP96","nimbus_blowout_test_target")
         sources = Labware[source]
         targets = Labware[target]
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
 
         R,C = size(target)
@@ -316,7 +316,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
         target = build_location(loc"DeepWP96","nimbus_aspirate_buffer_target")
         sources = Labware[source]
         targets = Labware[target]
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
 
@@ -370,7 +370,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
     end
 
     @testset "nimbus_waste_conical reservation" begin
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
 
         # always present and pinned, regardless of what other labware is being slotted
         source = build_location(loc"Conical50","nimbus_waste_reservation_source")
@@ -394,7 +394,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
 
         # the generic slotting_greedy's new `pinned` kwarg defaults to empty and is a no-op for a
         # non-Nimbus config -- confirms the shared function's behavior is unchanged for everyone else
-        other_config = configurations["single_channel"]
+        other_config = configurations["single_channel_default"]
         plain_source = build_location(loc"WP96","nimbus_waste_reservation_unrelated")
         other_slotting = slotting_greedy(Labware[plain_source],other_config)
         @test !(nimbus_waste_conical in keys(other_slotting))
@@ -403,13 +403,13 @@ nimbus_well(position,slot) = slot_well(position,slot)
     @testset "nimbus_well translation" begin
         # slot 5 on a (2,3) rack is column-major CartesianIndex(1,3) -> well "A3"
         @test nimbus_well(tuberack50mL_0006,nimbus_waste_slot) == "A3"
-        @test tuberack50mL_0006 === deck_position(configurations["nimbus"],"TubeRack50ML_WellNames_0006")
+        @test tuberack50mL_0006 === deck_position(configurations["nimbus_default"],"TubeRack50ML_WellNames_0006")
         @test nimbus_waste_target == ("TubeRack50ML_WellNames_0006","A3")
 
         # a tube-rack source/destination surfaces as a well string, not a bare integer, in the
         # compiled design -- this is the fix for the physical mis-pipetting bug caused by an
         # undocumented row-major/column-major convention on the old integer slot
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
         source = build_location(loc"Conical50","nimbus_well_translation_source")
         target = build_location(loc"DeepWP96","nimbus_well_translation_target")
         slotting = slotting_greedy(Labware[source,target],config)
@@ -425,7 +425,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
         target = build_location(loc"DeepWP96","nimbus_polish_test_target")
         sources = Labware[source1,source2]
         targets = Labware[target]
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
 
         R,C = size(target)
@@ -486,7 +486,7 @@ nimbus_well(position,slot) = slot_well(position,slot)
         target = build_location(loc"DeepWP96","nimbus_capacity_guard_target")
         sources = Labware[source]
         targets = Labware[target]
-        config = configurations["nimbus"]
+        config = configurations["nimbus_default"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R = size(target)[1]
 

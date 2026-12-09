@@ -1,5 +1,5 @@
-using Pourfecto
-using CHESSLibrary, CHESSReference   # the libraries the tests plan with; Pourfecto loads none itself
+using PourfectoCore
+using CHESSLibrary, PourfectoLibrary   # the libraries the tests plan with, through the _default configurations; PourfectoCore loads none itself
 using Test, CHESSCore, Unitful, AbstractTrees, CSV, DataFrames , Random
 using SCIP
 
@@ -12,28 +12,28 @@ PourfectoCore._default_optimizer[] = SCIP.Optimizer
 # today's full/CI behavior.
 const RUN_SOLVER_TESTS = get(ENV, "POURFECTO_SKIP_SOLVER_TESTS", "false") != "true"
 
-import Pourfecto: # from instruments folder
+import PourfectoCore: # from instruments folder
     SingleChannel, EightChannel
 
-import Pourfecto: # from types
+import PourfectoCore: # from types
     Configuration, Mask,
     head,pistons,aspirate_channels,dispense_channels,aspirate_mask,dispense_mask, asp, disp ,asp_positions, disp_positions, labware,
     AspNode, DispNode,
     Pourcast, transfers, flows
 
-import Pourfecto: # default_labware
+import PourfectoCore: # default_labware
     well_to_cartesian, cartesian_to_well
 
-import Pourfecto: #mask utils
+import PourfectoCore: #mask utils
     compute_positions, compute_mask_sizes, effective_head_size, mask_rules_for
 
 import CHESSCore: # primitives now live in CHESSCore
     vc_to_stock, stock_to_vc, q_to_stock, stock_to_q
 
-import Pourfecto: # dataframe_interface.jl (Pourfecto-only composites)
+import PourfectoCore: # dataframe_interface.jl (Pourfecto-only composites)
     vc_to_q, q_to_vc
 
-import Pourfecto: # pourfecto_algorithms/helpers.jl
+import PourfectoCore: # pourfecto_algorithms/helpers.jl
     normalize_inputs , check_inputs, well_connections, compute_flow_nodes, planning_concentration
 
 
@@ -47,6 +47,7 @@ include("well_connections.jl")
 include("in_place.jl")
 include("human.jl")
 include("library.jl")
+include("labware_entries.jl")
 include("protocols_ext.jl")
 
 function all_planned_approx_target(p::Pourcast;kwargs...)

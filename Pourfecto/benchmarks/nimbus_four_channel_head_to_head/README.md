@@ -1,7 +1,7 @@
 # Single-channel vs 4-channel Nimbus: operation counts
 
 Compares the operations needed to run the same transfer designs on the single-channel Nimbus
-(`configurations["nimbus"]`) and the 4-channel Nimbus (`configurations["nimbus_four_channel"]`), and
+(`configurations["nimbus_default"]`) and the 4-channel Nimbus (`configurations["nimbus_four_channel_default"]`), and
 measures what two of the 4-channel compiler's optimizations save by switching each one off.
 
 ## Why no solver is needed
