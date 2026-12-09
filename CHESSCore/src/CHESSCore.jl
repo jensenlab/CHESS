@@ -176,7 +176,7 @@ export registry_summary
 export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, entries, content_hash, entry_identity
 export RegistryLoadError, DuplicateEntryError, UnknownEntryError
 export Source, DocumentSource, MeasuredSource, EstimateSource
-export entry_origins, check_library
+export entry_origins, check_library, loaded_libraries, LoadedLibrary
 public library_schema_version
 export load_entry, load_directory, load_library, load_registered_libraries, @library_data, register_family!, family_names
 export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff

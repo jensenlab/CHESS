@@ -9,6 +9,7 @@ using
     DataFrames, # for SQL returns
     UUIDs, # used for generating default location names
     Dates, # used for converting time objects.
+    SHA, # hashes of definition snapshots
     JSON, # serializing CHESSExperiments.Experiment fields (design matrix, metadata, layout) into TEXT columns
     Unitful # unit tracking for transfer quantities, timestamps, etc.
 
@@ -19,6 +20,7 @@ include("./ledger.jl")
 include("./barcodes/barcodes.jl")
 include("./runs/run.jl")
 include("./placement_records.jl")
+include("./definitions.jl")
 include("./caching.jl")
 include("./uploads.jl")
 include("./generate_location.jl")
@@ -81,6 +83,7 @@ include("./voids.jl")
 
 #database
 export create_db, migrate_chemistry!
+export record_definition!, definition_history, log_libraries!, library_log
 #indexes.jl
 export create_indexes!, drop_indexes!
 #location_queries.jl

@@ -122,7 +122,7 @@ function trace_contents(location_id::Integer,sequence_id::Integer=get_last_seque
         end
     end
     components = Dict{Int,StockComponent}()
-    component(id) = get!(()->get_component(id),components,id)
+    component(id) = get!(()->get_component(id;time=time),components,id)
 
     events = vcat([(row.SequenceID,:transfer,row) for row in eachrow(transfers)],
                   [(row.SequenceID,:observation,row) for row in eachrow(observations)])

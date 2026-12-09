@@ -73,7 +73,8 @@ end
 An entry may refer to any entry of its own library or of a library it depends on. A reagent can be composed of
 species from another library. References are resolved across the whole library, so file names do not matter. A
 missing reference or a cycle of references is an error that names the file. `entry_origins` returns the
-libraries that define an entry.
+libraries that define an entry, and `loaded_libraries` lists the loaded libraries with their versions and content
+hashes, which a database records when it is written to (see [Database architecture](db-architecture.md)).
 
 The `Project.toml` of a library states the version of its data format as `library_schema = 1`. A CHESS that
 reads an older format refuses to load it.

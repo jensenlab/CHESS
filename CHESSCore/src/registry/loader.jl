@@ -74,11 +74,57 @@ function _load_pending!(context::LoadContext,key::Tuple{Symbol,String})
     nothing
 end
 
+"""
+    LoadedLibrary(name, version, hash)
+
+A library loaded in this session. `version` is the `version` in the library's `Project.toml` (`nothing` if it
+has none) and `hash` is the SHA-256 of the files of its data directory, so two sessions that load the same
+data agree on it. See [`loaded_libraries`](@ref).
+"""
+struct LoadedLibrary
+    name::String
+    version::Union{Nothing,VersionNumber}
+    hash::String
+end
+
+const _loaded_libraries = Dict{String,LoadedLibrary}()
+
+"""
+    loaded_libraries()
+
+The libraries loaded in this session, sorted by name. `CHESSDatabase` logs them when it writes.
+"""
+loaded_libraries() = sort!(collect(values(_loaded_libraries));by = l -> l.name)
+
+# The hash of every file under the library data directory `root`: relative paths and contents, in path order.
+function _library_hash(root::AbstractString)
+    files = String[]
+    for (dir,_,names) in walkdir(root)
+        append!(files,joinpath.(dir,names))
+    end
+    ctx = SHA.SHA256_CTX()
+    for file in sort!(files)
+        SHA.update!(ctx,codeunits(relpath(file,root)))
+        SHA.update!(ctx,UInt8[0])
+        SHA.update!(ctx,read(file))
+        SHA.update!(ctx,UInt8[0])
+    end
+    bytes2hex(SHA.digest!(ctx))
+end
+
+function _record_library(library::AbstractString,root::AbstractString)
+    v = get(_library_project(root),"version",nothing)
+    version = v isa AbstractString ? tryparse(VersionNumber,v) : nothing
+    _loaded_libraries[String(library)] = LoadedLibrary(String(library),version,_library_hash(root))
+    nothing
+end
+
 # Load the data directories `dirs` (pairs of entry type and directory) of one library. Every file is known
 # before the first is read, so an entry may refer to any other entry of the library.
 function _load_directories(library::AbstractString,dirs)
     context = LoadContext(library)
     order = Tuple{Symbol,String}[]
+    foreach(root -> _record_library(library,root),unique(dirname(dir) for (_,dir) in dirs))
     for (E,dir) in dirs
         _check_schema(dirname(dir),library)
         for file in sort!(filter(f -> endswith(f,".toml"),readdir(dir;join=true)))

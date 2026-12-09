@@ -35,6 +35,8 @@ include("test_encumbered_observation.jl")
 
 include("test_migrate_chemistry.jl")
 
+include("test_definitions.jl")
+
 include("test_reconstruct_contents_ancestor_closure.jl")
 
 include("test_phase0_fixes.jl")
@@ -230,13 +232,14 @@ end
     @test pubchemid(CHESSDatabase.get_species(id_cid)) == 813
     @test CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest ion",1,"K")) == id_cid # same row, with or without the ID
 
-    # a row without an ID takes the ID of a later upload; a different ID is not stored and is warned about
+    # a species is identified by name and charge: a later upload with another PubChem ID is a correction,
+    # which keeps the ID and takes the new definition
     id_fill = CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb"))
     @test ismissing(query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1])
     @test CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb";pubchemid=105153)) == id_fill
     @test query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1] == 105153
-    @test_logs (:warn,r"keeping the stored ID") CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb";pubchemid=1))
-    @test query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1] == 105153
+    @test CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb";pubchemid=1)) == id_fill
+    @test query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1] == 1
 
     # a reagent made of one species keeps that species' ID through upload and reconstruction
     urea_db = Solid("urea_dbtest",60.056u"g/mol",1.34u"g/mL")
@@ -269,7 +272,7 @@ end
     spc2 = CHESSDatabase.get_species(id_spc)
     @test hplus_rt == spc2
     @test hash(hplus_rt) == hash(spc2)
-    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H")) == id_spc # natural-key dedup on the formula
+    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H")) == id_spc # natural-key dedup on name and charge
 
     # a species without a formula round-trips through its stored molecular weight
     legacy_rt = CHESSCore.Species("legacy_rt",1,123.45u"g/mol")
@@ -283,13 +286,12 @@ end
     opaque_rt = CHESSCore.Species("opaque_rt",0,CHESSCore.opaque)
     opaque2 = CHESSDatabase.get_species(CHESSDatabase.get_species_id(opaque_rt))
     @test opaque2 == opaque_rt && CHESSCore.is_opaque(opaque2)
-    @test CHESSDatabase.get_species_id(opaque_rt) != CHESSDatabase.get_species_id(CHESSCore.Species("opaque_rt",0,missing))
+    @test CHESSDatabase.get_species(CHESSDatabase.get_species_id(CHESSCore.Species("opaque_rt",0,missing))) == CHESSCore.Species("opaque_rt",0,missing) # a correction of the same species
 
     # an opaque species keeps its average molecular weight through the database
     opaque_mw_rt = CHESSCore.Species("opaque_mw_rt",0,CHESSCore.opaque(1415.6u"g/mol"))
     opaque_mw2 = CHESSDatabase.get_species(CHESSDatabase.get_species_id(opaque_mw_rt))
     @test opaque_mw2 == opaque_mw_rt && molecular_weight(opaque_mw2) == 1415.6u"g/mol"
-    @test CHESSDatabase.get_species_id(opaque_mw_rt) != CHESSDatabase.get_species_id(opaque_rt)
 
     # a reagent defined by a formula string, and an opaque reagent, round-trip with their dissolutions
     @reagent DBFormulaReagent "db formula reagent" Solid "C6H12O6" 1.2u"g/mL" missing
@@ -307,8 +309,8 @@ end
     @test omreagent == DBOpaqueMassReagent
     @test CHESSCore.dissolution(omreagent) == CHESSCore.dissolution(DBOpaqueMassReagent)
 
-    # same name and charge but a different formula is a different species
-    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H2")) != id_spc
+    # same name and charge with a different formula is the same species, corrected
+    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H2")) == id_spc
 
     # natural-key dedup: re-uploading the identical reagent/chemical/strain reuses the same row
     s_dedup = Solid("dedup_test",137.14u"g/mol",1.35u"g/mL")
