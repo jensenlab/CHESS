@@ -138,7 +138,7 @@ end
     @test line == "display_name = \"Boric Acid\"\nphase = \"solid\"\ndensity = \"1.435 g/mL\"\n\n[composition]\nformula = \"BH3O3\"\npubchemid = 7628\n"
     # the text is a reagent file: it loads as an entry with that composition
     dir = mktempdir()
-    write(joinpath(dir,"boric_acid.toml"),line)
+    write(joinpath(dir,"boric_acid_sample.toml"),line)
     entry = only(CHESSCore.load_directory(CHESSCore.ReagentEntry,dir))
     @test entry.composition.formula == "BH3O3" && entry.composition.pubchemid == 7628 && entry.phase === :solid
 
