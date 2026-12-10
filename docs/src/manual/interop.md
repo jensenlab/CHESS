@@ -26,7 +26,7 @@ julia> ctx = [CHESSCore, CHESSLabConstants];
 
 julia> bottle = build_location(loc"Bottle500mL", "Bottle 1");
 
-julia> deposit!(bottle.children[1,1], 10u"g" * rgt"paba")
+julia> deposit!(bottle[1,1], 10u"g" * rgt"paba")
 
 julia> df_q, units_q = labware_to_df(bottle, "q"; reagent_context=ctx);
 
@@ -35,11 +35,11 @@ julia> df_q
  Row │ labware      name      well    paba
      │ String       String    String  Int64
 ─────┼──────────────────────────────────────
-   1 │ Bottle500mL  Bottle 1  A1         10
+   1 │ Bottle500mL  Bottle 1  1          10
 
 julia> lws_q = df_to_labware(df_q, units_q; reagent_context=ctx);
 
-julia> stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1,1])
+julia> stock(lws_q[1][df_q.well[1]]) == stock(bottle[1,1])
 true
 
 julia> CHESSCore.is_committed(lws_q[1])
@@ -54,7 +54,7 @@ quantity to relate the concentrations to:
 ```jldoctest interop
 julia> bottle2 = build_location(loc"Bottle500mL", "Bottle 2");
 
-julia> deposit!(bottle2.children[1,1], 100u"mL" * rgt"water")
+julia> deposit!(bottle2[1,1], 100u"mL" * rgt"water")
 
 julia> df_vc, units_vc = labware_to_df(bottle2, "vc"; reagent_context=ctx);
 
@@ -63,11 +63,11 @@ julia> df_vc
  Row │ labware      name      well    volume  water
      │ String       String    String  Int64   Float64
 ─────┼────────────────────────────────────────────────
-   1 │ Bottle500mL  Bottle 2  A1         100    100.0
+   1 │ Bottle500mL  Bottle 2  1          100    100.0
 
 julia> lws_vc = df_to_labware(df_vc, units_vc; reagent_context=ctx);
 
-julia> stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1,1])
+julia> stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2[1,1])
 true
 ```
 
@@ -196,9 +196,9 @@ The types add:
   from the product that the name resolves to.
 
 ```jldoctest interop
-julia> root = build_location(loc"Room", "interop root");
+julia> root = build_location("interop root");
 
-julia> child = build_location(loc"Bench", "interop child");
+julia> child = build_location("interop child");
 
 julia> move_into!(root, child)
 

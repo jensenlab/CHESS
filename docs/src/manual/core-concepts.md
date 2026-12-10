@@ -120,7 +120,7 @@ Plate 1 [WP96]
   id: N/A   locked: false   active: true
   parent: (root)
 
-Labware: shape (8, 12), vendor Thermo, catalog n/a
+Labware: shape (8, 12), vendor generic, catalog n/a
 
 Children: 96 total, 0.0% of open slots occupied
   Well: 96

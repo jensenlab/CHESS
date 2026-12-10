@@ -21,7 +21,7 @@ julia> create_db(path);
 
 julia> connect_SQLite(path)
 
-julia> room = generate_location(loc"Room", "Room A");
+julia> room = generate_location("Room A");
 
 julia> CHESSCore.location_id(room)
 1
@@ -32,7 +32,7 @@ It returns a new committed `Location` and leaves `loc` unchanged, because `locat
 and `kind` are immutable fields of every `Location` subtype:
 
 ```jldoctest committing
-julia> eph_root = build_location(loc"Room", "merge test room");
+julia> eph_root = build_location("merge test room");
 
 julia> eph_plate = build_location(loc"WP96", "merge test plate");
 

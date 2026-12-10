@@ -72,7 +72,7 @@ density:
 
 ```jldoctest stocks
 julia> volume_estimate(salt)
-┌ Warning: volume_estimate: density unknown for Sodium Chloride; excluded from the estimate (result is a lower bound)
+┌ Warning: volume_estimate: density unknown for Sodium Chloride; excluded from the estimate (result is a lower bound; warned once per reagent)
 └ @ CHESSCore ...
 0 mL
 ```

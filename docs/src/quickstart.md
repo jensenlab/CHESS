@@ -17,7 +17,7 @@ room:
 ```jldoctest quickstart
 julia> using CHESS
 
-julia> room = build_location(loc"Room", "Main Room");
+julia> room = build_location("Main Room");
 
 julia> plate = build_location(loc"WP96", "Plate 1");
 

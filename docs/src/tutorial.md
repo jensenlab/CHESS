@@ -2,6 +2,7 @@
 
 ```@meta
 DocTestSetup = :(using CHESS)
+DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 This tutorial follows one small experiment from start to finish: setting up a lab, preparing
@@ -36,9 +37,9 @@ a permanent ID. The lab is a room with a bench, an incubator, and a plate reader
 kinds that CHESS already includes:
 
 ```jldoctest tutorial
-julia> room = generate_location(loc"Room", "Room 101");
+julia> room = generate_location("Room 101");
 
-julia> bench = generate_location(loc"Bench", "Bench 1");
+julia> bench = generate_location("Bench 1");
 
 julia> incubator = generate_location(loc"Incubator", "Incubator");
 
@@ -66,7 +67,7 @@ multiplying it by a volume scales it:
 ```jldoctest tutorial
 julia> bottle = build_location(loc"Bottle500mL", "LB bottle");
 
-julia> deposit!(bottle["A1"], 250u"mL" * stock"lb_1000mL")
+julia> deposit!(bottle[1], 250u"mL" * stock"lb_1000mL")
 
 julia> bottle = commit_location!(bottle);
 ```
@@ -76,7 +77,7 @@ The starter culture is 5 mL of LB with 10 mL·OD of *S. mutans* biomass, in a 15
 ```jldoctest tutorial
 julia> tube = build_location(loc"Conical15", "Starter culture");
 
-julia> deposit!(tube["A1"], 5u"mL" * stock"lb_1000mL" + 10u"OD*mL" * org"SMU_UA159")
+julia> deposit!(tube[1], 5u"mL" * stock"lb_1000mL" + 10u"OD*mL" * org"SMU_UA159")
 
 julia> tube = commit_location!(tube);
 
@@ -96,9 +97,9 @@ julia> plate = generate_location(loc"WP96", "Growth plate");
 
 julia> upload(move_into!, bench, plate);
 
-julia> for w in ("A1", "A2", "A3"); upload(transfer!, bottle["A1"], plate[w], 198u"µL"); end
+julia> for w in ("A1", "A2", "A3"); upload(transfer!, bottle[1], plate[w], 198u"µL"); end
 
-julia> inoculations = [upload(transfer!, tube["A1"], plate[w], 2u"µL") for w in ("A1", "A2")];
+julia> inoculations = [upload(transfer!, tube[1], plate[w], 2u"µL") for w in ("A1", "A2")];
 
 julia> stock(plate["A1"])
 200 μL Culture (2 reagent(s))
@@ -127,7 +128,7 @@ incubator's temperature through the location hierarchy:
 ```jldoctest tutorial
 julia> upload(set_attribute!, incubator, attr"Temperature"(37u"°C"));
 
-julia> upload(move_into!, incubator[1], plate);
+julia> upload(move_into!, incubator, plate);
 
 julia> environment(plate["A1"])
 Dict{Symbol, Attribute} with 1 entry:
@@ -143,7 +144,9 @@ Passing `instrument=reader` checks that the reader can record reads and stores w
 took them:
 
 ```jldoctest tutorial
-julia> upload(move_into!, reader[1], plate);
+julia> upload(move_into!, reader, plate);
+┌ Warning: Unknown geometry: the slot has no envelope for slot "plate"; the declared rule decides
+└ @ CHESSCore ...
 
 julia> for (w, od) in (("A1", 0.42), ("A2", 0.39), ("A3", 0.05))
            upload(record_read!, plate[w], read"Absorbance"(od * u"OD"); instrument=reader)
@@ -168,7 +171,7 @@ julia> recorded_before_fix = now();
 
 julia> sleep(1)  # only so that the correction gets a later timestamp in this quick demo
 
-julia> update(transfer!, tube["A1"], plate["A2"], 4u"µL"; replace=get_sequence_id(inoculations[2]));
+julia> update(transfer!, tube[1], plate["A2"], 4u"µL"; replace=get_sequence_id(inoculations[2]));
 ```
 
 `update` also applies the transfer to the in-memory objects it is given, so `plate` and `tube` now

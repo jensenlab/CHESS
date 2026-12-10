@@ -20,9 +20,9 @@ julia> create_db(path);
 
 julia> connect_SQLite(path)
 
-julia> lab = generate_location(loc"Lab", "Lab");
+julia> lab = generate_location("Lab");
 
-julia> bench = generate_location(loc"Bench", "Bench");
+julia> bench = generate_location("Bench");
 
 julia> plate1 = generate_location(loc"WP96", "Plate 1");
 

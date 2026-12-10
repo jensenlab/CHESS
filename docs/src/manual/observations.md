@@ -165,7 +165,7 @@ julia> observation_discrepancies([a2])
  Row │ LedgerID  SequenceID  LocationID  Facet      Key    Predicted  Observed
      │ Int64     Int64       Int64       String     Any    Any        Any
 ─────┼─────────────────────────────────────────────────────────────────────────
-   1 │        4           4          10  component  water  50.0 μL    45.0 μL
+   1 │        4           4           3  component  water  50.0 μL    45.0 μL
 ```
 
 ## Older databases

@@ -2,6 +2,7 @@
 
 ```@meta
 DocTestSetup = :(using CHESS)
+DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 This page describes how [locations](core-concepts.md) move within a hierarchy.
@@ -121,6 +122,8 @@ julia> deck = build_location(loc"BenchDeck", "Deck");
 julia> deck_plate = build_location(loc"WP96", "Plate 2");
 
 julia> move_into!(deck, deck_plate)
+┌ Warning: Unknown geometry: the slot has no envelope for slot "benchtop_1"; the declared rule decides
+└ @ CHESSCore ...
 
 julia> slot(deck_plate)
 "benchtop_1"
