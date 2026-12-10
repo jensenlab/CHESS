@@ -152,7 +152,8 @@ another location do not count.
 
 A real read whose ledger entry is voided (`void!`) or replaced does not count as a read, so it
 leaves the planned read unfinished and the next real read takes its place. A completion that was
-already written stays when its operation is voided later, so that planned read still reads complete.
+already written counts only while its read is not void: voiding the read reopens the planned read,
+and the next real read completes it.
 
 ## Completing an encumbrance
 

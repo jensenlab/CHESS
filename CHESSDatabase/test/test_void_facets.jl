@@ -64,7 +64,7 @@ end
 end
 
 @testset "void!: lock, activity, parent and attribute observations" begin
-    room = generate_location(Room,"vf obs room")
+    room = generate_location("vf obs room")
     plate = generate_location(WP96,"vf obs plate")
     since = get_last_ledger_id()
     before = vf_mark()
@@ -108,7 +108,7 @@ end
 end
 
 @testset "void!: locks" begin
-    room = generate_location(Room,"vf lock room")
+    room = generate_location("vf lock room")
     plate = generate_location(WP96,"vf lock plate")
     other = generate_location(WP96,"vf lock other plate")
     since = get_last_ledger_id()

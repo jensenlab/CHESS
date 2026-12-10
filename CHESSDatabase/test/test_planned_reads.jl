@@ -61,7 +61,7 @@ end
     @test isempty(CHESSDatabase.planned_read_matches([e2],seq0)) # before either read
 end
 
-@testset "planned reads: a voided real read no longer counts; a completion that was written stays" begin
+@testset "planned reads: a voided real read no longer counts; voiding a completing read reopens the planned read" begin
     w = pr_well("pr void")
     p = pr_protocol("pr void")
     e1, e2 = encumber(p,plan_read!,w,Absorbance), encumber(p,plan_read!,w,Absorbance)
@@ -72,9 +72,16 @@ end
     l2 = pr_read(w,2.0)
     @test CHESSDatabase.planned_read_matches([e1,e2]) == Dict(e1=>l2)
     @test complete_planned_reads!(p) == 1
-    update(void!;replace=get_sequence_id(l2)) # voided after completing
+    @test pr_status(p).IsComplete == [true,false]
+    update(void!;replace=get_sequence_id(l2)) # voided after completing: the planned read is open again
     st = pr_status(p)
-    @test st.IsComplete == [true,false] && st.LedgerID[1] == l2
+    @test st.IsComplete == [false,false]
+    @test CHESSDatabase.get_protocol_status([p]).Complete == [0]
+    l3 = pr_read(w,3.0) # the next real read completes it
+    @test CHESSDatabase.planned_read_matches([e1,e2]) == Dict(e1=>l3)
+    @test complete_planned_reads!(p) == 1
+    st = pr_status(p)
+    @test st.IsComplete == [true,false] && st.LedgerID[1] == l3
     @test CHESSDatabase.get_protocol_status([p]).Complete == [1]
 end
 

@@ -4,8 +4,9 @@
 # Completion is by order, not by a stored link: the k-th real read of that read kind on that location completes the k-th
 # planned read of that kind on that location (planned reads in encumbrance order, real reads in ledger order). A real
 # read is matched once. `Reads` holds no planned-time field, so the rule lives here and the matches are computed by
-# query (`planned_read_matches`) or written to `EncumbranceCompletion` (`complete_planned_reads!`). A completion that is
-# written stays when the real read is later voided, so that planned read still reads complete.
+# query (`planned_read_matches`) or written to `EncumbranceCompletion` (`complete_planned_reads!`). Like any completion, a
+# written one counts only while its real read is not void: voiding the read reopens the planned read, and the next real
+# read completes it.
 
 const _encumbered_read_table_statements = (
     """
@@ -59,7 +60,8 @@ end
 """
     planned_read_matches(encumbrance_ids::Vector{<:Integer}, sequence_id=get_last_sequence_id(), time=Dates.now()) -> Dict{Int,Int}
 
-For the planned reads among `encumbrance_ids` that have no completion recorded, the ledger entry of the real read that
+For the planned reads among `encumbrance_ids` that have no completion recorded (a completion whose real read is void is
+not a completion), the ledger entry of the real read that
 completes each, as of `sequence_id` and `time`. The k-th unmatched real read of the read kind on the location (in ledger
 order) completes the k-th unmatched planned read. Real reads already used by a recorded completion are skipped, and a read
 whose entry has been voided or replaced is not a read. Planned reads with no real read yet are absent from the result.
@@ -69,7 +71,7 @@ function planned_read_matches(encumbrance_ids::Vector{<:Integer},sequence_id::In
     (isempty(encumbrance_ids) || !_table_exists("EncumberedReads")) && return matches
     entry = query_join_vector(encumbrance_ids)
     planned = query_db("""SELECT r.EncumbranceID, r.LocationID, r.ReadType FROM EncumberedReads r
-        WHERE r.EncumbranceID IN $entry AND NOT EXISTS (SELECT 1 FROM EncumbranceCompletion c WHERE c.EncumbranceID = r.EncumbranceID)
+        WHERE r.EncumbranceID IN $entry AND NOT EXISTS (SELECT 1 FROM EncumbranceCompletion c WHERE c.EncumbranceID = r.EncumbranceID AND $(_completion_not_void(time)))
         ORDER BY r.EncumbranceID""")
     nrow(planned) == 0 && return matches
     ledger_time = db_time(time)
