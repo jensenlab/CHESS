@@ -256,7 +256,7 @@ Reconstruct labware (and deposited well contents) from a dataframe representatio
 `df` must include the following columns:
 
 - `labware`: name of a registered product (e.g. `"WP96"`), used to look up the product with
-  [`lookup_product`](@ref) and call [`build_location`](@ref).
+  `lookup_product` and call `build_location`.
 - `name`: Name/identifier of the labware instance. Multiple rows may share the same
   `name` (and `labware`) to indicate multiple wells on the same physical item.
 - `well`: Well identifier in row/column form (e.g. `"A1"`, `"H2"`, `"B12"`)
