@@ -90,7 +90,7 @@ tr_real_transfer(src, dst, vol) = (upload(transfer!, src, dst, vol); get_last_le
             @test CHESSDatabase.get_encumbrance_completion(e["a"]).IsComplete == [true]
             update(void!; replace = get_sequence_id(l_a))
             @test states()["a"] == :not_started
-            @test CHESSDatabase.get_encumbrance_completion(e["a"]).IsComplete == [true] # the database still reads it complete
+            @test CHESSDatabase.get_encumbrance_completion(e["a"]).IsComplete == [false] # the database reads it open again too
             @test only(s.state for s in step_progress(pid; sequence_id = seq0, time = time0) if s.step_id == "a") == :not_started
             l_a2 = tr_real_transfer(src[1, 1], dst[1, 1], 100u"µL")
             upload_encumbrance_completion(e["a"][1], l_a2) # a corrected real operation completes it again

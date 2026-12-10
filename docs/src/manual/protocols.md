@@ -334,8 +334,7 @@ compile is detected.
 `step_progress` derives the state of every step from the completion of its instructions: `:not_started`,
 `:partial` (some instructions complete) or `:done`. An instruction is complete when a ledger entry that is not
 voided completes its encumbrance, or when a real read completes a planned read by order. The database's own
-`get_protocol_status` counts a completion whose operation was voided as complete and counts a repeated
-completion row twice, so step progress does not use it. A position (`sequence_id` and `time`) gives the
+`get_protocol_status` counts a repeated completion row twice, so step progress does not use it. A position (`sequence_id` and `time`) gives the
 progress as of an earlier state.
 
 A step that compiles to no instruction, such as a timing hold, has nothing to derive progress from.
