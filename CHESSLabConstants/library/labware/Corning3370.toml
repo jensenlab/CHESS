@@ -18,7 +18,7 @@ corner_radius = "3 mm"
 a1_chamfer = "6 mm"
 [body.source]
 kind = "estimate"
-origin = "footprint of ANSI/SLAS 1-2004; height 14.2 mm is Corning's figure for the 96-well plate family (search-result summary of Corning's dimension sheets), not a sheet for catalog 3370; corner radius 3 mm and the chamfer leg length are estimates; that the plate has the chamfer is stated by Ben (2026-12-02)"
+origin = "length 127.76, width 85.48 and height 14.2 mm measured (Ben David, 2026-12-08); corner radius 3 mm and the chamfer leg length are estimates; that the plate has the chamfer is stated by Ben (2026-12-02)"
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -43,7 +43,7 @@ top_diameter = "6.86 mm"
 height = "10.67 mm"
 [well.source]
 kind = "estimate"
-origin = "capacity 360 µL and working volume up to 75-200 µL are stated on the Corning e-catalog product page 3370; the well shape is estimated: round well, 6.86 mm top and 6.35 mm bottom diameter, 10.67 mm deep (Corning figures for the 96-well flat-bottom group, from a search-result summary of the dimension sheet)"
+origin = "capacity 360 µL and working volume 75-200 µL are stated on the Corning e-catalog product page 3370; round well, 6.86 mm top diameter and 10.67 mm depth measured (Ben David, 2026-12-08); the 6.35 mm bottom diameter could not be measured and is Corning's family figure"
 [materials.body]
 material = "polystyrene"
 [materials.body.source]

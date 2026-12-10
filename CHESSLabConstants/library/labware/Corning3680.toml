@@ -13,12 +13,12 @@ interfaces = ["SBSFootprint"]
 kind = "rounded_box"
 length = "127.76 mm"
 width = "85.48 mm"
-height = "14.22 mm"
+height = "14.2 mm"
 corner_radius = "3 mm"
 a1_chamfer = "6 mm"
 [body.source]
 kind = "estimate"
-origin = "footprint of ANSI/SLAS 1-2004; height 14.22 mm is Corning's figure for the 384-well plate family (search-result summary of Corning's dimension sheets), not a sheet for catalog 3680; corner radius 3 mm and the chamfer leg length are estimates; that the plate has the chamfer is stated by Ben (2026-12-02)"
+origin = "length 127.76, width 85.48 and height 14.2 mm measured (Ben David, 2026-12-08); corner radius and chamfer leg length are estimates"
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -43,7 +43,7 @@ width = "3.63 mm"
 height = "11.56 mm"
 [well.source]
 kind = "estimate"
-origin = "capacity 112 µL and working volume 20-80 µL are stated on the Corning e-catalog product page 3680; the well shape is estimated: square well of 3.63 mm at the top, 11.56 mm deep (Corning figure for the standard 384-well flat-bottom plate from a search-result summary of the dimension sheet; the 2.67 to 2.82 mm bottom figure reported by sources is not modelled, so the box is an upper envelope)"
+origin = "capacity 112 µL from the Corning product listing; square well of 3.63 mm side, 11.56 mm deep and flat, measured (Ben David, 2026-12-08)"
 [materials.body]
 material = "polystyrene"
 [materials.body.source]

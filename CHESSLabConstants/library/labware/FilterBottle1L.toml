@@ -1,25 +1,43 @@
 # Fisherbrand FB12566506: disposable PES vacuum filter unit, 0.20 um, 1000 mL, 90 mm membrane. Stated by the Fisher
-# listing: capacity, membrane, sterile packaging. No outside dimensions were found, so the entry has no body.
+# listing: capacity, membrane, sterile packaging. No outside dimensions were found, so the body is an estimate.
 vendor = "Fisher"
 catalog_number = "FB12566506"
 product_name = "Fisherbrand disposable PES vacuum filter unit, 0.20 um, 1000 mL"
 notes = "A filter funnel on a 1 L receiver bottle. Sits on the bench with tubing to the Mantis HV or Tempest; slotting it is the instruction to connect the tubing."
 interfaces = ["BottleSeat"]
+[body]
+[body.shape]
+kind = "cylinder"
+diameter = "105 mm"
+height = "260 mm"
+[body.source]
+kind = "estimate"
+origin = "outside diameter and height of the filter funnel on its receiver bottle are estimates; no vendor dimensions found and not measured"
 [layout]
 [[layout.slots]]
 name = "1"
-x = "0 mm"
-y = "0 mm"
+x = "52.5 mm"
+y = "52.5 mm"
 fused = true
 [layout.source]
 kind = "estimate"
-origin = "one well, centre at the origin of the body by convention; body not modelled"
+origin = "one well at the axis of the bottle"
 [well]
 capacity = "1000000 µL"
+[well.shape]
+kind = "composite"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "97 mm"
+height = "140 mm"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "33 mm"
+height = "30 mm"
+z = "140 mm"
 [well.source]
-kind = "document"
-document = "Fisher Scientific listing FB12566506 (1000 mL)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity 1000 mL from the Fisher listing; receiver bottle inside dimensions are estimates"
 [supply]
 sterile = true
 [supply.source]

@@ -16,8 +16,9 @@ bottom_diameter = "1 mm"
 top_diameter = "7 mm"
 height = "51 mm"
 [body.source]
-kind = "estimate"
-origin = "typical 200 uL yellow-tip proportions (about 50 mm long, 7 mm outside diameter at the open end, 1 mm at the point); no USA Scientific dimension found"
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
 [layout]
 [[layout.slots]]
 name = "1"

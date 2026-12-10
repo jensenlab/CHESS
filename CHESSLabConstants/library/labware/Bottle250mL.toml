@@ -9,9 +9,9 @@ kind = "cylinder"
 diameter = "70 mm"
 height = "138 mm"
 [body.source]
-kind = "document"
-document = "Fisher Scientific listing FB800250 (diameter 70 mm) and GovSci distributor listing (height 138 mm); not a vendor drawing"
-revision = "retrieved 2026-11"
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
 [layout]
 [[layout.slots]]
 name = "1"
@@ -23,10 +23,20 @@ kind = "estimate"
 origin = "one well at the axis of the bottle"
 [well]
 capacity = "250000 µL"
+[well.shape]
+kind = "composite"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "66 mm"
+height = "80 mm"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "30 mm"
+height = "28.76 mm"
+z = "80 mm"
 [well.source]
-kind = "document"
-document = "Fisher Scientific catalog listing FB800250 (250 mL)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity 250 mL from the Fisher listing; neck length 28.76 mm measured (Ben David, 2026-12-08); inside diameter, inside height below the neck and 30 mm mouth are estimates"
 [materials.body]
 material = "borosilicate_glass"
 [materials.body.source]

@@ -1,16 +1,17 @@
 vendor = "Thermo"
 catalog_number = "339652"
 product_name = "Nunc 50 mL conical sterile polypropylene centrifuge tube, bulk"
-notes = "The overall length of 98.6 mm is stated by the vendor; the diameter is an estimate of about 30 mm (Ben, 2026-11-30), standard for a 50 mL conical."
+notes = "The vendor states an overall length of 98.6 mm; the tube measures 114.12 mm."
 interfaces = ["Conical50Bore"]
 [body]
 [body.shape]
 kind = "cylinder"
 diameter = "30 mm"
-height = "98.6 mm"
+height = "114.12 mm"
 [body.source]
-kind = "estimate"
-origin = "length 98.6 mm stated by the Thermo Fisher page 339652; diameter of about 30 mm estimated as standard for a 50 mL conical tube (Ben, 2026-11-30); not a vendor drawing"
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
 [layout]
 [[layout.slots]]
 name = "1"
@@ -22,10 +23,21 @@ kind = "estimate"
 origin = "one well on the axis of the tube"
 [well]
 capacity = "50000 µL"
+[well.shape]
+kind = "composite"
+[[well.shape.parts]]
+kind = "frustum"
+bottom_diameter = "7 mm"
+top_diameter = "27.5 mm"
+height = "16.75 mm"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "27.5 mm"
+height = "96.35 mm"
+z = "16.75 mm"
 [well.source]
-kind = "document"
-document = "Thermo Fisher product page 339652 (capacity 50 mL)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity from the vendor page; mouth diameter 27.5 mm, inside depth 113.1 mm and cone height 16.75 mm measured (Ben David, 2026-12-08); the 7 mm tip diameter is estimated"
 [materials.body]
 material = "polypropylene"
 [materials.body.source]

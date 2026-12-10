@@ -23,10 +23,20 @@ kind = "estimate"
 origin = "one well at the axis of the bottle"
 [well]
 capacity = "500000 µL"
+[well.shape]
+kind = "composite"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "82 mm"
+height = "100 mm"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "30 mm"
+height = "30 mm"
+z = "100 mm"
 [well.source]
-kind = "document"
-document = "Fisher Scientific catalog listing FB800500 (500 mL)"
-revision = "retrieved 2026-11"
+kind = "estimate"
+origin = "capacity 500 mL from the Fisher listing; inside diameter, height, 30 mm mouth and neck length are estimates"
 [materials.body]
 material = "borosilicate_glass"
 [materials.body.source]

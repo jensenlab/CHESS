@@ -1,10 +1,20 @@
 # Same product as BreakawayPCRPlate: Applied Biosystems MicroAmp TriFlex 3 x 32-well PCR reaction plate A32811
 # (Ben, 2026-11-30). Pourfecto and its Mantis settings refer to this plate by the name brPCR96, so the entry is kept
-# under that name with the data of BreakawayPCRPlate.
+# under that name. It describes the plate in its adapter.
 vendor = "Thermo"
 catalog_number = "A32811"
 product_name = "Applied Biosystems MicroAmp TriFlex 3 x 32-well PCR reaction plate"
-interfaces = ["SBSFootprint", "PCRBlockWell"]
+interfaces = ["SBSFootprint"]
+notes = "Sits in an adapter on deck positions (Ben David, 2026-12-08). The body is the assembly; the bare plate, which goes into thermocycler blocks, is BreakawayPCRPlate."
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "22 mm"
+[body.source]
+kind = "estimate"
+origin = "the plate in its adapter: standard plate footprint; the assembled height of 22 mm is estimated from the bare plate. The bare plate measures 106.37 x 76.09 x 20.85 mm (Ben David, 2026-12-08)"
 [layout]
 [[layout.slots]]
 builder = "grid"
@@ -21,6 +31,11 @@ document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
 revision = "2004"
 [well]
 capacity = "200 µL"
+[well.shape]
+kind = "frustum"
+bottom_diameter = "2.5 mm"
+top_diameter = "5.5 mm"
+height = "15 mm"
 [well.source]
 kind = "estimate"
-origin = "former CHESSLabConstants registry (locations.jl, instruments.jl, occupancy_rules.jl): a lab declaration, not a specification sheet"
+origin = "capacity 200 µL from the former CHESSLabConstants registry; round conical well estimated from a standard 0.2 mL PCR tube"
