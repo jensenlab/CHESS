@@ -188,7 +188,7 @@ julia> CHESSDatabase.get_encumbrance_status(p_id)
 ```
 
 - `get_all_encumbrances(protocol_id)` lists every encumbrance ID in a protocol.
-- `get_encumbrance_completion(encumbrance_ids)` reports whether each is linked to a ledger entry.
+- `get_encumbrance_completion(encumbrance_ids)` reports whether each is linked to a ledger entry that is not void; voiding the entry reopens the encumbrance.
 - `get_all_protocols` and `get_protocol_status` summarize at the protocol level, giving the number
   of completed encumbrances against the total.
 
