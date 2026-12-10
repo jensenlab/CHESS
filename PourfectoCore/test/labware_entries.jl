@@ -2,7 +2,13 @@ import PourfectoCore: LabwareEntry, DirectionUse, MaskRule, resolve_rule, labwar
     suggest_labware_entry, suggest_labware_entries, labware_entry_toml
 
 entry_fields(text) = CHESSCore.Fields("entry.toml",CHESSCore.TOML.parse(text))
-parse_entry(text;name="Cobra_WP96") = CHESSCore.parse_entry(LabwareEntry,name,entry_fields(text))
+# like the loader: parse, then reject any field the parser did not read
+function parse_entry(text;name="Cobra_WP96")
+    fields = entry_fields(text)
+    entry = CHESSCore.parse_entry(LabwareEntry,name,fields)
+    CHESSCore._check_unused(fields)
+    entry
+end
 
 const entry_text = """
 description = "WP96 on the Cobra"
@@ -87,7 +93,7 @@ product(name) = CHESSCore.lookup_entry(CHESSCore.LabwareProduct,name)
         @test isnothing(resolve_rule(without,cobra,wp384,:dispense))
         @test !isnothing(resolve_rule(without,cobra,build_location(loc"WP96","entries_96"),:dispense))
         # a labware with no entry is not operated, whatever its dimensions
-        for k in ("MatrixBox","PCRRack","TipReservoir")
+        for k in ("Reservoir100mL","Reservoir25mL","CultureTube10mL")
             l = build_location(CHESSCore.lookup_product(k),"entries_$k")
             @test !can_operate(cobra,l)
         end
@@ -99,7 +105,7 @@ product(name) = CHESSCore.lookup_entry(CHESSCore.LabwareProduct,name)
 
     @testset "hand-held pipettes use any labware" begin
         for k in ("p200_default","single_channel_default")
-            @test can_operate(head(configurations[k]),build_location(loc"MatrixBox","entries_box"))
+            @test can_operate(head(configurations[k]),build_location(loc"Reservoir100mL","entries_reservoir"))
         end
     end
 

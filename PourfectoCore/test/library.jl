@@ -105,9 +105,9 @@ end
 
     # the mount rotation of the configuration decides the orientation
     for k in ("eight_channel","p1000_8","p100_8","p10_8")
-        @test size(aspirate_channels(head(configurations[k*"_vertical"]))) == (8,1)
-        @test size(aspirate_channels(head(configurations[k*"_horizontal"]))) == (1,8)
-        @test CHESSCore.product(head(configurations[k*"_vertical"])) === CHESSCore.product(head(configurations[k*"_horizontal"]))
+        @test size(aspirate_channels(head(configurations[k*"_vertical_default"]))) == (8,1)
+        @test size(aspirate_channels(head(configurations[k*"_horizontal_default"]))) == (1,8)
+        @test CHESSCore.product(head(configurations[k*"_vertical_default"])) === CHESSCore.product(head(configurations[k*"_horizontal_default"]))
     end
 end
 
