@@ -7,7 +7,8 @@ import ..protocol_grid_labware
 @reagent stsalt "step salt" Solid 58.44u"g/mol" 2.16u"g/mL" 5234
 @reagent stbuffer "step buffer" Solid 120.0u"g/mol" 1.5u"g/mL" 6000
 @reagent stacid "step acid" Liquid 36.46u"g/mol" 1.20u"g/mL" 313
-@organism STEcoli "Escherichia" "coli" "K12"
+CHESSCore.register!(CHESSCore.Taxon("Escherichia_coli";scientific_name="Escherichia coli"))
+CHESSCore.register!(CHESSCore.StrainEntry("STEcoli";taxon="Escherichia_coli",display_name="Escherichia coli K12"))
 @attribute Temperature u"°C"
 @attribute Pressure u"atm"
 @attribute LinearShaking u"Hz"

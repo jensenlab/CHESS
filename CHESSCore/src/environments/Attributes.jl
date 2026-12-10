@@ -47,7 +47,7 @@ Base.show(io::IO,k::AttributeKind) = print(io,"AttributeKind(",k.name,")")
 # identical rationale on ReadKind.deepcopy_internal).
 Base.deepcopy_internal(k::AttributeKind,::IdDict) = k
 
-# per-module registry, mirrors _chemprops/_orgprops
+# per-module registry, mirrors _chemprops
 function _attributekinds(m::Module)
     attrkinds_name = Symbol("#JLIMS_attrkinds")
     if isdefined(m,attrkinds_name)

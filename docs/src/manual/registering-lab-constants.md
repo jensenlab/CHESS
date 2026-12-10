@@ -4,8 +4,9 @@
 DocTestSetup = :(using CHESS)
 ```
 
-Six macros register lab constants: [`@attribute`](@ref), [`@species`](@ref), [`@reagent`](@ref), [`@organism`](@ref), and
-[`@stock`](@ref). Each defines a constant in the calling module and records it in a registry so
+Five macros register lab constants: [`@attribute`](@ref), `@read`, [`@species`](@ref), [`@reagent`](@ref), and
+[`@stock`](@ref). Organisms are not registered by a macro: they are data files (see
+[Organism data files](#Organism-data-files)). Each macro defines a constant in the calling module and records it in a registry so
 that it can be found by name. The pattern follows
 [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units and dimensions
 with `@unit` and `@dimension` and recalls them with `u"..."`. This page describes the shared
@@ -15,7 +16,6 @@ machinery using a small lab module:
 julia> module MyLab
        using CHESS
        @attribute Turbidity u"percent"
-       @organism EC_K12 "Escherichia" "coli" "K-12"
        @reagent ethanol "ethanol" Liquid 46.07u"g/mol" 0.789u"g/mL" 702
        end;
 
@@ -49,13 +49,13 @@ julia> @attribute Turbidity u"percent"
 ERROR: ArgumentError: Attribute kind Turbidity already exists
 ```
 
-[`@organism`](@ref), [`@reagent`](@ref), and [`@species`](@ref) have no such check. Registering a
+[`@reagent`](@ref) and [`@species`](@ref) have no such check. Registering a
 name again with these macros rebinds it to the new value without a warning.
 
 ## Namespaces
 
 A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the six macros exports the names it defines. The constant
+namespace of the loading code. None of the five macros exports the names it defines. The constant
 exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
 paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
 `@rgt_str`, `@org_str`, and `@stock_str`.
@@ -101,7 +101,8 @@ julia> registry_summary([CHESSCore, MyLab]).reagents
 
 With no arguments, `registry_summary()` covers every lab module registered globally. Unlike the
 string macros, it is not limited to modules visible to the caller. The `organisms`, `locations`,
-`attributes`, and `reads` entries come from the central registries. The `reagents`, `species`,
+`attributes`, and `reads` entries come from the central registries. An `organisms` row holds the name,
+display name, taxon, scientific name, parent and aliases of a registered strain. The `reagents`, `species`,
 and `stocks` entries are found by scanning each module's names and filtering by type, because
 reagents and species have no central registry and `stock_recipes` holds only stocks registered
 with `@stock`.
@@ -132,11 +133,10 @@ system, and a test compares the loaded library with it.
 
 ## Generating data files
 
-`CHESSLabConstants` has three functions that help write the data of a lab module. They are used while the module is
+`CHESSLabConstants` has functions that help write the data of a lab module. They are used while the module is
 being written and are not needed to use registered constants. [`register_reagent!`](@ref) and
 [`register_species!`](@ref) return the text of the data file of a constant, ready to save as
-`library/reagents/<label>.toml` or `library/species/<label>.toml`. [`register_organism!`](@ref) returns an
-`@organism` line to paste into the source of the module. None of them registers anything or writes a file.
+`library/reagents/<label>.toml` or `library/species/<label>.toml`. Neither registers anything or writes a file.
 
 For a reagent or a species, the function looks up the elemental formula, molecular weight, and
 density in a local cache. If the cache has no entry, it fetches them from PubChem with
@@ -146,9 +146,7 @@ molar mass, so the weight is derived from atomic masses (see [Reagents & Species
 A species has no density, so the fetched density is discarded. PubChem writes the charge of an ion as a
 suffix of its formula, and `register_species!` removes it after checking that it agrees with the
 charge given. When PubChem's formula cannot be used, because its charge disagrees or it cannot be read
-as an elemental formula, the function warns and the file keeps the stored molar mass. For an
-organism, the function does not look anything up. It records the genus, species, strain, and optional
-ATCC ID and notes in the cache.
+as an elemental formula, the function warns and the file keeps the stored molar mass.
 
 ```julia
 using CHESSLabConstants
@@ -167,9 +165,6 @@ print(register_species!("Na⁺", "Na+", 1, 923))
 # charge = 1
 # formula = "Na"
 # pubchemid = 923
-
-register_organism!("SMU_UA159", "Streptococcus", "mutans", "UA159"; atcc_id = "700610", notes = "wild type")
-# "@organism SMU_UA159 \"Streptococcus\" \"mutans\" \"UA159\""
 ```
 
 PubChem describes the compound of the ID it is given, so the ID must be that of the form actually
@@ -221,3 +216,43 @@ already has an ID, and with `--audit` checks the changed species with `audit_pub
 
 [Database Architecture](db-architecture.md) describes how CHESSDatabase stores the locations and
 stocks built from registered constants.
+
+## Organism data files
+
+The organisms of `CHESSLabConstants` are data files, one TOML file per entry, in three directories of the library:
+`library/taxa/`, `library/strains/` and `library/constructs/`. The file name is the name of the entry, so
+`strains/SMU_UA159.toml` defines the strain `SMU_UA159`, which is recalled with `org"SMU_UA159"`. The library loads
+the directories in that order, and `CHESSLabConstants` then calls `check_organism_registries`, which reports every
+parent, taxon or construct that does not exist and every lineage that loops.
+
+A taxon is a kind of organism and needs a `scientific_name`. It may give an `ncbi_taxon_id`, a `gtdb_name` and
+default `[properties.*]` tables:
+
+```toml
+# library/taxa/Streptococcus_mutans.toml
+scientific_name = "Streptococcus mutans"
+```
+
+A strain is a lab-named organism. It needs a `display_name` and the `taxon` it belongs to, the file name of a taxon.
+It may give a `parent` strain, a free-text `genotype`, the `constructs` it carries, `[[marker]]` tables, `creator`,
+`source`, `notes`, and `[[alias]]` tables. An alias is a `kind` and a `value`, such as a culture collection number,
+and resolves to the strain: `org"700610"` is `org"SMU_UA159"`. A name or alias may identify only one strain.
+
+```toml
+# library/strains/SMU_UA159.toml
+display_name = "Streptococcus mutans UA159"
+taxon = "Streptococcus_mutans"
+
+[[alias]]
+kind = "ATCC"
+value = "700610"
+```
+
+A construct, such as a plasmid, gives a `kind` and optionally a `parent`, `origin`, `host_range`, `sequence` and
+`[[marker]]` tables. Only facts that a source supports are recorded: an unknown property or identifier is left out,
+never given a default. A `[properties.*]` table gives a `value`, an optional `note` and a `[properties.*.source]` table
+in the same format as the sources of other library data. The names and value types of properties are listed in
+`property_kinds`.
+
+To register an organism, add a file to the directory and rebuild the module; there is no code to edit. The fields of
+each entry type are described under `StrainEntry`, `Taxon` and `Construct`.

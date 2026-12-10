@@ -256,11 +256,13 @@ end
         @test r == r2
         @test hash(r) == hash(r2)
     end
-    org = Organism("Streptococcus","mutans","UA159_rt")
+    org = Strain("UA159_rt") # a strain with no registered entry is still a component
     id_org = CHESSDatabase.get_component_id(org)
     org2 = CHESSDatabase.get_component(id_org)
     @test org == org2
     @test hash(org) == hash(org2)
+    @test CHESSDatabase.get_component_id(Strain("UA159_rt")) == id_org # one Strains row per internal name
+    @test nrow(query_db("SELECT * FROM Strains WHERE Name='UA159_rt'")) == 1
 
     hplus_rt = CHESSCore.Species("H+_rt",1,"H")
     id_spc = CHESSDatabase.get_species_id(hplus_rt)
@@ -308,7 +310,7 @@ end
     # same name and charge but a different formula is a different species
     @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H2")) != id_spc
 
-    # natural-key dedup: re-uploading the identical reagent/chemical/organism reuses the same row
+    # natural-key dedup: re-uploading the identical reagent/chemical/strain reuses the same row
     s_dedup = Solid("dedup_test",137.14u"g/mol",1.35u"g/mL")
     id1 = CHESSDatabase.get_component_id(s_dedup)
     id2 = CHESSDatabase.get_component_id(s_dedup)
@@ -325,7 +327,7 @@ end
     id_ap = CHESSDatabase.get_component_id(apostrophe_solid)
     @test CHESSDatabase.get_component(id_ap) == apostrophe_solid
 
-    apostrophe_org = Organism("Strep's","test'genus","str'ain")
+    apostrophe_org = Strain("Strep's test'genus str'ain")
     id_ap_org = CHESSDatabase.get_component_id(apostrophe_org)
     @test CHESSDatabase.get_component(id_ap_org) == apostrophe_org
 
@@ -353,10 +355,10 @@ end
     @test CHESSDatabase.get_component(id_inj) == injection_solid
     @test nrow(query_db("SELECT * FROM Reagents")) > 0 # table was not dropped
 
-    injection_org = Organism("Robert'); DROP TABLE Organisms; --","genus","species")
+    injection_org = Strain("Robert'); DROP TABLE Strains; --")
     id_inj_org = CHESSDatabase.get_component_id(injection_org)
     @test CHESSDatabase.get_component(id_inj_org) == injection_org
-    @test nrow(query_db("SELECT * FROM Organisms")) > 0 # table was not dropped
+    @test nrow(query_db("SELECT * FROM Strains")) > 0 # table was not dropped
 
     @test_nowarn upload(record_read!,main_room,Observation("obs'; DROP TABLE Reads; --"))
 

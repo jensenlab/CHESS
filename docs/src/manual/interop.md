@@ -118,7 +118,7 @@ real one. CHESS logs a warning ("reagent ... not registered") and does not throw
 
 ## Names and objects
 
-Reagents, chemicals, and organisms appear in tables and in dictionaries by name.
+Reagents, species, and strains appear in tables and in dictionaries by name.
 [`reagentparse`](@ref), [`speciesparse`](@ref), and [`orgparse`](@ref) are the functions behind the
 string macros `rgt"..."`, `spc"..."`, and `org"..."`. They take the module or modules to search as a
 keyword, which allows the context to be chosen at run time. The string macro `spc"Na+"` accepts ASCII

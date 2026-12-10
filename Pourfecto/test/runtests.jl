@@ -56,7 +56,7 @@ function all_planned_approx_target(p::Pourcast;kwargs...)
 end
 
 @testset "Planning Concentration (Organism)" begin
-    organism = Organism("Genus","species","strain")
+    organism = Strain("test_strain")
     water = string_to_component("water",Liquid)
     culture = 5u"OD*mL" * organism + 100u"mL" * water
 

@@ -1,0 +1,533 @@
+"""
+    struct Strain <: StockComponent
+
+A lab-named organism: the key of a [`Culture`](@ref)'s biomass entries. A `Strain` holds only its internal
+name (`SMU_UA159`). Everything else known about it (taxon, aliases, parent, genotype, constructs, markers,
+properties) is the [`StrainEntry`](@ref) registered under that name, reached with [`strain_entry`](@ref),
+[`taxon`](@ref), [`aliases`](@ref), [`lineage`](@ref), [`markers`](@ref) and [`property`](@ref). A strain
+with no registered entry is valid: it has no taxon, no markers and no properties.
+
+This mirrors [`Reagent`](@ref) and `ReagentEntry`: the value is cheap to build, copy and use as a
+dictionary key, and the data is loaded from the library.
+
+Look a registered strain up by name or alias with `org"NAME"` ([`@org_str`](@ref)) or [`orgparse`](@ref).
+
+See also: [`StockComponent`](@ref) for the dispatch/gathering ancestor `Strain` shares with [`Reagent`](@ref).
+"""
+struct Strain <: StockComponent
+    name::String
+    Strain(name::AbstractString) = (isempty(strip(name)) && throw(ArgumentError("a strain needs a name")); new(String(name)))
+end
+
+"""
+    Property(value, source; note=missing)
+
+One sourced property of a taxon or strain, such as `growth_temperature`. `value` is an integer, a `Bool`, a
+string or a `Unitful` quantity depending on the property (see [`property_kinds`](@ref)); `source` is the
+`Source` that supports it; `note` is free text, for example the medium a doubling time was measured in.
+"""
+struct Property
+    value::Union{Bool,Int,String,Unitful.AbstractQuantity}
+    source::Source
+    note::Union{Missing,String}
+end
+Property(value,source::Source;note=missing) = Property(value,source,note)
+
+"""
+    Marker(confers, concentration, location)
+
+A selectable marker a strain or construct carries. `confers` says what it confers (`"spectinomycin
+resistance"`, `"cysteine auxotrophy"`), `concentration` is the working concentration of the selective agent
+(`missing` if not stated), and `location` is `"chromosome"` or the name of the [`Construct`](@ref) that
+carries it.
+"""
+struct Marker
+    confers::String
+    concentration::Union{Missing,Unitful.Quantity}
+    location::String
+end
+
+"""
+    Alias(kind, value)
+
+An alternative identifier of a strain: a culture collection number (`kind = "ATCC"`), a registry ID
+(`"Cellosaurus"`) or a lab shorthand. Every alias resolves to its strain through [`orgparse`](@ref).
+"""
+struct Alias
+    kind::String
+    value::String
+end
+
+"""
+    property_kinds
+
+The properties a taxon or strain may carry, mapped to the kind of value each takes: `:level` (an integer from
+1 to 4), `:bool`, `:text`, `:temperature` and `:time` (a quantity written as a string with a unit, such as
+`"37 °C"` or `"45 min"`).
+
+| property | kind | on |
+|---|---|---|
+| `biosafety_level` | `:level` | taxon, strain |
+| `risk_group` | `:level` | taxon, strain |
+| `recombinant` | `:bool` | strain |
+| `growth_temperature` | `:temperature` | taxon, strain |
+| `atmosphere` | `:text` | taxon, strain |
+| `media` | `:text` | taxon, strain |
+| `doubling_time` | `:time` | taxon, strain |
+"""
+const property_kinds = Dict{Symbol,Symbol}(
+    :biosafety_level => :level,
+    :risk_group => :level,
+    :recombinant => :bool,
+    :growth_temperature => :temperature,
+    :atmosphere => :text,
+    :media => :text,
+    :doubling_time => :time,
+)
+const _strain_only_properties = (:recombinant,)
+
+function _read_property_value(g::Fields,key::AbstractString,kind::Symbol)
+    if kind === :level
+        v = read_integer(g,"value";required=true)
+        1 <= v <= 4 || fail(g,"value","$key must be from 1 to 4, got $v")
+        v
+    elseif kind === :bool
+        v = _take(g,"value")
+        v isa Bool || fail(g,"value","must be true or false, got $(repr(v))")
+        v
+    elseif kind === :text
+        read_string(g,"value")
+    elseif kind === :temperature
+        read_quantity(g,"value",u"K";required=true)
+    elseif kind === :time
+        read_quantity(g,"value",u"s";required=true)
+    end
+end
+
+# The `[properties.<name>]` tables of a taxon or strain file. Each is a value group: its `value`, an optional
+# `note`, and a `[properties.<name>.source]` table.
+function _read_properties(r::Fields;strain::Bool)
+    t = read_table(r,"properties")
+    t === missing && return Dict{Symbol,Property}()
+    out = Dict{Symbol,Property}()
+    for key in sort!(collect(keys(t.table)))
+        sym = Symbol(key)
+        haskey(property_kinds,sym) || fail(t,key,"unknown property; the properties are $(join(sort!(string.(keys(property_kinds))),", "))")
+        !strain && sym in _strain_only_properties && fail(t,key,"$key applies to a strain, not a taxon")
+        g = read_group(t,key)
+        value = _read_property_value(g.fields,key,property_kinds[sym])
+        note = read_string(g.fields,"note";required=false)
+        out[sym] = Property(value,g.source,note)
+    end
+    out
+end
+
+function _read_markers(r::Fields;location::AbstractString)
+    tables = read_tables(r,"marker")
+    tables === missing && return Marker[]
+    map(tables) do t
+        Marker(read_string(t,"confers"),read_quantity(t,"concentration",u"g/L"),
+            coalesce(read_string(t,"location";required=false),String(location)))
+    end
+end
+
+"""
+    Taxon
+
+The data-file form of a kind of organism, such as *Streptococcus mutans*: one file in a library's `taxa/`
+directory, named by the label strains refer to it by (`Streptococcus_mutans.toml`). The counterpart of
+`SpeciesEntry` for organisms.
+
+```toml
+scientific_name = "Streptococcus mutans"
+ncbi_taxon_id = 1309          # optional
+gtdb_name = "..."             # optional; the Genome Taxonomy Database name where it differs from NCBI
+
+[properties.growth_temperature]
+value = "37 °C"
+[properties.growth_temperature.source]
+kind = "document"
+document = "ATCC 700610 product sheet"
+revision = "retrieved 2026-12"
+```
+
+A taxon's properties are the defaults of its strains; see [`property`](@ref). An isolate with no formal species
+attaches to the lowest rank that exists, such as a genus.
+"""
+struct Taxon <: RegistryEntry
+    name::String
+    scientific_name::String
+    ncbi_taxon_id::Union{Missing,Int}
+    gtdb_name::Union{Missing,String}
+    properties::Dict{Symbol,Property}
+end
+
+registry_name(::Type{Taxon}) = :taxa
+
+Taxon(name::AbstractString;scientific_name::AbstractString=name,ncbi_taxon_id=missing,gtdb_name=missing,
+    properties=Dict{Symbol,Property}()) = Taxon(String(name),String(scientific_name),ncbi_taxon_id,gtdb_name,properties)
+
+function parse_entry(::Type{Taxon},name::String,r::Fields)
+    Taxon(name,read_string(r,"scientific_name"),read_integer(r,"ncbi_taxon_id"),
+        read_string(r,"gtdb_name";required=false),_read_properties(r;strain=false))
+end
+
+"""
+    Construct
+
+The data-file form of a DNA construct such as a plasmid: one file in a library's `constructs/` directory.
+
+```toml
+kind = "plasmid"
+parent = "pRW17"              # optional: the construct it was made from
+origin = "pDL278"             # optional
+host_range = "Gram-positive and Gram-negative"   # optional
+sequence = "sequences/pRW18.gb"                  # optional path or accession of the sequence file
+notes = "..."                                    # optional
+
+[[marker]]
+confers = "spectinomycin resistance"
+concentration = "400 µg/mL"                      # optional
+```
+
+The markers of a construct have the construct's name as their location. `sequence` is a link; the sequence is
+not held in the entry.
+"""
+struct Construct <: RegistryEntry
+    name::String
+    kind::String
+    parent::Union{Missing,String}
+    origin::Union{Missing,String}
+    host_range::Union{Missing,String}
+    sequence::Union{Missing,String}
+    markers::Vector{Marker}
+    notes::Union{Missing,String}
+end
+
+registry_name(::Type{Construct}) = :constructs
+
+function parse_entry(::Type{Construct},name::String,r::Fields)
+    Construct(name,read_string(r,"kind"),read_string(r,"parent";required=false),read_string(r,"origin";required=false),
+        read_string(r,"host_range";required=false),read_string(r,"sequence";required=false),
+        _read_markers(r;location=name),read_string(r,"notes";required=false))
+end
+
+function validate(c::Construct)
+    for m in c.markers
+        m.location == c.name || throw(ArgumentError("construct \"$(c.name)\" has a marker located at \"$(m.location)\"; a construct's markers sit on the construct"))
+    end
+    ismissing(c.parent) || c.parent != c.name || throw(ArgumentError("construct \"$(c.name)\" is its own parent"))
+    nothing
+end
+
+"""
+    StrainEntry
+
+The data-file form of a [`Strain`](@ref): one file in a library's `strains/` directory, named by the strain's
+internal name (`SMU_UA159.toml`).
+
+```toml
+display_name = "Streptococcus mutans UA159"
+taxon = "Streptococcus_mutans"       # a taxa/ file
+parent = "SMU_UA159"                 # optional: the strain it was derived from
+genotype = "S3: P255-mScarlet"       # optional free-text description of the genome modifications
+constructs = ["pRW18"]               # optional: constructs/ files the strain carries
+creator = "RMW"                      # optional
+source = "J. Merritt (OHSU)"         # optional: where the strain came from
+notes = "..."                        # optional
+
+[[alias]]
+kind = "ATCC"
+value = "700610"
+
+[[marker]]                           # markers not carried by a construct
+confers = "spectinomycin resistance"
+concentration = "400 µg/mL"
+location = "chromosome"              # optional; "chromosome" by default
+
+[properties.recombinant]
+value = true
+[properties.recombinant.source]
+kind = "document"
+document = "Strains.xlsx"
+revision = "retrieved 2026-12"
+```
+
+Markers are not inherited through `parent`: a strain lists the markers it has. See [`markers`](@ref).
+"""
+struct StrainEntry <: RegistryEntry
+    name::String
+    display_name::String
+    taxon::String
+    parent::Union{Missing,String}
+    genotype::Union{Missing,String}
+    constructs::Vector{String}
+    markers::Vector{Marker}
+    aliases::Vector{Alias}
+    creator::Union{Missing,String}
+    source::Union{Missing,String}
+    notes::Union{Missing,String}
+    properties::Dict{Symbol,Property}
+end
+
+registry_name(::Type{StrainEntry}) = :strains
+
+# For entries built in code (tests, scripts) rather than read from a file; `taxon` must be registered.
+StrainEntry(name::AbstractString;taxon::AbstractString,display_name::AbstractString=name,parent=missing,genotype=missing,
+    constructs=String[],markers=Marker[],aliases=Alias[],creator=missing,source=missing,notes=missing,
+    properties=Dict{Symbol,Property}()) =
+    StrainEntry(String(name),String(display_name),String(taxon),parent,genotype,constructs,markers,aliases,creator,source,notes,properties)
+
+function parse_entry(::Type{StrainEntry},name::String,r::Fields)
+    alias_tables = read_tables(r,"alias")
+    aliases = alias_tables === missing ? Alias[] : [Alias(read_string(t,"kind"),read_string(t,"value")) for t in alias_tables]
+    StrainEntry(name,read_string(r,"display_name"),read_string(r,"taxon"),read_string(r,"parent";required=false),
+        read_string(r,"genotype";required=false),read_strings(r,"constructs"),_read_markers(r;location="chromosome"),aliases,
+        read_string(r,"creator";required=false),read_string(r,"source";required=false),read_string(r,"notes";required=false),
+        _read_properties(r;strain=true))
+end
+
+function validate(e::StrainEntry)
+    try
+        lookup_entry(Taxon,e.taxon)
+        foreach(c -> lookup_entry(Construct,c),e.constructs)
+    catch err
+        err isa UnknownEntryError || rethrow()
+        throw(ArgumentError("strain \"$(e.name)\": "*sprint(showerror,err)))
+    end
+    ismissing(e.parent) || e.parent != e.name || throw(ArgumentError("strain \"$(e.name)\" is its own parent"))
+    for m in e.markers
+        (m.location == "chromosome" || m.location in e.constructs) ||
+            throw(ArgumentError("strain \"$(e.name)\": a marker is located at \"$(m.location)\", which is neither \"chromosome\" nor one of its constructs"))
+    end
+    taken = Dict{String,String}() # identifier => the strain that owns it
+    for other in values(registry(StrainEntry).entries)
+        other.name == e.name && continue
+        taken[other.name] = other.name
+        for a in other.aliases
+            taken[a.value] = other.name
+        end
+    end
+    for id in vcat([e.name],[a.value for a in e.aliases])
+        owner = get(taken,id,nothing)
+        owner === nothing || throw(ArgumentError("\"$id\" already identifies the strain \"$owner\"; names and aliases must be unique"))
+    end
+    nothing
+end
+
+"""
+    strain_value(entry::StrainEntry) -> Strain
+
+The [`Strain`](@ref) a [`StrainEntry`](@ref) describes.
+"""
+strain_value(e::StrainEntry) = Strain(e.name)
+
+"""
+    check_organism_registries()
+
+Check the references between registered taxa, constructs and strains that cannot be checked as each entry
+loads, because an entry may refer to another of its own registry that loads later: every `parent` of a
+construct or strain exists, no lineage loops, and every strain's construct and taxon exist. Throws
+`ArgumentError` listing every problem. A loader calls it once after loading a library.
+"""
+function check_organism_registries()
+    problems = String[]
+    constructs = registry(Construct).entries
+    strains = registry(StrainEntry).entries
+    for (set,label) in ((constructs,"construct"),(strains,"strain"))
+        for (n,e) in set
+            ismissing(e.parent) && continue
+            haskey(set,e.parent) || push!(problems,"$label \"$n\" has parent \"$(e.parent)\", which is not registered")
+        end
+        for n in keys(set)
+            seen = Set{String}()
+            cur = n
+            while haskey(set,cur) && !ismissing(set[cur].parent)
+                cur in seen && (push!(problems,"the lineage of $label \"$n\" loops through \"$cur\""); break)
+                push!(seen,cur)
+                cur = set[cur].parent
+            end
+        end
+    end
+    for (n,e) in strains
+        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered")
+        for c in e.constructs
+            haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered")
+        end
+    end
+    isempty(problems) || throw(ArgumentError("organism registries are inconsistent:\n  "*join(sort!(unique(problems)),"\n  ")))
+    nothing
+end
+
+# --- looking strains up -------------------------------------------------------------------------------------
+
+"""
+    strain_entry(s::Strain) -> Union{StrainEntry,Nothing}
+
+The registered [`StrainEntry`](@ref) of `s`, or `nothing` for a strain that is not registered.
+"""
+strain_entry(s::Strain) = get(registry(StrainEntry).entries,s.name,nothing)
+
+"""
+    find_strain(identifier) -> Strain
+
+The registered strain whose name or alias is `identifier`. Throws `ArgumentError`, with the closest names,
+when there is none.
+"""
+function find_strain(identifier::AbstractString)
+    entries = registry(StrainEntry).entries
+    haskey(entries,identifier) && return Strain(identifier)
+    for e in values(entries), a in e.aliases
+        a.value == identifier && return Strain(e.name)
+    end
+    candidates = sort!(collect(keys(entries)))
+    close = filter(c -> StringDistances.compare(String(identifier),c,StringDistances.Levenshtein()) >= 0.5,candidates)
+    hint = isempty(close) ? "" : "\nDid you mean: $(join(first(close,4),", "))?"
+    throw(ArgumentError("no strain is registered with the name or alias \"$identifier\"$hint"))
+end
+
+"""
+    orgparse(str; org_context=nothing)
+
+The registered [`Strain`](@ref) named or aliased by `str`, ignoring surrounding whitespace and parentheses.
+The non-macro form of [`@org_str`](@ref). Strains are registered in one place, so `org_context` is accepted
+for compatibility with the other `*parse` functions and has no effect.
+"""
+function orgparse(str::AbstractString;org_context=nothing)
+    s = strip(str)
+    while startswith(s,"(") && endswith(s,")")
+        s = strip(s[2:end-1])
+    end
+    find_strain(s)
+end
+
+"""
+    @org_str(identifier)
+
+String macro to recall a registered [`Strain`](@ref) by name or alias, for example `org"SMU_UA159"` or
+`org"ATCC 700610"`. The lookup runs when the expression is evaluated, so the strain must already be
+registered by then. Throws `ArgumentError` if none matches.
+
+See also: [`orgparse`](@ref) for the non-macro form.
+"""
+macro org_str(identifier)
+    :($(GlobalRef(CHESSCore,:orgparse))($identifier))
+end
+
+# --- reading what is known about a strain -------------------------------------------------------------------
+
+"""
+    taxon(s::Strain) -> Union{Taxon,Nothing}
+    taxon(e::StrainEntry) -> Taxon
+
+The [`Taxon`](@ref) of a strain, or `nothing` when the strain is not registered.
+"""
+taxon(e::StrainEntry) = lookup_entry(Taxon,e.taxon)
+function taxon(s::Strain)
+    e = strain_entry(s)
+    e === nothing ? nothing : taxon(e)
+end
+
+"""
+    aliases(s::Strain) -> Vector{Alias}
+
+The aliases of a registered strain; empty when it is not registered.
+"""
+function aliases(s::Strain)
+    e = strain_entry(s)
+    e === nothing ? Alias[] : e.aliases
+end
+
+"""
+    parent_strain(s::Strain) -> Union{Strain,Nothing}
+
+The strain `s` was derived from, or `nothing`.
+"""
+function parent_strain(s::Strain)
+    e = strain_entry(s)
+    (e === nothing || ismissing(e.parent)) ? nothing : Strain(e.parent)
+end
+
+"""
+    lineage(s::Strain) -> Vector{Strain}
+
+`s` followed by its parent, its parent's parent and so on to the root. Throws `ArgumentError` if the lineage
+loops.
+"""
+function lineage(s::Strain)
+    out = [s]
+    cur = parent_strain(s)
+    while cur !== nothing
+        cur in out && throw(ArgumentError("the lineage of strain \"$(s.name)\" loops through \"$(cur.name)\""))
+        push!(out,cur)
+        cur = parent_strain(cur)
+    end
+    out
+end
+
+"""
+    genotype(s::Strain) -> Union{String,Missing}
+
+The free-text description of the genome modifications of a registered strain, or `missing`.
+"""
+function genotype(s::Strain)
+    e = strain_entry(s)
+    e === nothing ? missing : e.genotype
+end
+
+"""
+    constructs(s::Strain) -> Vector{Construct}
+
+The [`Construct`](@ref)s a registered strain carries; empty when it is not registered.
+"""
+function constructs(s::Strain)
+    e = strain_entry(s)
+    e === nothing ? Construct[] : [lookup_entry(Construct,c) for c in e.constructs]
+end
+
+"""
+    markers(s::Strain) -> Vector{Marker}
+    markers(c::Construct) -> Vector{Marker}
+
+The markers of a strain: those its constructs declare followed by its own explicit markers. They are not
+inherited from the parent strain, since an edit can remove a marker the parent carried. A strain that is not
+registered has none.
+"""
+markers(c::Construct) = c.markers
+function markers(s::Strain)
+    e = strain_entry(s)
+    e === nothing && return Marker[]
+    vcat([markers(lookup_entry(Construct,c)) for c in e.constructs]...,e.markers)
+end
+
+"""
+    property(x, key::Symbol) -> Union{Property,Missing}
+
+The [`Property`](@ref) `key` (see [`property_kinds`](@ref)) of a strain, taxon or strain entry. A strain's own
+value overrides its taxon's; the result is `missing` when neither states it. Properties are never defaulted.
+"""
+property(t::Taxon,key::Symbol) = get(t.properties,key,missing)
+function property(e::StrainEntry,key::Symbol)
+    haskey(property_kinds,key) || throw(ArgumentError("unknown property :$key"))
+    haskey(e.properties,key) ? e.properties[key] : property(taxon(e),key)
+end
+function property(s::Strain,key::Symbol)
+    e = strain_entry(s)
+    if e === nothing
+        haskey(property_kinds,key) || throw(ArgumentError("unknown property :$key"))
+        return missing
+    end
+    property(e,key)
+end
+
+"""
+    name(s::Strain)
+
+The display name of a strain: its entry's `display_name` when registered, otherwise its internal name.
+"""
+function name(s::Strain)
+    e = strain_entry(s)
+    e === nothing ? s.name : e.display_name
+end
+
+Base.show(io::IO,s::Strain) = print(io,s.name)

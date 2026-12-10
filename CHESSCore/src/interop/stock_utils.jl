@@ -45,7 +45,7 @@ Infer a `StockComponent` from `str` and the dimension of `unit` -- used by the "
 format, where a column's identity has to be guessed from its unit when it isn't otherwise
 registered. Tries `reagentparse(str)` first; on failure, dispatches on `unit`'s dimension: a bare
 `OD` dimension (vc's organism "concentration") or a `Biomass` dimension (`OD*Volume`, q's organism
-quantity) both delegate to [`string_to_component(str,::Type{Organism})`](@ref); mass/molarity/
+quantity) both delegate to [`string_to_component(str,::Type{Strain})`](@ref); mass/molarity/
 density/amount dimensions assume an unregistered `Solid`; dimensionless/volume dimensions assume an
 unregistered `Liquid`.
 """
@@ -57,7 +57,7 @@ function string_to_component(str::AbstractString,unit::Unitful.Units;reagent_con
     end
     if dimension(unit) == dimension(u"OD*mL") || dimension(unit) == dimension(u"OD")
         # an organism's OD-based "concentration" in vc format, or its Biomass in q format
-        return string_to_component(str, Organism; org_context=org_context, kwargs...)
+        return string_to_component(str, Strain; org_context=org_context, kwargs...)
     elseif unit isa Unitful.DensityUnits || unit isa Unitful.MassUnits || unit isa Unitful.AmountUnits || unit isa Unitful.MolarityUnits
         # a solid mass concentration in vc format or a mass in q format
         @warn("reagent $str not registered. parsing $str assuming it is a chemical. No chemical properties known.")
@@ -72,23 +72,21 @@ end
 """
     string_to_component(str::AbstractString, chem_type::Type{<:Reagent};
                         reagent_context=CHESSCore, kwargs...) -> Reagent
-    string_to_component(str::AbstractString, ::Type{Organism};
-                        org_context=CHESSCore, kwargs...) -> Organism
+    string_to_component(str::AbstractString, ::Type{Strain}; kwargs...) -> Strain
 
-Convert a string into a `Reagent` or `Organism` instance.
+Convert a string into a `Reagent` or `Strain` instance.
 
 The `Reagent` method first attempts to parse `str` using `CHESSCore.reagentparse`, which may
 return a registered reagent object from `reagent_context`. If parsing fails, it
 emits a warning and falls back to constructing a new reagent of type `chem_type`
 using `str` as the identifier/name and `missing` for unknown properties.
 
-The `Organism` method first attempts `CHESSCore.orgparse` (`org_context`); if that fails, it
-emits a warning and falls back to splitting `str` into `"genus species strain"` form -- errors if
-`str` doesn't have exactly three space-separated parts, since (unlike `Reagent`) `Organism` has no
-`missing`-tolerant fields to build a permissive fallback from a single unstructured string.
+The `Strain` method first attempts `CHESSCore.orgparse`, which resolves a registered strain name or alias.
+If that fails, it emits a warning and returns an unregistered `Strain(str)`, which has no taxon, markers or
+properties, like the permissive `Reagent` fallback.
 
 # Arguments
-- `str::AbstractString`: The reagent/organism identifier to parse (e.g., a registered name,
+- `str::AbstractString`: The reagent/strain identifier to parse (e.g., a registered name,
   alias, or other parseable representation).
 - `chem_type::Type{<:Reagent}`: Concrete `Reagent` subtype to instantiate if
   `str` is not registered / cannot be parsed.
@@ -96,20 +94,17 @@ emits a warning and falls back to splitting `str` into `"genus species strain"` 
 # Keyword Arguments
 - `reagent_context=CHESSCore`: Module or list of modules to search for registered
   reagents during parsing (forwarded to `reagentparse`).
-- `org_context=CHESSCore`: Module or list of modules to search for registered
-  organisms during parsing (forwarded to `orgparse`).
+- `org_context`: accepted and ignored. Strains are registered in one place, not in lab modules.
 
 # Returns
 - A `Reagent` object. If `reagentparse` succeeds, the parsed/registered object is
   returned; otherwise, a new `chem_type(str, missing, missing)` is returned.
-- An `Organism` object. If `orgparse` succeeds, the parsed/registered object is returned;
-  otherwise, `str` is split into `Organism(genus, species, strain)`.
+- A `Strain` object: the registered strain if `orgparse` succeeds, otherwise `Strain(str)`.
 
 # Notes
-The `Reagent` method is intentionally permissive: unknown reagents do not error, but are
-treated as reagents with unspecified properties (`missing`), which may affect
-downstream calculations that require those properties. The `Organism` method is not --
-an unregistered, malformed organism string errors rather than guessing.
+The fallbacks are intentionally permissive: unknown reagents and strains do not error, but are
+treated as components with unspecified properties, which may affect downstream calculations that
+require those properties.
 
 See also: [`component_to_string`](@ref)
 
@@ -123,30 +118,30 @@ function string_to_component(str::AbstractString,chem_type::Type{<:Reagent};reag
     return chem_type(str,missing,missing)
 end
 
-function string_to_component(str::AbstractString, ::Type{Organism}; org_context=CHESSCore, kwargs...)
+function string_to_component(str::AbstractString, ::Type{Strain}; kwargs...)
     try
-        return orgparse(str; org_context=org_context)
-    catch
+        return orgparse(str)
+    catch e
+        e isa ArgumentError || rethrow()
     end
-    @warn("organism $str not registered. parsing $str assuming \"genus species strain\" form.")
-    parts = split(str)
-    length(parts) == 3 || error("cannot parse organism \"$str\" -- not registered and not in \"genus species strain\" form")
-    return Organism(parts[1], parts[2], parts[3])
+    @warn("strain $str not registered. Using an unregistered strain named $str. No taxon, markers or properties known.")
+    return Strain(str)
 end
 
 
 
 """
     component_to_string(r::CHESSCore.Reagent; reagent_context=CHESSCore, kwargs...) -> String
-    component_to_string(o::CHESSCore.Organism; org_context=CHESSCore, kwargs...) -> String
+    component_to_string(o::CHESSCore.Strain; kwargs...) -> String
 
-Convert a `CHESSCore.Reagent` or `CHESSCore.Organism` into a stable string identifier.
+Convert a `CHESSCore.Reagent` or `CHESSCore.Strain` into a stable string identifier.
 
-Returns the *registered symbol* for the argument (via [`symbol`](@ref)) when it can be found in
-`reagent_context`/`org_context` — this is useful because a registered component's display name
-(`CHESSCore.name(x)`) is not necessarily the same string that [`reagentparse`](@ref)/[`orgparse`](@ref)
-expect to resolve it. If not found (e.g. an ad hoc reagent/organism built on the fly), falls back
-to `CHESSCore.name(x)`, which is sufficient to reconstruct such components.
+For a reagent, returns the *registered symbol* of the argument (via [`symbol`](@ref)) when it can be found in
+`reagent_context` — this is useful because a registered component's display name
+(`CHESSCore.name(x)`) is not necessarily the same string that [`reagentparse`](@ref) expects to resolve
+it. If not found (e.g. an ad hoc reagent built on the fly), falls back to `CHESSCore.name(x)`, which is
+sufficient to reconstruct such components. For a strain, returns its internal name, which
+[`orgparse`](@ref) resolves; `org_context` is accepted and ignored.
 
 See also: [`string_to_component`](@ref)
 """
@@ -159,21 +154,14 @@ function component_to_string(r::CHESSCore.Reagent; reagent_context=CHESSCore,kwa
     end
 end
 
-function component_to_string(o::CHESSCore.Organism; org_context=CHESSCore, kwargs...)
-    try
-        return string(symbol(o; context=org_context))
-    catch e
-        e isa ArgumentError || rethrow()
-        return name(o)
-    end
-end
+component_to_string(o::CHESSCore.Strain; kwargs...) = o.name
 
 
 ## Stock queries
 """
     concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
     concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Liquid)
-    concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Organism)
+    concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
 
 Return the concentration of an ingredient relative to the stock's own total (`CHESSCore.quantity(stock)`)
 via [`_relative_amount`](@ref) — a mass for `Mixture`, a volume for `Solution`/`Culture`. This is what
@@ -184,7 +172,7 @@ g/mL). Not `volume_estimate` -- that's a different, only-partially-defined physi
 used elsewhere (`Well.jl` capacity checks, `pH`), not the right denominator for a relative
 concentration.
 
-For an `Organism`, [`Biomass`](@ref)'s dimension (`OD*Volume`) never matches the volume total's, so
+For an `Strain`, [`Biomass`](@ref)'s dimension (`OD*Volume`) never matches the volume total's, so
 this always takes the cross-dimension branch and returns a plain `Biomass/total` ratio in `OD` --
 i.e. the culture's current, on-demand-derived optical density, never a stored value.
 """
@@ -205,7 +193,7 @@ function concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Liquid)
     return _relative_amount(get(liquids(stock),ingredient,0u"mL"),total)
 end
 
-function concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Organism)
+function concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
     total = CHESSCore.quantity(stock)
     ismissing(total) && return 0*u"OD"
     return _relative_amount(get(organisms(stock),ingredient,0u"OD*mL"),total)
@@ -216,7 +204,7 @@ end
 """
     quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
     quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Liquid)
-    quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Organism)
+    quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
 
 Return the quantity of an ingredient in a stock using the preferred units for that ingredient (an
 organism's [`Biomass`](@ref) in `OD*mL`).
@@ -244,7 +232,7 @@ function quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Liquid)
     end
 end
 
-function quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Organism)
+function quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
     if ingredient in stock
         return uconvert(u"OD*mL",organisms(stock)[ingredient])
     else
@@ -275,7 +263,7 @@ end
     all_components(stock::Stock) -> Vector{<:StockComponent}
     all_components(stocks::Vector{<:Stock}) -> Vector{<:StockComponent}
 
-Like [`all_reagents`](@ref), but also includes any [`Organism`](@ref)s present -- gathers every
+Like [`all_reagents`](@ref), but also includes any [`Strain`](@ref)s present -- gathers every
 [`StockComponent`](@ref) (reagent or organism) a `Stock` (or collection of `Stock`s) contains.
 `all_reagents` itself is unchanged and remains organism-blind; use `all_components` wherever
 organisms should participate in the enumeration.
@@ -324,7 +312,7 @@ end
 
 Like [`reagent_df`](@ref), but gathers via [`all_components`](@ref) instead of [`all_reagents`](@ref),
 so organisms are included as columns alongside reagents (`measure` -- `concentration` or `quantity`
--- already has `Organism` methods).
+-- already has `Strain` methods).
 """
 function component_df(stocks::Vector{<:CHESSCore.Stock};measure::Function=concentration,kwargs...)
     ingredients = all_components(stocks)
