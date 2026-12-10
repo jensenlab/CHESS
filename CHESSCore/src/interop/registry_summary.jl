@@ -7,7 +7,7 @@ Assemble every registered constant across `context` (a `Module` or list of `Modu
 category: `reagents`, `species`, `organisms`, `locations`, `attributes`, `reads`, `stocks`.
 
 `organisms`/`locations`/`attributes`/`reads` are read directly from CHESSCore's central registries
-(the strain registry/[`products`](@ref)/[`attribute_kinds`](@ref)/[`read_kinds`](@ref)), which
+(the strain registry, the labware and instrument product registries, [`attribute_kinds`](@ref) and [`read_kinds`](@ref)), which
 already hold everything needed. `reagents`/`species` have no such registry, and `stocks`'
 registry ([`stock_recipes`](@ref)) only reflects `Stock`s explicitly registered via
 [`@stock`](@ref) -- so like [`symbol`](@ref)'s own reverse lookup, all three are instead found here

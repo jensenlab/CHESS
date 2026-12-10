@@ -6,5 +6,5 @@ manual chapters.
 
 ```@autodocs
 Modules = [CHESS.CHESSCore]
-Pages = ["stocks/Composition.jl", "stocks/AcidBase.jl"]
+Pages = ["stocks/Composition.jl", "stocks/AcidBase.jl", "stocks/ChemistryData.jl"]
 ```

@@ -68,7 +68,7 @@ julia> is_blocking(factor)
 true
 ```
 
-Registering a name that is already taken raises a [`DuplicateRegistrationError`](@ref).
+Registering a name that is already taken raises a [`DuplicateRegistrationError`](@ref CHESSProtocols.DuplicateRegistrationError).
 
 ## Parsing a spreadsheet
 

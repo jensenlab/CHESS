@@ -24,8 +24,9 @@ makedocs(
         CHESSExperiments, CHESSProtocols, RunMaps, CHESSProcessing],
     checkdocs=:exports, # every exported name must have a docstring included on some page
     repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
-    # api/labconstants.md lists hundreds of registered reagents and organisms.
-    format=Documenter.HTML(size_threshold_warn=150_000),
+    # api/labconstants.md lists hundreds of registered reagents and organisms, and api/database.md every
+    # CHESSDatabase docstring.
+    format=Documenter.HTML(size_threshold_warn=150_000, size_threshold=400_000),
     pages=[
         "Home" => "index.md",
         "Quick Start" => "quickstart.md",
@@ -72,6 +73,7 @@ makedocs(
             "CHESSCore" => [
                 "Overview & Errors" => "api/core.md",
                 "Locations & Operations" => "api/core-locations.md",
+                "Products & Registries" => "api/core-products.md",
                 "Stocks" => "api/core-stocks.md",
                 "Solution Chemistry" => "api/core-chemistry.md",
                 "Attributes & Reads" => "api/core-environment.md",

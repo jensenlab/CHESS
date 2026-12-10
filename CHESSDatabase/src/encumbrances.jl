@@ -506,6 +506,13 @@ const encumbrance_operation_names=Dict(
 
 
 
+"""
+    get_encumbrance_status(protocol_id, sequence_id=get_last_sequence_id(), time=Dates.now()) -> DataFrame
+
+One row per encumbrance of protocol `protocol_id`: its `EncumbranceID`, the name of its `Operation` (such as
+`"Movement"`, `"Read"`, `Lock` or `Activity`), the `LedgerID` of the operation that completed it and `IsComplete`,
+as of the given ledger position. An encumbrance counts as complete while the operation that completes it is not void.
+"""
 function get_encumbrance_status(protocol_id::Integer,sequence_id=get_last_sequence_id(),time::DateTime=Dates.now())
     encumbrances=get_all_encumbrances(protocol_id) 
     operations = get_encumbrance_operation.(encumbrances)

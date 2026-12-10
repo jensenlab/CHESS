@@ -68,7 +68,7 @@ end
 Markdown.parse(join(rows, "\n"))
 ```
 
-## Location kinds
+## Labware products
 
 ```@eval
 using CHESS.CHESSLabConstants, CHESS.CHESSCore, Markdown
@@ -76,12 +76,11 @@ Unitful = CHESSCore.Unitful
 
 summary = CHESSCore.registry_summary([CHESSLabConstants])
 fmtq(x) = (ismissing(x) || isnothing(x)) ? "--" : (x isa Unitful.Quantity ? "$(round(Unitful.ustrip(x),digits=2)) $(Unitful.unit(x))" : string(x))
-fmtcats(c) = isempty(c) ? "--" : join(c, ", ")
 
-locs = sort(collect(filter(l -> !l.is_instrument, summary.locations)); by=x->string(x.name))
-rows = ["| Name | Categories | Shape | Capacity |", "|---|---|---|---|"]
-for l in locs
-    push!(rows, "| `$(l.name)` | $(fmtcats(l.categories)) | $(fmtq(l.shape)) | $(fmtq(l.capacity)) |")
+labware = sort(collect(filter(l -> l.kind == :labware, summary.locations)); by=x->string(x.name))
+rows = ["| Name | Vendor | Catalog number | Well capacity |", "|---|---|---|---|"]
+for l in labware
+    push!(rows, "| `$(l.name)` | $(fmtq(l.vendor)) | $(fmtq(l.catalog_number)) | $(fmtq(l.capacity)) |")
 end
 Markdown.parse(join(rows, "\n"))
 ```
@@ -92,12 +91,11 @@ Markdown.parse(join(rows, "\n"))
 using CHESS.CHESSLabConstants, CHESS.CHESSCore, Markdown
 
 summary = CHESSCore.registry_summary([CHESSLabConstants])
-fmtcats(c) = isempty(c) ? "--" : join(c, ", ")
 
-insts = sort(collect(filter(l -> l.is_instrument, summary.locations)); by=x->string(x.name))
-rows = ["| Name | Categories |", "|---|---|"]
+insts = sort(collect(filter(l -> l.kind == :instrument, summary.locations)); by=x->string(x.name))
+rows = ["| Name | Vendor | Catalog number | Acts on its contents |", "|---|---|---|---|"]
 for l in insts
-    push!(rows, "| `$(l.name)` | $(fmtcats(l.categories)) |")
+    push!(rows, "| `$(l.name)` | $(ismissing(l.vendor) ? "--" : l.vendor) | $(ismissing(l.catalog_number) ? "--" : l.catalog_number) | $(l.is_instrument ? "yes" : "no") |")
 end
 Markdown.parse(join(rows, "\n"))
 ```

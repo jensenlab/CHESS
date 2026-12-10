@@ -15,7 +15,7 @@ Processing is a chain of six small operations:
 
 | Operation | What it does |
 |:--|:--|
-| [`resolve`](@ref) | Assigns each well's reading to the run-map node in that well. |
+| [`resolve`](@ref CHESSProcessing.resolve) | Assigns each well's reading to the run-map node in that well. |
 | [`aggregate`](@ref) | Collapses a group of linked nodes, such as a run and its duplicates, into one value. |
 | [`normalize`](@ref) | Rescales each run against its linked control groups. |
 | [`correct`](@ref) | Applies a spatial correction to each plate. |
