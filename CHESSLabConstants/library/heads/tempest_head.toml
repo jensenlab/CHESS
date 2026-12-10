@@ -20,6 +20,12 @@ aspirate_max = "100 mL"
 dispense_min = "0.1 µL"
 dispense_max = "100 mL"
 dead_pad = 1
+[liquid_handling.pistons.precision]
+volumes_ul = [0.2]
+cvs = [0.05]
+[liquid_handling.pistons.precision.source]
+kind = "estimate"
+origin = "Formulatrix TEMPEST product page (revision not recorded): CV below 5% at 0.2 µL (a third-party listing says below 8%) and chip specifications of below 4% to below 5%; a specification limit at one volume, applied at every volume"
 [liquid_handling.aspirate]
 shape = [1]
 capacity = "800 mL"

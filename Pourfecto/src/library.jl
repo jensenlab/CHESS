@@ -4,11 +4,12 @@ const actuator_choices = (continuous = ContinuousActuator, discrete = DiscreteAc
 const repeater_choices = (single = SingleRepeater, multi = MultiRepeater)
 
 """
-    PistonGroup(count, actuator, repeater, aspirate, dispense, dead_pad)
+    PistonGroup(count, actuator, repeater, aspirate, dispense, dead_pad, precision=missing)
 
 `count` identical pistons of a head: their `actuator` (`:continuous` or `:discrete`), `repeater` style
-(`:single` or `:multi`), the `(minimum, maximum)` volumes they aspirate and dispense and the `dead_pad`
-factor. Part of [`LiquidHandling`](@ref).
+(`:single` or `:multi`), the `(minimum, maximum)` volumes they aspirate and dispense, the `dead_pad`
+factor and, when the head's data gives one, the reported dispense [`Precision`](@ref). Part of
+[`LiquidHandling`](@ref).
 """
 struct PistonGroup
     count::Int
@@ -17,7 +18,9 @@ struct PistonGroup
     aspirate::Tuple{Unitful.Volume,Unitful.Volume}
     dispense::Tuple{Unitful.Volume,Unitful.Volume}
     dead_pad::Float64
+    precision::Union{Missing,Precision}
 end
+PistonGroup(count,actuator,repeater,aspirate,dispense,dead_pad) = PistonGroup(count,actuator,repeater,aspirate,dispense,dead_pad,missing)
 
 """
     ChannelBank(shape, capacity, connects)
@@ -72,6 +75,20 @@ origin = "values of the former Pourfecto head definition"
 ```
 
 Add a `[liquid_handling.dispense]` table, with the same keys as `aspirate`, when the dispense channels differ.
+
+A piston group that moves liquid may carry the reported dispense precision of its pistons as a
+`[liquid_handling.pistons.precision]` value group: `volumes_ul` (positive, strictly increasing) and `cvs`
+(the coefficient of variation of one dispense of each volume, as a fraction), with a `source` table.
+See [`Precision`](@ref).
+
+```toml
+[liquid_handling.pistons.precision]
+volumes_ul = [25.0, 1000.0]
+cvs = [0.02, 0.02]
+[liquid_handling.pistons.precision.source]
+kind = "estimate"
+origin = "average CV of 2% over the volume range, from a 2011 article"
+```
 """
 struct LiquidHandling <: CHESSCore.Facet
     model::String
@@ -89,7 +106,29 @@ function read_piston_group(t::CHESSCore.Fields)
     repeater = CHESSCore.read_choice(t,"repeater",keys(repeater_choices);required=true)
     limits = [CHESSCore.read_quantity(t,k,u"µL";required=true) for k in ("aspirate_min","aspirate_max","dispense_min","dispense_max")]
     dead_pad = _read_number(t,"dead_pad";default=1.0)
-    PistonGroup(count,actuator,repeater,(limits[1],limits[2]),(limits[3],limits[4]),dead_pad)
+    PistonGroup(count,actuator,repeater,(limits[1],limits[2]),(limits[3],limits[4]),dead_pad,read_precision(t))
+end
+
+function _read_number_list(t::CHESSCore.Fields,key::AbstractString)
+    v = CHESSCore._take(t,key)
+    v === missing && CHESSCore.fail(t,key,"required field is missing")
+    (v isa AbstractVector && !isempty(v) && all(x -> x isa Real,v)) ||
+        CHESSCore.fail(t,key,"must be a non-empty array of numbers, got $(repr(v))")
+    Float64.(v)
+end
+
+# the `precision` value group of a piston group, or `missing` when it has none
+function read_precision(t::CHESSCore.Fields)
+    g = CHESSCore.read_group(t,"precision")
+    g === missing && return missing
+    volumes = _read_number_list(g.fields,"volumes_ul")
+    cvs = _read_number_list(g.fields,"cvs")
+    try
+        Precision(volumes,cvs,sprint(show,g.source))
+    catch e
+        e isa ArgumentError || rethrow()
+        CHESSCore.fail(g.fields,nothing,e.msg)
+    end
 end
 
 function _read_number(t::CHESSCore.Fields,key::AbstractString;default)
@@ -162,7 +201,7 @@ function Head(product::CHESSCore.HeadProduct,rotation::Integer=0)
     pistons = Piston[]
     for g in lh.pistons
         A, R = actuator_choices[g.actuator], repeater_choices[g.repeater]
-        append!(pistons,fill(Piston{A,R}(g.aspirate,g.dispense,g.dead_pad),g.count))
+        append!(pistons,fill(Piston{A,R}(g.aspirate,g.dispense,g.dead_pad,g.precision),g.count))
     end
     np = length(pistons)
     channels(b) = fill(Channel(b.capacity),rotated_shape(b.shape,rotation)...)

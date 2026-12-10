@@ -20,6 +20,12 @@ aspirate_max = "100 mL"
 dispense_min = "0.1 µL"
 dispense_max = "100 mL"
 dead_pad = 1
+[liquid_handling.pistons.precision]
+volumes_ul = [0.1, 0.5, 1.0, 5.0]
+cvs = [0.014, 0.005, 0.008, 0.011]
+[liquid_handling.pistons.precision.source]
+kind = "estimate"
+origin = "Formulatrix MANTIS chip specification table (revision not recorded): low-volume chip 1.4% at 0.1 µL, 0.5% at 0.5 µL and 0.4% at 1 µL; high-volume chip 0.8% at 1 µL and 1.1% at 5 µL. The larger CV of the two chips is kept at 1 µL and the 5 µL value is held above 5 µL, because the chip in use is not part of the model"
 [liquid_handling.aspirate]
 shape = [1]
 capacity = "100 mL"

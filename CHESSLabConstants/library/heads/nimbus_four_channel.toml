@@ -21,6 +21,12 @@ aspirate_max = "1000 µL"
 dispense_min = "25 µL"
 dispense_max = "1000 µL"
 dead_pad = 1
+[liquid_handling.pistons.precision]
+volumes_ul = [25.0, 1000.0]
+cvs = [0.02, 0.02]
+[liquid_handling.pistons.precision.source]
+kind = "estimate"
+origin = "Hamilton NIMBUS, 2011 SelectScience article: average CV of 2% over 0.5 to 5000 µL (an average, not a specification), applied at every volume until measured values replace it"
 [liquid_handling.aspirate]
 shape = [1]
 capacity = "1000 µL"

@@ -348,20 +348,36 @@ pc = pourfecto(
 
 When a vector of objectives is supplied, Pourfecto applies and solves each objective in the order provided.
 
-#### Count shots with `min_shots`
+#### Count operations with `min_dispenses`, `min_aspirations` and `min_operations`
 
-`"min_shots"` minimizes the number of shots the instrument needs, counting a planned operation larger than one shot as several. It adds one integer `n[a,d]` per route with `effective_capacity * n[a,d] >= Q[a,d]`, and minimizes `sum(n)`. It is never part of the default objective and runs only when named, typically after a cost objective:
+Three objectives count the physical operations of a schedule. They share one set of integer count variables and differ in which counts they minimize:
+
+| Objective | Minimizes |
+|---|---|
+| `"min_dispenses"` (also `"min_shots"`) | the dispenses |
+| `"min_aspirations"` | the aspirations |
+| `"min_operations"` | `aspirate_weight * aspirations + dispense_weight * dispenses` |
+
+Dispenses are counted per route: `effective_capacity * n[a,d] >= Q[a,d]` for each route, with `n[a,d]` an integer, so a planned operation larger than one dispense counts as several. Aspirations are counted per aspirate node. On a multi repeater piston, such as the Nimbus, one aspiration feeds many dispenses, so the node needs `ceil(sum_d Q[a,d] / effective_capacity(a))` aspirations; on a single repeater piston every dispense is its own aspiration. `min_operations` takes the weights as keyword arguments, 1.0 each by default, so the relative timings of a machine can be supplied:
 
 ```julia
 pc = pourfecto(
     [source_plate],
     [target_plate],
     [config];
-    objective = ["min_cost_flow", "min_shots"],
+    objective = ["min_cost_flow", "min_operations"],
+    aspirate_weight = 2.0,
+    dispense_weight = 1.0,
 )
 ```
 
-The capacity is `effective_capacity(node)`: the piston's maximum shot, less the headroom the instrument's compiler keeps free. For the Nimbus and the four-channel Nimbus that headroom is the aspirate buffer (0.01 µL), the dead volume (20 µL) and the rounding margin (0.05 µL), so a 1000 µL piston counts shots at 979.94 µL. Other instruments use the maximum shot. The planner and the compiler read the same constants, so an operation counted as one shot is also compiled as one dispense. Reported flows are rounded to the volume precision implied by `min_vol_threshold`, so the capacity is lowered by half of that rounding step; a flow of exactly `n` times the capacity then cannot round up into an extra shot. For up to 500 destination nodes the objective also adds one row per destination node that bounds its shot count below by the LP optimum of the node's total volume divided by the capacity, which shortens the proof of optimality without changing the optimum. The objective is a MILP, so the notes in [Time complexity](@ref pourfecto_complexity) apply.
+The weights must be non-negative and not both zero. None of these objectives is part of the default objective; they run only when named, typically after a cost objective.
+
+The aspiration count is a lower bound on what the compiler produces: the count assumes each load is filled to the effective capacity, and the compiler's batching can fill loads less tightly. On the large-vessel Nimbus benchmark instances (20 to 400 targets) the compiled aspirations exceeded the count by 5 to 18 percent, 5 to 8 percent under `min_operations`. The Cobra compiler groups its files by channel and pass, so its file count does not follow the aspiration count at all; there the count is only a loose lower bound. The dispense count matched the compiled dispenses exactly on the Nimbus instances.
+
+When the sources are nearly exhausted the model can contain transfers far below `min_vol_threshold` (for example 0.0013 µL), which the constraints require but the compilers drop. Each one counts as an operation, so the counts can exceed the compiled operations, by a factor of almost two on a Cobra plate whose sources were nearly drained. `pourfecto` warns when a schedule contains such transfers. Adding source volume removes them.
+
+The capacity is `effective_capacity(node)`: the piston's maximum shot, less the headroom the instrument's compiler keeps free. For an aspirate node it is also divided by the piston's `deadPad`, because the instrument draws `deadPad` times the volume it delivers. For the Nimbus and the four-channel Nimbus that headroom is the aspirate buffer (0.01 µL), the dead volume (20 µL) and the rounding margin (0.05 µL), so a 1000 µL piston counts shots at 979.94 µL. The Cobra compiler splits every dispense at its `maxShot` setting, so the Cobra counts shots at that setting (40 µL by default). Other instruments use the maximum shot. The planner and the compiler read the same constants, so an operation counted as one shot is also compiled as one dispense. Reported flows are rounded to the volume precision implied by `min_vol_threshold`, so the capacity is lowered by half of that rounding step; a flow of exactly `n` times the capacity then cannot round up into an extra shot. For up to 500 destination nodes the objective also adds one row per destination node that bounds its shot count below by the LP optimum of the node's total volume divided by the capacity, which shortens the proof of optimality without changing the optimum. The objective is a MILP, so the notes in [Time complexity](@ref pourfecto_complexity) apply.
 
 ### Set relative configuration costs
 

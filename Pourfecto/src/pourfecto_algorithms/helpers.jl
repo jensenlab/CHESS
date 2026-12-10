@@ -491,11 +491,37 @@ compiler_reserve(::Type{<:InstrumentModel}) = 0.0
 """
     effective_capacity(node::Union{AspNode,DispNode})
 
-The largest volume (mass for a mass piston) the compiler puts into one shot of `node`: [`maximum_shot`](@ref)
-less the instrument's [`compiler_reserve`](@ref). A planned operation above this is compiled as more than one
-shot. The `min_shots` objective counts shots against it.
+The largest planned volume (mass for a mass piston) one shot or one load of `node` carries once the compiler's
+padding is accounted for. Planned volumes `Q` are delivered volumes, so the capacity is in delivered units.
+
+- For a dispense node: [`maximum_shot`](@ref) less the instrument's [`compiler_reserve`](@ref), and no more than its
+  [`compiler_shot_limit`](@ref). A planned operation above this is compiled as more than one shot. The `min_dispenses`
+  objective counts shots against it.
+- For an aspirate node: the piston's maximum aspiration less the reserve, divided by the piston's `deadPad`, because
+  the instrument draws `deadPad` times the volume it delivers. A load above this needs more than one aspiration.
+
+# Effective versus true capacity
+The scheduler plans against the effective capacity, which is smaller than the piston's true capacity
+([`maximum_shot`](@ref)). The difference is the buffer the compiler adds to a load: on the Nimbus a dead volume
+(`NIMBUS_DEAD_VOLUME_BUFFER`, 20 µL) that the tip carries until it is blown out at the end of the cycle, and on the
+Cobra the padding (`deadPad`) that over-aspirates to keep the channel from blowing out early. A planned load of
+exactly the effective capacity is compiled as an aspirate of the effective capacity plus that buffer, which is the
+true capacity. So a compiled aspirate can exceed the effective capacity, and is meant to, but never the true capacity.
+Effective capacity is the limit on delivered volume. It is not the limit on what the compiled aspirate draws.
 """
-effective_capacity(node::Union{AspNode,DispNode}) = maximum_shot(node) - compiler_reserve(get_config_type(node.configuration))
+effective_capacity(node::DispNode) =
+    min(maximum_shot(node) - compiler_reserve(get_config_type(node.configuration)), compiler_shot_limit(node.configuration))
+
+effective_capacity(node::AspNode) =
+    (maximum_shot(node) - compiler_reserve(get_config_type(node.configuration))) / pistons(head(node.mask))[node.piston].deadPad
+
+"""
+    compiler_shot_limit(config::Configuration) -> Real
+
+A per-shot volume limit the instrument's compiler applies on top of the piston, from the configuration's settings.
+`Inf` unless an instrument defines a method.
+"""
+compiler_shot_limit(::Configuration) = Inf
 
 
 function padding_factor(a::AspNode,d::DispNode)
@@ -601,3 +627,24 @@ function solution_quality_report(p::Pourcast)
 
     return DataFrame(stock = stocks, chemical_index = chem_idx, chemical = chem_name, slack_value = slack_values , tolerance = tolerances )
   end 
+
+"""
+    warn_subthreshold_transfers(model, params)
+
+Warn when the solved `model` contains source-to-target transfers `V[s,t]` between 0 and `min_vol_threshold`. Such transfers
+are numerical residue the solver kept because the constraints required it, typically when the sources are nearly
+exhausted. The compilers drop them, so the compiled protocol has fewer operations than the schedule counted, and the
+counts of `min_dispenses`, `min_aspirations` and `min_operations` include one operation for each. Returns the number of
+such transfers. Does nothing when `quiet` is set.
+"""
+warn_subthreshold_transfers(model::JuMP.Model,params::ParameterDict) = warn_subthreshold_transfers(JuMP.value.(model[:V]),params)
+
+function warn_subthreshold_transfers(V::AbstractMatrix{<:Real},params::ParameterDict)
+    threshold = params[:min_vol_threshold]
+    small = count(v -> 1e-9 < v < threshold,V)
+    if small > 0 && !get(params,:quiet,false)
+        total = sum(v for v in V if 1e-9 < v < threshold)
+        @warn "$small planned transfers are smaller than min_vol_threshold ($threshold µL), $(round(total,sigdigits=3)) µL in total. The compilers drop them, and the operation counts of the count objectives include one operation for each. This happens when the sources are nearly exhausted; check the source volumes."
+    end
+    return small
+end

@@ -72,6 +72,10 @@ include("test_problems/nimbus_batching.jl")
 include("test_problems/nimbus_four_channel_batching.jl")
 include("effective_capacity.jl")
 include("test_plotting/slotting_plots.jl")
+include("compile_shot_counts.jl")
+include("slotting_validation.jl")
+include("tempest_stacker.jl")
+include("precision.jl")
 
 if RUN_SOLVER_TESTS
     include("json_interface.jl")
@@ -82,6 +86,7 @@ if RUN_SOLVER_TESTS
     include("test_problems/mantis_pcr.jl")
     include("test_problems/minimum_shot.jl")
     include("test_problems/min_shots.jl")
+    include("test_problems/min_counts.jl")
     include("test_problems/tempest_compilation.jl")
     include("test_problems/cobra_compilation.jl")
     include("test_problems/nimbus_compilation.jl")

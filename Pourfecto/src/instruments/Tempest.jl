@@ -27,7 +27,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
 
     # helper function that converts the design and slotting scheme into operations for the mantis
     
-    all(map(x-> x[1] in deck(config),values(slotting))) || ArgumentError("All deck positions in the SlottingDict must be present on the deck")
+    all(map(x-> x[1] in deck(config),values(slotting))) || throw(ArgumentError("All deck positions in the SlottingDict must be present on the deck"))
     S=length(sources)
     src_idx = vcat([fill(i,length(sources[i])) for i in 1:S]...)
     within_src_index = vcat([1:length(sources[i]) for i in 1:S]...) 
@@ -58,7 +58,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
     if length(targets) > 1 
         designs = DataFrame[]
         for i in eachindex(targets)
-            idxs = findall(x-> x==i ,src_idx)
+            idxs = findall(x-> x==i ,tgt_idx)
             lw_design = design[:,idxs]
             push!(designs,lw_design)
         end 
@@ -113,19 +113,22 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
 
         allequal(kind.(targets)) || error("all targets must be the same plate type for a tempest multidispense protocol")
 
-        protocol_names = [protocol_name*i for i in 1:N]
-        for i in 1:N 
-            filename=joinpath(directory,protocol_names[i]*".dl.txt")
-            write_tempest_dl(filename,dispenses[i],targets[i],source_names,config)
+        # one dispense file per target plate, processed by the stacker in slot order
+        order = sortperm([slotting[t][2] for t in targets])
+        dl_names = [protocol_name*"_"*string(rank)*".dl.txt" for rank in 1:N]
+        for (rank,i) in enumerate(order)
+            write_tempest_dl(joinpath(directory,dl_names[rank]),dispenses[i],targets[i],source_names,config)
         end 
         mdlbasename=protocol_name*".mdl.txt"
         outpath=joinpath(directory,mdlbasename)
-        outfile=open(outpath,"w")
-        print(outfile,join(["LP:$(plate_name(config,targets[1])).pd.txt"],'\t'),"\r\n") # we previously check that all destinations are the same type, so we can safely take the first one
-        for i in 1:n
-            print(outfile,join(["P:$i","TP:1","DL:$(protocol_names[i])"],'\t'),"\r\n")
+        open(outpath,"w") do outfile
+            # The plate type is written with a second ".pd.txt", as in the files the instrument software produces. We
+            # checked that all targets are the same plate type, so the first one names it.
+            print(outfile,join(["LP:$(plate_name(config,targets[1])).pd.txt"],'\t'),"\r\n")
+            for rank in 1:N
+                print(outfile,join(["P:$rank","TP:1","DL:$(dl_names[rank])"],'\t'),"\r\n")
+            end
         end
-        close(outfile)
     end
     
     #delay_header=vcat(n_stocks,repeat([0,""],n_stocks))

@@ -25,7 +25,7 @@ mask_rules(::Type{Nimbus}) = nimbus_mask_rules
 function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware}, slotting::SlottingDict,config::Configuration{Nimbus}) 
     # helper function that converts the design and slotting scheme into operations for the nimbus 
     
-    all(map(x-> x[1] in deck(config),values(slotting))) || ArgumentError("All deck positions in the SlottingDict must be present on the deck")
+    all(map(x-> x[1] in deck(config),values(slotting))) || throw(ArgumentError("All deck positions in the SlottingDict must be present on the deck"))
     S=length(sources)
     src_idx = vcat([fill(i,length(sources[i])) for i in 1:S]...)
     within_src_index = vcat([1:length(sources[i]) for i in 1:S]...) 
@@ -285,9 +285,9 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
     dead_volume_buffer::Real=NIMBUS_DEAD_VOLUME_BUFFER, aspirate_buffer::Real=NIMBUS_ASPIRATE_BUFFER, polish_clustering::Bool=false, polish_max_iterations::Int=1000, kwargs...)
     # input error handling
     S,T = size(design)
-    S == sum(length.(source)) && T == sum(length.(target)) || ArgumentError("Dimension mismatch between design ($S x $T) and number of wells in the source and target labware ($(sum(length.(source))) x $(sum(length.(target))) )")
-    all(map(x-> x in keys(slotting),vcat(source,target)))|| ArgumentError("All labware must be slotted")
-    allunique(values(slotting)) || ArgumentError("Only one labware can be assigned to a given slot")
+    S == sum(length.(source)) && T == sum(length.(target)) || throw(ArgumentError("Dimension mismatch between design ($S x $T) and number of wells in the source and target labware ($(sum(length.(source))) x $(sum(length.(target))) )"))
+    all(map(x-> x in keys(slotting),vcat(source,target)))|| throw(ArgumentError("All labware must be slotted"))
+    allunique(values(slotting)) || throw(ArgumentError("Only one labware can be assigned to a given slot"))
     df=convert_design(design,source,target,slotting,config)
 
     action_df = batch_design(df,config;batch_ordering,volume_precision,insert_blowouts,waste_target,dead_volume_buffer,aspirate_buffer,polish_clustering,polish_max_iterations)

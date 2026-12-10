@@ -95,6 +95,7 @@ include("library.jl")
 include("plotting/plotting.jl")
 include("./compiler/nimbus_four_channel.jl")
 include("./compiler/compile.jl")
+include("precision.jl")
 include("test_utils.jl")
 
 
@@ -147,6 +148,7 @@ export Configuration, Head, Deck
 
 export InstrumentModel # dispatch tag every new instrument subtypes
 export Piston, Channel # head-building blocks
+export Precision, precision_cv, precision_report # reported dispense precision of a piston, and its effect on a plan
 export Actuator, ContinuousActuator, DiscreteActuator # actuator hierarchy
 export RepeaterStyle, SingleRepeater, MultiRepeater # repeater hierarchy
 export DeckPosition, EmptyPosition, UnconstrainedPosition, ConstrainedPosition # deck position hierarchy

@@ -91,6 +91,7 @@ function JSON.lower(p::Piston{A,R}) where {A<:Actuator, R<:RepeaterStyle}
         "asp" => [lower_amount(p.asp[1]), lower_amount(p.asp[2])],
         "disp" => [lower_amount(p.disp[1]), lower_amount(p.disp[2])],
         "deadPad" => p.deadPad,
+        "precision" => ismissing(p.precision) ? nothing : Dict("volumes" => p.precision.volumes, "cvs" => p.precision.cvs, "source" => p.precision.source),
     )
 end
 
@@ -187,7 +188,9 @@ raise_piston(d::JSON.Object{String,Any}) = begin
     asp1 = raise_amount(d["asp"][1]); asp2 = raise_amount(d["asp"][2])
     disp1 = raise_amount(d["disp"][1]); disp2 = raise_amount(d["disp"][2])
     dead = d["deadPad"]
-    Piston{A,R}((asp1, asp2), (disp1, disp2), dead)
+    pr = get(d,"precision",nothing)
+    precision = pr === nothing ? missing : Precision(Float64.(pr["volumes"]),Float64.(pr["cvs"]),pr["source"])
+    Piston{A,R}((asp1, asp2), (disp1, disp2), dead, precision)
 end
 
 function raise_channel(d::JSON.Object{String,Any}) 

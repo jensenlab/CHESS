@@ -36,6 +36,9 @@ instrument in your own package, using this file as a template, rather than modif
 """
 abstract type Cobra <: InstrumentModel end
 
+# The Cobra compiler splits every dispense at the `maxShot` setting, well below the piston's 800 µL.
+compiler_shot_limit(config::Configuration{Cobra}) = settings(config)["maxShot"]
+
 # Pourfecto-owned, explicit admissibility/geometry table -- deliberately decoupled from
 # the product's categories (a different-purpose, externally-owned field with no
 # exclusivity enforced between tags). Narrower than CHESSLabConstants' :WellPlate category -- Cobra
@@ -414,7 +417,7 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
       error("number of design reagents exceeds the size of the source plate. Split the design across multiple source plates")
     end 
     if mod(r,4) != 0 
-        ArgumentError("The number of design columns must be a multiple of 4")
+        throw(ArgumentError("The number of design columns must be a multiple of 4"))
     end 
     filecounter=1
     rows=string.(collect('A':4:'Z'))[1:fld(r_in,4)]
@@ -496,7 +499,7 @@ end
 function convert_design(design::DataFrame,labware::Vector{<:Labware},slotting::SlottingDict,config::Configuration{Cobra})
 
 
-  all(map(x-> x[1] in deck(config),values(slotting))) || ArgumentError("All deck positions in the SlottingDict must be present on the deck")
+  all(map(x-> x[1] in deck(config),values(slotting))) || throw(ArgumentError("All deck positions in the SlottingDict must be present on the deck"))
   source_cols=[]
   dispense_rows=[]
   source_names= []

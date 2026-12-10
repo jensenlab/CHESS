@@ -71,23 +71,62 @@ const REPEATER_TYPES = Dict{String,DataType}(
 
 
 """
+    struct Precision
+        volumes::Vector{Float64}
+        cvs::Vector{Float64}
+        source::String
+    end
+
+Reported dispense precision of a piston: the coefficient of variation `cvs[i]` (a fraction, 0.01 for 1%) of a single dispense of `volumes[i]` µL. The CV of a dispense between two points is interpolated linearly in the volume, and a volume outside the table takes the CV of the nearest end point. `source` records where the numbers come from (a datasheet, a publication or a measurement). Attach one to a piston with the `precision` argument of [`Piston`](@ref); [`precision_report`](@ref) reads it.
+"""
+struct Precision
+    volumes::Vector{Float64}
+    cvs::Vector{Float64}
+    source::String
+    function Precision(volumes::AbstractVector{<:Real},cvs::AbstractVector{<:Real},source::AbstractString)
+        length(volumes) == length(cvs) > 0 || throw(ArgumentError("a Precision needs one CV per volume and at least one point"))
+        issorted(volumes,lt=<=) || throw(ArgumentError("the volumes of a Precision must be positive and strictly increasing"))
+        all(>(0),volumes) || throw(ArgumentError("the volumes of a Precision must be positive and strictly increasing"))
+        all(>=(0),cvs) || throw(ArgumentError("the CVs of a Precision must be non-negative"))
+        new(Float64.(volumes),Float64.(cvs),String(source))
+    end
+end
+
+"""
+    precision_cv(p::Precision, volume::Real) -> Float64
+
+The coefficient of variation of one dispense of `volume` µL.
+"""
+function precision_cv(p::Precision,volume::Real)
+    v, c = p.volumes, p.cvs
+    volume <= v[1] && return c[1]
+    volume >= v[end] && return c[end]
+    i = searchsortedlast(v,volume)
+    t = (volume - v[i]) / (v[i+1] - v[i])
+    return c[i] + t * (c[i+1] - c[i])
+end
+
+"""
   struct Piston{A <: Actuator, R<: RepeaterStyle}
       asp::Tuple{Unitful.Volume,Unitful.Volume}
       disp::Tuple{Unitful.Volume,Unitful.Volume}
       deadPad::Real
+      precision::Union{Missing,Precision}
   end
 
-Pistons control how material moves in and out of the Head of an instrument. They are parameterized by an [`Actuator`](@ref) and a [`RepeaterSytle`]. The fields of the piston define their minimum and maximum aspirating and dispensing amounts. The amounts are volumes for a piston that moves liquid, or masses for a piston that moves powder (for example the weighing piston of the `Human` instrument). All four limits of a piston must share one dimension; see [`piston_dimension`](@ref). The `deadPad` field is a multiplicative factor to account for error and miscalibration in the piston. 
+Pistons control how material moves in and out of the Head of an instrument. They are parameterized by an [`Actuator`](@ref) and a [`RepeaterSytle`]. The fields of the piston define their minimum and maximum aspirating and dispensing amounts. The amounts are volumes for a piston that moves liquid, or masses for a piston that moves powder (for example the weighing piston of the `Human` instrument). All four limits of a piston must share one dimension; see [`piston_dimension`](@ref). The `deadPad` field is a multiplicative factor to account for error and miscalibration in the piston. The optional `precision` field (a [`Precision`](@ref), `missing` by default) holds the reported dispense precision of a piston that moves liquid.
 
 """
 struct Piston{A <: Actuator, R<: RepeaterStyle}  
     asp::Tuple{Union{Unitful.Volume,Unitful.Mass},Union{Unitful.Volume,Unitful.Mass}}
     disp::Tuple{Union{Unitful.Volume,Unitful.Mass},Union{Unitful.Volume,Unitful.Mass}}
     deadPad::Real
-    function Piston{A,R}(asp,disp,deadPad) where {A <: Actuator, R <: RepeaterStyle}
+    precision::Union{Missing,Precision}
+    function Piston{A,R}(asp,disp,deadPad,precision::Union{Missing,Precision}=missing) where {A <: Actuator, R <: RepeaterStyle}
         limits = (asp...,disp...)
         all(x-> x isa Unitful.Volume,limits) || all(x-> x isa Unitful.Mass,limits) || error("all of a piston's aspirate and dispense limits must be volumes, or all must be masses")
-        new{A,R}(asp,disp,deadPad)
+        ismissing(precision) || all(x-> x isa Unitful.Volume,limits) || throw(ArgumentError("a precision is defined in µL, so only a piston that moves volumes can carry one"))
+        new{A,R}(asp,disp,deadPad,precision)
     end
 end
 
