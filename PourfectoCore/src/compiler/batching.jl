@@ -271,7 +271,7 @@ end
 
 Exchange/local-search polishing pass over already-clustered `batches` (e.g. [`cluster_batches`](@ref)'s
 output): repeatedly applies the first strictly-improving swap or relocate move found (see
-[`_try_swap!`](@ref)/[`_try_relocate!`](@ref)) -- exchanging one item between two batches, or moving
+`_try_swap!`/`_try_relocate!`) -- exchanging one item between two batches, or moving
 one item into another batch's spare capacity -- until a full scan finds no improving move or
 `max_iterations` is reached. `capacity` must be whatever bound `batches` was actually clustered
 against (e.g. an effective capacity reduced for a dead-volume buffer elsewhere in the pipeline).

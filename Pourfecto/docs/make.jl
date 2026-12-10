@@ -1,4 +1,4 @@
-using Documenter, Literate, CHESSLibrary, PourfectoLibrary, PourfectoCore, Pourfecto
+using Documenter, Literate, CHESSCore, CHESSLibrary, PourfectoLibrary, PourfectoCore, Pourfecto
 
 const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
 const GENERATED_DIR = joinpath(@__DIR__, "src", "examples")
@@ -29,8 +29,14 @@ for file in readdir(joinpath(@__DIR__, "src", "manual"); join=true)
     end
 end
 
+# The jldoctest blocks of the PourfectoCore docstrings use the names and units unqualified, as in a user session.
+DocMeta.setdocmeta!(PourfectoCore, :DocTestSetup, :(using PourfectoCore, Unitful; import PourfectoCore: InstrumentModel, SingleChannel, Configuration, Head, Piston, Channel, ContinuousActuator, SingleRepeater, UnconstrainedPosition, piston_dimension, pistons); recursive=true)
+
 makedocs(sitename="Pourfecto.jl",
-modules=[PourfectoCore, PourfectoLibrary],
+modules=[PourfectoCore, PourfectoLibrary, CHESSCore],
+# CHESSCore is listed so that the manual can show the stock and labware table conversions that Pourfecto re-exports;
+# the rest of CHESSCore is documented on the CHESS site.
+checkdocs_ignored_modules=[CHESSCore],
 repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
 # The single API page lists every documented name, with a source link on each.
 format=Documenter.HTML(size_threshold=300_000, size_threshold_warn=250_000),

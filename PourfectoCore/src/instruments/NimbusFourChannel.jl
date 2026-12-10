@@ -8,7 +8,7 @@ to that ordering and a minimum mechanical spacing; all 4 channels share one gant
 per physical move; an inactive channel still holds a placeholder row position that respects
 ordering/spacing.
 
-This is deliberately a separate `InstrumentModel`/`Configuration` from [`Nimbus`](@ref) (the
+This is deliberately a separate `InstrumentModel`/`Configuration` from `Nimbus` (the
 existing single-channel mode), not a variant of it -- the two modes have very different labware
 access properties. For scheduling purposes (the MILP in `pourfecto_algorithms/algorithms.jl`), this
 instrument's `Head`/`Mask` is intentionally indistinguishable from single-channel Nimbus's: channel

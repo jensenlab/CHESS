@@ -7,7 +7,7 @@ end
 """
     unambiguous_labware_names(sources::Vector{<:Labware},targets::Vector{<:Labware})
 
-Like [`all_unique_labware_names`](@ref), but permits a labware name to appear in both `sources`
+Like `all_unique_labware_names`, but permits a labware name to appear in both `sources`
 and `targets` (an in-place transfer). Still rejects a name repeated *within* `sources` alone, or
 *within* `targets` alone, since that's always ambiguous regardless of in-place mode.
 """
@@ -41,7 +41,7 @@ end
 """
     target_well_capacities(target_labware::Vector{<:Labware})
 
-Physical well capacity (via [`CHESSCore.wellcapacity`](@ref)) for each well in
+Physical well capacity (via `CHESSCore.wellcapacity`) for each well in
 `target_labware`, in the same flattened order as `stocks(target_labware)`. Entries are `missing`
 when the well's product doesn't define a capacity.
 """
@@ -491,7 +491,7 @@ compiler_reserve(::Type{<:InstrumentModel}) = 0.0
 """
     effective_capacity(node::Union{AspNode,DispNode})
 
-The largest volume (mass for a mass piston) the compiler puts into one shot of `node`: [`maximum_shot`](@ref)
+The largest volume (mass for a mass piston) the compiler puts into one shot of `node`: `maximum_shot`
 less the instrument's [`compiler_reserve`](@ref). A planned operation above this is compiled as more than one
 shot. The `min_shots` objective counts shots against it.
 """

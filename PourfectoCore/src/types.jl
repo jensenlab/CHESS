@@ -151,6 +151,7 @@ julia>  abstract type NewInstrument <: InstrumentModel end
 We refer to instances of liquid handlers as a [`Configuration`](@ref) which are parameterized by the abstract instrument type
 ```jldoctest
 julia> Configuration{SingleChannel}
+Configuration{SingleChannel}
 ```
 
 See Also [`Configuration`](@ref)
@@ -181,16 +182,14 @@ while channel count/capacity and piston-to-channel connectivity are each directi
 one topology.
 
 ```jldoctest
-
 julia> abstract type ExSingleChannel <: InstrumentModel end
 
-julia> piston = Piston{ContinuousActuator,SingleRepeater}((20u"µL",200u"µL"),(20u"µL",200u"µL"),1)
+julia> piston = Piston{ContinuousActuator,SingleRepeater}((20u"µL",200u"µL"),(20u"µL",200u"µL"),1);
 
-julia> head = Head{ExSingleChannel}(
-  [piston],
-  [Channel(220u"µL")],
-  trues(1,1)
-)
+julia> h = Head{ExSingleChannel}([piston],[Channel(220u"µL")],trues(1,1));
+
+julia> h isa Head{ExSingleChannel}
+true
 ```
 
 See Also [`Piston`](@ref), [`Channel`](@ref)
@@ -366,7 +365,7 @@ InstrumentSettings = Dict{String,Any}
 A fixture that always occupies one slot of a deck position, such as the waste conical of a Nimbus (a tube in a
 rack that a CHESS configuration cannot install). Slotting treats the slot as occupied and assigns the
 `labware` to it. At most one reserved fixture of a configuration is the `waste` target of blowouts, see
-[`waste_target`](@ref).
+`waste_target`.
 """
 struct Reserved
     labware::Labware

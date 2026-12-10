@@ -118,7 +118,7 @@ built, with `kwargs` (spacing/overhang keywords for `:sliding_window`; ignored f
 `Set{Symbol}` of product names, or `:all` (no restriction, as for a hand-held pipette).
 
 The rules of an instrument model are data, one for each direction of each loaded [`LabwareEntry`](@ref) of the model,
-see [`mask_rules`](@ref). [`build_mask_from_rules`](@ref) consumes them to build a real `Mask`, and the same table
+see [`mask_rules_for`](@ref). [`build_mask_from_rules`](@ref) consumes them to build a real `Mask`, and the same table
 can be walked generically with [`resolve_rule`](@ref) to derive which labware a head operates or to
 independently verify its `Mask` output -- see `PourfectoCore/test/masks.jl`.
 """

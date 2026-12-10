@@ -108,7 +108,7 @@ end
 The well-row a given physical `channel` (1-indexed, respecting the head's fixed order --
 channel 1 always physically above channel 2, above channel 3, above channel 4) sits at, for a
 window whose channel-1 row is `offset`: `offset + (channel-1)*spacing`. Used by
-[`_dispense_compatible`](@ref) as the compatibility check for whether two channels' current rows
+`_dispense_compatible` as the compatibility check for whether two channels' current rows
 can be addressed simultaneously -- **not** as a constraint on which rows any one channel may visit
 (see this file's header comment: under the current "tip tied to reagent" model, a channel's own
 schedule is free to visit any row its reagent needs, in any order; only *simultaneous* multi-channel
@@ -387,7 +387,7 @@ tip actions, the fixed `waste_target` labware for blowout). `Aspirate` merges ac
 when they share the same source `Labware ID` -- never based on row/column/spacing compatibility;
 unlike `Dispense` (a rigid simultaneous 4-channel motion, hence [`compute_dispense_windows`](@ref)'s
 spacing check), these are position-per-channel commands whose sequencing the Nimbus's own internal
-logic handles when they aren't actually simultaneous. See [`emit_grouped!`](@ref) (local to this
+logic handles when they aren't actually simultaneous. See `emit_grouped!` (local to this
 function).
 
 This supersedes `merge_schedules`'s role: since Phase 1 already decided which channels fire
@@ -681,7 +681,7 @@ end
     group_window_count(demands, order, n_channels) -> Int
 
 Dispense windows needed by one group when reagent `order[c]` runs on channel `c`, summed over
-destination labware. `demands[i]` is reagent `i`'s [`reagent_demand`](@ref).
+destination labware. `demands[i]` is reagent `i`'s `reagent_demand`.
 """
 function group_window_count(demands::AbstractVector, order::AbstractVector{Int}, n_channels::Integer)
     by_dest = Dict{Tuple{String,Symbol},Dict{Int,Vector{DispenseItem}}}()

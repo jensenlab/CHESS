@@ -55,11 +55,11 @@ julia> abstract type ExInstrument <: InstrumentModel end
 
 julia> piston = Piston{ContinuousActuator,SingleRepeater}((20u"µL",200u"µL"),(20u"µL",200u"µL"),1);
 
-julia> head = Head{ExInstrument}([piston],[Channel(220u"µL")],trues(1,1));
+julia> h = Head{ExInstrument}([piston],[Channel(220u"µL")],trues(1,1));
 
 julia> deck = [UnconstrainedPosition("Deck",true,true,"square")];
 
-julia> register_instrument!(Configuration{ExInstrument}(head,deck); name="ex_instrument");
+julia> register_instrument!(Configuration{ExInstrument}(h,deck); name="ex_instrument");
 
 julia> haskey(configurations,"ex_instrument")
 true

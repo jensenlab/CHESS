@@ -224,7 +224,7 @@ end
 """
     PourfectoDeck
 
-A deck layout: the CHESS [`InstrumentConfiguration`](@ref) it names (whose instrument product gives the deck
+A deck layout: the CHESS `InstrumentConfiguration` it names (whose instrument product gives the deck
 slots and whose mounted head gives the [`LiquidHandling`](@ref) facet), the deck positions that map the slots to
 Pourfecto's, and the reserved fixtures. The run settings and plate names of a lab refer to a layout and do not
 change it, so a layout fixed by the manufacturer is written once, in the public library, and a layout that a lab
@@ -422,7 +422,7 @@ channels is still not used until an entry says so. [`suggest_labware_entry`](@re
 pitch and the well pitch for a person to review.
 
 Fields: `name`, `description`, `model`, `labware`, `aspirate`, `dispense` and `source`. The model is the name of an
-[`InstrumentModel`](@ref) subtype and `labware` the [`CHESSCore.LabwareProduct`](@ref) it opts in. The
+[`InstrumentModel`](@ref) subtype and `labware` the `CHESSCore.LabwareProduct` it opts in. The
 [`DirectionUse`](@ref) of each direction is `missing` when the model does not use the labware that way. The entry is named
 `<model>_<labware>`, so two libraries that write the same entry differently stop the loader. The `source` says where
 the values come from: a document, a measurement or an estimate.

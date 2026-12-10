@@ -59,7 +59,7 @@ end
 Translate a bare linear slot index (as produced by the `Int`-typed [`slotting_greedy`](@ref)/`SlottingDict`
 machinery) into an unambiguous well name (`"A1"`, `"B3"`, ...) using `position`'s `(rows,cols)` grid shape.
 A bare integer has no row-major or column-major meaning on a real deck, so instrument files that name a
-tube position write this string. It uses the `CartesianIndices`/[`cartesian_to_well`](@ref) convention
+tube position write this string. It uses the `CartesianIndices`/`cartesian_to_well` convention
 applied to plate wells elsewhere, so a rack slot `i` and a plate well `i` are numbered consistently.
 """
 slot_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slots(position))[slot])
@@ -98,7 +98,7 @@ shares that slot. Errors if any labware can't be placed on `config`'s deck at al
 in the `not_placed` local (not currently surfaced -- see [`packing_greedy`](@ref), which calls this
 repeatedly to produce one or more slotting solutions covering everything).
 
-The [`reserved`](@ref) fixtures of `config` (installed hardware such as a waste conical) occupy their slots
+The `reserved` fixtures of `config` (installed hardware such as a waste conical) occupy their slots
 in every result, and no other labware is placed there. `pinned` adds further fixed `labware => (position,slot)`
 assignments, which are removed from consideration the same way. Pinned and reserved labware is skipped by
 the ordinary placement loop.

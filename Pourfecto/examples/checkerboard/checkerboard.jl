@@ -24,7 +24,7 @@ using Pourfecto, CHESSCore, Unitful
 
 # ## Defining reagents and source labware
 #
-# Reagents are created from names with [`string_to_component`](@ref). This example needs
+# Reagents are created from names with `string_to_component`. This example needs
 # two solid reagents (A and B) and water to dissolve them.
 
 A = string_to_component("A", Solid)
