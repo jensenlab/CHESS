@@ -38,7 +38,8 @@ end
     for row in 1:8, col in 1:12
         plate[row,col].stock = row*u"mg"*A + col*u"mg"*B + 200u"µl"*water
     end
-    pc = pourfecto(sources,[plate],["tempest"])
+    # these tests compare the compiled files with the schedule, whatever its quality, so a short time limit is enough
+    pc = pourfecto(sources,[plate],["tempest"];solver_timelimit=5)
     routes = count(>(0.0),Pourfecto.transfers_by_config(pc)[1])
 
     mktempdir() do dir
@@ -87,12 +88,12 @@ end
         cap = Pourfecto.settings(cobra)["maxShot"]
 
         # one dispense per maxShot slice of each route's flow (rounded up), however the pass is cut
-        pc = pourfecto([source],[plate],["cobra"])
+        pc = pourfecto([source],[plate],["cobra"];solver_timelimit=10)
         flows = filter(>(0.0),vec(Pourfecto.transfers_by_config(pc)[1]))
         @test compiled_dispenses(pc) == sum(ceil(Int,q / cap - 1e-9) for q in flows)
 
         # with min_shots the compiled dispenses never exceed the counted shots
-        pc = pourfecto([source],[plate],["cobra"];objective=["min_cost_flow","min_shots"])
+        pc = pourfecto([source],[plate],["cobra"];objective=["min_cost_flow","min_shots"],solver_timelimit=10)
         @test compiled_dispenses(pc) <= round(Int,sum(Pourfecto.get_pourfecto_solution_variable(pc,:shotsN)))
     finally
         cobra.settings["cobra_path"] = old_path

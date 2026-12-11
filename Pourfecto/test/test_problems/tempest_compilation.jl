@@ -40,9 +40,10 @@ end
 push!(target_plates,target_plate) 
 end 
 
-pc1 = pourfecto(conicals,[target_plates[1]],["tempest"]) # single dispense file 
+# the tests exercise scheduling and compiling, not the quality of the schedule, so a short solver time limit is enough
+pc1 = pourfecto(conicals,[target_plates[1]],["tempest"];solver_timelimit=5) # single dispense file 
  
-pc2 = pourfecto(conicals, target_plates, ["tempest"]) 
+pc2 = pourfecto(conicals, target_plates, ["tempest"];solver_timelimit=5) 
 
 test_pourcast_compilation("Tempest Single Dispense",pc1)
 test_pourcast_compilation("Tempest Multi Dispense",pc2)
