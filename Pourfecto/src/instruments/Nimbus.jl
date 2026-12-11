@@ -182,7 +182,7 @@ function batch_design(df::DataFrame, config::Configuration{Nimbus}; batch_orderi
             position = pos isa AbstractString ? well_to_cartesian(pos) : CartesianIndex(1,1)
             DispenseItem(r,position,df[r,"Volume (uL)"])
         end
-        clustered = cluster_batches(split_oversized(items,effective_capacity),effective_capacity)
+        clustered = cluster_batches(split_oversized(items,effective_capacity;minimum=channel_limits(config,1).disp[1]),effective_capacity)
         polished = polish_clustering ? polish_batches(clustered,effective_capacity;max_iterations=polish_max_iterations) : clustered
         for batch in polished
             push!(batches,order_batch(batch,batch_ordering))

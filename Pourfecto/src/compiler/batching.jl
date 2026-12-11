@@ -28,15 +28,20 @@ physical mm distance.
 grid_distance(a::CartesianIndex, b::CartesianIndex) = sqrt(sum(abs2, (a - b).I))
 
 """
-    split_oversized(items::Vector{DispenseItem}, capacity::Real) -> Vector{DispenseItem}
+    split_oversized(items::Vector{DispenseItem}, capacity::Real; minimum::Real=0) -> Vector{DispenseItem}
 
 Split any item whose `volume` exceeds `capacity` into `ceil(volume/capacity)` chunks, each
 `≤ capacity` (the final chunk carries the remainder). Items already `≤ capacity` pass through
 unchanged. Chunks keep the same `col`/`position` as their source item, so a later batching step
 is free to either re-merge them into the same batch or spread them across different batches.
 Preserves total volume exactly.
+
+`minimum` is the smallest volume a channel can dispense accurately. When the remainder of a split
+would be smaller than `minimum`, the chunk before it gives up enough volume to bring it to `minimum`:
+990 µL on a channel of 980 µL becomes 965 and 25 µL with a minimum of 25 µL, not 980 and 10. An item
+that is below `minimum` before any split is not changed; the check of an action list reports it.
 """
-function split_oversized(items::Vector{DispenseItem}, capacity::Real)
+function split_oversized(items::Vector{DispenseItem}, capacity::Real; minimum::Real=0)
     out = DispenseItem[]
     for item in items
         remaining = item.volume
@@ -44,10 +49,19 @@ function split_oversized(items::Vector{DispenseItem}, capacity::Real)
             push!(out, item)
             continue
         end
+        chunks = Real[]
         while remaining > 0
             chunk = min(remaining, capacity)
-            push!(out, DispenseItem(item.col, item.position, chunk))
+            push!(chunks, chunk)
             remaining -= chunk
+        end
+        if length(chunks) > 1 && chunks[end] < minimum && capacity - (minimum - chunks[end]) >= minimum
+            shortfall = minimum - chunks[end]
+            chunks[end-1] -= shortfall
+            chunks[end] = minimum
+        end
+        for chunk in chunks
+            push!(out, DispenseItem(item.col, item.position, chunk))
         end
     end
     return out

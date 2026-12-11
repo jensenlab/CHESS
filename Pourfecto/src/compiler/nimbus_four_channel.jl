@@ -628,8 +628,8 @@ function four_channel_capacities(config::Configuration{NimbusFourChannel}; volum
 end
 
 # One reagent's split_oversized demand, per destination (labware id, kind) in first-appearance order.
-function reagent_demand(df::DataFrame, rows::AbstractVector{Int}, effective_capacity::Real)
-    items = split_oversized([DispenseItem(r,well_to_cartesian(df[r,"Destination Position ID"]),df[r,"Volume (uL)"]) for r in rows],effective_capacity)
+function reagent_demand(df::DataFrame, rows::AbstractVector{Int}, effective_capacity::Real; minimum::Real=0)
+    items = split_oversized([DispenseItem(r,well_to_cartesian(df[r,"Destination Position ID"]),df[r,"Volume (uL)"]) for r in rows],effective_capacity;minimum)
     out = Pair{Tuple{String,Symbol},Vector{DispenseItem}}[]
     for it in items
         dest = (df[it.col,"Destination Labware ID"],df[it.col,"Destination Kind"])
@@ -644,7 +644,7 @@ function batch_group_four_channel(df::DataFrame, row_groups::Dict, group_keys::A
     config::Configuration{NimbusFourChannel}, capacity::Real, effective_capacity::Real; kwargs...)
     demand_by_dest = Dict{Tuple{String,Symbol},Dict{Int,Vector{DispenseItem}}}()
     dest_order = Tuple{String,Symbol}[]
-    for (c,key) in enumerate(group_keys), (dest,items) in reagent_demand(df,row_groups[key],effective_capacity)
+    for (c,key) in enumerate(group_keys), (dest,items) in reagent_demand(df,row_groups[key],effective_capacity;minimum=channel_limits(config,1).disp[1])
         haskey(demand_by_dest,dest) || (demand_by_dest[dest] = Dict{Int,Vector{DispenseItem}}(); push!(dest_order,dest))
         demand_by_dest[dest][c] = items
     end
@@ -786,7 +786,7 @@ function place_labware(slotting::SlottingDict,design::DataFrame,sources::Vector{
 
     n_channels = settings(config)["n_channels"]
     _, effective_capacity = four_channel_capacities(config)
-    demands = [reagent_demand(df,rows_of[key_of(r)],effective_capacity) for r in reagents]
+    demands = [reagent_demand(df,rows_of[key_of(r)],effective_capacity;minimum=channel_limits(config,1).disp[1]) for r in reagents]
     volumes = [sum(df[rows_of[key_of(r)],"Volume (uL)"]) for r in reagents]
     groups = group_reagents(demands,volumes,n_channels,effective_capacity;reload_weight)
 
