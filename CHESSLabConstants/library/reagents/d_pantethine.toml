@@ -1,0 +1,8 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator'"'"'s sheet): no vendor product given, so none registered.
+# No acid_base: used at ~50 ug/L, so it cannot move pH.
+display_name = "D-pantethine"
+phase = "solid"
+
+[composition]
+formula = "C22H42N4O8S2"
+pubchemid = 452306

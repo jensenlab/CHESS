@@ -1,0 +1,10 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# Free acid assumed (not the monohydrate or a salt).
+# No acid_base: published pKa values disagree (ChemicalBook lists pK1 1.8 and pK2 9.55, ChemAxon predicts 2.83 for the
+# carboxylic acid, and no primary source was found). Used at about 0.5 mg/L, so it cannot move pH.
+display_name = "orotic acid"
+phase = "solid"
+
+[composition]
+formula = "C5H4N2O4"
+pubchemid = 967

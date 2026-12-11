@@ -101,6 +101,8 @@ product HCl 1 "Sigma-Aldrich" | "258148" | "Hydrochloric Acid" | missing | missi
 species HMalate⁻ name="HMalate-" charge=-1 formula=Dict(:H => 5, :O => 5, :C => 4) mw=missing cid=missing opaque_mw=- hash=ab046902dce1e79d
 species HOxalate⁻ name="HOxalate-" charge=-1 formula=Dict(:H => 1, :O => 4, :C => 2) mw=missing cid=3716971 opaque_mw=- hash=35b54f1be37944d2
 species HPO4²⁻ name="HPO4 2-" charge=-2 formula=Dict(:P => 1, :H => 1, :O => 4) mw=missing cid=3681305 opaque_mw=- hash=9ee96076da1f2a6b
+species HPimelate⁻ name="HPimelate-" charge=-1 formula=Dict(:H => 11, :O => 4, :C => 7) mw=missing cid=5459958 opaque_mw=- hash=d1ea7082117d469
+species HS2O3⁻ name="HS2O3-" charge=-1 formula=Dict(:H => 1, :S => 2, :O => 3) mw=missing cid=439208 opaque_mw=- hash=59b9f929adda461
 species HSO4⁻ name="HSO4-" charge=-1 formula=Dict(:H => 1, :S => 1, :O => 4) mw=missing cid=61778 opaque_mw=- hash=c722dff18c9e80b3
 species HistidineAnion name="Histidine(anion)" charge=-1 formula=Dict(:N => 3, :H => 8, :O => 2, :C => 6) mw=missing cid=5460934 opaque_mw=- hash=3b8b4af1754f5f9c
 species HistidineCation name="Histidine(cation)" charge=1 formula=Dict(:N => 3, :H => 10, :O => 2, :C => 6) mw=missing cid=missing opaque_mw=- hash=32734291ffebdcd1
@@ -139,6 +141,8 @@ reagent NaOH type=Liquid name="Sodium Hydroxide" mw=133.31446928 g mol⁻¹ dens
 dissolution NaOH "H2O"/0/Dict(:H => 2, :O => 1)/missing/962=>5.18 | "Na+"/1/Dict(:Na => 1)/missing/923=>1.0 | "OH-"/-1/Dict(:H => 1, :O => 1)/missing/961=>1.0
 product NaOH 1 "Fisher Scientific" | "SS255" | "Sodium Hydroxide Solution (10N)" | missing | missing | "30% w/w"
 species Na⁺ name="Na+" charge=1 formula=Dict(:Na => 1) mw=missing cid=923 opaque_mw=- hash=a38617c022613be5
+species NicotinateAnion name="Nicotinate-" charge=-1 formula=Dict(:N => 1, :H => 4, :O => 2, :C => 6) mw=missing cid=937 opaque_mw=- hash=f00f28b730f328e
+species NicotinicAcidCation name="Nicotinic acid(cation)" charge=1 formula=Dict(:N => 1, :H => 6, :O => 2, :C => 6) mw=missing cid=missing opaque_mw=- hash=bcef5f406c22fb9f
 species Ni²⁺ name="Ni2+" charge=2 formula=Dict(:Ni => 1) mw=missing cid=934 opaque_mw=- hash=3f5a45f5071b5b66
 species OAc⁻ name="Acetate" charge=-1 formula=Dict(:H => 3, :O => 2, :C => 2) mw=missing cid=175 opaque_mw=- hash=8e958c361a5ff050
 species OfloxacinAnion name="Ofloxacin(anion)" charge=-1 formula=Dict(:N => 3, :F => 1, :H => 19, :O => 4, :C => 18) mw=missing cid=missing opaque_mw=- hash=6ed974d14cfe64c9
@@ -155,6 +159,7 @@ species PO4³⁻ name="PO4 3-" charge=-3 formula=Dict(:P => 1, :O => 4) mw=missi
 species PenicillinGAnion name="PenicillinG(anion)" charge=-1 formula=Dict(:N => 2, :H => 17, :S => 1, :O => 4, :C => 16) mw=missing cid=missing opaque_mw=- hash=676a9876439b36db
 species PhenylalanineAnion name="Phenylalanine(anion)" charge=-1 formula=Dict(:N => 1, :H => 10, :O => 2, :C => 9) mw=missing cid=5460950 opaque_mw=- hash=5a6d83f455228d60
 species PhenylalanineCation name="Phenylalanine(cation)" charge=1 formula=Dict(:N => 1, :H => 12, :O => 2, :C => 9) mw=missing cid=5460949 opaque_mw=- hash=88c2919abaa34545
+species Pimelate²⁻ name="Pimelate2-" charge=-2 formula=Dict(:H => 10, :O => 4, :C => 7) mw=missing cid=5242388 opaque_mw=- hash=ead7f5433b159fd2
 species ProlineAnion name="Proline(anion)" charge=-1 formula=Dict(:N => 1, :H => 8, :O => 2, :C => 5) mw=missing cid=5460770 opaque_mw=- hash=23588dddf5a0c3a2
 species ProlineCation name="Proline(cation)" charge=1 formula=Dict(:N => 1, :H => 10, :O => 2, :C => 5) mw=missing cid=5231966 opaque_mw=- hash=c5e09fcd61991d1
 species PromethazineCation name="Promethazine(cation)" charge=1 formula=Dict(:N => 2, :H => 21, :S => 1, :C => 17) mw=missing cid=24848341 opaque_mw=- hash=c73b94b5da46006c
@@ -166,6 +171,7 @@ species PyruvateAnion name="Pyruvate(anion)" charge=-1 formula=Dict(:H => 3, :O 
 species PyruvicAcid name="Pyruvic acid" charge=0 formula=Dict(:H => 4, :O => 3, :C => 3) mw=missing cid=1060 opaque_mw=- hash=5fd11da2a30b6adb
 species Raffinose name="Raffinose" charge=0 formula=Dict(:H => 32, :O => 16, :C => 18) mw=missing cid=439242 opaque_mw=- hash=a7265eb0d819e972
 species ResazurinAnion name="Resazurin(anion)" charge=-1 formula=Dict(:N => 1, :H => 6, :O => 4, :C => 12) mw=missing cid=3800213 opaque_mw=- hash=e7568e447c71711f
+species S2O3²⁻ name="S2O3 2-" charge=-2 formula=Dict(:S => 2, :O => 3) mw=missing cid=1084 opaque_mw=- hash=73328fc1ac23a6b2
 species SO4²⁻ name="SO4 2-" charge=-2 formula=Dict(:S => 1, :O => 4) mw=missing cid=1117 opaque_mw=- hash=96f8960a27f00cc4
 species SeO3²⁻ name="SeO3 2-" charge=-2 formula=Dict(:Se => 1, :O => 3) mw=missing cid=1090 opaque_mw=- hash=8da2a1a17ac3bf5a
 species SerineAnion name="Serine(anion)" charge=-1 formula=Dict(:N => 1, :H => 6, :O => 3, :C => 3) mw=missing cid=5460785 opaque_mw=- hash=2f4e670945bd29d4
@@ -193,8 +199,10 @@ species TetracyclineCation name="Tetracycline(cation)" charge=1 formula=Dict(:N 
 species TetracyclineDianion name="Tetracycline(dianion)" charge=-2 formula=Dict(:N => 2, :H => 22, :O => 8, :C => 22) mw=missing cid=missing opaque_mw=- hash=8dc88c279af7269
 species TetracyclineZwitterion name="Tetracycline(zwitterion)" charge=0 formula=Dict(:N => 2, :H => 24, :O => 8, :C => 22) mw=missing cid=missing opaque_mw=- hash=5450ecf583d36b48
 species Tetrahydroxyborate⁻ name="B(OH)4-" charge=-1 formula=Dict(:H => 4, :B => 1, :O => 4) mw=missing cid=177595 opaque_mw=- hash=7322b9b7be0521d4
+species ThiosulfuricAcid name="Thiosulfuric acid" charge=0 formula=Dict(:H => 2, :S => 2, :O => 3) mw=missing cid=24478 opaque_mw=- hash=f9b2550ffa64ae8c
 species ThreonineAnion name="Threonine(anion)" charge=-1 formula=Dict(:N => 1, :H => 8, :O => 3, :C => 4) mw=missing cid=missing opaque_mw=- hash=8ba0b8038c0842ef
 species ThreonineCation name="Threonine(cation)" charge=1 formula=Dict(:N => 1, :H => 10, :O => 3, :C => 4) mw=missing cid=missing opaque_mw=- hash=2e4385b7d3467ace
+species ThymidineAnion name="Thymidine(anion)" charge=-1 formula=Dict(:N => 2, :H => 13, :O => 5, :C => 10) mw=missing cid=missing opaque_mw=- hash=71cd319aa1ca4bbb
 species TryptophanAnion name="Tryptophan(anion)" charge=-1 formula=Dict(:N => 2, :H => 11, :O => 2, :C => 11) mw=missing cid=3090777 opaque_mw=- hash=5e5765494a0d0df3
 species TryptophanCation name="Tryptophan(cation)" charge=1 formula=Dict(:N => 2, :H => 13, :O => 2, :C => 11) mw=missing cid=5460842 opaque_mw=- hash=6b94a6e14b4e2048
 species TyrosineAnion name="Tyrosine(anion)" charge=-1 formula=Dict(:N => 1, :H => 10, :O => 3, :C => 9) mw=missing cid=5460822 opaque_mw=- hash=44baa7bf22e61363
@@ -429,6 +437,8 @@ product d_glucuronate 1 "Fisher Scientific" | "AC309880100" | missing | missing 
 reagent d_malic_acid type=Solid name="D-Malic Acid" mw=134.087 g mol⁻¹ density=missing hash=eaa16c406477324e
 dissolution d_malic_acid "D-Malic Acid"/0/Dict(:H => 6, :O => 5, :C => 4)/missing/92824=>1.0
 acidbase d_malic_acid "D-Malic Acid"/0 | "HMalate-"/-1 | "Malate2-"/-2 pKa=[3.4, 5.2]
+reagent d_pantethine type=Solid name="D-pantethine" mw=554.718 g mol⁻¹ density=missing hash=de780346711eb359
+dissolution d_pantethine "D-pantethine"/0/Dict(:N => 4, :H => 42, :S => 2, :O => 8, :C => 22)/missing/452306=>1.0
 reagent d_phenylalanine type=Solid name="D-phenylalanine" mw=165.192 g mol⁻¹ density=missing hash=e588cafc9e9ab249
 dissolution d_phenylalanine "D-phenylalanine"/0/Dict(:N => 1, :H => 11, :O => 2, :C => 9)/missing/71567=>1.0
 product d_phenylalanine 1 "Sigma-Aldrich" | "P1751" | "D-Phenylalanine" | missing | ">=98% (HPLC)" | "25 g; CAS 673-06-3"
@@ -608,6 +618,9 @@ reagent lysine type=Solid name="L-Lysine monohydrochloride" mw=missing density=m
 dissolution lysine "Cl-"/-1/Dict(:Cl => 1)/missing/312=>1.0 | "Lysine(cation)"/1/Dict(:N => 2, :H => 15, :O => 2, :C => 6)/missing/5242389=>1.0
 product lysine 1 "Sigma-Aldrich" | "L5626" | "L-Lysine monohydrochloride" | missing | ">98%" | missing
 acidbase lysine "Lysine(dication)"/2 | "Lysine(cation)"/1 | "Lysine(zwitterion)"/0 | "Lysine(anion)"/-1 pKa=[2.18, 8.95, 10.5]
+reagent magnesium_chloride_hexahydrate type=Solid name="magnesium chloride hexahydrate" mw=203.29500000000002 g mol⁻¹ density=missing hash=e0cc512278bc57b0
+dissolution magnesium_chloride_hexahydrate "Cl-"/-1/Dict(:Cl => 1)/missing/312=>2.0 | "H2O"/0/Dict(:H => 2, :O => 1)/missing/962=>6.0 | "Mg2+"/2/Dict(:Mg => 1)/missing/888=>1.0
+product magnesium_chloride_hexahydrate 1 "Sigma-Aldrich" | "M0250" | missing | missing | missing | "Named in the Bifido AA / CAMO recipe (MgCl2 * 6H2O); product name not verified. Density not entered."
 reagent magnesium_sulfate_anhydrous type=Solid name="magnesium sulfate anhydrous" mw=120.36100000000002 g mol⁻¹ density=missing hash=b4c2d859c55f1c7d
 dissolution magnesium_sulfate_anhydrous "Mg2+"/2/Dict(:Mg => 1)/missing/888=>1.0 | "SO4 2-"/-2/Dict(:S => 1, :O => 4)/missing/1117=>1.0
 product magnesium_sulfate_anhydrous 1 "Fisher Scientific" | "AA3333736" | "Magnesium sulfate, anhydrous, 99.5% min" | "Thermo 03333736" | missing | missing
@@ -644,6 +657,10 @@ product marine_broth 1 "Fisher Scientific" | "DF0791-17-4" | "BD Difco™ Dehydr
 reagent melibiose type=Solid name="melibiose" mw=342.297 g mol⁻¹ density=missing hash=89c89de103900ead
 dissolution melibiose "melibiose"/0/Dict(:H => 22, :O => 11, :C => 12)/missing/11458=>1.0
 product melibiose 1 "Sigma-Aldrich" | "63630" | "D-(+)-MELIBIOSE" | missing | missing | "Manufacturer: Millipore"
+reagent menadione type=Solid name="menadione (vitamin K3)" mw=172.183 g mol⁻¹ density=missing hash=2a3d5a84c917f317
+dissolution menadione "menadione (vitamin K3)"/0/Dict(:H => 8, :O => 2, :C => 11)/missing/4055=>1.0
+reagent menaquinone_4 type=Solid name="menaquinone-4 (vitamin K2, menatetrenone)" mw=444.65899999999993 g mol⁻¹ density=missing hash=5b9085caa6891666
+dissolution menaquinone_4 "menaquinone-4 (vitamin K2, menatetrenone)"/0/Dict(:H => 40, :O => 2, :C => 31)/missing/5282367=>1.0
 reagent methionine type=Solid name="L-methionine" mw=149.208 g mol⁻¹ density=1.178 g mL⁻¹ hash=b5e371f5b85efac1
 dissolution methionine "L-methionine"/0/Dict(:N => 1, :H => 11, :S => 1, :O => 2, :C => 5)/missing/6137=>1.0
 product methionine 1 "Sigma-Aldrich" | "M9625" | "L-METHIONINE, REAGENT GRADE, >=98% (HPLC" | missing | missing | "Product name is cut off in the stocklist"
@@ -682,6 +699,9 @@ product niacinamide 1 "Sigma-Aldrich" | "N0636" | "NICOTINAMIDE SUITABLE FOR CEL
 reagent nickel_chloride type=Solid name="Nickel (II) Chloride" mw=129.5934 g mol⁻¹ density=3.55 g mL⁻¹ hash=1a021ea5cdeeca
 dissolution nickel_chloride "Cl-"/-1/Dict(:Cl => 1)/missing/312=>2.0 | "Ni2+"/2/Dict(:Ni => 1)/missing/934=>1.0
 product nickel_chloride 1 "Sigma-Aldrich" | "N6136" | "Nickel chloride, cell culture tested" | missing | missing | missing
+reagent nicotinic_acid type=Solid name="nicotinic acid (niacin)" mw=123.111 g mol⁻¹ density=missing hash=64447317e58a14b0
+dissolution nicotinic_acid "nicotinic acid (niacin)"/0/Dict(:N => 1, :H => 5, :O => 2, :C => 6)/missing/938=>1.0
+acidbase nicotinic_acid "Nicotinic acid(cation)"/1 | "nicotinic acid (niacin)"/0 | "Nicotinate-"/-1 pKa=[2.07, 4.75]
 reagent nutrient_broth type=Solid name="Nutrient Broth" mw=missing density=missing hash=cace37cf2c82a6fc
 dissolution nutrient_broth "Nutrient Broth"/0/opaque/missing/missing=>1.0
 product nutrient_broth 1 "Fisher Scientific" | "DF0003-17-8" | "BD Difco™ Nutrient Broth" | "BD 234000" | missing | missing
@@ -692,6 +712,8 @@ reagent ornithine_hydrochloride type=Solid name="L-ornithine hydrochloride" mw=m
 dissolution ornithine_hydrochloride "Cl-"/-1/Dict(:Cl => 1)/missing/312=>1.0 | "Ornithine(cation)"/1/Dict(:N => 2, :H => 13, :O => 2, :C => 5)/missing/3350920=>1.0
 product ornithine_hydrochloride 1 "Sigma-Aldrich" | "W419001" | "L-ORNITHINE HYDROCHLORIDE, 99%" | missing | missing | missing
 acidbase ornithine_hydrochloride "Ornithine(dication)"/2 | "Ornithine(cation)"/1 | "Ornithine(zwitterion)"/0 | "Ornithine(anion)"/-1 pKa=[1.94, 8.65, 10.76]
+reagent orotic_acid type=Solid name="orotic acid" mw=156.09699999999998 g mol⁻¹ density=missing hash=bab5096f5a8b8d4
+dissolution orotic_acid "orotic acid"/0/Dict(:N => 2, :H => 4, :O => 4, :C => 5)/missing/967=>1.0
 reagent oxacillin type=Solid name="oxacillin" mw=401.437 g mol⁻¹ density=missing hash=c0150138d44c8870
 dissolution oxacillin "oxacillin"/0/Dict(:N => 3, :H => 19, :S => 1, :O => 5, :C => 19)/missing/6196=>1.0
 acidbase oxacillin "oxacillin"/0 | "Oxacillin(anion)"/-1 pKa=[2.7]
@@ -720,6 +742,9 @@ reagent phenylalanine type=Solid name="L-phenylalanine" mw=165.192 g mol⁻¹ de
 dissolution phenylalanine "L-phenylalanine"/0/Dict(:N => 1, :H => 11, :O => 2, :C => 9)/missing/6140=>1.0
 product phenylalanine 1 "Sigma-Aldrich" | "P2126" | "L-PHENYLALANINE" | missing | missing | missing
 acidbase phenylalanine "Phenylalanine(cation)"/1 | "L-phenylalanine"/0 | "Phenylalanine(anion)"/-1 pKa=[1.83, 9.13]
+reagent pimelic_acid type=Solid name="pimelic acid" mw=160.16899999999998 g mol⁻¹ density=missing hash=f5a0c614ac7e0bf8
+dissolution pimelic_acid "pimelic acid"/0/Dict(:H => 12, :O => 4, :C => 7)/missing/385=>1.0
+acidbase pimelic_acid "pimelic acid"/0 | "HPimelate-"/-1 | "Pimelate2-"/-2 pKa=[4.71, 5.58]
 reagent polymyxin_b type=Solid name="polymyxin_b" mw=1301.571 g mol⁻¹ density=missing hash=75406292c89c6923
 dissolution polymyxin_b "polymyxin_b"/0/Dict(:N => 16, :H => 100, :S => 1, :O => 17, :C => 56)/missing/5702105=>1.0
 reagent potassium_aluminum_sulfate_dodecahydrate type=Solid name="Potassium Aluminum Sulfate Dodecahydrate" mw=474.3718384 g mol⁻¹ density=1.725 g mL⁻¹ hash=7ef79d1c6d533cbd
@@ -752,6 +777,8 @@ product pyridoxal 1 "Sigma-Aldrich" | "93759" | "PYRIDOXAL HYDROCHLORIDE" | miss
 reagent pyridoxamine type=Solid name="pyridoxamine dihydrochloride" mw=241.112 g mol⁻¹ density=missing hash=8e3364e5b12a5bf
 dissolution pyridoxamine "pyridoxamine dihydrochloride"/0/Dict(:Cl => 2, :N => 2, :H => 14, :O => 2, :C => 8)/missing/10664=>1.0
 product pyridoxamine 1 "Sigma-Aldrich" | "P9380" | "PYRIDOXAMINE DIHYDROCHLORIDE" | missing | missing | missing
+reagent pyridoxine type=Solid name="pyridoxine hydrochloride" mw=205.63799999999998 g mol⁻¹ density=missing hash=1088d25e86a8493c
+dissolution pyridoxine "pyridoxine hydrochloride"/0/Dict(:Cl => 1, :N => 1, :H => 12, :O => 3, :C => 8)/missing/6019=>1.0
 reagent raffinose_pentahydrate type=Solid name="raffinose pentahydrate" mw=594.513 g mol⁻¹ density=missing hash=179937dd1bb6b049
 dissolution raffinose_pentahydrate "H2O"/0/Dict(:H => 2, :O => 1)/missing/962=>5.0 | "Raffinose"/0/Dict(:H => 32, :O => 16, :C => 18)/missing/439242=>1.0
 reagent resazurin_sodium type=Solid name="resazurin sodium salt" mw=251.17276927999998 g mol⁻¹ density=missing hash=4a2fb723d7d3a4c9
@@ -849,6 +876,9 @@ product sodium_selenite 1 "Sigma-Aldrich" | "71950" | "Sodium selenite, anhydrou
 reagent sodium_succinate_hexahydrate type=Solid name="Sodium Succinate Hexahydrate" mw=270.14153856 g mol⁻¹ density=missing hash=bf71414dc820ba1b
 dissolution sodium_succinate_hexahydrate "H2O"/0/Dict(:H => 2, :O => 1)/missing/962=>6.0 | "Na+"/1/Dict(:Na => 1)/missing/923=>2.0 | "Succinate"/-2/Dict(:H => 4, :O => 4, :C => 4)/missing/160419=>1.0
 acidbase sodium_succinate_hexahydrate "Succinic acid"/0 | "Succinate(monoanion)"/-1 | "Succinate"/-2 pKa=[4.21, 5.64]
+reagent sodium_thiosulfate_pentahydrate type=Solid name="sodium thiosulfate pentahydrate" mw=248.17153856 g mol⁻¹ density=missing hash=90a067f709b97994
+dissolution sodium_thiosulfate_pentahydrate "H2O"/0/Dict(:H => 2, :O => 1)/missing/962=>5.0 | "Na+"/1/Dict(:Na => 1)/missing/923=>2.0 | "S2O3 2-"/-2/Dict(:S => 2, :O => 3)/missing/1084=>1.0
+acidbase sodium_thiosulfate_pentahydrate "Thiosulfuric acid"/0 | "HS2O3-"/-1 | "S2O3 2-"/-2 pKa=[0.6, 1.74]
 reagent sodium_tungstate_dihydrate type=Solid name="Sodium Tungstate Dihydrate" mw=329.84553856 g mol⁻¹ density=3.25 g mL⁻¹ hash=8b348806a953b507
 dissolution sodium_tungstate_dihydrate "H2O"/0/Dict(:H => 2, :O => 1)/missing/962=>2.0 | "Na+"/1/Dict(:Na => 1)/missing/923=>2.0 | "WO4 2-"/-2/Dict(:W => 1, :O => 4)/missing/24465=>1.0
 product sodium_tungstate_dihydrate 1 "Sigma-Aldrich" | "223336" | "Sodium tungstate dihydrate" | missing | "ACS reagent" | missing
@@ -910,6 +940,9 @@ reagent threonine type=Solid name="L-threonine" mw=119.11999999999999 g mol⁻¹
 dissolution threonine "L-threonine"/0/Dict(:N => 1, :H => 9, :O => 3, :C => 4)/missing/6288=>1.0
 product threonine 1 "Sigma-Aldrich" | "1084110100" | "L-THREONINE FOR BIOCHEMISTRY" | missing | missing | "Manufacturer: Millipore; Received entry: replacement to be sent - 3009292048- available 5-28-26, 6-1-26 ship, arrived 6-5-26"
 acidbase threonine "Threonine(cation)"/1 | "L-threonine"/0 | "Threonine(anion)"/-1 pKa=[2.09, 9.1]
+reagent thymidine type=Solid name="thymidine" mw=242.231 g mol⁻¹ density=missing hash=17151219aa5b75bc
+dissolution thymidine "thymidine"/0/Dict(:N => 2, :H => 14, :O => 5, :C => 10)/missing/5789=>1.0
+acidbase thymidine "thymidine"/0 | "Thymidine(anion)"/-1 pKa=[9.69]
 reagent thymine type=Solid name="thymine" mw=126.115 g mol⁻¹ density=missing hash=51af616d65a8773e
 dissolution thymine "thymine"/0/Dict(:N => 2, :H => 6, :O => 2, :C => 5)/missing/1135=>1.0
 product thymine 1 "Sigma-Aldrich" | "T0376" | "THYMINE" | missing | missing | missing
@@ -1051,6 +1084,7 @@ chemprops d_gluconate 234.24530000000001 g mol⁻¹ missing
 chemprops d_glucosamine 215.63000000000002 g mol⁻¹ missing
 chemprops d_glucuronate 194.139 g mol⁻¹ missing
 chemprops d_malic_acid 134.087 g mol⁻¹ missing
+chemprops d_pantethine 554.718 g mol⁻¹ missing
 chemprops d_phenylalanine 165.192 g mol⁻¹ missing
 chemprops d_psicose 180.156 g mol⁻¹ missing
 chemprops d_ribose 150.13 g mol⁻¹ missing
@@ -1111,6 +1145,7 @@ chemprops leucine 131.175 g mol⁻¹ 1.293 g mL⁻¹
 chemprops lincomycin 406.538 g mol⁻¹ missing
 chemprops lipoic_acid 206.31799999999998 g mol⁻¹ missing
 chemprops lysine missing missing
+chemprops magnesium_chloride_hexahydrate 203.29500000000002 g mol⁻¹ missing
 chemprops magnesium_sulfate_anhydrous 120.36100000000002 g mol⁻¹ missing
 chemprops magnesium_sulfate_heptahydrate 246.466 g mol⁻¹ 1.68 g mL⁻¹
 chemprops malic_acid 134.087 g mol⁻¹ 1.601 g mL⁻¹
@@ -1123,6 +1158,8 @@ chemprops mannitol 182.172 g mol⁻¹ 1.489 g mL⁻¹
 chemprops mannose 180.156 g mol⁻¹ missing
 chemprops marine_broth missing missing
 chemprops melibiose 342.297 g mol⁻¹ missing
+chemprops menadione 172.183 g mol⁻¹ missing
+chemprops menaquinone_4 444.65899999999993 g mol⁻¹ missing
 chemprops methionine 149.208 g mol⁻¹ 1.178 g mL⁻¹
 chemprops middlebrook_7h9_broth missing missing
 chemprops miltefosine 407.57576199799996 g mol⁻¹ missing
@@ -1136,9 +1173,11 @@ chemprops n_acetylneuraminate 309.27099999999996 g mol⁻¹ missing
 chemprops neomycin 614.65 g mol⁻¹ missing
 chemprops niacinamide 122.12700000000001 g mol⁻¹ 1.4 g mL⁻¹
 chemprops nickel_chloride 129.5934 g mol⁻¹ 3.55 g mL⁻¹
+chemprops nicotinic_acid 123.111 g mol⁻¹ missing
 chemprops nutrient_broth missing missing
 chemprops ofloxacin 361.373403163 g mol⁻¹ missing
 chemprops ornithine_hydrochloride missing missing
+chemprops orotic_acid 156.09699999999998 g mol⁻¹ missing
 chemprops oxacillin 401.437 g mol⁻¹ missing
 chemprops oxalic_acid 90.03399999999999 g mol⁻¹ 1.9 g mL⁻¹
 chemprops paba 137.138 g mol⁻¹ 1.37 g mL⁻¹
@@ -1148,6 +1187,7 @@ chemprops paromomycin 615.634 g mol⁻¹ missing
 chemprops penicillin_g 334.39 g mol⁻¹ missing
 chemprops peptone missing missing
 chemprops phenylalanine 165.192 g mol⁻¹ missing
+chemprops pimelic_acid 160.16899999999998 g mol⁻¹ missing
 chemprops polymyxin_b 1301.571 g mol⁻¹ missing
 chemprops potassium_aluminum_sulfate_dodecahydrate 474.3718384 g mol⁻¹ 1.725 g mL⁻¹
 chemprops potassium_chloride 74.54830000000001 g mol⁻¹ 1.984 g mL⁻¹
@@ -1158,6 +1198,7 @@ chemprops promethazine 284.421 g mol⁻¹ missing
 chemprops putrescine 88.154 g mol⁻¹ 0.877 g mL⁻¹
 chemprops pyridoxal 203.62199999999999 g mol⁻¹ missing
 chemprops pyridoxamine 241.112 g mol⁻¹ missing
+chemprops pyridoxine 205.63799999999998 g mol⁻¹ missing
 chemprops raffinose_pentahydrate 594.513 g mol⁻¹ missing
 chemprops resazurin_sodium 251.17276927999998 g mol⁻¹ missing
 chemprops riboflavin 376.369 g mol⁻¹ missing
@@ -1186,6 +1227,7 @@ chemprops sodium_propionate missing missing
 chemprops sodium_pyruvate 110.04 g mol⁻¹ missing
 chemprops sodium_selenite 172.94753856 g mol⁻¹ 3.1 g mL⁻¹
 chemprops sodium_succinate_hexahydrate 270.14153856 g mol⁻¹ missing
+chemprops sodium_thiosulfate_pentahydrate 248.17153856 g mol⁻¹ missing
 chemprops sodium_tungstate_dihydrate 329.84553856 g mol⁻¹ 3.25 g mL⁻¹
 chemprops soluble_starch missing missing
 chemprops sorbitol 182.172 g mol⁻¹ 1.49 g mL⁻¹
@@ -1205,6 +1247,7 @@ chemprops thb missing missing
 chemprops thiamine 337.26300000000003 g mol⁻¹ missing
 chemprops thiourea 76.11699999999999 g mol⁻¹ 1.405 g mL⁻¹
 chemprops threonine 119.11999999999999 g mol⁻¹ missing
+chemprops thymidine 242.231 g mol⁻¹ missing
 chemprops thymine 126.115 g mol⁻¹ missing
 chemprops tin_fluoride 156.706806326 g mol⁻¹ 2.79 g mL⁻¹
 chemprops tobramycin 467.52 g mol⁻¹ missing

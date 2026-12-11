@@ -1,0 +1,13 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# Used at ~0.2 mg/L in the Bifido AA medium.
+# pKa 4.71 and 5.58 (Wikipedia infobox, which cites the CRC Handbook; the CRC entry itself was not seen).
+display_name = "pimelic acid"
+phase = "solid"
+
+[composition]
+formula = "C7H12O4"
+pubchemid = 385
+
+[acid_base]
+species = ["@identity", "HPimelate⁻", "Pimelate²⁻"]
+pka = [4.71, 5.58]

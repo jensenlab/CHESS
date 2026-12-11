@@ -1,0 +1,13 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# N3-H deprotonation only, pKa 9.69 +/- 0.03 (IUPAC Pure Appl. Chem. 2004, 76, 1869, as returned by a web search;
+# literature range 9.7-10.4). Protonation of the ring is far outside the aqueous range and is left out.
+display_name = "thymidine"
+phase = "solid"
+
+[composition]
+formula = "C10H14N2O5"
+pubchemid = 5789
+
+[acid_base]
+species = ["@identity", "ThymidineAnion"]
+pka = [9.69]

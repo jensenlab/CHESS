@@ -1,0 +1,20 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe, which gives 1.03 g/L and no form or product.
+# PENTAHYDRATE ASSUMED (the common reagent; anhydrous would make the dose 1.57x more moles).
+# Confirm the form with the recipe author.
+# The identity is already the dianion (as for sodium_succinate_hexahydrate). pKa1 0.6, pKa2 1.74
+# (F. M. Page, J. Chem. Soc. 1953, 1719; the values listed on Wikipedia's thiosulfuric acid page; not the CRC itself).
+# Only matters below pH ~2.5. Thiosulfuric acid is unstable in water (decomposes to sulfur and SO2 over minutes);
+# that decomposition is not modeled.
+display_name = "sodium thiosulfate pentahydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "S2O3²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 5 },
+]
+
+[acid_base]
+species = ["ThiosulfuricAcid", "HS2O3⁻", "S2O3²⁻"]
+pka = [0.6, 1.74]
