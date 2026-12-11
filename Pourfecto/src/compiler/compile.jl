@@ -1,6 +1,14 @@
 ## Write instrument specific instrument file functions by changing the Configuration{<:<MYINSTRUMENT>} section 
 function write_instrument_files(directory::AbstractString,design::DataFrame,source::Vector{<:Labware},target::Vector{<:Labware},config::Configuration,slotting::SlottingDict=slotting_greedy(vcat(source,target),config);kwargs...) 
 
+  # an instrument with a planner is written through its action list
+  actions = plan_actions(design,source,target,config,slotting;kwargs...)
+  if !isnothing(actions)
+    check_actions(actions,design,source,target,config)
+    write_actions(directory,actions,source,target,config,slotting;kwargs...)
+    return nothing
+  end
+
   tt = transfer_table(design,source,target)
 
   CSV.write(joinpath(directory,"transfer_table.csv"),tt)
@@ -80,7 +88,11 @@ where `<config_type> = string(get_config_type(configs(pourcast)[c]))` and
      `protocol_design = transfers_by_config(pourcast)[c][s_idxs, t_idxs]`.
    - Zero the transfers an earlier protocol of the configuration already holds, so each
      source-target well pair is dispensed in exactly one protocol.
-   - Convert `protocol_design` to a `DataFrame` and write files.
+   - Convert `protocol_design` to a `DataFrame` and write files: through the action list when the
+     instrument has a [`plan_actions`](@ref) method, otherwise through [`write_instrument_files`](@ref).
+
+After the last protocol, `compile_total.csv` in `directory` reports, for each instrument, the number of
+protocols, the manual labware loads and the summed counts of the action lists (see [`compile_total`](@ref)).
 """
 function compile(directory::AbstractString,pourcast::Pourcast; packing_method::Function = packing_greedy, kwargs...)
     if !isdir(directory)
@@ -109,6 +121,8 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
     slotting_reqs = slotting_requirements(pourcast)
     trfs_by_config = transfers_by_config(pourcast)
 
+
+    protocol_rows = NamedTuple[] # one report row per protocol, summed into compile_total.csv
 
     for c in 1:C 
         slotting_pairs = Tuple{Labware,Labware}[]
@@ -154,7 +168,8 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
             if !isdir(protocol_directory)
                 mkdir(protocol_directory)
             end 
-            write_instrument_files(protocol_directory,protocol_design,protocol_sources,protocol_targets,configs(pourcast)[c],slotting_dicts[p];kwargs...)
+            actions = write_protocol(protocol_directory,protocol_design,protocol_sources,protocol_targets,configs(pourcast)[c],slotting_dicts[p];kwargs...)
+            push!(protocol_rows,protocol_report_row(actions,configs(pourcast)[c],slotting_dicts[p]))
             CHESSRendering.write_svg(joinpath(protocol_directory,"loading_instructions.svg"),slotting_scene(configs(pourcast)[c],slotting_dicts[p]))
             loading_df = slottingdict_to_df(slotting_dicts[p])
             CSV.write(joinpath(protocol_directory,"loading_table.csv"),loading_df)
@@ -163,6 +178,7 @@ function compile(directory::AbstractString,pourcast::Pourcast; packing_method::F
         end 
 
     end 
+    write_compile_total(directory,protocol_rows)
     return nothing 
 end 
 
