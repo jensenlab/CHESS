@@ -1,3 +1,5 @@
+abstract type HookExample <: InstrumentModel end
+
 @testset "Action list check" begin
     nimbus = configurations["nimbus"]
     src = [build_location(loc"Conical50","check_a"),build_location(loc"Conical50","check_b")]
@@ -77,7 +79,10 @@
     push_action!(par,1,:aspirate,1;labware="check_a",well="1",volume=100)
     push_action!(par,1,:aspirate,4;labware="check_b",well="1",volume=100)
     @test isempty(action_problems(par,zeros(2,96),src,tgt,four))
-    Pourfecto.check_step(::Configuration{Pourfecto.NimbusFourChannel},rows::AbstractDataFrame) = nrow(rows) < 2
-    @test any(contains("hardware rule"),action_problems(par,zeros(2,96),src,tgt,four))
+    hooked = Configuration{HookExample}(Head{HookExample}([Piston{ContinuousActuator,MultiRepeater}((25u"µL",1000u"µL"),(25u"µL",1000u"µL"),1)],[Pourfecto.Channel(1000u"µL")],trues(1,1)),
+        [UnconstrainedPosition("Deck",true,true,"square")],InstrumentSettings("n_channels"=>4))
+    @test isempty(action_problems(par,zeros(2,96),src,tgt,hooked))
+    Pourfecto.check_step(::Configuration{HookExample},rows::AbstractDataFrame) = nrow(rows) < 2
+    @test any(contains("hardware rule"),action_problems(par,zeros(2,96),src,tgt,hooked))
     @test_throws ArgumentError action_problems(good,zeros(3,96),src,tgt,nimbus)
 end
