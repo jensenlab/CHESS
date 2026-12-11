@@ -111,9 +111,17 @@ pourfecto(...) solves a Pourcast
        -> per Configuration: slotting_requirements determines which source/target labware
           pairs must be co-slotted
        -> packing_method (default packing_greedy) produces one or more SlottingDict layouts
-       -> for each layout: write_instrument_files(protocol_directory, design, sources, targets,
+       -> for each layout: place_labware rearranges the labware within the layout, then
+          plan_actions -> check_actions -> write_actions, or, for an instrument without a
+          planner, write_instrument_files(protocol_directory, design, sources, targets,
           config, slotting; kwargs...)
+       -> compile_total.csv reports the cost of all protocols
 ```
+
+There are two ways to write the compiler of an instrument. An instrument that plans its own pipetting
+and writes its own files defines `write_instrument_files`. An instrument that can use the shared planners
+and checks defines [`plan_actions`](@ref) and [`write_actions`](@ref), described in [Writing a compiler with an
+action list](@ref pourfecto_action_list). Both keep working side by side.
 
 ### write_instrument_files
 
@@ -145,10 +153,87 @@ two deck slots and needs exactly one protocol for each source and target pairing
 change of labware pairing starts a new protocol. Override `packing_greedy` only for similarly
 unusual slotting constraints.
 
+### place_labware
+
+Packing decides which labware shares a protocol. [`place_labware`](@ref) decides where that labware sits
+within the protocol, once the transfer `design` is known. It runs once per protocol, after packing and
+before the files are written, and the default returns the slotting unchanged. An instrument whose
+cost depends on where labware sits adds a method for its configuration. The four-channel Nimbus places
+the tubes of its reagents so that reagents that dispense together share a rack column and the channels
+follow the tube positions. A method keeps the same set of labware, returns a valid slotting for the
+configuration and does not change which labware is in the protocol.
+
 ```@docs
 write_instrument_files
 packing_greedy
 slotting_greedy
+place_labware
+```
+
+## [Writing a compiler with an action list](@id pourfecto_action_list)
+
+A compiler that returns an **action list** instead of writing files gets the checks, the cost
+summary and the planners of Pourfecto, and only has to write the instrument format:
+
+```
+design, slotting, configuration
+  -> plan_actions (author code, built on the shared planners)
+  -> action list
+       -> check_actions (shared)
+       -> cost_summary (shared)
+       -> write_actions (author code) -> .gwl, CSV, XML
+```
+
+An instrument adds two methods for its configuration:
+
+```julia
+Pourfecto.plan_actions(design, sources, targets, config::Configuration{YourInstrument},
+                       slotting::SlottingDict; kwargs...) -> DataFrame
+Pourfecto.write_actions(directory, actions::DataFrame, sources, targets,
+                        config::Configuration{YourInstrument}, slotting::SlottingDict; kwargs...)
+```
+
+`kwargs...` carries the keyword arguments given to `pourfecto` and `compile`; a method must accept it,
+and passes on the ones it knows. The planner can call a ready planner, [`plan_single_channel`](@ref) for
+one channel that aspirates once and dispenses many times or [`plan_channels`](@ref) for a column of
+independent channels, or build the list itself with [`action_list`](@ref) and [`push_action!`](@ref).
+
+An action list is a flat table with one row per action. Rows with the same `step` happen at the same
+time, and a writer reorders rows as its format needs. A location is the name of a labware and a well;
+the writer looks up the deck position of the labware in the slotting and any vendor names. A blowout to
+waste is a dispense into the waste labware, which the check does not count as delivery.
+
+[`compile`](@ref) checks every list with [`check_actions`](@ref) before the writer runs. The check
+verifies that the design is delivered, that each aspirate and dispense is within the volume limits of the
+piston of its channel (the minimum volume included) and that no channel exceeds its capacity or takes up a
+second source before it is emptied. A rule that depends on the hardware, such as the spacing of channels,
+is checked by a method of [`check_step`](@ref), which receives the rows of one step. The check cannot show
+that a vendor file is correct, so keep an example file known to run and test a small protocol on the
+hardware.
+
+[`cost_summary`](@ref) counts tips, washes, aspirations and dispense steps of a list. When the settings
+of the configuration give `"tip_change_time"`, `"wash_time"`, `"aspirate_time"` or `"dispense_time"`
+(seconds per step) or `"tip_price"` or `"wash_price"` (per channel), it totals time and price.
+`compile` writes the counts of all protocols, with the number of protocols and manual labware loads of
+each instrument, to `compile_total.csv`.
+
+The helpers of the planners are exported for authors who need only a part. [`split_oversized`](@ref)
+keeps every shot above `minimum`, so a 990 µL transfer on a channel of 980 µL becomes 965 and 25 µL
+rather than 980 and 10 µL.
+
+```@docs
+action_list
+push_action!
+validate_actions
+plan_actions
+write_actions
+action_problems
+check_actions
+check_step
+cost_summary
+compile_total
+plan_single_channel
+plan_channels
 ```
 
 ## Registering an instrument

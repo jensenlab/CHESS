@@ -7,6 +7,16 @@ abstract type PlannerExample <: InstrumentModel end
     cfg = Configuration{PlannerExample}(example_head,deck_,InstrumentSettings("tip_change_time"=>10,"wash_time"=>30,"aspirate_time"=>2,"dispense_time"=>1,"tip_price"=>0.5))
     bare = Configuration{PlannerExample}(example_head,deck_)
 
+    @testset "exports" begin
+        for name in (:place_labware,:plan_actions,:write_actions,:check_actions,:cost_summary,:plan_channels,:plan_single_channel,:action_list)
+            @test name in names(Pourfecto)
+        end
+        # the default placement leaves the slotting alone
+        src = build_location(loc"Conical50","place_src"); tgt = build_location(loc"DeepWP96","place_tgt")
+        sl = SlottingDict(src=>(deck_[1],1),tgt=>(deck_[1],2))
+        @test place_labware(sl,DataFrame(zeros(1,96),:auto),[src],[tgt],cfg) === sl
+    end
+
     @testset "cost_summary" begin
         acts = action_list()
         push_action!(acts,1,:tip_change,1)

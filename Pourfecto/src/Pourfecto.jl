@@ -169,7 +169,7 @@ export compute_positions, compute_mask_sizes
 
 export can_place, can_operate # deck/labware admissibility
 
-export SlottingDict, slotting_greedy, packing_greedy # slotting/packing
+export SlottingDict, slotting_greedy, packing_greedy, place_labware # slotting/packing
 export ACTION_KINDS, action_list, push_action!, validate_actions # the action list a compiler produces
 export plan_actions, write_actions # the planner and writer of an instrument
 export action_problems, check_actions, check_step, channel_count # the shared check of an action list
