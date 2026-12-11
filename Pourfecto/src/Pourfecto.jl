@@ -81,6 +81,7 @@ include("./compiler/adverbs_verbs.jl")
 include("./compiler/slotting.jl")
 include("./compiler/batching.jl")
 include("./compiler/actions.jl")
+include("./compiler/check.jl")
 include("./compiler/helpers.jl")
 include("./instruments/SingleChannel.jl")
 include("./instruments/Human.jl")
@@ -167,6 +168,7 @@ export can_place, can_operate # deck/labware admissibility
 
 export SlottingDict, slotting_greedy, packing_greedy # slotting/packing
 export ACTION_KINDS, action_list, push_action!, validate_actions # the action list a compiler produces
+export action_problems, check_actions, check_step, channel_count # the shared check of an action list
 export write_instrument_files # compiler extension point (falls back to a generic transfer-table CSV)
 export DispenseItem, grid_distance, split_oversized, cluster_batches, order_greedy, order_exact, order_batch, tip_change_flags, round_with_exact_sum, polish_batches # aspirate/dispense batching
 
