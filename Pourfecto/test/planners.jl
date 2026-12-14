@@ -1,17 +1,6 @@
 import Pourfecto: convert_design, batch_design, convert_design_four_channel, batch_design_four_channel,
     best_channel_order, group_window_count, reagent_demand, transfer_rows, compute_shared_windows, DispenseWindow
 
-# The design of the planners numbers the wells of a plate as the solver does, row by row; the compilers
-# of the Nimbus number them column by column. This reorders the target wells of a design for the latter.
-function column_major(design,plate)
-    out = zeros(size(design))
-    for w in 1:size(design,2)
-        rc = Pourfecto.well_to_cartesian(Pourfecto.well_names(plate)[w][2])
-        out[:,(rc[2]-1)*size(plate)[1]+rc[1]] = design[:,w]
-    end
-    return out
-end
-
 @testset "Ready planners" begin
     Random.seed!(7)
     plate(name) = build_location(loc"DeepWP96",name)
@@ -49,9 +38,10 @@ end
         @test isempty(action_problems(plain,d,src,tgt,nimbus))
         @test count(==(:dispense),plain.kind) < count(==(:dispense),acts.kind)
 
-        # the same batches as the Nimbus compiler: aspirate and dispense volumes in the same order
+        # the same batches as the Nimbus compiler: aspirate and dispense volumes in the same order.
+        # Only the order of the volumes is compared, not the positions written.
         sl = slotting_greedy(vcat(src,tgt),nimbus)
-        old = batch_design(convert_design(DataFrame(column_major(d,tgt[1]),:auto),src,tgt,sl,nimbus),nimbus)
+        old = batch_design(convert_design(DataFrame(d,:auto),src,tgt,sl,nimbus),nimbus)
         old_vol = old[old.Action .!= "Blowout","Volume (uL)"]
         new_vol = acts.volume[(acts.kind .∈ Ref([:aspirate,:dispense])) .& (acts.labware .!= CHESSCore.name(only(filter(r -> r.waste,reserved(nimbus))).labware))]
         @test new_vol ≈ old_vol
@@ -76,7 +66,7 @@ end
         acts = plan_channels(d,src,tgt,four;row_spacing=2,channel_order=names)
         @test isempty(action_problems(acts,d,src,tgt,four))
         sl = slotting_greedy(vcat(src,tgt),four)
-        df = convert_design_four_channel(DataFrame(column_major(d,tgt[1]),:auto),src,tgt,sl,four)
+        df = convert_design_four_channel(DataFrame(d,:auto),src,tgt,sl,four)
         keys_ = [(sl[s][1].name,Pourfecto.slot_well(sl[s][1],sl[s][2])) for s in src]
         old = batch_design_four_channel(df,four;insert_blowouts=false,aspirate_buffer=0.0,channel_order=keys_)
         @test count(==("Dispense"),old.Action) == length(unique(acts.step[(acts.kind .== :dispense)]))
