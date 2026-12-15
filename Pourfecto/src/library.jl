@@ -380,7 +380,9 @@ function position_cells(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec
         open_slots = isnothing(fixture) || !(fixture.product isa CHESSCore.LabwareProduct) ? CHESSCore.Slot[] :
             CHESSCore.Slot[s for s in fixture.product.slots if !s.fused]
         if isempty(open_slots)
-            push!(cells,instrument_slots[name])
+            slot = instrument_slots[name]
+            # a stack takes one plate per place, so it counts as as many cells as its capacity
+            append!(cells,fill(slot,slot.form isa CHESSCore.Stack ? slot.form.capacity : 1))
         else
             length(p.slots) == 1 || throw(ArgumentError("position \"$(p.name)\" covers several slots, but slot \"$name\" holds the fixture \"$(fixture.product.name)\" with slots of its own"))
             append!(cells,open_slots)
@@ -433,7 +435,8 @@ function deck_position(c::CHESSCore.InstrumentConfiguration,p::DeckPositionSpec,
     kinds = reduce(intersect,admitted.(cells))
     operable = operable_kinds(I,p.role)
     isnothing(operable) || intersect!(kinds,operable)
-    grid = coalesce(p.grid,cell_grid([s.name for s in cells]))
+    stacked = length(cells) > 1 && all(c -> c === cells[1] && c.form isa CHESSCore.Stack,cells)
+    grid = coalesce(p.grid,stacked ? (1,length(cells)) : cell_grid([s.name for s in cells]))
     prod(grid) == length(cells) ||
         throw(ArgumentError("position \"$(p.name)\" has a $(grid[1]) × $(grid[2]) grid but covers $(length(cells)) slots"))
     ConstrainedPosition(p.name,kinds,grid,asp,disp,p.shape)
