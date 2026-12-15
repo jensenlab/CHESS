@@ -326,7 +326,15 @@ function slotting_scene(deck::Deck,slotting::SlottingDict;theme=:light,title::Ab
 end
 
 # A plate placed in a stack position goes in the bottom layer of that stack.
-function _layer_path(layout,path)
+function _layer_path(layout,path,slot)
+    if length(path) == 2    # a stack's plates are layers named by their place in the stack, not by wells
+        try
+            CHESSRendering.find_slot(layout,path)
+        catch e
+            e isa KeyError || rethrow()
+            return [path[1],string(slot)]
+        end
+    end
     length(path) == 1 || return path
     s = CHESSRendering.find_slot(layout,path)[1]
     return isempty(s.inner) ? path : vcat(path,s.inner[1].name)
@@ -338,6 +346,6 @@ function _slotting_scene(layout,deck,slotting,theme,title)
     for lw in keys(slotting)
         isnothing(order(lw)[1]) && throw(ArgumentError("deck position \"$(slotting[lw][1].name)\" of \"$(CHESSCore.name(lw))\" is not on the deck"))
     end
-    entries = [CHESSRendering.Entry(_layer_path(layout,_slot_path(slotting[lw]...)),CHESSCore.name(lw);kind=string(kindname(lw))) for lw in sort!(collect(keys(slotting));by=order)]
+    entries = [CHESSRendering.Entry(_layer_path(layout,_slot_path(slotting[lw]...),slotting[lw][2]),CHESSCore.name(lw);kind=string(kindname(lw))) for lw in sort!(collect(keys(slotting));by=order)]
     return CHESSRendering.scene(layout;entries=entries,theme=theme,title=title)
 end

@@ -24,12 +24,14 @@ using Pourfecto, CHESSCore, Unitful, SCIP, DataFrames
         push!(plates,plate)
     end
 
-    pc = pourfecto(sources,plates,["tempest"])
+    pc = pourfecto(sources,plates,["tempest"];solver_timelimit=5)
     mktempdir() do dir
         Pourfecto.compile(dir,pc)
+        n_mdl = 0
         for (root,_,files) in walkdir(dir)
             mdl = filter(f -> endswith(f,".mdl.txt"),files)
             isempty(mdl) && continue
+            n_mdl += 1
             lines = split(read(joinpath(root,only(mdl)),String),"\r\n")
             @test lines[end] == ""
             lines = lines[1:end-1]
@@ -42,5 +44,6 @@ using Pourfecto, CHESSCore, Unitful, SCIP, DataFrames
                 @test isfile(joinpath(root,f[3][4:end]))
             end
         end
+        @test n_mdl == 1
     end
 end

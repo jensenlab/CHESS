@@ -111,7 +111,7 @@ function write_instrument_files(directory::AbstractString,design::DataFrame,sour
         write_tempest_dl(filename,dispenses,targets[1],source_names,config)
     else  # multidispense 
 
-        allequal(kind.(targets)) || error("all targets must be the same plate type for a tempest multidispense protocol")
+        allequal(kindname.(targets)) || error("all targets must be the same plate type for a tempest multidispense protocol")
 
         # one dispense file per target plate, processed by the stacker in slot order
         order = sortperm([slotting[t][2] for t in targets])
