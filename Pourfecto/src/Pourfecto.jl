@@ -80,6 +80,10 @@ end
 include("./compiler/adverbs_verbs.jl")
 include("./compiler/slotting.jl")
 include("./compiler/batching.jl")
+include("./compiler/actions.jl")
+include("./compiler/check.jl")
+include("./compiler/cost.jl")
+include("./compiler/protocols.jl")
 include("./compiler/helpers.jl")
 include("./instruments/SingleChannel.jl")
 include("./instruments/Human.jl")
@@ -94,6 +98,7 @@ include("json_interface.jl")
 include("library.jl")
 include("plotting/plotting.jl")
 include("./compiler/nimbus_four_channel.jl")
+include("./compiler/planners.jl")
 include("./compiler/compile.jl")
 include("precision.jl")
 include("test_utils.jl")
@@ -164,7 +169,12 @@ export compute_positions, compute_mask_sizes
 
 export can_place, can_operate # deck/labware admissibility
 
-export SlottingDict, slotting_greedy, packing_greedy # slotting/packing
+export SlottingDict, slotting_greedy, packing_greedy, place_labware # slotting/packing
+export ACTION_KINDS, action_list, push_action!, validate_actions # the action list a compiler produces
+export plan_actions, write_actions # the planner and writer of an instrument
+export action_problems, check_actions, check_step, channel_count # the shared check of an action list
+export plan_single_channel, plan_channels # ready planners producing an action list
+export cost_summary, compile_total # what an action list costs, and the report of a compile
 export write_instrument_files # compiler extension point (falls back to a generic transfer-table CSV)
 export DispenseItem, grid_distance, split_oversized, cluster_batches, order_greedy, order_exact, order_batch, tip_change_flags, round_with_exact_sum, polish_batches # aspirate/dispense batching
 

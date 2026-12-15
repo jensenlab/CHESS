@@ -46,7 +46,7 @@ Physical well capacity (via [`CHESSCore.wellcapacity`](@ref)) for each well in
 when the well's product doesn't define a capacity.
 """
 function target_well_capacities(target_labware::Vector{<:Labware};unit=u"µL")
-    wells = vcat(map(lw->vec(CHESSCore.children(lw)),target_labware)...)
+    wells = vcat(map(lw->vec(CHESSCore.wells(lw)),target_labware)...)
     return map(wells) do w
         cap = CHESSCore.wellcapacity(w)
         isnothing(cap) ? missing : ustrip(uconvert(unit,cap))
@@ -283,7 +283,7 @@ function well_connections(node::FlowNode)
     piston = node.piston 
     position = node.position 
     lw = labware(mask) 
-    wellnames = vec(CHESSCore.name.(children(lw)))
+    wellnames = vec(CHESSCore.name.(CHESSCore.wells(lw))) # the masks count wells column by column
     n_wells = length(wellnames)
     connections = Tuple{<:String,<:Integer}[]
     piston_channel_mask = node isa DispNode ? dispense_mask(head(mask)) : aspirate_mask(head(mask)) # aspirate/dispense may have different piston-channel connectivity (e.g. Tempest)
@@ -306,7 +306,7 @@ end
 
 function well_names(l::Labware)
 
-    return map(x-> (CHESSCore.name(l),CHESSCore.name(x)),vec(CHESSCore.children(l)))
+    return map(x-> (CHESSCore.name(l),CHESSCore.name(x)),vec(CHESSCore.wells(l)))
 end 
 
 function compute_flow_connections(src_wells::Vector{Tuple{String,String}},tgt_wells::Vector{Tuple{String,String}},asp_nodes::Vector{AspNode},disp_nodes::Vector{DispNode})

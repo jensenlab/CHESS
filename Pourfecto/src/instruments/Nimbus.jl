@@ -50,7 +50,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
             if length(source) ==1
                 push!(source_position,slot_well(s_slot,s_pos))
             else
-                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[with_src_index[row]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[within_src_index[row]])
                 push!(source_position,pos)
             end 
             push!(volume,design[row,col])
@@ -182,7 +182,7 @@ function batch_design(df::DataFrame, config::Configuration{Nimbus}; batch_orderi
             position = pos isa AbstractString ? well_to_cartesian(pos) : CartesianIndex(1,1)
             DispenseItem(r,position,df[r,"Volume (uL)"])
         end
-        clustered = cluster_batches(split_oversized(items,effective_capacity),effective_capacity)
+        clustered = cluster_batches(split_oversized(items,effective_capacity;minimum=channel_limits(config,1).disp[1]),effective_capacity)
         polished = polish_clustering ? polish_batches(clustered,effective_capacity;max_iterations=polish_max_iterations) : clustered
         for batch in polished
             push!(batches,order_batch(batch,batch_ordering))

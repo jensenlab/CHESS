@@ -41,7 +41,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
     for row in 1:nrow(design)
         lw = sources[src_idx[row]]
         if can_aspirate(lw,slotting[lw][1])
-            push!(source_names,"$(CHESSCore.name(lw))_$(CHESSCore.name.(children(lw))[within_src_index[row]])")
+            push!(source_names,"$(CHESSCore.name(lw))_$(CHESSCore.name.(vec(CHESSCore.wells(lw)))[within_src_index[row]])")
         else
             error("labware $(CHESSCore.name(lw)) cannot be used as a source in its slotted location")
         end 

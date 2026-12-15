@@ -627,9 +627,12 @@ function four_channel_capacities(config::Configuration{NimbusFourChannel}; volum
     return capacity, capacity - reserved
 end
 
+# The grid position of a well name; a single-well labware (named "1") sits at (1,1).
+well_position(well) = occursin(r"^[A-Za-z]+[0-9]+$",string(well)) ? well_to_cartesian(string(well)) : CartesianIndex(1,1)
+
 # One reagent's split_oversized demand, per destination (labware id, kind) in first-appearance order.
-function reagent_demand(df::DataFrame, rows::AbstractVector{Int}, effective_capacity::Real)
-    items = split_oversized([DispenseItem(r,well_to_cartesian(df[r,"Destination Position ID"]),df[r,"Volume (uL)"]) for r in rows],effective_capacity)
+function reagent_demand(df::DataFrame, rows::AbstractVector{Int}, effective_capacity::Real; minimum::Real=0, shot_limit::Real=effective_capacity)
+    items = split_oversized([DispenseItem(r,well_position(df[r,"Destination Position ID"]),df[r,"Volume (uL)"]) for r in rows],min(shot_limit,effective_capacity);minimum)
     out = Pair{Tuple{String,Symbol},Vector{DispenseItem}}[]
     for it in items
         dest = (df[it.col,"Destination Labware ID"],df[it.col,"Destination Kind"])
@@ -644,7 +647,7 @@ function batch_group_four_channel(df::DataFrame, row_groups::Dict, group_keys::A
     config::Configuration{NimbusFourChannel}, capacity::Real, effective_capacity::Real; kwargs...)
     demand_by_dest = Dict{Tuple{String,Symbol},Dict{Int,Vector{DispenseItem}}}()
     dest_order = Tuple{String,Symbol}[]
-    for (c,key) in enumerate(group_keys), (dest,items) in reagent_demand(df,row_groups[key],effective_capacity)
+    for (c,key) in enumerate(group_keys), (dest,items) in reagent_demand(df,row_groups[key],effective_capacity;minimum=channel_limits(config,1).disp[1])
         haskey(demand_by_dest,dest) || (demand_by_dest[dest] = Dict{Int,Vector{DispenseItem}}(); push!(dest_order,dest))
         demand_by_dest[dest][c] = items
     end
@@ -678,17 +681,55 @@ function four_channel_permutations(v::AbstractVector)
 end
 
 """
-    group_window_count(demands, order, n_channels) -> Int
+    group_window_count(demands, order, n_channels; row_spacing=four_channel_row_spacing) -> Int
 
 Dispense windows needed by one group when reagent `order[c]` runs on channel `c`, summed over
-destination labware. `demands[i]` is reagent `i`'s [`reagent_demand`](@ref).
+destination labware. `demands[i]` is reagent `i`'s [`reagent_demand`](@ref). `row_spacing` maps the
+kind of a destination labware to the row spacing of the head.
 """
-function group_window_count(demands::AbstractVector, order::AbstractVector{Int}, n_channels::Integer)
+function group_window_count(demands::AbstractVector, order::AbstractVector{Int}, n_channels::Integer; row_spacing::Union{Integer,Function}=four_channel_row_spacing)
+    spacing = row_spacing isa Integer ? (_ -> row_spacing) : row_spacing
     by_dest = Dict{Tuple{String,Symbol},Dict{Int,Vector{DispenseItem}}}()
     for (c,i) in enumerate(order), (dest,items) in demands[i]
         get!(by_dest,dest,Dict{Int,Vector{DispenseItem}}())[c] = items
     end
-    return sum((length(compute_dispense_windows(d,n_channels,dest[1],dest[2],four_channel_row_spacing(dest[2]))) for (dest,d) in by_dest); init=0)
+    return sum((length(compute_dispense_windows(d,n_channels,dest[1],dest[2],spacing(dest[2]))) for (dest,d) in by_dest); init=0)
+end
+
+"""
+    best_channel_order(demands, group, n_channels; row_spacing=four_channel_row_spacing, exact_max=4, max_passes=20) -> (order, windows)
+
+The assignment of the reagents of `group` (indices into `demands`) to channels that needs the fewest
+dispense windows ([`group_window_count`](@ref)), and that count. Up to `exact_max` reagents every
+assignment is tried (24 for four, 40,320 for eight); above that, a local search starts from the order
+given and swaps two channels at a time while a swap lowers the count, for at most `max_passes` passes.
+"""
+function best_channel_order(demands::AbstractVector, group::AbstractVector{Int}, n_channels::Integer;
+    row_spacing::Union{Integer,Function}=four_channel_row_spacing, exact_max::Int=4, max_passes::Int=20)
+    score(order) = group_window_count(demands,order,n_channels;row_spacing)
+    if length(group) <= exact_max
+        best = nothing; best_score = typemax(Int)
+        for p in four_channel_permutations(sort(group))
+            sc = score(p)
+            sc < best_score && ((best, best_score) = (p, sc))
+        end
+        return best, best_score
+    end
+    order = collect(group); best_score = score(order)
+    for _ in 1:max_passes
+        improved = false
+        for i in 1:length(order)-1, j in i+1:length(order)
+            order[i],order[j] = order[j],order[i]
+            sc = score(order)
+            if sc < best_score
+                best_score = sc; improved = true
+            else
+                order[i],order[j] = order[j],order[i]
+            end
+        end
+        improved || break
+    end
+    return order, best_score
 end
 
 """
@@ -704,7 +745,8 @@ group are synchronized. `reload_weight` is how many dispense motions one reload 
 matches instrument timings). Tips used, swap trips and total volume don't depend on the partition, so
 they're left out.
 
-Seeded greedily: each group starts from the highest-volume unassigned reagent and repeatedly adds
+The window count of a group tries every channel order up to four reagents and a local search above
+(see [`best_channel_order`](@ref)). Seeded greedily: each group starts from the highest-volume unassigned reagent and repeatedly adds
 whichever remaining reagent raises the group's score least, until full. Then pairs of reagents are
 swapped between groups until a full pass finds no improvement or `max_passes` is reached. A
 swap-only search from an arbitrary seed can stall on plateaus where every single swap scores the same
@@ -713,11 +755,11 @@ sizes stay as seeded (full groups first, any short group last), which keeps the 
 tube position.
 """
 function group_reagents(demands::AbstractVector, volumes::AbstractVector{<:Real}, n_channels::Integer, effective_capacity::Real;
-    reload_weight::Real=8.0, max_passes::Int=50)
+    reload_weight::Real=8.0, max_passes::Int=50, row_spacing::Union{Integer,Function}=four_channel_row_spacing)
     cache = Dict{Vector{Int},Float64}()
     score(g) = get!(cache,sort(g)) do
         key = sort(g)
-        minimum(group_window_count(demands,p,n_channels) for p in four_channel_permutations(key)) +
+        last(best_channel_order(demands,key,n_channels;row_spacing)) +
             reload_weight * maximum(ceil(volumes[i]/effective_capacity) for i in key)
     end
 
@@ -786,7 +828,7 @@ function place_labware(slotting::SlottingDict,design::DataFrame,sources::Vector{
 
     n_channels = settings(config)["n_channels"]
     _, effective_capacity = four_channel_capacities(config)
-    demands = [reagent_demand(df,rows_of[key_of(r)],effective_capacity) for r in reagents]
+    demands = [reagent_demand(df,rows_of[key_of(r)],effective_capacity;minimum=channel_limits(config,1).disp[1]) for r in reagents]
     volumes = [sum(df[rows_of[key_of(r)],"Volume (uL)"]) for r in reagents]
     groups = group_reagents(demands,volumes,n_channels,effective_capacity;reload_weight)
 

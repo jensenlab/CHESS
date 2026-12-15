@@ -298,7 +298,7 @@ end
 
   function labware_well_names(lw::Labware) 
 
-    wellnames = vec(CHESSCore.name.(children(lw)))
+    wellnames = vec(CHESSCore.name.(CHESSCore.wells(lw)))
     lw_names = fill(CHESSCore.name(lw),length(wellnames))
 
     return DataFrame(labware = lw_names, well = wellnames)
