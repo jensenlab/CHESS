@@ -50,7 +50,7 @@ function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Ve
             if length(source) ==1
                 push!(source_position,slot_well(s_slot,s_pos))
             else
-                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[with_src_index[row]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[within_src_index[row]])
                 push!(source_position,pos)
             end 
             push!(volume,design[row,col])

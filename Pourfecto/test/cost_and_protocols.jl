@@ -55,7 +55,7 @@ abstract type PlannerExample <: InstrumentModel end
             push_action!(a,1,:tip_change,1)
             push_action!(a,2,:aspirate,1;labware="planner_source",well="1",volume=90)
             push_action!(a,3,:dispense,1;labware=tname,well="A1",volume=50)
-            push_action!(a,4,:dispense,1;labware=tname,well="A2",volume=get(kwargs,:second,40))
+            push_action!(a,4,:dispense,1;labware=tname,well="B1",volume=get(kwargs,:second,40))
             a
         end
 

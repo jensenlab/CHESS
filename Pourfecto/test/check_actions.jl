@@ -11,10 +11,10 @@ abstract type HookExample <: InstrumentModel end
     push_action!(good,1,:tip_change,1)
     push_action!(good,2,:aspirate,1;labware="check_a",well="1",volume=150)
     push_action!(good,3,:dispense,1;labware=tname,well="A1",volume=100)
-    push_action!(good,4,:dispense,1;labware=tname,well="A2",volume=50)
+    push_action!(good,4,:dispense,1;labware=tname,well="B1",volume=50)
     push_action!(good,5,:tip_change,1)
     push_action!(good,6,:aspirate,1;labware="check_b",well="1",volume=200)
-    push_action!(good,7,:dispense,1;labware=tname,well="A2",volume=200)
+    push_action!(good,7,:dispense,1;labware=tname,well="B1",volume=200)
 
     @test isempty(action_problems(good,design,src,tgt,nimbus))
     @test check_actions(good,design,src,tgt,nimbus) === good
