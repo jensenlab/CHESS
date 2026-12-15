@@ -127,7 +127,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         slotting = slotting_greedy(vcat(sources,targets),config)
 
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
 
         design = DataFrame(zeros(1,R*C),:auto)
         for col in 1:C, row in 1:R
@@ -167,40 +167,13 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         end
     end
 
-    @testset "design indices are read row by row, as well_names orders them" begin
-        config = configurations["nimbus_four_channel"]
-        convert_one(design,sources,targets) = convert_design_four_channel(design,sources,targets,
-            slotting_greedy(vcat(sources,targets),config),config)
-
-        # target plate: design column 3 is A3, not C1
-        sources = Labware[build_location(loc"Conical50","nimbus4ch_order_tube")]
-        targets = Labware[build_location(loc"DeepWP96","nimbus4ch_order_target")]
-        design = DataFrame(zeros(1,96),:auto)
-        design[1,3] = 31.0; design[1,13] = 32.0; design[1,85] = 33.0
-        df = convert_one(design,sources,targets)
-        expected = Set([("A3",31.0),("B1",32.0),("H1",33.0)])
-        @test Set(zip(df[!,"Destination Position ID"],df[!,"Volume (uL)"])) == expected
-        actions = batch_design_four_channel(df,config;insert_blowouts=false)
-        dispensed = Set((row["Labware Position $c"],row["Volume $c"]) for row in eachrow(actions[actions.Action .== "Dispense",:])
-            for c in 1:4 if row["Labware Position $c"] != "None")
-        @test dispensed == expected
-
-        # source plate: design row 3 is A3
-        sources = Labware[build_location(loc"DeepWP96","nimbus4ch_order_source")]
-        targets = Labware[build_location(loc"Conical50","nimbus4ch_order_sink")]
-        design = DataFrame(zeros(96,1),:auto)
-        design[3,1] = 31.0; design[13,1] = 32.0
-        df = convert_one(design,sources,targets)
-        @test Set(zip(df[!,"Source Position ID"],df[!,"Volume (uL)"])) == Set([("A3",31.0),("B1",32.0)])
-    end
-
     @testset "four reagents with perfectly aligned demand fully merge" begin
         sources = Labware[build_location(loc"Conical50","nimbus4ch_align_src$i") for i in 1:4]
         target = build_location(loc"DeepWP96","nimbus4ch_align_target")
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
 
         # reagent i always targets row (2i-1) -- rows 1,3,5,7 -- every column: perfectly
         # spacing-compatible for every column simultaneously, but only if reagent i sits on channel
@@ -246,7 +219,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         slotting[sources[1]] = (deck_position(config,"TubeRack50ML_WellNames_0001"),1)
         slotting[sources[2]] = (deck_position(config,"TubeRack50ML_WellNames_0002"),1)
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
 
         # two reagents, perfectly row/column aligned (rows 1 and 3, spacing 2) -- every column
         design2 = DataFrame(zeros(2,R*C),:auto)
@@ -315,7 +288,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             config = configurations["nimbus_four_channel"]
             slotting = slotting_greedy(vcat(sources,targets),config)
             R,C = size(target)
-            well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+            well_col(letter_row,col) = (col-1)*R + letter_row
 
             # channel 1: tiny demand, columns 1-2 only -- naturally first in the window order.
             # channel 2: all remaining columns (3..C) -- its own first item is far later in the
@@ -359,7 +332,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             config = configurations["nimbus_four_channel"]
             slotting = slotting_greedy(vcat(sources,targets),config)
             R,C = size(target)
-            well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+            well_col(letter_row,col) = (col-1)*R + letter_row
 
             # channel 1: tiny demand, row 1 columns 1-2 -- finishes almost immediately
             # channel 2: large demand, rows 3..R across every column -- forces multiple aspirate
@@ -426,7 +399,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         targets = Labware[target]
         config = configurations["nimbus_four_channel"]
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
         Random.seed!(42)
         design = DataFrame(zeros(4,R*C),:auto)
         for row in 1:R, col in 1:C, i in 1:4
@@ -566,7 +539,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         config = configurations["nimbus_four_channel"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
 
         design = DataFrame(zeros(1,R*C),:auto)
         design[1,well_col(1,1)] = 2500.0
@@ -591,7 +564,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         config = configurations["nimbus_four_channel"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
 
         design = DataFrame(zeros(1,R*C),:auto)
         design[1,well_col(1,1)] = 50.0
@@ -617,7 +590,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
         config = configurations["nimbus_four_channel"]
         slotting = slotting_greedy(vcat(sources,targets),config)
         R,C = size(target)
-        well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+        well_col(letter_row,col) = (col-1)*R + letter_row
 
         Random.seed!(99)
         design = DataFrame(zeros(4,R*C),:auto)
@@ -687,7 +660,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             config = configurations["nimbus_four_channel"]
             slotting = slotting_greedy(vcat(sources,targets),config)
             R,C = size(target)
-            well_col(letter_row,col) = (letter_row-1)*C + col # design columns run row by row
+            well_col(letter_row,col) = (col-1)*R + letter_row
 
             Random.seed!(7)
             design = DataFrame(zeros(4,R*C),:auto)

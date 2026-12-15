@@ -76,7 +76,7 @@ function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware
             if length(source) == 1
                 push!(source_position,slot_well(s_slot,s_pos))
             else
-                pos = CHESSCore.name(children(source)[within_src_index[row]]) # design rows and columns follow the order of the labware's children, row by row
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(source))[within_src_index[row]])
                 push!(source_position,pos)
             end
             push!(volume,design[row,col])
@@ -86,7 +86,7 @@ function convert_design_four_channel(design::DataFrame,sources::Vector{<:Labware
             if length(destination) == 1
                 push!(destination_position,slot_well(d_slot,d_pos))
             else
-                pos = CHESSCore.name(children(destination)[within_tgt_index[col]])
+                pos = cartesian_to_well(CartesianIndices(CHESSCore.wells(destination))[within_tgt_index[col]])
                 push!(destination_position,pos)
             end
             push!(destination_kind,kindname(destination))
