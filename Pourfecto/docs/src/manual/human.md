@@ -1,7 +1,7 @@
 # [Preparing a Stock by Hand](@id pourfecto_human)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 The `"human"` configuration plans a protocol in which a person weighs powders and measures liquids.
@@ -25,7 +25,7 @@ The head has two pistons that share one channel: a volume piston that measures f
 a mass piston that weighs from 1 mg to 10 kg. A powder source can only be drawn by a mass piston and a
 liquid source only by a volume piston ([`piston_dimension`](@ref)). If no configuration can draw a
 source, `pourfecto` throws a `StockCompatibilityError` that names the well, before it solves anything.
-A pipette configuration alone therefore rejects a powder, and in a run with `"human"` and `"p200"` the
+A pipette configuration alone therefore rejects a powder, and in a run with `"human"` and `"p200_default"` the
 powder is always weighed by the human while the liquids use either.
 
 The limits apply when `enforce_minimum_shot=true`. A target that needs less than the smallest

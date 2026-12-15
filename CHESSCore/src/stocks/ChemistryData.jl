@@ -9,6 +9,14 @@ display_name = "Na+"     # the Species name
 charge = 1
 formula = "Na"           # or molar_mass = "110.09 g/mol", or opaque = true (optionally with molar_mass)
 pubchemid = 923          # optional
+
+[ion_parameters]         # optional: Truesdell-Jones ion size å (Ångströms) and b, for activity corrections
+a = 4.0
+b = 0.075
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat"
+revision = "usgs-coupled/phreeqc3 master"
 ```
 
 [`species_value`](@ref) builds the `Species`. A lab module binds every species of its library to a constant
@@ -22,14 +30,32 @@ struct SpeciesEntry <: RegistryEntry
     molar_mass::Union{Missing,Unitful.MolarMass}
     opaque::Bool
     pubchemid::Union{Missing,Int}
+    ion_parameters::Union{Missing,@NamedTuple{a::Float64,b::Float64}}
+    sources::NamedTuple
 end
+SpeciesEntry(name,display_name,charge,formula,molar_mass,opaque,pubchemid) =
+    SpeciesEntry(name,display_name,charge,formula,molar_mass,opaque,pubchemid,missing,(;))
 
 registry_name(::Type{SpeciesEntry}) = :species
+
+function _read_ion_parameters(r::Fields)
+    g = read_group(r,"ion_parameters")
+    g === missing && return (missing,(;))
+    values = map(("a","b")) do key
+        v = _take(g.fields,key)
+        v isa Real && !(v isa Bool) || fail(g.fields,key,"must be a number, got $(repr(v))")
+        Float64(v)
+    end
+    ((a = values[1],b = values[2]),(ion_parameters = g.source,))
+end
+
+on_register(e::SpeciesEntry) =
+    ismissing(e.ion_parameters) ? nothing : set_ion_parameters!(species_value(e),e.ion_parameters.a,e.ion_parameters.b)
 
 function parse_entry(::Type{SpeciesEntry},name::String,r::Fields)
     SpeciesEntry(name,read_string(r,"display_name"),read_integer(r,"charge";required=true),
         read_string(r,"formula";required=false),read_quantity(r,"molar_mass",u"g/mol"),
-        read_bool(r,"opaque"),read_integer(r,"pubchemid"))
+        read_bool(r,"opaque"),read_integer(r,"pubchemid"),_read_ion_parameters(r)...)
 end
 
 """
@@ -220,7 +246,11 @@ function validate(e::ReagentEntry)
         length(a.pka) == length(a.species)-1 || throw(ArgumentError(
             "reagent \"$(e.name)\": acid_base needs one pka per step, $(length(a.species)-1) for $(length(a.species)) species, got $(length(a.pka))"))
         for label in a.species
-            label == "@identity" || startswith(label,"@identity:") || _species_entry(e,label)
+            if startswith(label,"@identity:")
+                lookup_entry(ReagentEntry,label[length("@identity:")+1:end])
+            elseif label != "@identity"
+                _species_entry(e,label)
+            end
         end
         "@identity" in a.species && length(c.species) > 1 && throw(ArgumentError(
             "reagent \"$(e.name)\": \"@identity\" needs a composition of one species, but it has $(length(c.species))"))
@@ -238,20 +268,15 @@ The [`Species`](@ref) of the registered [`SpeciesEntry`](@ref) `label`. [`@defin
 """
 define_species(::Module,label::AbstractString) = species_value(lookup_entry(SpeciesEntry,label))
 
-# The species named `label`, bound in the lab module `m` (or in CHESSCore, for `H⁺` and `OH⁻`).
-function _bound_species(m::Module,label::AbstractString)
-    s = Symbol(label)
-    isdefined(m,s) && return getfield(m,s)
-    isdefined(CHESSCore,s) && return getfield(CHESSCore,s)
-    throw(ArgumentError("species \"$label\" is not bound in $m"))
-end
+# The species named `label`, from whichever loaded library defines it.
+_registered_species(label::AbstractString) = species_value(lookup_entry(SpeciesEntry,label))
 
-function _entry_dissolution(m::Module,c::ReagentComposition)
+function _entry_dissolution(c::ReagentComposition)
     if c.by_mass
-        return by_mass((_bound_species(m,label) => w for (label,w) in c.species)...)
+        return by_mass((_registered_species(label) => w for (label,w) in c.species)...)
     end
     # Terms combine with `+` in the order given, as `a + 2*b + c` does.
-    terms = [coefficient == 1 ? _bound_species(m,label) : coefficient*_bound_species(m,label) for (label,coefficient) in c.species]
+    terms = [coefficient == 1 ? _registered_species(label) : coefficient*_registered_species(label) for (label,coefficient) in c.species]
     d = foldl(+,terms)
     d isa Species ? Dissolution(Dict(d => 1.0)) : d
 end
@@ -259,8 +284,8 @@ end
 """
     reagent_chemistry(m::Module, entry::ReagentEntry)
 
-The stored molecular weight and the [`Dissolution`](@ref) of the reagent `entry`, with its species taken from the
-lab module `m`.
+The stored molecular weight and the [`Dissolution`](@ref) of the reagent `entry`. Its species may come from any
+loaded library.
 """
 function reagent_chemistry(m::Module,e::ReagentEntry)
     c = e.composition
@@ -273,7 +298,7 @@ function reagent_chemistry(m::Module,e::ReagentEntry)
     elseif c.kind === :unknown
         _reagent_chemistry(e.display_name,missing,c.pubchemid)
     else
-        d = _entry_dissolution(m,c)
+        d = _entry_dissolution(c)
         (!ismissing(c.molar_mass) ? c.molar_mass : c.store_molar_mass ? _dissolution_mass(d) : missing,d)
     end
 end
@@ -281,8 +306,7 @@ end
 """
     define_reagent!(m::Module, label)
 
-Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label`, with its species taken from the lab
-module `m`, and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m` as
+Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m` as
 [`@reagent`](@ref) and [`@reagent_product`](@ref) do. [`@define_chemistry`](@ref) binds it to `label` in `m`.
 """
 function define_reagent!(m::Module,label::AbstractString)
@@ -305,7 +329,7 @@ end
 """
     reagent_value(m::Module, entry::ReagentEntry)
 
-The [`Reagent`](@ref) that `entry` describes, built from the species bound in `m`. Unlike [`define_reagent!`](@ref)
+The [`Reagent`](@ref) that `entry` describes. Unlike [`define_reagent!`](@ref)
 it records nothing.
 """
 function reagent_value(m::Module,e::ReagentEntry)
@@ -316,12 +340,10 @@ end
 function _acid_base_species(m::Module,label::AbstractString,r::Reagent)
     label == "@identity" && return only(keys(dissolution(r).products))
     if startswith(label,"@identity:")
-        name = label[length("@identity:")+1:end]
-        owner = isdefined(m,Symbol(name)) ? getfield(m,Symbol(name)) : nothing
-        owner isa Reagent || throw(ArgumentError("acid_base species \"$label\": no reagent \"$name\""))
-        return only(keys(dissolution(owner).products))
+        owner = lookup_entry(ReagentEntry,label[length("@identity:")+1:end])
+        return only(keys(last(reagent_chemistry(m,owner)).products))
     end
-    _bound_species(m,label)
+    _registered_species(label)
 end
 
 """
@@ -341,6 +363,66 @@ function register_acid_base_systems!(m::Module)
         set_acid_base_system!(r,AcidBaseSystem(species,e.acid_base.pka))
     end
     nothing
+end
+
+# --- products added by another library ------------------------------------------------------------------------
+
+"""
+    ReagentProductsEntry
+
+Products a library adds to a reagent that it does not define: one file in the library's `reagent_products/`
+directory, named by the label of the reagent (`reagent_products/urea.toml`).
+
+```toml
+[[product]]                      # the fields of a product in a reagent file
+supplier = "Sigma-Aldrich"
+catalog_number = "U5128"
+```
+
+The products add to those of the reagent and of other libraries. The reagent itself is not redefined, and the
+library must depend on the one that defines it.
+"""
+struct ReagentProductsEntry <: RegistryEntry
+    name::String
+    products::Vector{ReagentProduct}
+end
+
+registry_name(::Type{ReagentProductsEntry}) = :reagent_products
+
+parse_entry(::Type{ReagentProductsEntry},name::String,r::Fields) = ReagentProductsEntry(name,_read_products(r))
+
+function validate(e::ReagentProductsEntry)
+    isempty(e.products) && throw(ArgumentError("reagent_products \"$(e.name)\" lists no [[product]]"))
+    lookup_entry(ReagentEntry,e.name)
+    nothing
+end
+
+function on_register(e::ReagentProductsEntry)
+    r = reagent_value(CHESSCore,lookup_entry(ReagentEntry,e.name))
+    foreach(p -> add_reagent_product!(r,p),e.products)
+end
+
+# Libraries add to one another's lists, so two libraries with different files for one reagent do not collide.
+# The registered entry holds the products of every library.
+function register!(entry::ReagentProductsEntry)
+    reg = registry(ReagentProductsEntry)
+    validate(entry)
+    context = load_context[]
+    library = context === nothing ? "session" : context.library
+    file = context === nothing ? "" : get(context.pending,(reg.name,entry.name),"")
+    definitions = get!(() -> Dict{String,ReagentProductsEntry}(),reg.definitions,entry.name)
+    own = get(definitions,library,nothing)
+    if own !== nothing
+        content_hash(own) == content_hash(entry) || _duplicate(reg,library,file,own,library,file,entry)
+        return reg.entries[entry.name]
+    end
+    definitions[library] = entry
+    reg.files[(library,entry.name)] = file
+    existing = get(reg.entries,entry.name,nothing)
+    products = existing === nothing ? entry.products : union(existing.products,entry.products)
+    reg.entries[entry.name] = ReagentProductsEntry(entry.name,products)
+    on_register(entry)
+    reg.entries[entry.name]
 end
 
 # --- documentation ------------------------------------------------------------------------------------------------
@@ -378,9 +460,10 @@ end
 """
     @define_chemistry relative_path
 
-Bind the species and reagents of the library at `relative_path` (relative to the file containing the macro call) to
-constants of the lab module: `species/Na⁺.toml` defines `Na⁺` and `reagents/water.toml` defines `water`, each with a
-docstring, so that `spc"Na+"`, `rgt"water"` and `MyLab.water` work. The data files are read when the macro expands
+Bind the species, reagents and recipes of the library at `relative_path` (relative to the file containing the macro
+call) to constants of the lab module: `species/Na⁺.toml` defines `Na⁺` and `reagents/water.toml` defines `water`, each
+with a docstring, so that `spc"Na+"`, `rgt"water"` and `MyLab.water` work. `recipes/thy_350mL.toml` defines
+`thy_350mL`, the [`Stock`](@ref) of one batch of the [`RecipeEntry`](@ref), which `stock"thy_350mL"` also finds. The data files are read when the macro expands
 and their entries are registered, so a data error stops the module from loading with the file and field named. The
 directory must also be declared with [`@library_data`](@ref), which makes editing a data file recompile the module and
 loads the library into the registries at run time. A species or reagent defined here must not use a label that
@@ -404,8 +487,12 @@ macro define_chemistry(relative_path)
     isdir(dir) || throw(ArgumentError("@define_chemistry: $dir does not exist"))
     species_dir = joinpath(dir,registry_directory(SpeciesEntry))
     reagent_dir = joinpath(dir,registry_directory(ReagentEntry))
-    species = isdir(species_dir) ? load_directory(SpeciesEntry,species_dir) : SpeciesEntry[]
-    reagents = isdir(reagent_dir) ? load_directory(ReagentEntry,reagent_dir) : ReagentEntry[]
+    recipe_dir = joinpath(dir,registry_directory(RecipeEntry))
+    dirs = [(E,d) for (E,d) in ((SpeciesEntry,species_dir),(ReagentEntry,reagent_dir),(RecipeEntry,recipe_dir)) if isdir(d)]
+    loaded = _load_directories(string(nameof(__module__)),dirs)
+    species = SpeciesEntry[e for e in loaded if e isa SpeciesEntry]
+    reagents = ReagentEntry[e for e in loaded if e isa ReagentEntry]
+    recipes = RecipeEntry[e for e in loaded if e isa RecipeEntry]
     body = Expr(:block)
     for e in species
         sym = Symbol(e.name)
@@ -417,6 +504,7 @@ macro define_chemistry(relative_path)
         push!(body.args,:(const global $sym = $CHESSCore.define_reagent!($(__module__),$(e.name))))
         push!(body.args,:(@doc $(_reagent_doc(e.name,e)) $sym))
     end
+    append!(body.args,_recipe_bindings(__module__,recipes))
     push!(body.args,:nothing)
     esc(body)
 end
@@ -426,7 +514,7 @@ function _register_builtin_species!()
     for (label,display_name,charge,formula,cid) in (("H⁺","H+",1,"H",1038),("OH⁻","OH-",-1,"OH",961))
         e = SpeciesEntry(label,display_name,charge,formula,missing,false,cid)
         species_value(e) == getfield(CHESSCore,Symbol(label)) || error("the registered species $label differs from CHESSCore.$label")
-        register!(e)
+        Base.ScopedValues.with(() -> register!(e),load_context => LoadContext("CHESSCore"))
     end
     nothing
 end

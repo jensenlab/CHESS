@@ -24,7 +24,7 @@ responsible, each with a `category` and a readable `description`.
 try
     pourfecto(sources, targets)
 catch err
-    err isa Pourfecto.InfeasibleSolveError || rethrow()
+    err isa PourfectoCore.InfeasibleSolveError || rethrow()
     for cause in err.causes
         println(cause.category, ": ", cause.description)
     end
@@ -101,7 +101,7 @@ end
 reservoir = build_location(loc"DeepReservoir")
 wells(reservoir)[1].stock = 100u"mL"*NaOH
 
-pourfecto([reservoir, source_plate], [target_plate], [configurations["plate_master"]];
+pourfecto([reservoir, source_plate], [target_plate], [configurations["plate_master_default"]];
     allow_in_place=true, priority=PriorityDict("NaOH"=>UInt(0)), enforce_minimum_shot=true)
 ```
 

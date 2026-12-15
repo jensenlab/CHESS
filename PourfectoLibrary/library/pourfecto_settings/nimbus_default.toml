@@ -1,0 +1,5 @@
+description = "Default run settings of the deck layout nimbus_default."
+deck = "nimbus_default"
+
+[settings]
+max_tip_use = 10

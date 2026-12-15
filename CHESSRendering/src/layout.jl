@@ -1,10 +1,15 @@
 """
-    SBS_FOOTPRINT, SBS_SLOT
+    SBS_FOOTPRINT
 
-Footprint of an SBS plate in mm (`(127.76, 85.48)`) and the size of a position that holds one: the footprint
-plus an even 3 mm margin on every side.
+Footprint of an SBS plate in mm, `(127.76, 85.48)`.
 """
 const SBS_FOOTPRINT = (127.76, 85.48)
+"""
+    SBS_SLOT
+
+The size of a position that holds an SBS plate, in mm: [`SBS_FOOTPRINT`](@ref) plus an even 3 mm margin on every
+side.
+"""
 const SBS_SLOT = (SBS_FOOTPRINT[1] + 6.0, SBS_FOOTPRINT[2] + 6.0)
 
 """

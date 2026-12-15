@@ -50,6 +50,8 @@ and load the package:
 using Pourfecto
 ```
 
+`Pourfecto` loads and re-exports `PourfectoCore` (the algorithms) and `PourfectoLibrary` (the liquid-handler heads, instruments, decks, labware entries and the `_default` configurations). A lab that keeps its own instrument data in a library package can load `PourfectoCore` alone.
+
 > [!NOTE]
 > Pourfecto's default optimizer, Gurobi, requires an active [Gurobi](https://www.gurobi.com) license (free for academic users as of the time of writing). See [Solver requirements](#solver-requirements) below for license-free alternatives.
 

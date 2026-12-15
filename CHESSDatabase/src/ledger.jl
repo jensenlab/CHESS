@@ -48,6 +48,7 @@ the transaction that writes the operation, as [`upload`](@ref) and [`update`](@r
 transaction fails, the row is rolled back with it.
 """
 function append_ledger()
+    log_libraries!()
     now_time=db_time(Dates.now())
     execute_db("""
     INSERT INTO Ledger(SequenceID,Time)

@@ -1,9 +1,0 @@
-vendor = "BioTek"
-catalog_number = "n/a"
-product_name = "Absorbance and fluorescence plate reader optics"
-[capabilities]
-performable_operations = ["record_read!"]
-readable_types = ["Absorbance", "Fluorescence"]
-[capabilities.source]
-kind = "estimate"
-origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

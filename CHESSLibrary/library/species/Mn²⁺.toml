@@ -1,0 +1,12 @@
+display_name = "Mn2+"
+charge = 2
+formula = "Mn"
+pubchemid = 27854
+
+[ion_parameters]
+a = 6.0
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

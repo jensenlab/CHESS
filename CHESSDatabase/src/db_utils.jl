@@ -154,7 +154,12 @@ and its database record succeed or fail together.
 """
 function sql_transaction(f::Function)
     db=_require_db()
-    SQLite.transaction(f,db)
+    try
+        SQLite.transaction(f,db)
+    catch
+        delete!(_logged_libraries,db) # a library logged in the rolled back transaction is logged again by the next write
+        rethrow()
+    end
 end
 
 """

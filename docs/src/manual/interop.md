@@ -1,8 +1,16 @@
 # Interop
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = quote
+    using CHESS
+    register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
+    register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
+        aliases = [Alias("XCC", "XCC-0001")]))
+end
 ```
+
+The examples use a made-up strain, `EAL_01`, registered as described in
+[Organisms & Cultures](organisms-cultures.md).
 
 `CHESSCore` has two data-interchange formats. The tabular format, with [`stock_to_df`](@ref),
 [`df_to_stock`](@ref), and their labware counterparts, holds flat batches of stock definitions, such
@@ -22,7 +30,7 @@ a molar amount. It is exact and does not depend on the stock having a total. The
 [Reagent columns](#Reagent-columns-must-match-a-registered-name)):
 
 ```jldoctest interop
-julia> ctx = [CHESSCore, CHESSLabConstants];
+julia> ctx = [CHESSCore, CHESSLibrary];
 
 julia> bottle = build_location(loc"Bottle500mL", "Bottle 1");
 
@@ -134,8 +142,8 @@ water
 julia> speciesparse("Na⁺"; species_context=ctx)
 Na⁺
 
-julia> orgparse("SMU_UA159"; org_context=ctx)
-SMU_UA159
+julia> orgparse("EAL_01"; org_context=ctx)
+EAL_01
 
 julia> string_to_component("water", Liquid; reagent_context=ctx)
 water

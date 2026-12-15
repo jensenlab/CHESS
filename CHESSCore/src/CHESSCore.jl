@@ -27,13 +27,23 @@ Unitful.promote_unit(::S,::T) where {S<:Unitful.MassUnits,T<:Unitful.MassUnits} 
 
 const labmodules = Vector{Module}()
 
+"""
+    on_lab_registered(f)
+
+Call `f(lab_module)` each time [`register_lab`](@ref) has loaded a lab module's library. A package that builds
+objects from its own registries (as Pourfecto builds configurations) registers a function here from its
+`__init__`, so that libraries loaded after the package are taken up too.
+"""
+const lab_registered_hooks = Function[]
+on_lab_registered(f::Function) = (f in lab_registered_hooks || push!(lab_registered_hooks,f); nothing)
+
 function _chemprops(m::Module)
     #A hidden symbol which will be automatically attached to any module defining chemicals, allowing CHESSCore.register() to merge in the units from that module
     chemprops_name = Symbol("#JLIMS_chemmprops")
     if isdefined(m,chemprops_name)
         getproperty(m,chemprops_name)
     else
-        Core.eval(m,:(const $chemprops_name = Dict{Symbol,Tuple{Union{Unitful.MolarMass,Missing},Union{Unitful.Density,Missing}}}()))
+        Core.eval(m,:(const $chemprops_name = Dict{Symbol,Tuple{Union{$(Unitful.MolarMass),Missing},Union{$(Unitful.Density),Missing}}}()))
     end
 end
 
@@ -53,6 +63,7 @@ include("./registry/hash.jl")
 include("./registry/reader.jl")
 include("./registry/families.jl")
 include("./registry/loader.jl")
+include("./registry/check.jl")
 include("./registry/materials.jl")
 include("./registry/interfaces.jl")
 include("./geometry/shapes.jl")
@@ -72,6 +83,7 @@ include("./stocks/Stocks.jl")
 include("./stocks/StockDisplay.jl")
 include("./stocks/AcidBase.jl")
 include("./stocks/ChemistryData.jl")
+include("./stocks/Recipes.jl")
 include("./stocks/Composition.jl")
 include("./locations/Well.jl")
 include("./locations/LocationDisplay.jl")
@@ -103,6 +115,8 @@ define_registry!(Material)
 define_registry!(HoldingInterface)
 define_registry!(SpeciesEntry)
 define_registry!(ReagentEntry)
+define_registry!(ReagentProductsEntry)
+define_registry!(RecipeEntry)
 define_registry!(Taxon)
 define_registry!(Construct)
 define_registry!(StrainEntry)
@@ -134,7 +148,8 @@ export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipe
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
-export @define_chemistry, SpeciesEntry, ReagentEntry, register_acid_base_systems! # data-file species and reagents
+export @define_chemistry, SpeciesEntry, ReagentEntry, ReagentProductsEntry, register_acid_base_systems! # data-file species and reagents
+export RecipeEntry, RecipeIngredient, FinalVolume, TemplateStep, recipe_stock, recipe_amounts, recipe_problems, recipe_volume # data-file recipes
 export @species, @reagent, @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents
@@ -174,6 +189,8 @@ export registry_summary
 export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, entries, content_hash, entry_identity
 export RegistryLoadError, DuplicateEntryError, UnknownEntryError
 export Source, DocumentSource, MeasuredSource, EstimateSource
+export entry_origins, check_library, loaded_libraries, LoadedLibrary
+public library_schema_version
 export load_entry, load_directory, load_library, load_registered_libraries, @library_data, register_family!, family_names
 export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff
 export HoldingInterface, Predicate, register_predicate!, check_interface, require_interfaces

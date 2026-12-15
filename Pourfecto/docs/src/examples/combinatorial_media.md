@@ -100,8 +100,8 @@ priority = PriorityDict("water" => typemax(UInt64))
 
 source_labware_all = [source_deep_well, water_deep_reservoir, water_bottle]
 source_labware_no_reservoir = [source_deep_well, water_bottle]
-configs = ["single_channel", "eight_channel_vertical", "eight_channel_horizontal",
-    "plate_master", "cobra", "nimbus", "tempest"]
+configs = ["single_channel_default", "eight_channel_vertical_default", "eight_channel_horizontal_default",
+    "plate_master_default", "cobra_default", "nimbus_default", "tempest_default"]
 ```
 
 ## Comparing scheduling scenarios

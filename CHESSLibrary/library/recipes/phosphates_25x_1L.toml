@@ -1,0 +1,21 @@
+description = "25x phosphate stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "1 L"
+
+[[ingredient]]
+reagent = "potassium_phosphate_di"
+amount = "5 g"
+
+[[ingredient]]
+reagent = "potassium_phosphate_mono"
+amount = "25 g"
+
+[[ingredient]]
+reagent = "sodium_phosphate_mono_anhydrous"
+amount = "79 g"
+
+[[ingredient]]
+reagent = "sodium_phosphate_di_heptahydrate"
+amount = "346.8 g"

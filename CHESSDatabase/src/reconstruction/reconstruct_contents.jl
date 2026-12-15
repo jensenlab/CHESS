@@ -74,22 +74,18 @@ end
 """
     get_species(id::Integer)
 
-Reconstruct a bare [`Species`](@ref) from the `Species` table by `ID` -- the direct, standalone
-counterpart of `get_component` for `Reagent`/`Strain`. `Species` reconstruction otherwise
+Reconstruct a bare [`Species`](@ref) by `ID` as its definition stood at `time` (default: now) -- the direct,
+standalone counterpart of `get_component` for `Reagent`/`Strain`. `Species` reconstruction otherwise
 only happens inline inside [`restore_dissolution!`](@ref) as part of rebuilding a `Reagent`'s
 `Dissolution`; this gives it the same testable, direct path.
 """
-function get_species(id::Integer)
+function get_species(id::Integer;time::DateTime=_current_definition_time())
+    snapshot = _definition_at("Species",id,time)
+    isnothing(snapshot) || return _species_from_definition(snapshot)
     row = query_db("SELECT Name, Charge, Formula, MolecularWeight, CID FROM Species WHERE ID = ?",(id,))
     nrow(row)==0 && error("species $id does not exist in the database")
     row = row[1,:]
-    if isequal(row["Formula"],"opaque")
-        ismissing(row["MolecularWeight"]) && return Species(row["Name"],row["Charge"],CHESSCore.opaque;pubchemid=row["CID"])
-        return Species(row["Name"],row["Charge"],CHESSCore.opaque(row["MolecularWeight"]*u"g/mol");pubchemid=row["CID"])
-    end
-    ismissing(row["Formula"]) || return Species(row["Name"],row["Charge"],row["Formula"];pubchemid=row["CID"])
-    mw = ismissing(row["MolecularWeight"]) ? missing : row["MolecularWeight"]*u"g/mol"
-    return Species(row["Name"],row["Charge"],mw;pubchemid=row["CID"])
+    return _species_from_row(row["Name"],row["Charge"],row["Formula"],row["MolecularWeight"],row["CID"])
 end
 
 """
@@ -113,7 +109,7 @@ function restore_dissolution!(reagent::Reagent,component_id::Integer)
     return nothing
 end
 
-function get_component(id::Integer)
+function get_component(id::Integer;time::DateTime=_current_definition_time())
     comp_type=query_db("SELECT Type FROM Components WHERE ID=?",(id,))
     if nrow(comp_type)==0
         error("component $id does not exist in the database")
@@ -122,6 +118,8 @@ function get_component(id::Integer)
     end
 
     if comp_type == "Reagent"
+        snapshot = _definition_at("Reagent",id,time)
+        isnothing(snapshot) || return _reagent_from_definition(snapshot)
         c = query_db("SELECT Name, Type,MolecularWeight,Density FROM Reagents WHERE ComponentID = ?",(id,))[1,:]
         # stored as the bare type name; older databases may hold the module-qualified form ("CHESSCore.Liquid")
         typ=getfield(CHESSCore,Symbol(last(split(c["Type"],'.'))))
@@ -585,7 +583,14 @@ end
 
 # The replay behind `reconstruct_contents`: the index of every location it reconstructed, each with one entry per slot at
 # which its state changed. `trace`, when given, receives `(location id, slot) => (event, LedgerID)` for each change to a location.
-function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};encumbrances=false,trace=nothing,enforced_through::Integer=sequence_id)
+# Components are read as their definitions stood at `time`.
+function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};kwargs...)
+    Base.ScopedValues.with(_definition_time => time) do
+        _replay_contents_index(location_ids,sequence_id,time,max_cache,loc_index;kwargs...)
+    end
+end
+
+function _replay_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};encumbrances=false,trace=nothing,enforced_through::Integer=sequence_id)
     all_locs=deepcopy(loc_index)
     cache_feet=[]
     infos=[get_location_info(loc_id) for loc_id in location_ids]

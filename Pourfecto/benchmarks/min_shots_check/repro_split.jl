@@ -5,11 +5,11 @@
 # Usage: julia --project=Pourfecto Pourfecto/benchmarks/min_shots_check/repro_split.jl
 
 using Pourfecto, CHESSCore, DataFrames
-import Pourfecto: convert_design, batch_design, effective_capacity, compute_flow_nodes, DispNode, slotting_greedy, configurations
+import PourfectoCore: convert_design, batch_design, effective_capacity, compute_flow_nodes, DispNode, slotting_greedy, configurations
 
 source = build_location(loc"Conical50", "split_repro_source")
 target = build_location(loc"DeepWP96", "split_repro_target")
-config = configurations["nimbus"]
+config = configurations["nimbus_default"]
 slotting = slotting_greedy(vcat([source], [target]), config)
 R, C = size(target)
 cap = effective_capacity(first(compute_flow_nodes(DispNode, [config], [target])))

@@ -1,0 +1,12 @@
+display_name = "F-"
+charge = -1
+formula = "F"
+pubchemid = 28179
+
+[ion_parameters]
+a = 3.5
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

@@ -1,7 +1,7 @@
 # [Defining a New Instrument](@id pourfecto_new_instrument)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 This page is for building support for a liquid handler that Pourfecto does not already include,
@@ -20,7 +20,7 @@ A complete instrument definition has four parts:
 4. Registration and tests, which make the instrument discoverable and verify it.
 
 The Cobra instrument is a worked example of all four parts. Its source is
-`Pourfecto/src/instruments/Cobra.jl`, and it is a good template to read from start to finish. Cobra
+`PourfectoCore/src/instruments/Cobra.jl`, and it is a good template to read from start to finish. Cobra
 is specific to the Jensen Lab: it has a hardcoded lab file path, a lab-specific plate-name mapping,
 and a vendor XML format tied to the SoftLinx installation of the lab. It will not run correctly in
 another lab without changes. The caveats are documented on the `Cobra` type.
@@ -34,46 +34,57 @@ aspirate or dispense from anything yet.
 
 The [`Mask`](@ref) entry in the [API Reference](@ref) gives its fields.
 
-### Mask rules
+### Labware entries
 
-The recommended way to define a mask is a table of [`MaskRule`](@ref)s, one for each combination of
-labware kinds, direction, and geometry archetype. [`build_mask_from_rules`](@ref) turns the table
-into a mask. Deriving both the mask and the deck admissibility (the `labware` field of
-`ConstrainedPosition`) from one table keeps them consistent, and the table is what the
-[conformance test kit](@ref pourfecto_testing_instruments) uses for automatic coverage testing.
-[`MaskRule`](@ref), [`build_mask_from_rules`](@ref), and [`mask_rules_for`](@ref) are described in
-the [API Reference](@ref).
+The mask of a head is built from the labware entries of its instrument model. A
+[`LabwareEntry`](@ref) (`labware_entries/` of a library) admits one labware product on one model. Geometry
+never admits labware: a labware without an entry is refused, and the deck positions admit only the labware
+that has an entry. The entry holds, for each direction (`[aspirate]`, `[dispense]`), the mask archetype and its
+options (`v_spacing`, `h_spacing`, `v_out`, `h_out`), an optional `height` for the tip above the labware, and a
+`[source]` that says where the entry comes from (for example a measurement on the instrument, a document, or an
+estimate that has not been reviewed). An entry that lists only one direction admits only that direction. The
+name of an entry is the model and the labware name joined by an underscore, such as `Cobra_WP96`.
+The mask and the deck stay consistent because both come from the same entries
+([`build_mask_from_rules`](@ref), [`mask_rules_for`](@ref), which the
+[conformance test kit](@ref pourfecto_testing_instruments) uses for automatic coverage testing).
 
-### Example: mask rules for Cobra
+Hand-held pipettes (`SingleChannel` and `Human`) are the exception. Their rules are in code and admit every
+labware.
 
-```julia
-const cobra_mask_rules = [
-    MaskRule(Set([:WP96,:DeepWP96]), :aspirate, :sliding_window, (;)),
-    MaskRule(Set([:WP96,:DeepWP96]), :dispense, :sliding_window, (;v_out=true)), # the mask can exit the plate vertically
-    MaskRule(Set([:WP384]), :aspirate, :sliding_window, (;v_spacing=2)),
-    MaskRule(Set([:WP384]), :dispense, :sliding_window, (;v_spacing=2,v_out=true)),
-]
-const cobra_wellplate_kinds = union((r.kinds for r in cobra_mask_rules)...)
+### Example: an entry for the Cobra
+
+```toml
+description = "WP96 on the Cobra"
+model = "Cobra"
+labware = "WP96"
+
+[aspirate]
+archetype = "sliding_window"
+
+[dispense]
+archetype = "sliding_window"
+v_out = true # the mask can exit the plate vertically
+
+[source]
+kind = "estimate"
+origin = "channel pitch and well pitch; not reviewed against the instrument"
 ```
 
-The Cobra head aspirates from and dispenses into `:WP96` and `:DeepWP96` plates with the
-`:sliding_window` archetype, in which the channel grid of the head slides across the well grid of the
-labware. Dispensing can also overhang the plate edge vertically (`v_out=true`). `:WP384` plates use
-the same archetype with `v_spacing=2`, because the 4-channel head of the Cobra touches only every
-other row at the finer pitch of a 384-well plate. `cobra_wellplate_kinds`, the set of labware kinds
-that the deck positions of the Cobra admit, is derived from the same table with `union`, so the deck
-and the mask stay consistent.
+The Cobra aspirates from and dispenses into the plate with the `:sliding_window` archetype, in which the
+channel grid of the head slides across the well grid of the labware. Dispensing can also overhang the plate edge
+vertically (`v_out = true`). On a 384-well plate the channels touch only every other row, which the entry
+states as `v_spacing = 2`.
 
-Two lines connect the rule table to the instrument:
+### Suggesting entries
 
-```julia
-Mask(h::Head{Cobra}, l::Labware) = build_mask_from_rules(h, l, cobra_mask_rules)
-mask_rules_for(::Configuration{Cobra}) = cobra_mask_rules
-```
+[`suggest_labware_entry`](@ref) proposes an entry from the channel pitch of a head and the well pitch of a
+labware product, and [`suggest_labware_entries`](@ref) does so for every labware of a library that a model has no
+entry for. A suggestion carries an estimate source that says it has not been reviewed. [`labware_entry_toml`](@ref)
+renders it as a data file. A person checks the suggestion against the instrument, replaces the source, and adds the
+file to the library.
 
-The first line is required for scheduling. The second is optional but recommended. Without it, the
-mask-coverage check of the conformance test kit skips the instrument and shows a warning. A `Mask`
-method without a rule table is not wrong, only unverified.
+A model with no entries has a trivial mask, one that allows no interface between the head and any
+labware. The method `Mask(h::Head{I}, l::Labware)` needs no per-instrument code.
 
 An instrument whose geometry does not fit `:sliding_window` or `:blanket` can call the lower-level
 functions directly or use a custom predicate. The fields of `Mask` (`asp`, `disp`, `asp_positions`,
@@ -97,7 +108,7 @@ Head{Tempest}(pistons, aspirate_channels, aspirate_mask, dispense_channels, disp
 ```
 
 The [`Head`](@ref) docstring describes `channel_routing`. The Tempest and Nimbus definitions in
-`Pourfecto/src/instruments/` are worked examples.
+`PourfectoCore/src/instruments/` are worked examples.
 
 ## The compiler pipeline
 
@@ -187,9 +198,9 @@ design, slotting, configuration
 An instrument adds two methods for its configuration:
 
 ```julia
-Pourfecto.plan_actions(design, sources, targets, config::Configuration{YourInstrument},
+PourfectoCore.plan_actions(design, sources, targets, config::Configuration{YourInstrument},
                        slotting::SlottingDict; kwargs...) -> DataFrame
-Pourfecto.write_actions(directory, actions::DataFrame, sources, targets,
+PourfectoCore.write_actions(directory, actions::DataFrame, sources, targets,
                         config::Configuration{YourInstrument}, slotting::SlottingDict; kwargs...)
 ```
 
@@ -250,14 +261,14 @@ load.
 
 ## [Testing an instrument](@id pourfecto_testing_instruments)
 
-`Pourfecto.TestUtils` is a submodule of reusable conformance checks. The test suite of Pourfecto runs
-the same checks on its seven built-in instruments. `using Pourfecto.TestUtils` loads them in another
+`PourfectoCore.TestUtils` is a submodule of reusable conformance checks. The test suite of Pourfecto runs
+the same checks on its seven built-in instruments. `using PourfectoCore.TestUtils` loads them in another
 test suite.
 
 **Tier 1** needs no solver and is safe for any CI:
 
 ```julia
-using Pourfecto, Pourfecto.TestUtils
+using Pourfecto, PourfectoCore.TestUtils
 
 @test test_instrument_interface(my_config)
 ```
@@ -280,15 +291,15 @@ a Pourfecto dependency and works as a free default. [Choosing a solver](@ref pou
 compares SCIP, HiGHS, and Gurobi.
 
 ```@docs
-Pourfecto.TestUtils.test_instrument_interface
-Pourfecto.TestUtils.test_mask_coverage
-Pourfecto.TestUtils.test_json_roundtrip
-Pourfecto.TestUtils.test_pourcast_compilation
+PourfectoCore.TestUtils.test_instrument_interface
+PourfectoCore.TestUtils.test_mask_coverage
+PourfectoCore.TestUtils.test_json_roundtrip
+PourfectoCore.TestUtils.test_pourcast_compilation
 ```
 
 ## Example: Cobra
 
-`Pourfecto/src/instruments/Cobra.jl` covers all four parts: the piston, head, deck, and settings, a
-`MaskRule` table, a `packing_greedy` override, and a `write_instrument_files` implementation that
+`PourfectoCore/src/instruments/Cobra.jl` covers all four parts: the piston, head, deck, and settings,
+labware entries, a `packing_greedy` override, and a `write_instrument_files` implementation that
 writes vendor XML. Its module docstring lists which parts are specific to the Jensen Lab and would
 change for another lab or another Cobra deployment.

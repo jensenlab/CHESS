@@ -1,0 +1,9 @@
+description = "Tryptic Soy Medium with sheep blood with agar."
+
+[[ingredient]]
+recipe = "tryptic_soy_sheep_blood_1000mL"
+amount = "1000 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "15 g"

@@ -78,7 +78,7 @@ product is a named, immutable value shared by every location built from it:
   performs.
 
 Products are registered from data files, so a new plate model or instrument is added without code.
-CHESS already includes the common ones through `CHESSLabConstants`. The [`@loc_str`](@ref) string
+CHESS already includes the common ones through `CHESSLibrary`. The [`@loc_str`](@ref) string
 macro recalls a product by name:
 
 ```jldoctest core_concepts

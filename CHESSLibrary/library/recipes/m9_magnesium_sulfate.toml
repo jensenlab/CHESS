@@ -1,0 +1,9 @@
+description = "Magnesium sulfate supplement for M9."
+
+[final_volume]
+diluent = "water"
+volume = "10 mL"
+
+[[ingredient]]
+reagent = "magnesium_sulfate_anhydrous"
+amount = "1.204 g"

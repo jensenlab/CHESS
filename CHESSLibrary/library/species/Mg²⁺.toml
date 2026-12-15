@@ -1,0 +1,12 @@
+display_name = "Mg2+"
+charge = 2
+formula = "Mg"
+pubchemid = 888
+
+[ion_parameters]
+a = 5.5
+b = 0.2
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

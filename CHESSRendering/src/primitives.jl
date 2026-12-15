@@ -8,6 +8,11 @@ checked without rendering it.
 """
 abstract type Prim end
 
+"""
+    Box(x, y, w, h; r, fill, stroke, sw, dash, role, ref, title)
+
+A rectangle with corner `(x, y)`, width `w` and height `h`, with corner radius `r`. `dash` draws a dashed outline.
+"""
 struct Box <: Prim
     x::Float64
     y::Float64
@@ -23,6 +28,11 @@ struct Box <: Prim
     title::String
 end
 
+"""
+    Disc(cx, cy, r; fill, stroke, sw, role, ref, title)
+
+A circle with centre `(cx, cy)` and radius `r`.
+"""
 struct Disc <: Prim
     cx::Float64
     cy::Float64
@@ -35,6 +45,11 @@ struct Disc <: Prim
     title::String
 end
 
+"""
+    Segment(x1, y1, x2, y2; stroke, sw, role, ref)
+
+A straight line from `(x1, y1)` to `(x2, y2)`.
+"""
 struct Segment <: Prim
     x1::Float64
     y1::Float64
@@ -46,6 +61,12 @@ struct Segment <: Prim
     ref::String
 end
 
+"""
+    Path(d, bbox; fill, stroke, sw, role, ref)
+
+An SVG path with data `d`. `bbox` is its bounding box `(x1, y1, x2, y2)`, so the scene can be sized without
+parsing the path.
+"""
 struct Path <: Prim
     d::String
     bbox::NTuple{4,Float64}
@@ -56,6 +77,11 @@ struct Path <: Prim
     ref::String
 end
 
+"""
+    Label(x, y, text; fs, anchor, fill, bold, role, ref)
+
+Text at `(x, y)` with font size `fs`. `anchor` is `:start`, `:middle` or `:end`.
+"""
 struct Label <: Prim
     x::Float64
     y::Float64

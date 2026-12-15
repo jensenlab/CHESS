@@ -1,0 +1,41 @@
+description = "Modified Reinforced Clostridial medium."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "tryptose"
+amount = "10 g"
+
+[[ingredient]]
+reagent = "beef_extract"
+amount = "10 g"
+
+[[ingredient]]
+reagent = "yeast_extract"
+amount = "3 g"
+
+[[ingredient]]
+reagent = "glucose"
+amount = "5 g"
+
+[[ingredient]]
+reagent = "sodium_chloride"
+amount = "5 g"
+
+[[ingredient]]
+reagent = "soluble_starch"
+amount = "1 g"
+
+[[ingredient]]
+reagent = "cysteine"
+amount = "0.5 g"
+
+[[ingredient]]
+reagent = "sodium_acetate_anhydrous"
+amount = "3 g"
+
+[[ingredient]]
+reagent = "resazurin_sodium"
+amount = "0.00001 g"

@@ -63,7 +63,7 @@ holds the pre-defined configurations. This example offers two of them:
    common configuration in the Jensen Lab.
 
 ```julia
-configs = [configurations["eight_channel_vertical"], configurations["nimbus"]]
+configs = [configurations["eight_channel_vertical_default"], configurations["nimbus_default"]]
 ```
 
 ## Run the algorithm

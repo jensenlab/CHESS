@@ -1,10 +1,10 @@
 # Naive vs. distance-aware batching: how much does it cut head travel?
 
 Measures how much of the Nimbus head's dispense-to-dispense travel distance is saved by
-distance-aware batch clustering (`Pourfecto.cluster_batches`,
+distance-aware batch clustering (`PourfectoCore.cluster_batches`,
 `Pourfecto/src/compiler/batching.jl`) versus a naive capacity-only packer, separately how much
 `batch_ordering=:exact` saves over the default `:greedy` within-batch ordering, and separately how
-much an exchange/local-search polishing pass (`Pourfecto.polish_batches`) saves on top of
+much an exchange/local-search polishing pass (`PourfectoCore.polish_batches`) saves on top of
 `cluster_batches` alone.
 
 ## Why no solver is needed
@@ -40,7 +40,7 @@ algorithmic choice by holding the others fixed:
 
 `generate_instances.jl` places `WELL_VOLUME = 200` uL destination wells on an 8x12 grid (DeepWP96
 shape) against the real Nimbus channel capacity (1000 uL, read via
-`dispense_channels(head(configurations["nimbus"]))[1].capacity` -- so batches hold ~5 wells,
+`dispense_channels(head(configurations["nimbus_default"]))[1].capacity` -- so batches hold ~5 wells,
 matching real usage), swept over:
 
 - `pattern`: `:uniform_random` (random subset), `:clustered_block` (contiguous, roughly-square

@@ -22,8 +22,8 @@ The core engine: recording, reconstructing, and looking up lab state.
 |---|---|---|
 | [`CHESSCore`](CHESSCore) | The "lab engine": `Location`/`Stock`/`Attribute`/`Read` types and the pure, in-memory operations that act on them (`move_into!`, `transfer!`, `set_attribute!`, `record_read!`). | [dev](https://jensenlab.github.io/CHESS/dev/api/core/) |
 | [`CHESSDatabase`](CHESSDatabase) | An append-only SQLite-backed history of every operation, plus the reconstruction algorithms that replay it into `CHESSCore` objects on demand. | [dev](https://jensenlab.github.io/CHESS/dev/api/database/) |
-| [`CHESSLabConstants`](CHESSLabConstants) | A starter set of registered lab constants (reagents, organisms, labware, instrument and head products, standard stock recipes) built on `CHESSCore`'s registry -- a template for defining your own lab's constants. | [dev](https://jensenlab.github.io/CHESS/dev/api/labconstants/) |
-| `CHESS` | The umbrella package: `@reexport`s `CHESSCore`, `CHESSDatabase`, and `CHESSLabConstants`, plus `Unitful`, so `using CHESS` alone is enough to get everything except packages from the other categories below. | [dev](https://jensenlab.github.io/CHESS/dev) |
+| [`CHESSLibrary`](CHESSLibrary) | A starter set of registered lab constants (reagents, organisms, labware, instrument and head products, standard stock recipes) built on `CHESSCore`'s registry -- a template for defining your own lab's constants. | [dev](https://jensenlab.github.io/CHESS/dev/api/library/) |
+| `CHESS` | The umbrella package: `@reexport`s `CHESSCore`, `CHESSDatabase`, and `CHESSLibrary`, plus `Unitful`, so `using CHESS` alone is enough to get everything except packages from the other categories below. | [dev](https://jensenlab.github.io/CHESS/dev) |
 | [`CHESSExperiments`](CHESSExperiments) | The experimental-design layer: `Experiment`/`Factor`/design-matrix types, parsing a design into populated well conditions, and blocking -- independent of `RunMaps`/`PlateMaps`, with `schedule_layout` onto them provided by a package extension. | [dev](https://jensenlab.github.io/CHESS/dev/manual/experiments/) |
 
 ### Schedulers
@@ -78,7 +78,7 @@ other than CHESS, such as Pourfecto, set `--project` to the directory of that pa
 ```julia
 using CHESS
 
-room = build_location(loc"Room", "Main Room")
+room = build_location("Main Room")
 plate = build_location(loc"WP96", "Plate 1")
 move_into!(room, plate)
 

@@ -1,0 +1,9 @@
+description = "M9 Minimal Medium (ATCC 2511). The phosphates are as the lab makes it: anhydrous Na2HPO4 (Sigma S9763, confirmed in the 2026-10 M9 repeat; about 1.9 times the moles of 12.8 g heptahydrate) and monobasic KH2PO4 (not K2HPO4). The ATCC sheet says only \"Na2HPO4\" with agar."
+
+[[ingredient]]
+recipe = "m9_broth_1000mL"
+amount = "1000 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "15 g"

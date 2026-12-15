@@ -1,0 +1,9 @@
+description = "Brain Heart Infusion Broth (ATCC 44) with agar."
+
+[[ingredient]]
+recipe = "brain_heart_infusion_broth_1000mL"
+amount = "1000 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "15 g"

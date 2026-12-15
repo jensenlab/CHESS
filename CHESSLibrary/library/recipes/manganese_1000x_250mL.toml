@@ -1,0 +1,9 @@
+description = "1000x manganese stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "250 mL"
+
+[[ingredient]]
+reagent = "manganese_sulfate_monohydrate"
+amount = "1.25 g"

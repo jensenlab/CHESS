@@ -1,0 +1,9 @@
+description = "Modified Reinforced Clostridial medium with agar."
+
+[[ingredient]]
+recipe = "modified_reinforced_clostridial_1000mL"
+amount = "1000 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "15 g"

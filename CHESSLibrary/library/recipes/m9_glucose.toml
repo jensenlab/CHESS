@@ -1,0 +1,9 @@
+description = "Glucose supplement for M9."
+
+[final_volume]
+diluent = "water"
+volume = "100 mL"
+
+[[ingredient]]
+reagent = "glucose"
+amount = "20 g"

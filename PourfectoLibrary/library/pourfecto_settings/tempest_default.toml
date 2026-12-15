@@ -1,0 +1,3 @@
+description = "Default run settings of the deck layout tempest_default."
+deck = "tempest_default"
+plate_names = "tempest_default"

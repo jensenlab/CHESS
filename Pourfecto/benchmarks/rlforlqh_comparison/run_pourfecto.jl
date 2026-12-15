@@ -10,7 +10,7 @@
 # `optimizer=SCIP.Optimizer` for `optimizer=Gurobi.Optimizer` below if one is available -- it should
 # only change wall-clock time, not the plan found.
 #
-# Deliberately planning-only (`Pourfecto.planner`, no instrument config/scheduling): see
+# Deliberately planning-only (`PourfectoCore.planner`, no instrument config/scheduling): see
 # to_pourfecto_stocks.jl's module docstring for why. `min_active_flow` (used in the earlier
 # scheduling-mode version of this benchmark) only exists at the scheduling layer, so it isn't
 # available here -- `n_transfers`/`distance` below are still computed and reported, but they are NOT
@@ -34,7 +34,7 @@ function run_one(path::AbstractString, solver_timelimit::Real)
 
     t0 = time()
     pc = try
-        Pourfecto.planner(
+        PourfectoCore.planner(
             built.sources, built.targets;
             priority=built.priority,
             optimizer=SCIP.Optimizer,

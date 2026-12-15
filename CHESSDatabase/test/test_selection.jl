@@ -3,7 +3,7 @@
 
 import CHESSDatabase: get_transfer_ancestors, _get_transfer_ancestors_global, LOCAL_KEY_LIMIT, BULK_FRACTION, _row_class,
     reconstruction_mode, _check_draw
-sx_org = org"SMU_UA159"
+sx_org = org"EAL_01"
 
 sx_stock(w;kw...) = stock(reconstruct_contents(location_id(w);kw...))
 sx_same(a,b) = (a isa Empty && b isa Empty) || (!(a isa Empty) && !(b isa Empty) && isapprox(a,b;rtol=1e-9))

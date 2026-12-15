@@ -11,7 +11,7 @@ from scratch per grid size/reagent count, with no published checkpoint.
 ## Problem mapping
 
 - rlforlqh's grid cell = a well; its integer "amount" per type = microliters of that reagent.
-- Pourfecto runs in **planning-only** mode (`Pourfecto.planner(sources, targets; ...)`, via
+- Pourfecto runs in **planning-only** mode (`PourfectoCore.planner(sources, targets; ...)`, via
   `to_pourfecto_stocks.jl`): one `Stock` per occupied init cell (source) and per occupied goal cell
   (target), `priority=0` on every reagent (exact match required, no slack). No `Labware`/instrument
   config/scheduling is built at all -- an earlier version of this benchmark ran Pourfecto's
@@ -78,7 +78,7 @@ instances with a process pool (`ProcessPoolExecutor`, `--workers` default: all c
   (std is 0 for Pourfecto -- nothing to vary). Comparable *as observations* -- greedy's
   pickup/dropoff cycles, beam search's dispense-command count (see `run_beam_search.py`), and
   Pourfecto's nonzero entries in the solved transfer matrix -- but **not comparable as an
-  optimization target** on the Pourfecto side in this mode: `Pourfecto.planner` only minimizes
+  optimization target** on the Pourfecto side in this mode: `PourfectoCore.planner` only minimizes
   weighted slack (zero at the optimum whenever an exact match is feasible), not transfer count, so
   the number of active source->target pairs it returns is just whatever the LP/QP solver happened to
   pick among equally valid, zero-slack solutions. In practice this means Pourfecto's

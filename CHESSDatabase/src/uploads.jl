@@ -165,58 +165,72 @@ end
 """
     get_component_id(reagent::Reagent)
 
-Return the `Components.ID`/`Reagents.ComponentID` for `reagent`, uploading it first (via
-`upload_component`) if no row with a matching natural key (name/type/molecular weight/
-density) already exists. `Reagent` has a small, fixed set of scalar fields, so identity is
-looked up directly by those fields rather than via a content hash.
+Return the `Components.ID`/`Reagents.ComponentID` of `reagent`, uploading it first if it is new.
+Identical to [`upload_component`](@ref).
 """
-function get_component_id(reagent::Reagent)
-    mw = ismissing(molecular_weight(reagent)) ? missing : ustrip(uconvert(u"g/mol",molecular_weight(reagent)))
-    d  = ismissing(density(reagent)) ? missing : ustrip(uconvert(u"g/mL",density(reagent)))
-    conds,params = sql_where(
-        "Name"=>name(reagent),
-        "Type"=>string(nameof(typeof(reagent))),
-        "MolecularWeight"=>mw,
-        "Density"=>d,
-    )
-    id = query_db("SELECT ComponentID FROM Reagents WHERE $conds",params)
-    nrow(id)==1 && return id[1,1]
-    return upload_component(reagent)
-end
+get_component_id(reagent::Reagent) = upload_component(reagent)
 
+"""
+    upload_component(reagent::Reagent)
+
+Return the component ID of `reagent`, which is identified by its name and type: a correction to its molecular
+weight, density or [`dissolution`](@ref) keeps the ID. A new reagent gets a `Components` row, with its
+origin library. When the definition differs from the latest snapshot, the `Reagents` and `Dissolutions` rows
+take the new definition and a snapshot of it is stored (see [`record_definition!`](@ref)); the snapshot
+includes the species the reagent dissolves into.
+"""
 function upload_component(reagent::Reagent)
-    mw = ismissing(molecular_weight(reagent)) ? missing : ustrip(uconvert(u"g/mol",molecular_weight(reagent)))
-    d  = ismissing(density(reagent)) ? missing : ustrip(uconvert(u"g/mL",density(reagent)))
-    pc = pubchemid(reagent)
-    execute_db("INSERT INTO Components(Type) Values(?)",("Reagent",))
-    id=query_db("SELECT Max(ID) FROM Components")[1,1]
-    execute_db("INSERT INTO Reagents(ComponentID,Name,Type,MolecularWeight,Density,CID) Values(?,?,?,?,?,?)",
-        (id,name(reagent),string(nameof(typeof(reagent))),mw,d,pc))
+    log_libraries!()
+    typ = string(nameof(typeof(reagent)))
+    definition = _reagent_definition(reagent)
+    hash = _definition_hash(_json(definition))
+    found = query_db("""SELECT r.ComponentID,
+            (SELECT Hash FROM Definitions d WHERE d.Kind = 'Reagent' AND d.SubjectID = r.ComponentID ORDER BY d.RecordedAt DESC, d.ID DESC LIMIT 1) AS Hash
+        FROM Reagents r WHERE r.Name = ? AND r.Type = ?""",(name(reagent),typ))
+    if nrow(found) == 1
+        id = found[1,"ComponentID"]
+        isequal(found[1,"Hash"],hash) && return id
+        mw,d = definition["molecular_weight"],definition["density"]
+        execute_db("UPDATE Reagents SET MolecularWeight = ?, Density = ?, CID = ? WHERE ComponentID = ?",(mw,d,pubchemid(reagent),id))
+        execute_db("DELETE FROM Dissolutions WHERE ReagentComponentID = ?",(id,))
+    else
+        origin = _origin(ReagentEntry,name(reagent))
+        execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Reagent",origin))
+        id=query_db("SELECT Max(ID) FROM Components")[1,1]
+        execute_db("INSERT INTO Reagents(ComponentID,Name,Type,MolecularWeight,Density,CID) Values(?,?,?,?,?,?)",
+            (id,name(reagent),typ,definition["molecular_weight"],definition["density"],pubchemid(reagent)))
+    end
     upload_dissolution(id,reagent)
+    record_definition!("Reagent",id,definition;origin=query_db("SELECT Origin FROM Components WHERE ID = ?",(id,))[1,1])
     return id
 end
 
 """
     get_species_id(spc::Species)
 
-Return the `Species.ID` for `spc`, uploading it first (via [`upload_species`](@ref)) if no row with a
-matching natural key (name/charge/formula/stored molecular weight) already exists. The PubChem ID is
-metadata and is not part of the key: a row that has no ID yet takes the one `spc` carries, and a row
-whose ID differs keeps it and logs a warning.
+Return the `Species.ID` of `spc`, which is identified by its name and charge, uploading it first if it is new
+(see [`upload_species`](@ref)). A correction to its formula, molecular weight or PubChem ID keeps the ID: the
+row takes the new definition and a snapshot of it is stored (see [`record_definition!`](@ref)).
 """
 function get_species_id(spc::Species)
-    conds,params = sql_where(_species_key(spc)...)
-    id=query_db("SELECT ID, CID FROM Species WHERE $conds",params)
-    nrow(id)==1 || return upload_species(spc)
-    cid = pubchemid(spc)
-    if !ismissing(cid)
-        if ismissing(id[1,"CID"])
-            execute_db("UPDATE Species SET CID = ? WHERE ID = ?",(cid,id[1,"ID"]))
-        elseif id[1,"CID"] != cid
-            @warn "Species \"$(name(spc))\" has PubChem ID $cid but the database stores $(id[1,"CID"]); keeping the stored ID"
-        end
+    log_libraries!()
+    definition = _species_definition(spc)
+    hash = _definition_hash(_json(definition))
+    found = query_db("""SELECT s.ID,
+            (SELECT Hash FROM Definitions d WHERE d.Kind = 'Species' AND d.SubjectID = s.ID ORDER BY d.RecordedAt DESC, d.ID DESC LIMIT 1) AS Hash
+        FROM Species s WHERE s.Name = ? AND s.Charge = ?""",(name(spc),charge(spc)))
+    if nrow(found) == 1
+        id = found[1,"ID"]
+        isequal(found[1,"Hash"],hash) && return id
+        execute_db("UPDATE Species SET Formula = ?, MolecularWeight = ?, CID = ? WHERE ID = ?",
+            (definition["formula"],definition["molecular_weight"],definition["pubchemid"],id))
+    else
+        execute_db("INSERT INTO Species(Name,Charge,Formula,MolecularWeight,CID,Origin) Values(?,?,?,?,?,?)",
+            (name(spc),charge(spc),definition["formula"],definition["molecular_weight"],definition["pubchemid"],_origin(SpeciesEntry,name(spc))))
+        id = query_db("SELECT Max(ID) FROM Species")[1,1]
     end
-    return id[1,"ID"]
+    record_definition!("Species",id,definition;origin=query_db("SELECT Origin FROM Species WHERE ID = ?",(id,))[1,1])
+    return id
 end
 
 # The natural key of a species row. A species with a formula stores the formula (as a canonical
@@ -239,16 +253,11 @@ end
 """
     upload_species(spc::Species)
 
-Insert `spc` into the `Species` registry (the DB counterpart of [`Species`](@ref) dissociation
-identities -- distinct from [`Reagents`](@ref)/`Components`, since a `Species` never participates in
-a `Stock` directly). Returns its `Species.ID`.
+Store `spc` in the `Species` registry, or record its correction; the same as [`get_species_id`](@ref). A
+`Species` never participates in a `Stock` directly, unlike the reagents of `Components`. Returns its
+`Species.ID`.
 """
-function upload_species(spc::Species)
-    key = Dict(_species_key(spc))
-    execute_db("INSERT OR IGNORE INTO Species(Name,Charge,Formula,MolecularWeight,CID) Values(?,?,?,?,?)",
-        (key["Name"],key["Charge"],key["Formula"],key["MolecularWeight"],pubchemid(spc)))
-    return get_species_id(spc)
-end
+upload_species(spc::Species) = get_species_id(spc)
 
 """
     upload_dissolution(reagent_component_id::Integer, reagent::Reagent)
@@ -262,7 +271,7 @@ defining lab module being loaded in that session.
 function upload_dissolution(reagent_component_id::Integer,reagent::Reagent)
     for (spc,coeff) in dissolution(reagent).products
         spc_id=get_species_id(spc)
-        execute_db("INSERT OR IGNORE INTO Dissolutions(ReagentComponentID,SpeciesID,Coefficient) Values(?,?,?)",
+        execute_db("INSERT OR REPLACE INTO Dissolutions(ReagentComponentID,SpeciesID,Coefficient) Values(?,?,?)",
             (reagent_component_id,spc_id,coeff))
     end
     return nothing
@@ -281,8 +290,18 @@ function get_component_id(str::Strain)
     return upload_component(str)
 end
 
+function _strain_origin(name::AbstractString)
+    try
+        libraries = entry_origins(StrainEntry,name)
+        isempty(libraries) ? missing : join(libraries,",")
+    catch
+        missing
+    end
+end
+
 function upload_component(str::Strain)
-    execute_db("INSERT INTO Components(Type) Values(?)",("Strain",))
+    log_libraries!()
+    execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Strain",_strain_origin(str.name)))
     id=query_db("SELECT Max(ID) FROM Components")[1,1]
     execute_db("INSERT INTO Strains(ComponentID,Name) Values(?,?)",(id,str.name))
     return id

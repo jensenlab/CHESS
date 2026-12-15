@@ -24,7 +24,7 @@ using Pourfecto, CHESSCore, Unitful
 
 # ## Defining reagents and source labware
 #
-# Reagents are created from names with [`string_to_component`](@ref). This example needs
+# Reagents are created from names with `string_to_component`. This example needs
 # two solid reagents (A and B) and water to dissolve them.
 
 A = string_to_component("A", Solid)
@@ -72,7 +72,7 @@ plot(target_plate; well_heatmap=true)
 # default `"min_cost_flow"` objective, and once asking Pourfecto to minimize
 # the number of *active* flow operations directly.
 
-configs = ["single_channel", "eight_channel_vertical", "eight_channel_horizontal", "plate_master"]
+configs = ["single_channel_default", "eight_channel_vertical_default", "eight_channel_horizontal_default", "plate_master_default"]
 
 pc_default = pourfecto([A_reservoir, B_reservoir], [target_plate], configs)
 

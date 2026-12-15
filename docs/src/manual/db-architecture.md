@@ -50,15 +50,45 @@ Each table below is listed as `Name(column, column, ...)`.
 
 ## Components and chemistry
 
-`Components(ID, Type)`, `Reagents(ComponentID, Name, Type, MolecularWeight, Density, CID)`,
-`Species(ID, Name, Charge, Formula, MolecularWeight, CID)`, `Dissolutions(ID, ReagentComponentID,
+`Components(ID, Type, Origin)`, `Reagents(ComponentID, Name, Type, MolecularWeight, Density, CID)`,
+`Species(ID, Name, Charge, Formula, MolecularWeight, CID, Origin)`, `Dissolutions(ID, ReagentComponentID,
 SpeciesID, Coefficient)`, and `Strains(ID, ComponentID, Name)` persist the
 `Reagent`, `Species`, `Strain`, and `Dissolution` types of `CHESSCore`. A species with an
 elemental formula stores the formula as a Hill-order string and no molecular weight, since the weight
 derives from the formula. A species without a formula stores its molecular weight. A species' PubChem ID
-is stored in `Species.CID`. It is descriptive and not part of the species' natural key. The
-`Reagents.CID` column belongs to databases written before PubChem IDs moved to species. It is no longer
-read, and [`migrate_chemistry!`](@ref) copies it onto the species of a reagent made of one species.
+is stored in `Species.CID`. The `Reagents.CID` column belongs to databases written before PubChem IDs moved to
+species. It is no longer read, and [`migrate_chemistry!`](@ref) copies it onto the species of a reagent made of
+one species.
+
+A reagent is identified by its name and type, and a species by its name and charge. A correction to a reagent's
+molecular weight, density or dissolution, or to a species' formula, molecular weight or PubChem ID, keeps the ID.
+The `Reagents`, `Dissolutions` and `Species` tables hold the current definition. `Origin` is the library that
+defines the component, as the loader recorded it, and is `NULL` for a component made in code outside a library.
+
+### Definition snapshots
+
+`Definitions(ID, Kind, SubjectID, Hash, Definition, Origin, RecordedAt)` holds a dated snapshot of a definition
+each time it changes. `Kind` is `"Reagent"` (`SubjectID` is a `Components.ID`) or `"Species"` (a `Species.ID`).
+`Definition` is canonical JSON with sorted keys, `Hash` is its SHA-256, and a definition that equals the latest
+snapshot is not stored again. A reagent's snapshot includes the species in its dissolution, so it holds
+everything the reagent refers to. [`record_definition!`](@ref) stores a snapshot and
+[`definition_history`](@ref) lists them.
+
+`get_component` and [`get_species`](@ref CHESSDatabase.get_species) read the snapshot recorded at or before a `time` (the first one,
+when `time` is earlier than all of them). The reconstruction functions pass their own `time`, so an experiment is
+reconstructed with the definitions current at its time and the result does not depend on the library files.
+A database that has no snapshots reads the current tables.
+
+### Library log
+
+`LibraryLog(ID, Library, Version, Hash, Time)` records the libraries that wrote to the database: one row for
+each library name, version and content hash, added by the first write made with it. The hash is the SHA-256 of the
+files in the library's data directory ([`CHESSCore.loaded_libraries`](@ref)). Writing with a version older than
+the newest one logged for the same library gives a warning. [`library_log`](@ref) returns the table.
+`Definitions` and `LibraryLog` are append-only: the database refuses updates and deletions.
+
+A database written before these tables existed is not migrated. Connecting to it warns, and uploading a
+component to it fails.
 
 A strain is stored as its internal name only, with a `Components` row of type `Strain`, in the same way
 that a reagent has a `Components` row. The taxon, parent, genotype, markers, aliases and properties of a

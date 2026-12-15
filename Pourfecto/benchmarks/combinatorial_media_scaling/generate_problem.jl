@@ -2,7 +2,7 @@
 # target plates, each well holding 80 uL of water plus a unique continuous dose of every one of
 # 20 reagents. Sources are large bottles -- the only labware Tempest can aspirate from -- so this
 # problem (unlike examples/combinatorial_media/combinatorial_media.jl) is restricted to a single
-# instrument config, "tempest", which is also the only config that can dispense into a 384-well
+# instrument config, "tempest_default", which is also the only config that can dispense into a 384-well
 # plate from a bottle source (see README.md).
 
 using Pourfecto, CHESSCore, Unitful, Random

@@ -1,0 +1,9 @@
+description = "50x sodium acetate stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "500 mL"
+
+[[ingredient]]
+reagent = "sodium_acetate_trihydrate"
+amount = "112.5 g"

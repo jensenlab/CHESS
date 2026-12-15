@@ -1,0 +1,17 @@
+description = "WP96 on the EightChannel"
+model = "EightChannel"
+labware = "WP96"
+
+[aspirate]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[source]
+kind = "estimate"
+origin = "converted from the former geometry rule of the EightChannel (channel pitch and well pitch); not reviewed against the instrument"

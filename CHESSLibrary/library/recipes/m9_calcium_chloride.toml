@@ -1,0 +1,9 @@
+description = "Calcium chloride supplement for M9."
+
+[final_volume]
+diluent = "water"
+volume = "10 mL"
+
+[[ingredient]]
+reagent = "calcium_chloride_dihydrate"
+amount = "1.110 g"

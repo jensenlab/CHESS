@@ -48,7 +48,7 @@ end
 
 @testset "sterility: a well holding an organism is not sterile whatever its flag" begin
     cult, w = st_well("st culture"), st_well("st sterile target")
-    observe(cult,rgt"water",100u"mL"); observe(cult,org"SMU_UA159",1u"OD*mL")
+    observe(cult,rgt"water",100u"mL"); observe(cult,org"EAL_01",1u"OD*mL")
     observe(cult,:sterile,true)
     @test st_raw(cult) && !st_sterile(cult)
     observe(w,:sterile,true)

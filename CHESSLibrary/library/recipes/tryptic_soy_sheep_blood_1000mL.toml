@@ -1,0 +1,13 @@
+description = "Tryptic Soy Medium with sheep blood."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "tryptic_soy_broth"
+amount = "30 g"
+
+[[ingredient]]
+reagent = "sheep_blood"
+amount = "50 mL"

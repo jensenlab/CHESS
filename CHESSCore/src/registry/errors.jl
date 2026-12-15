@@ -21,21 +21,27 @@ function Base.showerror(io::IO,e::RegistryLoadError)
 end
 
 """
-    DuplicateEntryError(registry, name, existing_hash, new_hash)
+    DuplicateEntryError(registry, name, existing_hash, new_hash, existing_origin, new_origin)
 
-An entry named `name` is already registered in `registry` with different content. Entries are never
-edited in place; a changed specification needs a new name.
+`name` is already defined in `registry` with different content. `existing_origin` and `new_origin` name the
+library, and the data file where there is one, of each definition. Entries are never edited in place; a changed
+specification needs a new name. The tables a lab module fills from code (attribute kinds, read kinds, stock
+recipes and chemical properties) report conflicts with this error too, with empty hashes.
 """
 struct DuplicateEntryError <: Exception
     registry::Symbol
     name::String
     existing_hash::String
     new_hash::String
+    existing_origin::String
+    new_origin::String
 end
 
 function Base.showerror(io::IO,e::DuplicateEntryError)
-    print(io,"Duplicate Entry Error: ",e.registry," entry \"",e.name,"\" is already registered with different content (hash ",
-        first(e.existing_hash,12)," vs ",first(e.new_hash,12),"). Registered entries are never edited in place; give the changed entry a new name.")
+    print(io,"Duplicate Entry Error: ",e.registry," entry \"",e.name,"\" is defined differently by ",e.existing_origin,
+        " and by ",e.new_origin)
+    isempty(e.existing_hash) || print(io," (hash ",first(e.existing_hash,12)," vs ",first(e.new_hash,12),")")
+    print(io,". Registered entries are never edited in place; give the changed entry a new name.")
     nothing
 end
 

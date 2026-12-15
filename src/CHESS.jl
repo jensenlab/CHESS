@@ -4,6 +4,6 @@ using Reexport
 @reexport using Unitful
 @reexport using CHESSCore
 @reexport using CHESSDatabase
-@reexport using CHESSLabConstants
+@reexport using CHESSLibrary
 
 end # module CHESS

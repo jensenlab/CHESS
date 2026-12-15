@@ -5,7 +5,7 @@
 #
 # For every instance, existing scheduling objective (min_cost_flow, min_active_flow, min_aspirations) and
 # probe objective (probe_weighted, probe_int_shots; shot_model.jl), on Gurobi, SCIP and HiGHS where HiGHS can run
-# it, this schedules the problem, compiles the resulting Pourcast with Pourfecto.compile, and records the
+# it, this schedules the problem, compiles the resulting Pourcast with PourfectoCore.compile, and records the
 # scheduler's operation counts, the compiler's operation counts, and solver times.
 #
 # HiGHS needs more care: its QP solver does not finish the planning phase (a QP) within a time limit even
@@ -25,13 +25,13 @@ const HIGHS_INSTANCES = ["nc2000", "np1500", "mn800"]
 """
     compiled_counts(pc) -> NamedTuple
 
-Run `Pourfecto.compile` on `pc` and count the rows of what it wrote. Nimbus writes an action CSV (Aspirate /
+Run `PourfectoCore.compile` on `pc` and count the rows of what it wrote. Nimbus writes an action CSV (Aspirate /
 Dispense / Blowout rows); an instrument without a batching compiler writes the generic `transfer_table.csv`, one
 row per source-well/target-well transfer. `max_volume` is the largest single Dispense (or table) volume.
 """
 function compiled_counts(pc)
     dir = mktempdir()
-    t = @elapsed Pourfecto.compile(dir, pc)
+    t = @elapsed PourfectoCore.compile(dir, pc)
     aspirate = dispense = blowout = table_rows = 0
     max_volume = 0.0
     for (root, _, files) in walkdir(dir), f in files
@@ -73,7 +73,7 @@ function run_one(inst, objectives, solver, enforce_minimum_shot)
             end
         end
         stale = maximum(abs.(r.Vfinal .- r.Vstar)) / max(maximum(r.Vstar), 1.0)
-        requested = sum(Pourfecto.stock_quantity.(target_stocks(r.pc)))
+        requested = sum(PourfectoCore.stock_quantity.(target_stocks(r.pc)))
         plan_error = (sum(Q) - requested) / requested # signed relative error of the total scheduled volume
         return merge(base, (status=join(r.obj_status, "/"), plan_s=round(r.plan_s, digits=3), sched_s=round(sum(r.obj_s), digits=3),
                             total_s=round(r.build_s + r.plan_s + sum(r.obj_s), digits=3), stale_V=round(stale, digits=4),

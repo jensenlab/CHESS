@@ -1,0 +1,12 @@
+display_name = "Al3+"
+charge = 3
+formula = "Al"
+pubchemid = 104727
+
+[ion_parameters]
+a = 9.0
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

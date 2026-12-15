@@ -1,0 +1,9 @@
+description = "MRS Broth (ATCC 416) with agar."
+
+[[ingredient]]
+recipe = "mrs_broth_1000mL"
+amount = "1000 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "15 g"

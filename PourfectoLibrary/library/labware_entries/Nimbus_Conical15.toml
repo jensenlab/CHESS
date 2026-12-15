@@ -1,0 +1,17 @@
+description = "Conical15 on the Nimbus"
+model = "Nimbus"
+labware = "Conical15"
+
+[aspirate]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[source]
+kind = "estimate"
+origin = "the former Pourfecto name list for the Nimbus, converted without change; not reviewed against the instrument"

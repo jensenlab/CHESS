@@ -1,9 +1,0 @@
-vendor = "Generic"
-catalog_number = "n/a"
-product_name = "Temperature, humidity and CO2 controller"
-[capabilities]
-actuatable_attributes = ["CO2", "Humidity", "Temperature"]
-performable_operations = ["set_attribute!"]
-[capabilities.source]
-kind = "estimate"
-origin = "capability sets of the former CHESSLabConstants registry (instruments.jl)"

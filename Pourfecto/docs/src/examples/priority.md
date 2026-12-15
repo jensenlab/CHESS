@@ -72,7 +72,7 @@ for col in 1:8
 end
 
 source_labware = [water_drug_reservoir, dmso_drug_reservoir, water_reservoir]
-configs = ["single_channel", "eight_channel_horizontal", "plate_master"]
+configs = ["single_channel_default", "eight_channel_horizontal_default", "plate_master_default"]
 ```
 
 ## A first attempt: priority without DMSO

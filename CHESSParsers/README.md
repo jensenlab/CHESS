@@ -94,7 +94,7 @@ nucleic-acid quant export.
 environmental log (temperature/O2/CO2/humidity over time, plus a plate slot/barcode mapping), not a
 per-well plate read, so it doesn't fit `LabwareRead`'s shape at all. It doesn't feed into
 `CHESSCore`'s `Read`/`Attribute` system yet either: `Temperature`/`Humidity`/`CO2` are already
-registered in `CHESSLabConstants` as `Attribute`s (single-slot, overwritable), not `ReadKind`s, and
+registered in `CHESSLibrary` as `Attribute`s (single-slot, overwritable), not `ReadKind`s, and
 not time-series-shaped -- recording thousands of timestamped values would need new time-series
 `ReadKind`s and a `record_environment!`-style function, deliberately deferred until there's a real
 need for it (`DataFrame`/JSON output only for now). The same "no well, no ready-made CHESS-object

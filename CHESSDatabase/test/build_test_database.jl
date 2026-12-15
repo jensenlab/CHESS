@@ -20,10 +20,10 @@ using CHESSCore, Unitful
 end
 
 # strains are registry entries; the database stores only their names
-CHESSCore.register!(Taxon("Streptococcus_mutans";scientific_name="Streptococcus mutans"))
-CHESSCore.register!(Taxon("Streptococcus_sanguinis";scientific_name="Streptococcus sanguinis"))
-CHESSCore.register!(StrainEntry("SMU_UA159";taxon="Streptococcus_mutans",display_name="Streptococcus mutans UA159"))
-CHESSCore.register!(StrainEntry("SSA_SK36";taxon="Streptococcus_sanguinis",display_name="Streptococcus sanguinis SK36"))
+CHESSCore.register!(Taxon("Examplococcus_alpha";scientific_name="Examplococcus alpha"))
+CHESSCore.register!(Taxon("Examplococcus_beta";scientific_name="Examplococcus beta"))
+CHESSCore.register!(StrainEntry("EAL_01";taxon="Examplococcus_alpha",display_name="Examplococcus alpha 01"))
+CHESSCore.register!(StrainEntry("EBE_01";taxon="Examplococcus_beta",display_name="Examplococcus beta 01"))
 
 CHESSCore.register_lab(TestChemOrg)
 
@@ -128,7 +128,7 @@ w2=b2[1,1]
 
 deposit!(w2,50u"g"*rgt"paba")
 deposit!(w1,500u"mL"*rgt"water" + 2u"g" *rgt"iron_nitrate")
-deposit!(w1,1u"OD*mL"*org"SMU_UA159")
+deposit!(w1,1u"OD*mL"*org"EAL_01")
 cache(w1)
 cache(w2)
 

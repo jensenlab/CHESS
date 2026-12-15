@@ -1,0 +1,83 @@
+abstract type Mantis <: InstrumentModel end
+
+# The labware the Mantis uses is data: the entries of the `Mantis` model in `labware_entries`. It aspirates from the tubes and
+# bottles it names (a bottle stays on the bench with tubing to the instrument, and placing it in a position is the
+# instruction to connect the tubing; a TipReservoir is a 200 uL tip loaded with sample that goes straight into an LC3
+# position) and dispenses into any plate its dispense nozzle reaches.
+
+
+
+## Mantis Compiling Functions 
+
+function convert_design(design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},slotting::SlottingDict,config::Configuration{Mantis})
+
+    # helper function that converts the design and slotting scheme into operations for the mantis
+    
+    all(map(x-> x[1] in deck(config),values(slotting))) || throw(ArgumentError("All deck positions in the SlottingDict must be present on the deck"))
+    S=length(sources)
+    src_idx = vcat([fill(i,length(sources[i])) for i in 1:S]...)
+    within_src_index = vcat([1:length(sources[i]) for i in 1:S]...) 
+     T=length(targets)
+    tgt_idx = vcat([fill(i,length(targets[i])) for i in 1:T]...)
+    within_tgt_index = vcat([1:length(targets[i]) for i in 1:T]...) 
+
+    source_names = String[]
+
+    for row in 1:nrow(design)
+        lw = sources[src_idx[row]]
+        if can_aspirate(lw,slotting[lw][1])
+            push!(source_names,"$(CHESSCore.name(lw))_$(CHESSCore.name.(vec(CHESSCore.wells(lw)))[within_src_index[row]])")
+        else
+            error("labware $(CHESSCore.name(lw)) cannot be used as a source in its slotted location")
+        end 
+    end 
+
+    for col in 1:ncol(design)
+        lw = targets[tgt_idx[col]]
+        if can_dispense(lw,slotting[lw][1])
+            # do nothing 
+        else 
+            error("labware $(CHESSCore.name(lw)) cannot be used as a target in its slotted location")
+        end 
+    end 
+
+        
+    if length(targets) > 1 
+        error("multiple target labware detected. Mantis only supports a single target labware at a time")
+    end 
+
+    return design, source_names 
+end 
+
+"""
+
+Compiling function for Mantis 
+""" 
+function write_instrument_files(directory::AbstractString,design::DataFrame,sources::Vector{<:Labware},targets::Vector{<:Labware},config::Configuration{Mantis},slotting::SlottingDict=slotting_greedy(vcat(sources,targets),config);kwargs...) 
+        design, source_names= convert_design(design,sources,targets,slotting,config)
+
+        filename=joinpath(directory,basename(directory)*".dl.txt")
+        S=nrow(design)
+        delay_header=vcat(S,repeat([0,""],S))
+        outfile=open(filename,"w")
+        tgt_plate = targets[1] # convert_design checks that targets is of length 1 
+        platefilename=plate_name(config,tgt_plate)
+        R,C = CHESSCore.shape(tgt_plate)
+        print(outfile,join(["[ Version: 5 ]"],'\t'),"\r\n")
+        print(outfile,platefilename,"\r\n")
+        print(outfile,join(delay_header,'\t'),"\r\n")
+        print(outfile,join([1],'\t'),"\r\n")
+        print(outfile,join(delay_header,'\t'),"\r\n")
+
+        for i in 1:S
+            vols=collect(design[i,:]) # already in µL as a Real 
+            vols=round.(reshape(vols,R,C),digits=1) # mantis rounds volumes to nearest 0.1 µL 
+            print(outfile,join([source_names[i],"","Normal"],'\t'),"\r\n")
+            print(outfile,join(["Well",1],'\t'),"\r\n")
+            for r in 1:R
+                print(outfile,join(vols[r,:],'\t'),"\r\n")
+            end 
+        end 
+        close(outfile)
+        return nothing 
+end 

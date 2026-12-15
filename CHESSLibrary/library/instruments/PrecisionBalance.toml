@@ -1,0 +1,15 @@
+vendor = "Mettler Toledo"
+catalog_number = "ME54E"
+product_name = "Mettler Toledo ME54E analytical balance, 52 g, 0.1 mg"
+notes = "Model given by Ben (2026-11-30); capacity and readability from Mettler Toledo ME54E listings (search results), not read from the unit. Ben also named the model ME54E without a suffix."
+[layout]
+[[layout.slots]]
+name = "weighing_cell"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+weighing_cell = "balance_weighing"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLibrary registry; centres and pitches are placeholders, not measured"

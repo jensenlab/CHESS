@@ -48,7 +48,7 @@ Nimbus (1000 uL channel, multi-repeater). Two reagent conicals, four conical tar
 function nimbus_conical_instance(volume::Real)
     tag = "nc$(round(Int, volume))"
     return (name=tag, family=:nimbus_conical, sources=reagent_sources(tag), targets=conical_targets(tag, volume),
-            configs=[configurations["nimbus"]], config_labels=["nimbus"], volume=volume,
+            configs=[configurations["nimbus_default"]], config_labels=["nimbus"], volume=volume,
             note="4 conical targets, per-target volumes [0.5,1,1.5,2]*volume (A) and half of that (B)")
 end
 
@@ -69,12 +69,12 @@ function nimbus_plate_instance(volume::Real; n_wells::Int=24)
         w.stock = volume * u"µL" * REAGENT_A
     end
     return (name=tag, family=:nimbus_plate, sources=sources, targets=Labware[plate],
-            configs=[configurations["nimbus"]], config_labels=["nimbus"], volume=volume,
+            configs=[configurations["nimbus_default"]], config_labels=["nimbus"], volume=volume,
             note="$n_wells wells of a DeepWP96, one reagent from two interchangeable conicals")
 end
 
 # the registered p200 has the 200 uL head
-const BENCH_P200 = configurations["p200"]
+const BENCH_P200 = configurations["p200_default"]
 
 """
     manual_instance(volume; enforce_minimum_shot) -> NamedTuple
@@ -85,7 +85,7 @@ configurations, same conical layout as `nimbus_conical_instance`. The scheduler 
 function manual_instance(volume::Real)
     tag = "mn$(round(Int, volume))"
     return (name=tag, family=:manual, sources=reagent_sources(tag), targets=conical_targets(tag, volume),
-            configs=[configurations["p1000"], BENCH_P200], config_labels=["p1000", "p200"], volume=volume,
+            configs=[configurations["p1000_default"], BENCH_P200], config_labels=["p1000", "p200"], volume=volume,
             note="p1000 + p200 pipettes, same layout as nimbus_conical")
 end
 

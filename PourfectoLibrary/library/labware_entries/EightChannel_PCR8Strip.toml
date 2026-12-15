@@ -1,0 +1,17 @@
+description = "PCR8Strip on the EightChannel"
+model = "EightChannel"
+labware = "PCR8Strip"
+
+[aspirate]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[source]
+kind = "estimate"
+origin = "converted from the former geometry rule of the EightChannel (channel pitch and well pitch); not reviewed against the instrument"

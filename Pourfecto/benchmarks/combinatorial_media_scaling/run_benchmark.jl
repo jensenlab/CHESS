@@ -38,7 +38,7 @@ function run_one(n_plates::Int, solver_timelimit::Real)
     built = build_problem(n_plates)
 
     pc, elapsed = @timed pourfecto(
-        built.source_labware, built.target_plates, ["tempest"];
+        built.source_labware, built.target_plates, ["tempest_default"];
         priority=built.priority,
         optimizer=Gurobi.Optimizer,
         solver_timelimit=solver_timelimit,

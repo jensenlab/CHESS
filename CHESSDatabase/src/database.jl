@@ -1,4 +1,10 @@
 
+# a trigger that refuses `event` ("UPDATE" or "DELETE") on `table`, for the tables that are only appended to
+_append_only_trigger(table,event) = """
+    CREATE TRIGGER $(table)_no_$(lowercase(event)) BEFORE $event ON $table
+    BEGIN SELECT RAISE(ABORT,'$table is append-only'); END;
+    """
+
 """
     create_db(path)
 
@@ -74,7 +80,8 @@ function create_db(path)
     create_Components="""
         CREATE TABLE Components(
             ID INTEGER PRIMARY KEY NOT NULL,
-            Type TEXT
+            Type TEXT,
+            Origin TEXT
             );
     """
 
@@ -87,7 +94,7 @@ function create_db(path)
             Density REAL,
             CID INTEGER,
             FOREIGN KEY(ComponentID) REFERENCES Components(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
-            Unique(Name,Type,MolecularWeight,Density,CID)
+            Unique(Name,Type)
         );
         """
 
@@ -99,7 +106,8 @@ function create_db(path)
             Formula TEXT,
             MolecularWeight REAL,
             CID INTEGER,
-            Unique(Name,Charge,Formula,MolecularWeight)
+            Origin TEXT,
+            Unique(Name,Charge)
         );
         """
 
@@ -114,6 +122,34 @@ function create_db(path)
             Unique(ReagentComponentID,SpeciesID)
         );
         """
+
+    # a dated snapshot of the definition of a reagent (Kind "Reagent", SubjectID a Components.ID) or species
+    # (Kind "Species", SubjectID a Species.ID), with everything the definition refers to; see definitions.jl
+    create_Definitions=["""
+        CREATE TABLE Definitions(
+            ID INTEGER PRIMARY KEY NOT NULL,
+            Kind TEXT NOT NULL,
+            SubjectID INTEGER NOT NULL,
+            Hash TEXT NOT NULL,
+            Definition TEXT NOT NULL,
+            Origin TEXT,
+            RecordedAt REAL NOT NULL
+        );
+        ""","CREATE INDEX idx_definitions_subject ON Definitions(Kind,SubjectID,RecordedAt);",
+        _append_only_trigger("Definitions","UPDATE"),_append_only_trigger("Definitions","DELETE")]
+
+    # the libraries, versions and content hashes that wrote to the database
+    create_LibraryLog=["""
+        CREATE TABLE LibraryLog(
+            ID INTEGER PRIMARY KEY NOT NULL,
+            Library TEXT NOT NULL,
+            Version TEXT NOT NULL,
+            Hash TEXT NOT NULL,
+            Time REAL NOT NULL,
+            Unique(Library,Version,Hash)
+        );
+        ""","CREATE INDEX idx_librarylog_library ON LibraryLog(Library);",
+        _append_only_trigger("LibraryLog","UPDATE"),_append_only_trigger("LibraryLog","DELETE")]
 
     create_Strains="""
         CREATE TABLE Strains(
@@ -708,6 +744,8 @@ function create_db(path)
     DBInterface.execute(db,create_Species)
     DBInterface.execute(db,create_Dissolutions)
     DBInterface.execute(db,create_Strains)
+    foreach(stmt->DBInterface.execute(db,stmt),create_Definitions)
+    foreach(stmt->DBInterface.execute(db,stmt),create_LibraryLog)
     DBInterface.execute(db,create_Attributes)
     DBInterface.execute(db,create_EnvironmentAttributes)
     #operations
@@ -797,7 +835,13 @@ _needs_chemistry_migration() = (_table_exists("Chemicals") && !_table_exists("Sp
                                (_table_exists("CompositionRules") && !_table_exists("Dissolutions")) ||
                                (_table_exists("Species") && !_column_exists("Species","CID"))
 
+# A database written before definition snapshots existed is not migrated: it has no snapshot tables or origin columns.
+_predates_definitions() = _table_exists("Locations") && !_table_exists("Definitions")
+
 function _warn_if_unmigrated()
+    if _predates_definitions()
+        @warn "This database was written before definition snapshots and the library log existed. It is not migrated: reading works, but uploading components fails. Create a new database with create_db."
+    end
     if _needs_chemistry_migration()
         @warn "This database uses the old Chemicals/CompositionRules tables or has no Species.CID column; run migrate_chemistry!() to convert it before using it."
     end

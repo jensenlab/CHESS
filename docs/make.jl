@@ -7,7 +7,7 @@ using DocumenterMermaid
 using CHESS
 using CHESS.CHESSCore
 using CHESS.CHESSDatabase
-using CHESS.CHESSLabConstants
+using CHESS.CHESSLibrary
 using CHESSParsers # not re-exported by CHESS (like Pourfecto/PlateMaps), so used directly
 using CHESSExperiments, CHESSProtocols, RunMaps, PlateMaps, CHESSProcessing # also separate packages; PlateMaps
 # loads CHESSExperiments' scheduling extension, and has its own docs site
@@ -20,11 +20,11 @@ Documenter.DocMeta.setdocmeta!(CHESSParsers, :DocTestSetup, :(using CHESSParsers
 
 makedocs(
     sitename="CHESS.jl",
-    modules=[CHESS, CHESS.CHESSCore, CHESS.CHESSDatabase, CHESS.CHESSLabConstants, CHESSParsers,
+    modules=[CHESS, CHESS.CHESSCore, CHESS.CHESSDatabase, CHESS.CHESSLibrary, CHESSParsers,
         CHESSExperiments, CHESSProtocols, RunMaps, CHESSProcessing],
     checkdocs=:exports, # every exported name must have a docstring included on some page
     repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
-    # api/labconstants.md lists hundreds of registered reagents and organisms, and api/database.md every
+    # api/library.md lists hundreds of registered reagents and organisms, and api/database.md every
     # CHESSDatabase docstring.
     format=Documenter.HTML(size_threshold_warn=150_000, size_threshold=400_000),
     pages=[
@@ -80,7 +80,7 @@ makedocs(
                 "Interop" => "api/core-interop.md",
             ],
             "CHESSDatabase" => "api/database.md",
-            "CHESSLabConstants" => "api/labconstants.md",
+            "CHESSLibrary" => "api/library.md",
             "CHESSParsers" => "api/parsers.md",
             "CHESSExperiments" => "api/experiments.md",
             "CHESSProtocols" => "api/protocols.md",

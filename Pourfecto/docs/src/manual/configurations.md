@@ -1,7 +1,7 @@
 # [Configurations](@id pourfecto_configurations)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 Pourfecto uses **configurations** to describe the liquid-handling instruments available to a scheduling problem. A [`Configuration`](@ref) defines the physical and operational constraints of an instrument, including:
@@ -30,8 +30,18 @@ builds each one when it loads, from three pieces of lab data:
 - the CHESS instrument configuration, whose instrument product gives the deck slots and whose mounted head
   gives the head,
 - the [`LiquidHandling`](@ref) facet of that head product, which holds the pistons, channels and plumbing,
-- a [`PourfectoSettings`](@ref) entry, which maps the slots to Pourfecto's deck positions, names the fixtures
-  a deck reserves (such as the Nimbus waste conical) and holds the instrument settings and plate names.
+- a [`PourfectoDeck`](@ref) entry, which maps the slots to Pourfecto's deck positions and names the fixtures
+  a deck reserves (such as the Nimbus waste conical),
+- a [`PourfectoSettings`](@ref) entry, which names a deck layout and holds the run settings and, through a
+  [`PlateNames`](@ref) entry, the plate names of the machine.
+
+The package `PourfectoLibrary` holds the liquid-handler heads and instruments, the manufacturer-fixed deck
+layouts, the labware entries of every instrument model, and a default set of configurations, run settings and
+placeholder plate names. Every name of a default configuration, deck, run setting and plate-name entry ends in
+`_default` (`nimbus_default`, `cobra_default`). A new lab loads `PourfectoLibrary` (or `using Pourfecto`, which
+loads it) and plans a run at once. A lab that arranges its own decks defines the same configurations in its own
+library under its own names and plate names, and does not need `PourfectoLibrary` for the configurations.
+`PourfectoCore` alone loads no library. It builds configurations from the libraries that the session loaded.
 
 ```julia 
 configurations 
@@ -39,18 +49,24 @@ configurations
 
 An 8-channel pipette has one head product. The orientation of an `_horizontal` or `_vertical` configuration
 is the mount rotation of its CHESS configuration. A lab adds an instrument by adding a head product with a
-`[liquid_handling]` table and a `pourfecto_settings/` entry to its library, then calling
+`[liquid_handling]` table, a `pourfecto_decks/` entry and a `pourfecto_settings/` entry to its library, then calling
 [`register_lab_configurations!`](@ref) if its module registers after Pourfecto loads. The mask rules, the
 algorithms, slotting, batching and the file writers of an instrument model stay in code.
 
 ```@docs
 LiquidHandling
+LabwareEntry
+suggest_labware_entry
+suggest_labware_entries
+labware_entry_toml
+PourfectoDeck
+PlateNames
 PourfectoSettings
 register_lab_configurations!
 ```
 
 !!! warning 
-    Pre-defined configurations may need changes for other labs or workflows. For example, the ARI Cobra settings entry contains Jensen Lab file paths.
+    Pre-defined configurations may need changes for other labs or workflows. For example, the plate names of a Cobra are the names in the plate library installed on that machine.
 
 ## Creating New Configurations 
 

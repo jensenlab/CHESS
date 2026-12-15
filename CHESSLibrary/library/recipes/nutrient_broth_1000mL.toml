@@ -1,0 +1,9 @@
+description = "Nutrient Broth (ATCC 3)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "nutrient_broth"
+amount = "8 g"

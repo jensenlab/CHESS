@@ -2,7 +2,8 @@
 
 The data-file registry that holds the lab's products, materials, interfaces and chemistry, and the
 geometry that decides what fits where. See [Locations](../manual/core-concepts.md) for how products
-become locations.
+become locations, and [Registering Lab Constants](../manual/registering-lab-constants.md) for how a library
+directory is structured and loaded.
 
 ## Registries and sources
 

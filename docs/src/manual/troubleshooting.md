@@ -80,7 +80,7 @@ See [Stocks](stocks.md) for `Stock` arithmetic.
 A string-macro lookup such as `loc"..."`, `rgt"..."`, or `org"..."` found no constant by that name:
 
 ```
-ArgumentError: Symbol Nonexistent could not be found in lab modules Module[CHESSCore, CHESSLabConstants]
+ArgumentError: Symbol Nonexistent could not be found in lab modules Module[CHESSCore, CHESSLibrary]
 ```
 
 The error suggests close matches when there are any. Lookups only search CHESS and registered lab
@@ -88,18 +88,17 @@ modules, so a constant registered in your own session is used through its bindin
 not `loc"DemoPlate"`. A lab module must be registered with `CHESSCore.register_lab` and loaded in
 the module where the lookup runs. See [Registering Lab Constants](registering-lab-constants.md).
 
-### "already exists"
+### "is defined differently by"
 
-[`@attribute`](@ref), [`@read`](@ref), and [`@stock`](@ref) refuse to
-register a name twice:
+A name has two differing definitions, from two libraries or from a library and the session:
 
 ```
-ArgumentError: Attribute kind Turbidity already exists
+Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. ...
 ```
 
-CHESS already includes many common names, such as `Turbidity`. Use the registered
-constant, or pick a new name. `@reagent` and `@species` do not check, and silently
-replace an existing registration. See [Registering Lab Constants](registering-lab-constants.md).
+Use the registered definition, or pick a new name. Identical definitions load without an error.
+`@reagent` and `@species` silently replace a registration made earlier in the same module. See
+[Registering Lab Constants](registering-lab-constants.md).
 
 ## Databases
 

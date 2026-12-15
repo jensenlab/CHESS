@@ -26,6 +26,9 @@ struct ReadKind
     allowed_values::Union{Set{String},Nothing}
 end
 
+# `allowed_values` is a `Set`, so two equal kinds are not identical objects.
+_same_definition(a::ReadKind,b::ReadKind) = all(f -> isequal(getfield(a,f),getfield(b,f)),fieldnames(ReadKind))
+
 """
     is_quantitative(k::ReadKind)
 
@@ -203,8 +206,8 @@ macro read(name,unit=nothing,allowed_values=nothing)
     n=Symbol(name)
     ln=Meta.quot(n)
     esc(quote
-        haskey(CHESSCore.read_kinds,$ln) && throw(ArgumentError("Read kind $($ln) already exists"))
         const $n = CHESSCore.ReadKind($ln,$unit,$allowed_values)
+        CHESSCore._check_redefinition(:read_kinds,CHESSCore.read_kinds,CHESSCore._readkinds,$ln,$n,$(__module__))
         $(readkind_expr(__module__,ln,n))
         $n
     end)

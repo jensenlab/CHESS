@@ -1,5 +1,5 @@
 # Build Pourfecto `Stock` vectors from the canonical benchmark instance JSON (see
-# generate_instances.py), for **planning-only** comparison (`Pourfecto.planner`, no scheduling /
+# generate_instances.py), for **planning-only** comparison (`PourfectoCore.planner`, no scheduling /
 # instrument geometry at all).
 #
 # This replaces the earlier to_pourfecto_labware.jl, which built full `Labware` grid objects and ran
@@ -52,7 +52,7 @@ end
 
 Returns a named tuple `(sources, targets, source_positions, target_positions, priority, n, k)`:
 - `sources`, `targets`: `Vector{CHESSCore.Stock}`, one entry per occupied init/goal cell, ready to
-  pass to `Pourfecto.planner`.
+  pass to `PourfectoCore.planner`.
 - `source_positions`, `target_positions`: `Vector{Tuple{Int,Int}}` giving the (row, col) each entry
   in `sources`/`targets` corresponds to, in the same order -- needed to turn `transfers(pc)`'s
   source/target indices back into grid coordinates for the distance metric.

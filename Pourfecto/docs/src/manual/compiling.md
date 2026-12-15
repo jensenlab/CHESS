@@ -1,7 +1,7 @@
 # [Compiling Pourcasts](@id pourfecto_compiling)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 [`compile`](@ref) turns a solved [`Pourcast`](@ref pourfecto_pourcasts) into one or more protocol
@@ -176,7 +176,7 @@ absorbs the rounding remainder. Batch formation reserves this headroom in every 
 sum stays within the true channel capacity.
 
 ```julia
-write_instrument_files(directory, design, source, target, configurations["nimbus"])
+write_instrument_files(directory, design, source, target, configurations["nimbus_default"])
 # equivalent to explicitly passing insert_blowouts=true, dead_volume_buffer=20.0
 ```
 
@@ -201,7 +201,7 @@ how dispenses within a batch are sequenced:
   within a batch is solved exactly.
 
 ```julia
-pourfecto(directory, source_labware, target_labware, ["nimbus"]; batch_ordering=:exact)
+pourfecto(directory, source_labware, target_labware, ["nimbus_default"]; batch_ordering=:exact)
 ```
 
 tries the exact ordering. `compile(directory, pourcast; batch_ordering=:exact)` does the same for a

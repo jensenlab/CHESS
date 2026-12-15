@@ -2,7 +2,7 @@
     struct Strain <: StockComponent
 
 A lab-named organism: the key of a [`Culture`](@ref)'s biomass entries. A `Strain` holds only its internal
-name (`SMU_UA159`). Everything else known about it (taxon, aliases, parent, genotype, constructs, markers,
+name (`EAL_01`). Everything else known about it (taxon, aliases, parent, genotype, constructs, markers,
 properties) is the [`StrainEntry`](@ref) registered under that name, reached with [`strain_entry`](@ref),
 [`taxon`](@ref), [`aliases`](@ref), [`lineage`](@ref), [`markers`](@ref) and [`property`](@ref). A strain
 with no registered entry is valid: it has no taxon, no markers and no properties.
@@ -134,20 +134,20 @@ end
 """
     Taxon
 
-The data-file form of a kind of organism, such as *Streptococcus mutans*: one file in a library's `taxa/`
-directory, named by the label strains refer to it by (`Streptococcus_mutans.toml`). The counterpart of
+The data-file form of a kind of organism, such as *Examplococcus alpha*: one file in a library's `taxa/`
+directory, named by the label strains refer to it by (`Examplococcus_alpha.toml`). The counterpart of
 `SpeciesEntry` for organisms.
 
 ```toml
-scientific_name = "Streptococcus mutans"
-ncbi_taxon_id = 1309          # optional
+scientific_name = "Examplococcus alpha"
+ncbi_taxon_id = 999999001     # optional
 gtdb_name = "..."             # optional; the Genome Taxonomy Database name where it differs from NCBI
 
 [properties.growth_temperature]
 value = "37 °C"
 [properties.growth_temperature.source]
 kind = "document"
-document = "ATCC 700610 product sheet"
+document = "XCC-0001 product sheet"
 revision = "retrieved 2026-12"
 ```
 
@@ -179,10 +179,10 @@ The data-file form of a DNA construct such as a plasmid: one file in a library's
 
 ```toml
 kind = "plasmid"
-parent = "pRW17"              # optional: the construct it was made from
-origin = "pDL278"             # optional
+parent = "pEX1"               # optional: the construct it was made from
+origin = "pEX0"               # optional
 host_range = "Gram-positive and Gram-negative"   # optional
-sequence = "sequences/pRW18.gb"                  # optional path or accession of the sequence file
+sequence = "sequences/pEX2.gb"                   # optional path or accession of the sequence file
 notes = "..."                                    # optional
 
 [[marker]]
@@ -224,21 +224,21 @@ end
     StrainEntry
 
 The data-file form of a [`Strain`](@ref): one file in a library's `strains/` directory, named by the strain's
-internal name (`SMU_UA159.toml`).
+internal name (`EAL_01.toml`).
 
 ```toml
-display_name = "Streptococcus mutans UA159"
-taxon = "Streptococcus_mutans"       # a taxa/ file
-parent = "SMU_UA159"                 # optional: the strain it was derived from
-genotype = "S3: P255-mScarlet"       # optional free-text description of the genome modifications
-constructs = ["pRW18"]               # optional: constructs/ files the strain carries
-creator = "RMW"                      # optional
-source = "J. Merritt (OHSU)"         # optional: where the strain came from
+display_name = "Examplococcus alpha 01"
+taxon = "Examplococcus_alpha"       # a taxa/ file
+parent = "EAL_00"                    # optional: the strain it was derived from
+genotype = "S3: P1-reporter"       # optional free-text description of the genome modifications
+constructs = ["pEX2"]               # optional: constructs/ files the strain carries
+creator = "ABC"                      # optional
+source = "A. Colleague"              # optional: where the strain came from
 notes = "..."                        # optional
 
 [[alias]]
-kind = "ATCC"
-value = "700610"
+kind = "XCC"
+value = "XCC-0001"
 
 [[marker]]                           # markers not carried by a construct
 confers = "spectinomycin resistance"
@@ -328,31 +328,33 @@ strain_value(e::StrainEntry) = Strain(e.name)
 Check the references between registered taxa, constructs and strains that cannot be checked as each entry
 loads, because an entry may refer to another of its own registry that loads later: every `parent` of a
 construct or strain exists, no lineage loops, and every strain's construct and taxon exist. Throws
-`ArgumentError` listing every problem. A loader calls it once after loading a library.
+`ArgumentError` listing every problem with its file. [`register_lab`](@ref) calls it after loading a library.
 """
 function check_organism_registries()
     problems = String[]
+    in_file(E,n) = (files = [f for ((_,name),f) in registry(E).files if name == n && !isempty(f)];
+        isempty(files) ? "" : " (in $(join(sort!(files),", ")))")
     constructs = registry(Construct).entries
     strains = registry(StrainEntry).entries
-    for (set,label) in ((constructs,"construct"),(strains,"strain"))
+    for (set,label,E) in ((constructs,"construct",Construct),(strains,"strain",StrainEntry))
         for (n,e) in set
             ismissing(e.parent) && continue
-            haskey(set,e.parent) || push!(problems,"$label \"$n\" has parent \"$(e.parent)\", which is not registered")
+            haskey(set,e.parent) || push!(problems,"$label \"$n\" has parent \"$(e.parent)\", which is not registered"*in_file(E,n))
         end
         for n in keys(set)
             seen = Set{String}()
             cur = n
             while haskey(set,cur) && !ismissing(set[cur].parent)
-                cur in seen && (push!(problems,"the lineage of $label \"$n\" loops through \"$cur\""); break)
+                cur in seen && (push!(problems,"the lineage of $label \"$n\" loops through \"$cur\""*in_file(E,n)); break)
                 push!(seen,cur)
                 cur = set[cur].parent
             end
         end
     end
     for (n,e) in strains
-        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered")
+        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
         for c in e.constructs
-            haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered")
+            haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered"*in_file(StrainEntry,n))
         end
     end
     isempty(problems) || throw(ArgumentError("organism registries are inconsistent:\n  "*join(sort!(unique(problems)),"\n  ")))
@@ -404,8 +406,8 @@ end
 """
     @org_str(identifier)
 
-String macro to recall a registered [`Strain`](@ref) by name or alias, for example `org"SMU_UA159"` or
-`org"ATCC 700610"`. The lookup runs when the expression is evaluated, so the strain must already be
+String macro to recall a registered [`Strain`](@ref) by name or alias, for example `org"EAL_01"` or
+`org"XCC 0001"`. The lookup runs when the expression is evaluated, so the strain must already be
 registered by then. Throws `ArgumentError` if none matches.
 
 See also: [`orgparse`](@ref) for the non-macro form.

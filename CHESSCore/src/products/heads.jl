@@ -126,6 +126,6 @@ readable_types(h::HeadProduct) = Set{Symbol}(h.readable_types)
     is_capable(head)
     is_capable(instrument)
 
-Whether a head, or an instrument with at least one [`head`](@ref heads), is capability-bearing.
+Whether a head, or an instrument with at least one `head`, is capability-bearing.
 """
 is_capable(::HeadProduct) = true

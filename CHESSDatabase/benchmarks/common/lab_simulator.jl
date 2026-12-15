@@ -2,17 +2,17 @@
 # under CHESSDatabase/benchmarks/*/ -- not a package itself, mirroring the plain-script style of
 # Pourfecto/benchmarks/*/generate_problem.jl.
 #
-# Builds lab fixtures against CHESSLabConstants (the registered template lab: real labware products,
+# Builds lab fixtures against CHESSLibrary (the registered template lab: real labware products,
 # reagents, and units -- no ad-hoc fixture registration needed, unlike
 # CHESSDatabase/test/build_test_database.jl's custom TestChemOrg module) and drives them through
-# CHESSDatabase's ledger via `upload`. Kinds/reagents/attributes registered by CHESSLabConstants are
+# CHESSDatabase's ledger via `upload`. Kinds/reagents/attributes registered by CHESSLibrary are
 # looked up with the collision-safe `loc"..."`/`rgt"..."`/`attr"..."` string macros. Labware is a
 # registered product (`loc"WP96"`); places with no modeled structure (lab, room, bench, shelf) are
 # plain name-only locations.
 
-using CHESSCore, CHESSDatabase, CHESSLabConstants, Unitful, Dates, Random
+using CHESSCore, CHESSDatabase, CHESSLibrary, Unitful, Dates, Random
 
-# CHESSLabConstants' own read kinds (Absorbance -> u"OD", Fluorescence -> u"RFU") use lab-specific
+# CHESSLibrary' own read kinds (Absorbance -> u"OD", Fluorescence -> u"RFU") use lab-specific
 # units that Unitful.uparse can't resolve -- a pre-existing gap in reconstruct_reads! shared with
 # reconstruct_attributes!/reconstruct_contents! (see CHESSDatabase/test/build_test_database.jl's
 # comment on the same issue). Registering a standard-unit read kind here sidesteps it, exactly as
@@ -98,7 +98,7 @@ function build_realistic_lab(; n_bottles::Int=20, n_intermediate_plates::Int=60,
         bottle = generate_location(loc"Bottle1L", "Bottle $i")
         upload(move_into!, reagent_room, bottle)
         well = bottle[1, 1]
-        reagent = getfield(CHESSLabConstants, reagent_names[mod1(i, length(reagent_names))])
+        reagent = getfield(CHESSLibrary, reagent_names[mod1(i, length(reagent_names))])
         deposit!(well, 500_000u"µL" * reagent)
         push!(bottles, well)
     end
@@ -266,7 +266,7 @@ function start_transfer_chain(max_n::Int)
         append!(spare_wells, vec(children(plate)))
     end
 
-    deposit!(source_well, 500_000u"µL" * CHESSLabConstants.water)
+    deposit!(source_well, 500_000u"µL" * CHESSLibrary.water)
     cache(source_well)  # last, once every plate above already exists -- see docstring
 
     return ChainState(room, source_well, spare_wells, 0)

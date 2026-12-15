@@ -23,7 +23,7 @@ const COMPILE_MAX = Dict(:tempest => 384, :large_vessel => 200) # largest size a
 
 function compiled_counts(pc)
     dir = mktempdir()
-    t = @elapsed Pourfecto.compile(dir, pc)
+    t = @elapsed PourfectoCore.compile(dir, pc)
     aspirate = dispense = table_rows = 0
     for (root, _, files) in walkdir(dir), f in files
         if endswith(f, ".dl.txt")
@@ -64,20 +64,20 @@ end
 """
     run_cell(inst, objectives, solver) -> (row, plan_ok)
 
-One cold build, planning solve and scheduling objective with the same steps as `Pourfecto.scheduler`, timed per phase.
+One cold build, planning solve and scheduling objective with the same steps as `PourfectoCore.scheduler`, timed per phase.
 `plan_ok` is false when planning produced no solution.
 """
 function run_cell(inst, objectives, solver, do_compile)
     base = (instance=inst.name, family=string(inst.family), size=inst.size, solver=solver, objective=join(objectives, "+"))
     optimizer = OPTIMIZERS[solver]
     kw = (; optimizer, quiet=true, solver_timelimit=TIMELIMIT, enforce_minimum_shot=false, objective=objectives)
-    params = Pourfecto.ParameterDict()
-    Pourfecto.pourfecto_version_metadata!(params)
+    params = PourfectoCore.ParameterDict()
+    PourfectoCore.pourfecto_version_metadata!(params)
     params[:allow_in_place] = false
     t0 = time()
     local mdl, sources, targets
     try
-        (mdl, params, sources, targets) = Pourfecto.build_scheduling_model(inst.sources, inst.targets, inst.configs, params; kw...)
+        (mdl, params, sources, targets) = PourfectoCore.build_scheduling_model(inst.sources, inst.targets, inst.configs, params; kw...)
     catch e
         return merge(base, (status="build error: $(short(e))", plan_status="", build_s=round(time() - t0, digits=2),
                             plan_s=NaN, sched_s=NaN, total_s=NaN, gap=NaN, n_vars=-1, A=-1, D=-1, routes_valid=-1, probe_shots=missing, plan_error=NaN), NO_COUNTS, NO_COMPILE), false
@@ -91,7 +91,7 @@ function run_cell(inst, objectives, solver, do_compile)
     t1 = time()
     plan_status = ""
     try
-        Pourfecto.solve_planning_model(mdl, sources, targets, params; kw...)
+        PourfectoCore.solve_planning_model(mdl, sources, targets, params; kw...)
         plan_status = string(termination_status(mdl))
     catch e
         return merge(base, (status="no plan: $(short(e))", plan_status="NO_SOLUTION", plan_s=round(time() - t1, digits=2), sched_s=NaN,
@@ -106,11 +106,11 @@ function run_cell(inst, objectives, solver, do_compile)
     status = ""
     gap = NaN
     try
-        Pourfecto.objectives[objectives[1]](mdl, params; kw...)
+        PourfectoCore.objectives[objectives[1]](mdl, params; kw...)
         optimize!(mdl)
         status = string(termination_status(mdl))
         gap = gap_of(mdl)
-        Pourfecto.check_solve_status!(mdl, "scheduling")
+        PourfectoCore.check_solve_status!(mdl, "scheduling")
     catch e
         sched_s = time() - t2
         return merge(base, (status="no schedule: $(short(e))", plan_status=plan_status, plan_s=round(plan_s, digits=2), sched_s=round(sched_s, digits=2),
@@ -118,10 +118,10 @@ function run_cell(inst, objectives, solver, do_compile)
     end
     sched_s = time() - t2
 
-    sol = Pourfecto.pourfecto_model_solution(mdl)
+    sol = PourfectoCore.pourfecto_model_solution(mdl)
     probe_shots = haskey(sol, :probe_n) ? sum(values(sol[:probe_n].data)) : missing
     delete!(sol, :probe_n)
-    pc = Pourfecto.Pourcast(sources, targets, inst.sources, inst.targets, inst.configs, params, sol, objective_value(mdl))
+    pc = PourfectoCore.Pourcast(sources, targets, inst.sources, inst.targets, inst.configs, params, sol, objective_value(mdl))
     Q = flows(pc)
     counts = schedule_counts(Q, ctx)
     comp = NO_COMPILE
@@ -132,7 +132,7 @@ function run_cell(inst, objectives, solver, do_compile)
             merge(NO_COMPILE, (compile_error=short(e),))
         end
     end
-    requested = sum(Pourfecto.stock_quantity.(target_stocks(pc)))
+    requested = sum(PourfectoCore.stock_quantity.(target_stocks(pc)))
     return merge(base, (status=status, plan_status=plan_status, plan_s=round(plan_s, digits=2), sched_s=round(sched_s, digits=2),
                         total_s=round(time() - t0, digits=2), gap=gap, probe_shots=probe_shots), common, counts, comp,
                  (plan_error=round((sum(Q) - requested) / requested, digits=4),)), true

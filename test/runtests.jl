@@ -1,6 +1,6 @@
 using CHESS, Test
 
-@testset "CHESS re-exports CHESSCore/CHESSDatabase/CHESSLabConstants" begin
+@testset "CHESS re-exports CHESSCore/CHESSDatabase/CHESSLibrary" begin
     # CHESSCore's own (real) exports come through directly
     @test CHESS.LabwareProduct isa DataType
     @test CHESS.Liquid isa DataType
@@ -8,9 +8,9 @@ using CHESS, Test
     # CHESSDatabase's exports come through directly
     @test isdefined(CHESS,:upload)
 
-    # CHESSLabConstants intentionally exports very little (see the namespace-hygiene work in
+    # CHESSLibrary intentionally exports very little (see the namespace-hygiene work in
     # earlier plans) -- its constants are reached by qualifying through the reexported submodule
-    @test CHESS.CHESSLabConstants.water isa CHESSCore.Liquid
+    @test CHESS.CHESSLibrary.water isa CHESSCore.Liquid
     @test CHESS.lookup_product("WP96") isa CHESSCore.LabwareProduct
 
     # the collision-safe string macros (@loc_str/@stock_str/etc.) and registry_summary are real
@@ -23,7 +23,7 @@ end
     @test 5u"g" isa Unitful.Quantity
     @test uconvert(u"kg",5u"g") == (1//200)u"kg"
     loc = GenericLocation(nothing,"loc")
-    @test set_attribute!(loc,CHESS.CHESSLabConstants.Temperature(20u"°C")) === nothing
+    @test set_attribute!(loc,CHESS.CHESSLibrary.Temperature(20u"°C")) === nothing
 end
 
 @testset "bare `parent` works with nothing but `using CHESS` -- no AbstractTrees needed" begin

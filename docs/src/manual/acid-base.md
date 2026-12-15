@@ -136,7 +136,7 @@ autoionization constant of water that the solver uses.
 not need this. It matters for poorly buffered basic solutions, such as a solution of a pure
 conjugate-base salt, which atmospheric carbon dioxide shifts much more than a fixed dose would. The
 species is `water_correction_source` if given, and otherwise [`default_water_correction`](@ref),
-which a lab module registers with [`set_default_water_correction!`](@ref). `CHESSLabConstants`
+which a lab module registers with [`set_default_water_correction!`](@ref). `CHESSLibrary`
 registers an atmospheric carbon dioxide correction:
 
 ```jldoctest acid_base
@@ -155,7 +155,7 @@ The Davies equation corrects for ionic strength with the charge of an ion alone.
 published parameters, [`set_ion_parameters!`](@ref) registers the ion-size parameter `å` in Ångströms
 and the empirical parameter `b` of the Truesdell-Jones equation. The parameters are held in
 [`ion_parameters`](@ref), keyed by the chemical. An ion without parameters uses the Davies equation.
-`CHESSLabConstants` registers parameters for common inorganic ions:
+`CHESSLibrary` registers parameters for common inorganic ions:
 
 ```jldoctest acid_base
 julia> set_ion_parameters!(MyConjugateBase, 4.5, 0.1)

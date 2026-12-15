@@ -1,7 +1,7 @@
 # [Reagents](@id pourfecto_reagents)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
 Pourfecto uses the `Reagent` interface of [CHESSCore](https://jensenlab.github.io/CHESS/dev/). The `Solid`, `Liquid`, and `Gas` types, registration, and unit conversions all belong to CHESSCore. Its [Reagents & Species](https://jensenlab.github.io/CHESS/dev/manual/reagents-species/) page describes them.

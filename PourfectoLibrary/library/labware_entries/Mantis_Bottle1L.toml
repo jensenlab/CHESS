@@ -1,0 +1,12 @@
+description = "Bottle1L on the Mantis"
+model = "Mantis"
+labware = "Bottle1L"
+
+[aspirate]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[source]
+kind = "estimate"
+origin = "the former Pourfecto name list for the Mantis, converted without change; not reviewed against the instrument"

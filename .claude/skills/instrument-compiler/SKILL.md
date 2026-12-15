@@ -31,7 +31,7 @@ Define the instrument type, its `Head` (pistons and channels, in µL), its deck 
 `"tip_price"`, `"wash_price"` (per channel), and `"max_tip_use"` and `"n_channels"` where they apply.
 `cost_summary` and the planners read them.
 
-Run `test_instrument_interface` from `Pourfecto.TestUtils`.
+Run `test_instrument_interface` from `PourfectoCore.TestUtils`.
 
 ## 3. Choose the planner
 
@@ -70,7 +70,7 @@ line. The shared check cannot show that a vendor file is correct.
 - A test that runs `pourfecto(...)` with a small problem and `solver_timelimit=5` and compiles it. This
   checks the code path. Put quality measurements in benchmarks.
 - `check_actions` on the list of that protocol.
-- `test_pourcast_compilation` from `Pourfecto.TestUtils`.
+- `test_pourcast_compilation` from `PourfectoCore.TestUtils`.
 - Write a small test protocol for the hardware: one source, a few targets, and the smallest and largest
   volumes from the form. Give it to the lab to run before a real experiment, and record the result in
   the form.
