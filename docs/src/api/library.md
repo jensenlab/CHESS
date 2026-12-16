@@ -3,7 +3,14 @@
 `CHESSLibrary` is overwhelmingly *data* -- registered reagents, species, strains, location kinds,
 instruments, and standard stock recipes, defined via `CHESSCore`'s registration macros (see
 [Registering Lab Constants](../manual/registering-lab-constants.md)). The tables below are built
-directly from [`registry_summary`](@ref), so they stay in sync with what's actually registered.
+directly from [`registry_summary`](@ref), so they stay in sync with what's actually registered. The organism,
+labware and instrument tables leave out entries registered from code, such as the examples in this manual.
+
+For a searchable reference of everything the libraries load, build the HTML catalog:
+
+```bash
+julia CHESSLibrary/tools/build_catalog.jl -o ~/chess_catalog.html
+```
 
 ## Hand-written functions
 
@@ -60,12 +67,14 @@ Strains registered by the library, from `library/strains/`. See [Organisms & Cul
 using CHESS.CHESSLibrary, CHESS.CHESSCore, Markdown
 
 summary = CHESSCore.registry_summary([CHESSLibrary])
+from_library(E, name) = CHESSCore.entry_origins(E, name) != ["session"]
 
 rows = ["| Name | Display name | Taxon | Scientific name | Parent | Aliases |", "|---|---|---|---|---|---|"]
-for o in sort(collect(summary.organisms); by=x->string(x.name))
+organisms = filter(o -> from_library(CHESSCore.StrainEntry, o.name), summary.organisms)
+for o in sort(organisms; by=x->string(x.name))
     push!(rows, "| `$(o.name)` | $(o.display_name) | `$(o.taxon)` | $(o.scientific_name) | $(ismissing(o.parent) ? "--" : o.parent) | $(isempty(o.aliases) ? "--" : join(["$(a.kind) $(a.value)" for a in o.aliases], ", ")) |")
 end
-Markdown.parse(join(rows, "\n"))
+Markdown.parse(isempty(organisms) ? "The library registers no strains." : join(rows, "\n"))
 ```
 
 ## Labware products
@@ -77,7 +86,8 @@ Unitful = CHESSCore.Unitful
 summary = CHESSCore.registry_summary([CHESSLibrary])
 fmtq(x) = (ismissing(x) || isnothing(x)) ? "--" : (x isa Unitful.Quantity ? "$(round(Unitful.ustrip(x),digits=2)) $(Unitful.unit(x))" : string(x))
 
-labware = sort(collect(filter(l -> l.kind == :labware, summary.locations)); by=x->string(x.name))
+from_library(l) = CHESSCore.entry_origins(CHESSCore.LabwareProduct, l.name) != ["session"]
+labware = sort(collect(filter(l -> l.kind == :labware && from_library(l), summary.locations)); by=x->string(x.name))
 rows = ["| Name | Vendor | Catalog number | Well capacity |", "|---|---|---|---|"]
 for l in labware
     push!(rows, "| `$(l.name)` | $(fmtq(l.vendor)) | $(fmtq(l.catalog_number)) | $(fmtq(l.capacity)) |")
@@ -92,7 +102,8 @@ using CHESS.CHESSLibrary, CHESS.CHESSCore, Markdown
 
 summary = CHESSCore.registry_summary([CHESSLibrary])
 
-insts = sort(collect(filter(l -> l.kind == :instrument, summary.locations)); by=x->string(x.name))
+from_library(l) = CHESSCore.entry_origins(CHESSCore.InstrumentProduct, l.name) != ["session"]
+insts = sort(collect(filter(l -> l.kind == :instrument && from_library(l), summary.locations)); by=x->string(x.name))
 rows = ["| Name | Vendor | Catalog number | Acts on its contents |", "|---|---|---|---|"]
 for l in insts
     push!(rows, "| `$(l.name)` | $(ismissing(l.vendor) ? "--" : l.vendor) | $(ismissing(l.catalog_number) ? "--" : l.catalog_number) | $(l.is_instrument ? "yes" : "no") |")
