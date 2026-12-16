@@ -171,7 +171,7 @@ function _get_content_caches_global(location_id::Integer, starting::Integer=0, e
 
                     encumbrance_subset (EncumbranceID)
         AS(SELECT e.ID
-            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
 
         ),
         
@@ -240,7 +240,7 @@ function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Intege
 
         encumbrance_subset (EncumbranceID)
         AS(SELECT e.ID
-            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
 
         ),
 
@@ -338,7 +338,7 @@ function _get_transfer_descendents_global(locs::Vector{<:Integer},starting::Inte
 
         encumbrance_subset (EncumbranceID)
         AS(SELECT e.ID
-            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
 
         ),
 
@@ -484,7 +484,7 @@ function _content_cache_rows(ids::Vector{Int},starting::Integer,ending::Integer,
 
             encumbrance_subset (EncumbranceID)
             AS(SELECT e.ID
-                FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+                FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
             )
             SELECT e.EncumbranceID AS ID,0 AS LedgerID,0 AS SequenceID,e.EncumbranceID AS EncumbranceID,v.LocationID AS LocationID,v.StockID AS StockID,v.IsSterile AS IsSterile
                 FROM encumbrance_subset e INNER JOIN EncumberedCachedContents v ON e.EncumbranceID = v.EncumbranceID WHERE v.LocationID IN $entry"))

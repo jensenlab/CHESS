@@ -291,6 +291,14 @@ function _completion_not_void(time::DateTime)
     return "c.LedgerID NOT IN (SELECT ID FROM Ledger WHERE SequenceID IN ($(isempty(slots) ? "-1" : join(slots,","))))"
 end
 
+# SQL condition on an encumbrance ID `id`: no operation has completed it as of the sequence point `through` at
+# `time`, so reconstructions with planned operations still apply it. Once the real operation is on the ledger it
+# stands for the planned one. A completion counts from the slot of its operation, and not while that slot is void.
+function _encumbrance_pending(id::AbstractString,through::Integer,time::DateTime)
+    return """NOT EXISTS (SELECT 1 FROM EncumbranceCompletion c INNER JOIN Ledger cl ON cl.ID = c.LedgerID
+        WHERE c.EncumbranceID = $id AND cl.SequenceID <= $through AND cl.Time <= $(db_time(time)) AND $(_completion_not_void(time)))"""
+end
+
 function get_encumbrance_completion(encumbrance_ids::Vector{<:Integer},sequence_id::Integer=get_last_sequence_id(),time::DateTime=Dates.now())
     ledger_time=db_time(time)
     entry =query_join_vector(encumbrance_ids) 

@@ -89,7 +89,8 @@ created now with a planned observation that it holds the reagent. The lot is not
 observation.
 
 Reconstruction with `encumbrances=true` applies the observation in encumbrance order together with
-the planned transfers, after every recorded ledger entry:
+the planned transfers, after every recorded ledger entry (see
+[Completing an encumbrance](@ref) for planned operations that have been performed):
 
 - the well reads back at the observed amount; every other component is unchanged;
 - a planned transfer out of the well, made by a later encumbrance, draws from the observed state. It
@@ -170,6 +171,19 @@ julia> CHESSDatabase.upload_encumbrance_completion(enc_move1, move_id)
 Nothing ties the real operation to the encumbrance automatically. An encumbrance can be marked
 complete without the operation having been performed, and the operation can be performed without
 completing the encumbrance. Encumbrances record intent, and the caller links them to the ledger.
+
+A completed encumbrance is not replayed. Reconstruction with `encumbrances=true` takes the operation
+from the ledger instead of from the plan:
+
+- One completion lifts the whole encumbrance. A transfer planned at 80 µL and performed at 40 µL
+  leaves a planned state with 40 µL moved. Making up the difference is a new, unplanned operation.
+- The completion counts from the sequence ID of the completing entry. A reconstruction at an earlier
+  sequence ID still applies the planned operation.
+- Voiding the completing entry reopens the encumbrance, and the planned operation applies again.
+- A performed operation that has not been linked to its encumbrance is counted twice, once from the
+  ledger and once from the plan. The extra draw can raise `UnfilledDrawError`.
+- A snapshot stored with [`encumber_cache`](@ref) under a pending encumbrance holds the state at the
+  time it was stored. It does not change when an earlier encumbrance is completed.
 
 ## Status queries
 

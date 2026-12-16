@@ -50,6 +50,15 @@ function _enforcement_rows(protocols::Vector{Int})
         WHERE p.ProtocolID IN $(_marks(length(protocols))) ORDER BY l.SequenceID, p.ID""",Tuple(protocols))
 end
 
+# the slots of the operations that completed an encumbrance of `protocols`: the planned value stops applying there
+function _completion_slots(protocols::Vector{Int})
+    isempty(protocols) && return Int[]
+    return Int.(query_db("""
+        SELECT DISTINCT cl.SequenceID FROM EncumbranceCompletion c
+        INNER JOIN Encumbrances e ON e.ID = c.EncumbranceID INNER JOIN Ledger cl ON cl.ID = c.LedgerID
+        WHERE e.ProtocolID IN $(_marks(length(protocols)))""",Tuple(protocols)).SequenceID)
+end
+
 # the value of `facet` of `loc` at the sequence point `at`, as the reconstruction with planned operations gives it
 function _probe(facet::Symbol,name::String,loc::Integer,at::Integer,time::DateTime)
     if facet === :parent
@@ -137,7 +146,7 @@ function _planned_timeline(facet::Symbol,name::String,loc::Integer,lo::Integer,h
             push!(points,r.slot)
         end
     end
-    for s in enf.slot
+    for s in vcat(enf.slot,_completion_slots(protocols))
         lo < s <= hi && push!(points,s)
     end
     out = _HRow[]
@@ -204,19 +213,36 @@ function _planned_contents_timeline(loc::Integer,lo::Integer,hi::Integer,time::D
         1 <= r.SequenceID && lo < r.SequenceID <= hi && push!(points,r.SequenceID)
         r.Core == 1 && union!(core,ismissing(r.Destination) ? (r.Source,) : (r.Source,r.Destination))
     end
-    for r in eachrow(get_content_observations(collect(core),lo,hi,time;encumbrances=true))
-        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
-    end
-    for r in eachrow(get_sterility_observations(collect(core),lo,hi,time;encumbrances=true))
-        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
-    end
     for s in get_content_caches(loc,lo,hi,time).SequenceID
         lo < s <= hi && push!(points,s)
     end
     for r in real
         lo < r.slot <= hi && push!(points,r.slot)
     end
-    for s in enf.slot
+    # a completed planned transfer is not in `anc` as of `hi`, but it applied before its completion, so the rows
+    # of the wells that fed it then are points too
+    feeders = copy(core)
+    planned = query_db("SELECT Source, Destination FROM EncumberedTransfers")
+    grown = true
+    while grown
+        grown = false
+        for r in eachrow(planned)
+            if r.Destination in feeders && !(r.Source in feeders)
+                push!(feeders,r.Source)
+                grown = true
+            end
+        end
+    end
+    for r in eachrow(get_transfer_ancestors(collect(feeders),0,hi,time))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
+    for r in eachrow(get_content_observations(collect(union(core,feeders)),lo,hi,time;encumbrances=true))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
+    for r in eachrow(get_sterility_observations(collect(union(core,feeders)),lo,hi,time;encumbrances=true))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
+    for s in vcat(enf.slot,_completion_slots(protocols))
         lo < s <= hi && push!(points,s)
     end
     out = _HRow[]
@@ -282,7 +308,7 @@ function _effective_planned(name::String,loc::Integer,lo::Integer,hi::Integer,ti
     for r in composed
         lo < r.slot <= hi && push!(points,r.slot)
     end
-    for s in enf.slot
+    for s in vcat(enf.slot,_completion_slots(protocols))
         lo < s <= hi && push!(points,s)
     end
     for m in members, (facet,nm) in ((:attribute,name),(:parent,""))

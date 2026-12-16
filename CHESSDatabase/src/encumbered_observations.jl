@@ -78,11 +78,11 @@ function isa_encumbered_observation(encumbrance_id::Integer)
     return nrow(query_db("SELECT EncumbranceID FROM EncumberedObservations WHERE EncumbranceID = $encumbrance_id")) == 1
 end
 
-# The enforced encumbrances as of the slot `enforced_through`, the rule every encumbered query uses.
-const _enforced_encumbrances_sql = """
+# The enforced, uncompleted encumbrances as of the slot `through`, the rule every encumbered query uses.
+_enforced_encumbrances_sql(through::Integer,time::DateTime) = """
     encumbrance_subset (EncumbranceID)
     AS(SELECT e.ID
-        FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+        FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",through,time))
     )"""
 
 """
@@ -103,7 +103,7 @@ function get_encumbered_observations(locs::Vector{<:Integer},time::DateTime=Date
     out = query_db("""
         WITH enforcement_subset (ID,SequenceID)
         AS(SELECT Max(ID),SequenceID FROM Ledger WHERE Time <= $ledger_time AND SequenceID <= $enforced_through GROUP BY SequenceID),
-        $(_enforced_encumbrances_sql)
+        $(_enforced_encumbrances_sql(enforced_through,time))
         SELECT 0 AS LedgerID, $(get_last_sequence_id())+o.EncumbranceID AS SequenceID, o.LocationID AS LocationID, o.ComponentID AS ComponentID,
                o.Quantity AS Quantity, o.Unit AS Unit, o.EncumbranceID AS EncumbranceID
         FROM encumbrance_subset e INNER JOIN EncumberedObservations o ON e.EncumbranceID = o.EncumbranceID
@@ -126,7 +126,7 @@ function get_encumbered_sterility_observations(locs::Vector{<:Integer},time::Dat
     out = query_db("""
         WITH enforcement_subset (ID,SequenceID)
         AS(SELECT Max(ID),SequenceID FROM Ledger WHERE Time <= $ledger_time AND SequenceID <= $enforced_through GROUP BY SequenceID),
-        $(_enforced_encumbrances_sql)
+        $(_enforced_encumbrances_sql(enforced_through,time))
         SELECT 0 AS LedgerID, $(get_last_sequence_id())+o.EncumbranceID AS SequenceID, o.LocationID AS LocationID, o.Value AS IsSterile,
                o.ID AS RowID
         FROM encumbrance_subset e INNER JOIN EncumberedObservations o ON e.EncumbranceID = o.EncumbranceID

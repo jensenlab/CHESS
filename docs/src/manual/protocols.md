@@ -265,8 +265,9 @@ lower pass, is refused.
   encumbrances do not see it.
 - The ledger position, the role binding and the experiment are in the [`target_stamp`](@ref), so the same
   protocol, step-type versions and stamp give the same encumbrances.
-- Completion of an instruction comes from the ledger (`completion_source` is `:ledger`). An encumbrance
-  is completed when the real operation is recorded; the compiler does not complete it.
+- Completion of an instruction comes from the ledger (`completion_source` is `:ledger`). The compiler
+  does not complete an encumbrance. The caller links it to the ledger entry of the real operation, after
+  which it is no longer replayed (see [Completing an encumbrance](@ref)).
 - The [`CommitRecord`](@ref) returned by `commit!` holds the protocol ID and the encumbrance ID of every
   instruction in order, alongside [`trace`](@ref), which names the step of each instruction. The
   database stores neither the stamp nor this mapping.
