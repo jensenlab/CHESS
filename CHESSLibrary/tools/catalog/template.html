@@ -5,137 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHESS library catalog</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#1b1d21; --muted:#6b7079; --line:#dcdfe4; --head:#f3f4f6; --accent:#2457c5; }
+  :root { color-scheme: light dark; }
+  body { margin:0; padding:0 16px 40px; font-family:system-ui, sans-serif; background:#fff; color:#1b1d21; }
+  h1 { font-size:16px; margin:10px 0 6px; }
+__CATALOG_CSS__
+  #chess-catalog .cc-header { position:sticky; top:0; z-index:2; background:var(--cc-bg); border-bottom:1px solid var(--cc-line); padding:8px 0; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#16181c; --fg:#e6e7ea; --muted:#9aa0aa; --line:#32363e; --head:#1f2228; --accent:#8fb0ff; }
+    body { background:#16181c; color:#e6e7ea; }
+    #chess-catalog { --cc-bg:#16181c; --cc-muted:#9aa0aa; --cc-line:#32363e; --cc-head:#1f2228; --cc-accent:#8fb0ff; }
   }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
-  header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 16px; }
-  h1 { font-size:16px; margin:0 0 6px; }
-  .meta { color:var(--muted); font-size:12px; }
-  input, select { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
-  #search { width:min(640px,100%); }
-  nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-  nav button { font:inherit; font-size:12px; color:inherit; background:var(--head); border:1px solid var(--line); border-radius:999px; padding:3px 10px; cursor:pointer; }
-  nav button.on { border-color:var(--accent); color:var(--accent); }
-  nav button.none { opacity:.45; }
-  main { padding:0 16px 40px; }
-  section h2 { font-size:15px; margin:22px 0 6px; }
-  .filter { margin-bottom:6px; width:min(320px,100%); }
-  .scroll { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:6px; }
-  table { border-collapse:collapse; width:100%; }
-  th, td { text-align:left; vertical-align:top; padding:4px 8px; border-bottom:1px solid var(--line); white-space:pre-line; max-width:420px; overflow-wrap:break-word; }
-  th { position:sticky; top:0; background:var(--head); cursor:pointer; user-select:none; white-space:nowrap; }
-  td.source { color:var(--muted); font-size:12px; }
-  td.hit { font-weight:600; }
 </style>
 </head>
 <body>
-<header>
-  <h1>CHESS library catalog</h1>
-  <input id="search" type="search" autofocus placeholder="Search all kinds: name, display name, alias, catalog number, PubChem ID">
-  <div class="meta"><span id="summary"></span> <span id="libraries"></span></div>
-  <nav id="kinds"></nav>
-</header>
-<main id="tables"></main>
-<script type="application/json" id="data">__CATALOG_DATA__</script>
+<h1>CHESS library catalog</h1>
+<div id="chess-catalog"></div>
+<script>__CATALOG_DATA__</script>
 <script>
-"use strict";
-const data = JSON.parse(document.getElementById("data").textContent);
-// Superscript and subscript characters match their plain forms, so "Na+" finds "Na⁺".
-const fold = s => String(s).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/−/g, "-").toLowerCase();
-const el = (tag, text, cls) => {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-};
-
-const search = document.getElementById("search");
-let only = null; // the single kind shown, or null for all
-
-const views = data.tables.map(t => {
-  const section = el("section");
-  section.id = t.id;
-  const heading = el("h2");
-  const filter = el("input", undefined, "filter");
-  filter.type = "search";
-  filter.placeholder = "Filter " + t.title.toLowerCase() + " (any column)";
-  const table = el("table");
-  const headRow = table.createTHead().insertRow();
-  const columns = [...t.columns, "Library", "Source file"];
-  const body = table.createTBody();
-  const rows = t.rows.map(([cells, keys, library, file], index) => {
-    const tr = el("tr");
-    const values = [...cells, library, file || "(built in)"];
-    values.forEach((v, i) => tr.appendChild(el("td", v, i >= cells.length ? "source" : "")));
-    return { tr, values, index, keys: keys.map(fold), text: fold(values.join("\n")) };
-  });
-  const view = { table: t, section, heading, filter, body, rows, sort: null };
-  columns.forEach((c, i) => {
-    const th = el("th", c);
-    th.onclick = () => {
-      view.sort = view.sort && view.sort.column === i ? (view.sort.dir === 1 ? { column: i, dir: -1 } : null) : { column: i, dir: 1 };
-      [...headRow.cells].forEach((h, j) => h.textContent = columns[j] + (view.sort && view.sort.column === j ? (view.sort.dir === 1 ? " ▲" : " ▼") : ""));
-      update();
-    };
-    headRow.appendChild(th);
-  });
-  filter.oninput = () => update();
-  const scroll = el("div", undefined, "scroll");
-  scroll.appendChild(table);
-  section.append(heading, filter, scroll);
-  document.getElementById("tables").appendChild(section);
-  view.button = el("button");
-  view.button.onclick = () => { only = only === t.id ? null : t.id; update(); window.scrollTo(0, 0); };
-  document.getElementById("kinds").appendChild(view.button);
-  return view;
-});
-
-// Blank cells stay at the bottom in both directions.
-function compare(a, b, dir) {
-  if (a === "" || b === "") return (a === "") - (b === "");
-  return dir * String(a).localeCompare(String(b), undefined, { numeric: true });
-}
-
-// 0: a key equals the query; 1: a key holds every term; -1: no match.
-function score(row, query, terms) {
-  if (!query) return 1;
-  if (row.keys.includes(query)) return 0;
-  return terms.every(term => row.keys.some(k => k.includes(term))) ? 1 : -1;
-}
-
-function update() {
-  const query = fold(search.value.trim());
-  const terms = query.split(/\s+/).filter(Boolean);
-  let total = 0;
-  for (const v of views) {
-    const filterTerms = fold(v.filter.value).split(/\s+/).filter(Boolean);
-    let shown = [];
-    let matches = 0;
-    for (const r of v.rows) {
-      r.score = score(r, query, terms);
-      if (r.score >= 0) matches++;
-      if (r.score >= 0 && filterTerms.every(term => r.text.includes(term))) shown.push(r);
-    }
-    shown.sort((a, b) => v.sort ? compare(a.values[v.sort.column], b.values[v.sort.column], v.sort.dir) || a.index - b.index
-                                 : a.score - b.score || a.index - b.index);
-    for (const r of shown) r.tr.cells[0].className = query && r.score === 0 ? "hit" : "";
-    v.body.replaceChildren(...shown.map(r => r.tr));
-    const count = shown.length === v.rows.length ? String(v.rows.length) : shown.length + " of " + v.rows.length;
-    v.heading.textContent = v.table.title + " (" + count + ")";
-    v.button.textContent = v.table.title + " " + (query ? matches : v.rows.length);
-    v.button.className = (only === v.table.id ? "on" : "") + ((query ? matches : v.rows.length) ? "" : " none");
-    v.section.hidden = only ? only !== v.table.id : Boolean(query) && matches === 0;
-    total += shown.length;
-  }
-  document.getElementById("summary").textContent = total + " rows.";
-}
-
-search.oninput = update;
-document.getElementById("libraries").textContent = "Libraries: " + data.libraries.join(", ") + ".";
-update();
-</script>
+__CATALOG_JS__</script>
 </body>
 </html>

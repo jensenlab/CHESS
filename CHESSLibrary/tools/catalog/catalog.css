@@ -1,0 +1,23 @@
+/* Styles of the catalog, used by the standalone page and by the docs page. Every rule is scoped to #chess-catalog. */
+#chess-catalog { --cc-bg:#fff; --cc-muted:#6b7079; --cc-line:#dcdfe4; --cc-head:#f3f4f6; --cc-accent:#2457c5; font-size:14px; line-height:1.4; }
+/* The dark themes of Documenter. */
+html.theme--documenter-dark #chess-catalog, html.theme--catppuccin-frappe #chess-catalog,
+html.theme--catppuccin-macchiato #chess-catalog, html.theme--catppuccin-mocha #chess-catalog
+  { --cc-bg:#1f2424; --cc-muted:#9aa0aa; --cc-line:#3c4546; --cc-head:#282f2f; --cc-accent:#8fb0ff; }
+#chess-catalog * { box-sizing:border-box; }
+#chess-catalog [hidden] { display:none; }
+#chess-catalog input { font:inherit; color:inherit; background:var(--cc-bg); border:1px solid var(--cc-line); border-radius:6px; padding:6px 8px; }
+#chess-catalog .cc-search { width:min(640px,100%); }
+#chess-catalog .cc-meta { color:var(--cc-muted); font-size:12px; }
+#chess-catalog .cc-kinds { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+#chess-catalog .cc-kinds button { font:inherit; font-size:12px; color:inherit; background:var(--cc-head); border:1px solid var(--cc-line); border-radius:999px; padding:3px 10px; cursor:pointer; }
+#chess-catalog .cc-kinds button.cc-on { border-color:var(--cc-accent); color:var(--cc-accent); }
+#chess-catalog .cc-kinds button.cc-none { opacity:.45; }
+#chess-catalog .cc-title { font-size:15px; font-weight:600; margin:22px 0 6px; }
+#chess-catalog .cc-filter { margin-bottom:6px; width:min(320px,100%); }
+#chess-catalog .cc-scroll { overflow:auto; max-height:70vh; border:1px solid var(--cc-line); border-radius:6px; }
+#chess-catalog table { border-collapse:collapse; width:100%; margin:0; }
+#chess-catalog th, #chess-catalog td { color:inherit; text-align:left; vertical-align:top; padding:4px 8px; border:0; border-bottom:1px solid var(--cc-line); white-space:pre-line; max-width:420px; min-width:5em; overflow-wrap:break-word; }
+#chess-catalog th { position:sticky; top:0; background:var(--cc-head); cursor:pointer; user-select:none; white-space:nowrap; }
+#chess-catalog td.cc-source { color:var(--cc-muted); font-size:12px; }
+#chess-catalog td.cc-hit { font-weight:600; }

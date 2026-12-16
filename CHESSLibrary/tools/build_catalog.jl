@@ -2,6 +2,8 @@
 #
 #   julia CHESSLibrary/tools/build_catalog.jl -o OUTPUT.html [LIBRARY_DIR ...]
 #
+# An OUTPUT ending in .js gets only the data, as docs/make.jl uses it for the catalog page of the manual.
+#
 # CHESSLibrary and PourfectoLibrary of this repository are always loaded. Each LIBRARY_DIR is a further library
 # package (the directory holding its Project.toml), such as a checkout of a lab's private library.
 #

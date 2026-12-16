@@ -18,14 +18,21 @@ using CHESSExperiments, CHESSProtocols, RunMaps, PlateMaps, CHESSProcessing # al
 # to give the doctest's Main the same `using CHESSParsers` context a real user session would have.
 Documenter.DocMeta.setdocmeta!(CHESSParsers, :DocTestSetup, :(using CHESSParsers); recursive=true)
 
+# The data of the Library Catalog page. It is built in a separate Julia process, so that the entries the manual's
+# examples register, and the Pourfecto packages the catalog loads, stay out of this one.
+let tools = joinpath(@__DIR__, "..", "CHESSLibrary", "tools"), assets = joinpath(@__DIR__, "src", "assets", "catalog")
+    mkpath(assets)
+    foreach(f -> cp(joinpath(tools, "catalog", f), joinpath(assets, f); force=true), ["catalog.js", "catalog.css"])
+    run(`$(Base.julia_cmd()) --startup-file=no $(joinpath(tools, "build_catalog.jl")) -o $(joinpath(assets, "catalog-data.js"))`)
+end
+
 makedocs(
     sitename="CHESS.jl",
     modules=[CHESS, CHESS.CHESSCore, CHESS.CHESSDatabase, CHESS.CHESSLibrary, CHESSParsers,
         CHESSExperiments, CHESSProtocols, RunMaps, CHESSProcessing],
     checkdocs=:exports, # every exported name must have a docstring included on some page
     repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
-    # api/library.md lists hundreds of registered reagents and organisms, and api/database.md every
-    # CHESSDatabase docstring.
+    # api/database.md holds every CHESSDatabase docstring.
     format=Documenter.HTML(size_threshold_warn=150_000, size_threshold=400_000),
     pages=[
         "Home" => "index.md",
@@ -81,6 +88,7 @@ makedocs(
             ],
             "CHESSDatabase" => "api/database.md",
             "CHESSLibrary" => "api/library.md",
+            "Library Catalog" => "api/catalog.md",
             "CHESSParsers" => "api/parsers.md",
             "CHESSExperiments" => "api/experiments.md",
             "CHESSProtocols" => "api/protocols.md",

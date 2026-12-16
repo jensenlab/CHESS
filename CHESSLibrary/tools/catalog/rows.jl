@@ -278,11 +278,16 @@ function escape_json(s::AbstractString)
     String(take!(io))
 end
 
+# Write the standalone page, or, if `path` ends in ".js", only the script that holds the data, for a page that
+# loads catalog.js itself.
 function write_catalog(path, tables, libraries)
     loaded = Dict(l.name => l for l in CC.loaded_libraries())
     version(n) = haskey(loaded, n) ? "$n $(something(loaded[n].version, "")) ($(first(loaded[n].hash, 8)))" : n
-    data = "{\"libraries\":$(json([version(n) for n in libraries])),\"tables\":$(json(tables))}"
-    template = read(joinpath(@__DIR__, "template.html"), String)
+    data = "window.CHESS_CATALOG = {\"libraries\":$(json([version(n) for n in libraries])),\"tables\":$(json(tables))};\n"
+    asset(name) = read(joinpath(@__DIR__, name), String)
+    page = endswith(path, ".js") ? data :
+        replace(asset("template.html"), "__CATALOG_CSS__" => asset("catalog.css"), "__CATALOG_DATA__" => data,
+                "__CATALOG_JS__" => asset("catalog.js"))
     mkpath(dirname(path))
-    write(path, replace(template, "__CATALOG_DATA__" => data; count=1))
+    write(path, page)
 end
