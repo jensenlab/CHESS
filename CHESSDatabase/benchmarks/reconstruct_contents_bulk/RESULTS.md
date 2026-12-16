@@ -91,7 +91,7 @@ Whether a library change is needed depends on the request sizes that matter:
 
 Run on 2026-11-17 on the same machine, Julia 1.12.4, single thread, with the grid cut to E = 0 and E = 1000 (BENCH_ES=0,1000),
 minimum of up to 3 calls per cell. The harness is the one above (commit a67d959, cherry-picked onto this branch). Before: the
-code of `main` at 9dcad41 (per-well `_fetch_content_cache` loop); after: `_fetch_content_caches` in
+code of `main` at a2a7eb9 (per-well `_fetch_content_cache` loop); after: `_fetch_content_caches` in
 [reconstruct_contents.jl](../../src/reconstruction/reconstruct_contents.jl). Both ran back to back, with other sessions
 active on the machine, so expect noise of 10-20%. Raw data: [before](results/bulk_contents_before_batching.csv),
 [after](results/bulk_contents_after_batching.csv), [breakdown](results/breakdown_after_batching.txt).

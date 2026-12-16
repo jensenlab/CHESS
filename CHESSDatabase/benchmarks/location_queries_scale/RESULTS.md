@@ -1,6 +1,6 @@
 # Results: location queries at scale
 
-Run on 2026-11-17 and 2026-11-18 (Apple silicon laptop, Julia 1.12.4, single thread, SQLite, branch base `dc6c761`). Raw data:
+Run on 2026-11-17 and 2026-11-18 (Apple silicon laptop, Julia 1.12.4, single thread, SQLite, branch base `248eb16`). Raw data:
 [results/location_queries.csv](results/location_queries.csv), [results/databases.csv](results/databases.csv) and the
 `EXPLAIN QUERY PLAN` output in `results/plans_<N>_<T>.txt`. Times are the minimum of up to 5 warm calls in seconds (a shape
 that took over 5 s was repeated 3 times, over 30 s once, over 60 s only cold). Cold (first call on a fresh connection, operating

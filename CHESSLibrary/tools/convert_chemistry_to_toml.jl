@@ -5,7 +5,7 @@
 #   julia --project=CHESSLibrary CHESSLibrary/tools/convert_chemistry_to_toml.jl SOURCE_DIR LIBRARY_DIR
 #
 # SOURCE_DIR holds ions.jl, solids.jl, liquids.jl, electrolytes.jl and pKa_data.jl as they were in
-# CHESSLibrary/src/chemicals before the data files replaced them (git revision 9342262). LIBRARY_DIR is the
+# CHESSLibrary/src/chemicals before the data files replaced them (git revision 887af80). LIBRARY_DIR is the
 # library root; the files go to its species/ and reagents/ sub-directories. Comments next to a definition are kept as
 # comments at the top of its file; comments in front of a `set_acid_base_system!` call go with that reagent.
 # The script reads definitions as expressions and evaluates only numbers and quantities, so every value is
