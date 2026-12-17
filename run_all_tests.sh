@@ -3,6 +3,7 @@ set -e
 (cd CHESSCore && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd CHESSDatabase && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd CHESSLibrary && julia --project=. -e 'using Pkg; Pkg.test()')
+(cd CHESSAuthoring && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd CHESSParsers && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd RunMaps && julia --project=. -e 'using Pkg; Pkg.test()')
 (cd PlateMaps && julia --project=. -e 'using Pkg; Pkg.test()')

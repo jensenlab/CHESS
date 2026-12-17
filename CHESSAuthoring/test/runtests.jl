@@ -1,0 +1,109 @@
+using Test, TOML
+using CHESSAuthoring
+using CHESSAuthoring: file_changes, token, load_problem
+
+const strain = Dict{String,Any}("kind" => "strain", "added_by" => "A Scientist", "name" => "EAL_01",
+    "display_name" => "Examplococcus alpha 01", "taxon" => "Examplococcus_alpha", "creator" => "ABC",
+    "source" => "A. Colleague",
+    "biosafety_level" => Dict("value" => 1, "source" => Dict("kind" => "estimate", "origin" => "the species")),
+    "new_taxon" => Dict("name" => "Examplococcus_alpha", "scientific_name" => "Examplococcus alpha"),
+    "aliases" => [Dict("kind" => "XCC", "value" => "XCC \"1\"")])
+
+# A library package of its own with a git remote, as the private library of a lab.
+function throwaway_library(root)
+    library = joinpath(root, "clone")
+    remote = joinpath(root, "remote.git")
+    mkpath(joinpath(library, "src")); mkpath(joinpath(library, "library", "taxa"))
+    write(joinpath(library, "Project.toml"), """
+        name = "ThrowawayLibrary"
+        uuid = "5b0a1f7e-2f0e-4a43-9a0c-6a2f0f3c1d11"
+        version = "0.1.0"
+        library_schema = 1
+
+        [deps]
+        CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
+        CHESSLibrary = "51347251-55e0-4e7d-9685-600600911616"
+        """)
+    write(joinpath(library, "src", "ThrowawayLibrary.jl"), """
+        module ThrowawayLibrary
+        using CHESSCore, CHESSLibrary
+        CHESSCore.@library_data "../library"
+        CHESSCore.@define_chemistry "../library"
+        function __init__()
+            CHESSCore.register_lab(ThrowawayLibrary)
+            CHESSCore.register_acid_base_systems!(ThrowawayLibrary)
+        end
+        end
+        """)
+    write(joinpath(library, "library", "taxa", "Examplococcus_beta.toml"), "scientific_name = \"Examplococcus beta\"\n")
+    git(args...) = run(Cmd(`git -c init.defaultBranch=main $(collect(args))`; dir=library))
+    run(`git -c init.defaultBranch=main init --quiet --bare $remote`)
+    git("init", "--quiet")
+    git("config", "user.name", "Test"); git("config", "user.email", "test@example.invalid")
+    git("add", "-A"); git("commit", "--quiet", "-m", "Start")
+    git("remote", "add", "origin", remote); git("push", "--quiet", "-u", "origin", "main")
+    library
+end
+
+@testset "CHESSAuthoring" begin
+    @testset "a strain's files" begin
+        mktempdir() do library
+            changes = file_changes(strain, library)
+            @test [c.path for c in changes] == ["library/taxa/Examplococcus_alpha.toml", "library/strains/EAL_01.toml"]
+            table = TOML.parse(changes[2].content)
+            @test table["alias"][1]["value"] == "XCC \"1\""
+            @test table["properties"]["biosafety_level"]["source"]["kind"] == "estimate"
+            @test token(changes) == token(file_changes(strain, library))
+        end
+    end
+
+    @testset "required and unknown fields are all reported" begin
+        bad = Dict("kind" => "strain", "added_by" => "A", "name" => "../x", "colour" => "red")
+        problems = mktempdir() do library
+            try
+                file_changes(bad, library); String[]
+            catch e
+                e.problems
+            end
+        end
+        for field in ("name", "display_name", "taxon", "source", "creator", "biosafety_level", "colour")
+            @test any(startswith("$field:"), problems)
+        end
+    end
+
+    @testset "a reagent's files" begin
+        mktempdir() do library
+            spec = Dict("kind" => "reagent", "added_by" => "A", "name" => "salt", "display_name" => "Salt",
+                "phase" => "solid", "evidence" => ["Vendor sheet."],
+                "composition" => Dict("species" => [Dict("name" => "Na⁺", "coefficient" => 1)]),
+                "products" => [Dict("supplier" => "S", "catalog_number" => "1")])
+            table = TOML.parse(only(file_changes(spec, library)).content)
+            @test table["composition"]["species"] == [Dict("name" => "Na⁺", "coefficient" => 1)]
+            @test table["product"][1]["catalog_number"] == "1"
+        end
+    end
+
+    @testset "the reason a library does not load" begin
+        @test load_problem("ERROR: LoadError: x\ncaused by: ArgumentError: no taxa entry\nstack") == ["no taxa entry"]
+    end
+
+    @testset "preview and publish" begin
+        mktempdir() do root
+            library = throwaway_library(root)
+            shown = preview(library, strain)
+            @test !isfile(joinpath(library, "library", "strains", "EAL_01.toml"))
+            @test_throws AuthoringError publish(library, strain, "wrong"; via="push")
+            publish(library, strain, shown.token; via="push")
+            @test isfile(joinpath(library, "library", "strains", "EAL_01.toml"))
+            @test isempty(readchomp(Cmd(`git status --porcelain`; dir=library)))
+            @test readchomp(Cmd(`git rev-parse HEAD`; dir=library)) == readchomp(Cmd(`git rev-parse origin/main`; dir=library))
+            @test isempty(check(library))
+            @test any(e -> e["name"] == "EAL_01", search(library, ["XCC"]))
+            again = merge(strain, Dict("name" => "EAL_02"))
+            delete!(again, "new_taxon")
+            delete!(again, "aliases")
+            @test_throws AuthoringError preview(library, again) # same display name
+            rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
+        end
+    end
+end
