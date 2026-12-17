@@ -2,6 +2,10 @@
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 LiveServer = "16fef848-5104-11e9-1b77-fb7a48bbb589"
 PlateMaps = "959c7cfa-264f-46b3-a453-ad157d8748d9"
+RunMaps = "4727e467-4cb1-465a-9422-666f2dae70b6"
+CHESSRendering = "20bf2cea-ffa4-4b33-86bd-147c747af559"
 
 [sources]
 PlateMaps = {path = ".."}
+RunMaps = {path = "../../RunMaps"}
+CHESSRendering = {path = "../../CHESSRendering"}

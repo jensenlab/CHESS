@@ -4,43 +4,31 @@ CurrentModule = PlateMaps
 
 # PlateMaps.jl
 
-`PlateMaps` places nodes on plates. Given a set of nodes and the edges that relate them, it decides
-which well on which plate each node occupies. It is the placement half of plate scheduling in CHESS.
+`PlateMaps` plans plate layouts. It takes the runs of an experiment, the relationships they need and
+a placement strategy, puts the runs on as few plates as possible, places each kind of run by a chosen
+method, and records how every layout was made.
 
-The relationships between nodes, such as which run needs which controls and which runs are
-duplicates, belong to the separate package
-[`RunMaps`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/). `PlateMaps` has no notion of a
-run or a control. Its core type, [`PlateMap`](@ref), records which node occupies which well.
+The relationships, such as which run needs which controls and which runs are replicates, are written
+as a [`RunMaps.RunMap`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/). `RunMaps` records
+relationships; `PlateMaps` decides plates and wells.
 
-## Core type
+## How a plan is made
 
-```julia
-struct PlateMap{T}
-    wells::BitMatrix                     # which grid cells are usable
-    occupant::Matrix{Union{Missing,T}}   # which node sits in each well
-end
-```
+1. The caller writes the **input map**: each run links to its controls, and to its replicates. A
+   control appears once.
+2. Runs that may not share a plate are given different **groups**.
+3. Runs joined by links form a **block**. Blocks are put on the fewest plates. A block is split over
+   plates only when that lowers the number of plates.
+4. Each plate gets its own copy of every control that its runs link to.
+5. Each block takes compact, centered wells, and the **strategy** places its runs within them.
+6. The result is a [`PlatePlan`](@ref): the plates, and the **planned map**, whose links point at
+   copies on the run's own plate.
 
-`T` is the type that identifies a node. It is chosen by the caller and matches the edges, for example
-an `Int`, a `Symbol`, or a `RunMap` node id. A `PlateMap` is the solution of a scheduling problem and
-does not describe the problem.
+## Core types
 
-## Ways to use PlateMaps
-
-1. **Standalone.** [`mkedge`](@ref) builds edges and [`schedule_platemap`](@ref) places them. No
-   other CHESS package is needed.
-2. **With [`RunMaps`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/).** A package extension
-   that is active when both packages are loaded adds `schedule_platemap(wells, rm::RunMap,
-   placeable_roles; kwargs...)` and methods of `describe`, `plate_scene`, and `DataFrame` for a `RunMap`.
-3. **With `CHESSCore`.** Another package extension adds `wells_from_product` and
-   `schedule_platemap(product::CHESSCore.LabwareProduct, ...)`. A labware product then
-   replaces a hand-built `wells::BitMatrix`. This combines with the `RunMaps` extension, so
-   `schedule_platemap(product, rm, placeable_roles; kwargs...)` works when both are loaded.
-
-The docstrings of the extensions (`PlateMapsRunMapsExt` and `PlateMapsCHESSCoreExt`) are not part of
-the [API Reference](@ref), because Documenter does not load package extensions as it loads
-`PlateMaps`. The [Quick Start](@ref) shows how to use them. It also covers scheduling across
-several plates and the DataFrame and JSON interfaces.
+[`PlacementStrategy`](@ref) says how runs are placed, [`plan_plates`](@ref) makes the plan, and
+[`PlateMap`](@ref) records which run is in which well of one plate. With `CHESSCore` loaded,
+`wells_from_product` gives the wells of a registered labware product.
 
 ## Installation
 

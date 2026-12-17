@@ -13,6 +13,14 @@ const test_reagent_context = [CHESSCore, TestFactorLab]
 CHESSCore.register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
 CHESSCore.register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01"))
 
+# A plate holding every run of `rm` in random wells.
+function mock_platemap(wells, rm; rng = Xoshiro(1))
+    occupant = Matrix{Union{Missing,Any}}(missing, size(wells))
+    placed = collect(RunMaps.runs(rm))
+    occupant[shuffle(rng, findall(wells))[1:length(placed)]] = placed
+    return PlateMap{Any}(wells, occupant)
+end
+
 """
     mock_runmap(n_runs, n_pos, n_neg) -> RunMap
 
@@ -110,7 +118,7 @@ end
 
     wells = trues(2, 2)
     rm = mock_runmap(2, 1, 1)
-    pm = only(schedule_platemap(wells, rm, (:positive, :negative)))
+    pm = mock_platemap(wells, rm)
 
     scheduled = schedule_layout(experiment, pm, rm; labware = "plate1")
     @test get_parameter(scheduled, :name) == get_parameter(experiment, :name)
@@ -142,8 +150,8 @@ end
     wells = trues(2, 3)
     rm = mock_runmap(6, 0, 0)
 
-    scheduled_a = schedule_layout(experiment, only(schedule_platemap(wells, rm, Symbol[]; rng = Xoshiro(1))), rm)
-    scheduled_b = schedule_layout(experiment, only(schedule_platemap(wells, rm, Symbol[]; rng = Xoshiro(2))), rm)
+    scheduled_a = schedule_layout(experiment, mock_platemap(wells, rm; rng = Xoshiro(1)), rm)
+    scheduled_b = schedule_layout(experiment, mock_platemap(wells, rm; rng = Xoshiro(2)), rm)
 
     for scheduled in (scheduled_a, scheduled_b)
         lay = layout(scheduled)
@@ -152,23 +160,17 @@ end
 end
 
 @testset "schedule_layout across multiple plates" begin
-    # unlike mock_runmap's single shared control pool (one giant connected component, can't split --
-    # components are atomic), a real multi-plate schedule needs each plate's own dedicated controls, since
-    # a physical control well can't be shared across separate physical plates. schedule_uniform_controls
-    # gives every capacity-bounded group (here, capped at one plate's well count) its own controls, so the
-    # resulting components are naturally small enough to distribute across plates.
-    matrix = DataFrame(x = 1:10)
-    experiment = Experiment(matrix; name = "multiplate_test", metadata = Dict(:positive_controls => 1, :negative_controls => 1))
+    experiment = Experiment(DataFrame(x = 1:10); name = "multiplate_test")
+    rm = mock_runmap(10, 0, 0)
+    first_, second = RunMap{Any}(), RunMap{Any}()
+    foreach(i -> add_run!(first_, i), 1:6)
+    foreach(i -> add_run!(second, i), 7:10)
+    wells = trues(2, 4)
 
-    wells = trues(2, 4) # 8 wells/plate; capped groups force a split across >=2 plates
-    rm = RunMaps.schedule_uniform_controls(collect(1:10), Dict(:positive => 1, :negative => 1), 8)
-
-    scheduled = schedule_layout(experiment, rm, wells, (:positive, :negative);
-        labware_names = nothing, plate_solver = "greedy")
+    scheduled = schedule_layout(experiment, ["a" => mock_platemap(wells, first_), "b" => mock_platemap(wells, second)], rm)
     lay = layout(scheduled)
     @test count(lay.run) == 10
     @test sort(collect(skipmissing(lay.run_index))) == collect(1:10)
-    @test length(unique(skipmissing(lay.run_index))) == 10 # no duplicates across plates
 
     @test_throws ArgumentError schedule_layout(experiment, Pair{Missing,PlateMap}[], rm)
 end
@@ -318,8 +320,8 @@ end
         :column_map => DesignColumnMap(units = Dict(:EAL_01 => "OD*mL")),
     ))
 
-    wells = trues(2, 4) # 8 wells/plate
-    scheduled = schedule_blocked_layout(experiment, wells, (:positive, :negative);
+    strategy = PlacementStrategy(allowed = trues(2, 4)) # 8 wells/plate
+    scheduled = schedule_blocked_layout(experiment, strategy;
         reagent_context = test_reagent_context)
 
     lay = layout(scheduled)
@@ -343,7 +345,11 @@ end
 
     # an infeasible group (zero usable wells, but rows to place) errors clearly, naming the group
     huge = Experiment(DataFrame(atmosphere_test = fill(:aerobic, 20)); metadata = Dict(:positive_controls => 0, :negative_controls => 0))
-    @test_throws ArgumentError schedule_blocked_layout(huge, falses(1, 1), Symbol[])
+    @test length(layout(schedule_blocked_layout(huge, strategy)).run) == 24 # three 8-well plates
+
+    # a control role that the strategy does not copy is an error
+    uncopied = Experiment(DataFrame(atmosphere_test = [:aerobic, :aerobic], control_role = [missing, :positive]))
+    @test_throws ArgumentError schedule_blocked_layout(uncopied, strategy)
 end
 
 @testset "expand_control_templates" begin
@@ -416,8 +422,9 @@ end
     )
     experiment = Experiment(matrix)
 
-    wells = trues(2, 2) # exactly 4 wells: 2 samples + 1 control + 1 duplicate well
-    scheduled = schedule_blocked_layout(experiment, wells, (:positive,);
+    # exactly 4 wells: 2 samples + 1 control + 1 duplicate well
+    strategy = controls_then_random([:positive]; allowed = trues(2, 2))
+    scheduled = schedule_blocked_layout(experiment, strategy;
         reagent_context = test_reagent_context)
 
     lay = layout(scheduled)
@@ -432,8 +439,89 @@ end
     # linked_runs with the SAMPLE as anchor to find its control group
     @test RunMaps.linked_runs(rm, 1; type = :positive) == [3]
     @test RunMaps.linked_runs(rm, 2; type = :positive) == [3]
-    @test length(RunMaps.linking_runs(rm, 3; type = :positive)) == 2 # control row 3 is linked-to by both samples
+    @test length(RunMaps.linking_runs(rm, 3; type = :positive)) == 3 # both samples and the replicate well
 
     pms = get_parameter(scheduled, :plate_maps)
     @test length(pms) == 1
+end
+
+@testset "schedule_blocked_layout: controls per strain, per plate, and water" begin
+    register_factor!(CategoricalFactor(:strain_link_test; levels = () -> ("a", "b"), destination = :condition))
+    matrix = DataFrame(
+        strain_link_test = ["a", "a", "b", "b", "a", "b", missing],
+        control_role = [missing, missing, missing, missing, "positive", :positive, :water],
+        duplicates = [missing, missing, missing, missing, 3, 3, missing],
+    )
+    experiment = Experiment(matrix)
+    strategy = controls_then_random([:positive]; allowed = inner_wells(8, 12))
+    scheduled = schedule_blocked_layout(experiment, strategy; link_by = [:strain_link_test],
+        surrounding = [:water => :unused], reagent_context = test_reagent_context)
+
+    design = scheduled.design
+    @test count(r -> !ismissing(r) && Symbol(r) == :positive, design.control_role) == 6  # one row per control well
+    @test count(isequal(:water), design.control_role) == 96 - 10
+    lay = layout(scheduled)
+    @test count(lay.run) == nrow(design)
+
+    rm = only(get_parameter(scheduled, :run_map))
+    for s in 1:4
+        linked = RunMaps.linked_runs(rm, s; type = :positive)
+        @test length(linked) == 3
+        @test all(design.strain_link_test[c] == design.strain_link_test[s] for c in linked)
+    end
+
+    plan = plate_plan(scheduled)
+    @test plan.plates == last.(get_parameter(scheduled, :plate_maps))
+    @test maximum(only(plan.blocks)) == 2 # one block per strain
+end
+
+# A labware product with a fused `rows` x `cols` well grid, or no wells (`rows == 0`).
+function test_plate_product(name,rows,cols)
+    estimate = "kind = \"estimate\"\norigin = \"CHESSExperiments test fixture\"\n"
+    slots = rows == 0 ? "" : """
+[[layout.slots]]
+builder = "grid"
+origin_x = "10 mm"
+origin_y = "10 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = $rows
+cols = $cols
+fused = true
+"""
+    layout = rows == 0 ? "" : "[layout]\n$slots\n[layout.source]\n$estimate"
+    well = rows == 0 ? "" : "[well]\ncapacity = \"200 µL\"\n[well.source]\n$estimate"
+    mktempdir() do dir
+        file = joinpath(dir,name*".toml")
+        write(file,"""
+vendor = "Test"
+catalog_number = "$name"
+product_name = "$name"
+[body]
+[body.shape]
+kind = "box"
+length = "127 mm"
+width = "85 mm"
+height = "14 mm"
+[body.source]
+$estimate
+$layout
+$well
+""")
+        return CHESSCore.register!(CHESSCore.load_entry(CHESSCore.LabwareProduct,file))
+    end
+end
+
+@testset "fill_plates!" begin
+    register_factor!(ContinuousFactor(:fill_volume_test; destination = :condition))
+    experiment = Experiment(DataFrame(fill_volume_test = [10.0, 20.0], duplicates = [2, 1]))
+    scheduled = schedule_blocked_layout(experiment, PlacementStrategy(allowed = trues(2, 2));
+        reagent_context = test_reagent_context)
+    product = test_plate_product("CEFillPlate", 2, 2)
+    plates = Dict(label => CHESSCore.build_location(product, label)
+                  for label in first.(get_parameter(scheduled, :plate_maps)))
+    fill_plates!(plates, scheduled, row -> row.fill_volume_test * u"µL" * TestFactorLab.water)
+    volumes = [CHESSCore.quantity(CHESSCore.stock(w), TestFactorLab.water) for w in CHESSCore.wells(only(values(plates)))
+               if !(CHESSCore.stock(w) isa CHESSCore.Empty)]
+    @test sort(volumes) == [10u"µL", 10u"µL", 20u"µL"]
 end
