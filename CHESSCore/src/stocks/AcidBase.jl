@@ -580,7 +580,7 @@ first). Used by [`adjust_pH`](@ref) to titrate with either kind of reagent unifo
 `molecular_weight`/`density` surface the same errors `convert` already raises elsewhere; `Gas`
 titrants aren't supported.
 """
-_dose(r::Solid,n::Unitful.Amount) = n*r
+_dose(r::AbstractSolid,n::Unitful.Amount) = n*r
 _dose(r::Liquid,n::Unitful.Amount) = uconvert(u"mL",n*molecular_weight(r)/density(r))*r
 
 """

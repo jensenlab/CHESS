@@ -437,3 +437,10 @@ end
     pms = get_parameter(scheduled, :plate_maps)
     @test length(pms) == 1
 end
+
+@testset "dna: design columns" begin
+    name = Symbol("dna:pDesign")
+    @test CHESSExperiments.factor_destination(name) == :reagent
+    stock, _ = CHESSExperiments.resolve_stock(Dict(name => 2.0), [name], Symbol[]; units = Dict(name => "µg"))
+    @test stock ≈ 2u"µg" * DNA("pDesign")
+end

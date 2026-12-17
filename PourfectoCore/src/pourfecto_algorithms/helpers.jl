@@ -54,7 +54,7 @@ function target_well_capacities(target_labware::Vector{<:Labware};unit=u"µL")
 end
 
 """
-    planning_concentration(stock::CHESSCore.Stock, ingredient::CHESSCore.Solid)
+    planning_concentration(stock::CHESSCore.Stock, ingredient::CHESSCore.AbstractSolid)
     planning_concentration(stock::CHESSCore.Stock, ingredient::CHESSCore.Liquid)
 
 Concentration of `ingredient` in `stock`, in the fixed convention the pourfecto planning
@@ -67,7 +67,7 @@ ingredient kind so `S[:,c]./normfactor` is always convertible to `µL^-1`; using
 `CHESSCore.concentration` directly here breaks that for stocks whose total shares a solid
 ingredient's dimension (e.g. a `Mixture`), where it returns `percent` instead of `g/µL`.
 """
-function planning_concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
+function planning_concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.AbstractSolid)
     ingredient in stock || return 0*u"g/µL"
     quant = solids(stock)[ingredient]/CHESSCore.quantity(stock)
     if !isa(quant,Unitful.Density)
@@ -78,13 +78,13 @@ function planning_concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Sol
 end
 
 """
-    planning_concentration(stock::CHESSCore.Mixture, ingredient::CHESSCore.Solid)
+    planning_concentration(stock::CHESSCore.Mixture, ingredient::CHESSCore.AbstractSolid)
 
 Mass fraction of `ingredient` in a powder `Mixture`, expressed as `g/mg` so that `normalize_inputs`
 can express it per milligram of the source, the planning unit of a powder source (see
 [`amount_unit`](@ref)).
 """
-function planning_concentration(stock::CHESSCore.Mixture,ingredient::CHESSCore.Solid)
+function planning_concentration(stock::CHESSCore.Mixture,ingredient::CHESSCore.AbstractSolid)
     ingredient in stock || return 0*u"g/mg"
     return uconvert(u"g/mg",solids(stock)[ingredient]/CHESSCore.quantity(stock))
 end

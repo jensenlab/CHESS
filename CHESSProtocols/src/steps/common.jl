@@ -110,6 +110,7 @@ end
 
 # The reagent or organism registered under `name` in CHESSCore or any registered lab module.
 function _component(name::AbstractString)
+    startswith(name, "dna:") && return DNA(chopprefix(name, "dna:"))
     mods = Module[CHESSCore; CHESSCore.labmodules]
     for (parse, kw, T) in ((reagentparse, :reagent_context, Reagent), (orgparse, :org_context, Strain))
         found = try

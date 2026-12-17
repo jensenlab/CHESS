@@ -56,7 +56,36 @@ function _species_from_row(name,charge,formula,molecular_weight,cid)
     Species(name,charge,mw;pubchemid=cid)
 end
 
+# A DNA is stored as a reagent of type "DNA", with no dissolution. Its definition holds what was entered;
+# `molecular_weight` is the effective one, entered or calculated.
+function _dna_definition(d::DNA)
+    Dict{String,Any}("format" => _definition_format,"kind" => "reagent","type" => "DNA","name" => name(d),
+        "sequence" => d.sequence,"topology" => ismissing(d.topology) ? missing : string(d.topology),
+        "strandedness" => ismissing(d.strandedness) ? missing : string(d.strandedness),"length" => d.length,
+        "entered_molecular_weight" => _grams_per_mole(d.entered_weight),"notes" => d.notes,
+        "molecular_weight" => _grams_per_mole(molecular_weight(d)))
+end
+
+function _dna_from_definition(d)
+    value(k) = _null(d[k]) ? missing : d[k]
+    symbol_value(k) = _null(d[k]) ? missing : Symbol(d[k])
+    weight = value("entered_molecular_weight")
+    DNA(d["name"];sequence=value("sequence"),topology=symbol_value("topology"),strandedness=symbol_value("strandedness"),
+        length=value("length"),molecular_weight=ismissing(weight) ? missing : weight*u"g/mol",notes=value("notes"))
+end
+
+# `new` over `old`: a field left empty in `new` keeps the recorded value. A new sequence replaces the recorded length.
+function _merge_dna(old::DNA,new::DNA)
+    pick(a,b) = ismissing(b) ? a : b
+    sequence = pick(old.sequence,new.sequence)
+    length = ismissing(new.sequence) ? pick(old.length,new.length) : new.length
+    DNA(new.name;sequence,length,topology=pick(old.topology,new.topology),
+        strandedness=pick(old.strandedness,new.strandedness),
+        molecular_weight=pick(old.entered_weight,new.entered_weight),notes=pick(old.notes,new.notes))
+end
+
 function _reagent_from_definition(d)
+    d["type"] == "DNA" && return _dna_from_definition(d)
     typ = getfield(CHESSCore,Symbol(d["type"]))
     mw = _null(d["molecular_weight"]) ? missing : d["molecular_weight"]*u"g/mol"
     rho = _null(d["density"]) ? missing : d["density"]*u"g/mL"

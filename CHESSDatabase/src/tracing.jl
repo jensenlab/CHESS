@@ -12,7 +12,7 @@ end
 _TracedWell() = _TracedWell(Empty(),Dict{Tuple{StockComponent,Lot},Unitful.Quantity}())
 
 function _component_quantity(st::Stock,component::StockComponent)
-    dict = component isa Solid ? solids(st) : component isa Liquid ? liquids(st) : organisms(st)
+    dict = component isa CHESSCore.AbstractSolid ? solids(st) : component isa Liquid ? liquids(st) : organisms(st)
     return get(dict,component,nothing)
 end
 

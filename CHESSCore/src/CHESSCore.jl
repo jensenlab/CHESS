@@ -79,6 +79,7 @@ include("./stocks/ElementalFormula.jl")
 include("./stocks/Chemicals.jl")
 include("./stocks/ReagentProducts.jl")
 include("./stocks/Strains.jl")
+include("./stocks/DNA.jl")
 include("./stocks/Stocks.jl")
 include("./stocks/StockDisplay.jl")
 include("./stocks/AcidBase.jl")
@@ -140,6 +141,7 @@ export is_quantitative, is_qualitative
 export @loc_str, product, lookup_product
 export StockComponent # common dispatch/gathering ancestor for Reagent and Strain
 export Reagent,Solid,Liquid,Gas # physical-form types
+export AbstractSolid,DNA,dna_sequence,dna_length,topology,strandedness
 export Species,H⁺,OH⁻ # chemical-identity types
 export ReagentProduct, reagent_products, add_reagent_product!, @reagent_product # where a reagent is obtained
 export charge, Dissolution, dissolution, set_dissolution!, dissolutions, by_mass

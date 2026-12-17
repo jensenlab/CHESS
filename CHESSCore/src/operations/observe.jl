@@ -8,7 +8,7 @@ component is tracked in: mass for a [`Solid`](@ref), volume for a [`Liquid`](@re
 
 See also: [`observe!`](@ref)
 """
-function set_component(st::Stock,component::Solid,quant::Unitful.Quantity)
+function set_component(st::Stock,component::AbstractSolid,quant::Unitful.Quantity)
     return Stock(copy(organisms(st)),_set_quantity(solids(st),component,quant,Unitful.Mass),copy(liquids(st)))
 end
 

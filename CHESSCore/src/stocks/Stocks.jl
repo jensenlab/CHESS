@@ -1,10 +1,10 @@
 
 # internal constants and methods 
 const roundtolerance=4
-prefquantunits(::Solid)=u"g"
+prefquantunits(::AbstractSolid)=u"g"
 prefquantunits(::Liquid)=u"mL"
 
-SolidDict=Dict{Solid,Unitful.Mass}
+SolidDict=Dict{AbstractSolid,Unitful.Mass}
 LiquidDict=Dict{Liquid,Unitful.Volume}
 
 """
@@ -224,20 +224,20 @@ end
 
 
 """
-    *(quantity::Unitful.Amount,chemical::Solid)
+    *(quantity::Unitful.Amount,chemical::AbstractSolid)
 
 Overload the `*` operator to construct a Mixture from a molar quantity of a solid. 
 """
-function *(quantity::Unitful.Amount,chemical::Solid)
+function *(quantity::Unitful.Amount,chemical::AbstractSolid)
     return Stock(OrganismDict(),SolidDict(chemical => convert(prefquantunits(chemical),quantity,chemical)),LiquidDict())
 end
 
 """
-    *(quantity::Unitful.Mass,chemical::Solid)
+    *(quantity::Unitful.Mass,chemical::AbstractSolid)
 
 Overload the `*` operator to construct a Mixture from a mass of a solid.
 """
-function *(quantity::Unitful.Mass,chemical::Solid)
+function *(quantity::Unitful.Mass,chemical::AbstractSolid)
     return Stock(OrganismDict(),SolidDict(chemical => uconvert(prefquantunits(chemical),quantity)),LiquidDict())
 end
 """
@@ -288,7 +288,7 @@ end
 Overload the `*` operator to multiply the chemicals and organisms of a Stock by a scalar. Returns a new Stock with all chemical/biomass quantities scaled by a factor of `num`.
 """
 function *(num::Real,stock::Stock)
-    new_solids=Dict{Solid,Unitful.Mass}()
+    new_solids=Dict{AbstractSolid,Unitful.Mass}()
     new_liquids=Dict{Liquid,Unitful.Volume}()
     new_organisms=OrganismDict()
     for solid in reagents(solids(stock))
@@ -365,7 +365,7 @@ const _density_warned=Set{Any}()
 function volume_estimate(m::Mixture)
     vol=0u"mL"
     sols=solids(m)
-    unknown=Solid[]
+    unknown=AbstractSolid[]
     for sol in reagents(sols)
         d=density(sol)
         if ismissing(d)
@@ -397,7 +397,7 @@ function Base.in(str::Strain,stock::Stock)
     return haskey(organisms(stock),str)
 end
 
-function Base.in(sol::Solid,stock::Stock)
+function Base.in(sol::AbstractSolid,stock::Stock)
     return sol in reagents(solids(stock))
 end 
 

@@ -7,6 +7,7 @@ Composition and acid/base chemistry are on the [Solution Chemistry](core-chemist
 ```@autodocs
 Modules = [CHESS.CHESSCore]
 Pages = ["stocks/StockComponent.jl", "stocks/ElementalFormula.jl", "stocks/Chemicals.jl", "stocks/ReagentProducts.jl", "stocks/Strains.jl",
+         "stocks/DNA.jl",
          "stocks/Stocks.jl", "stocks/Recipes.jl", "stocks/StockDisplay.jl"]
 ```
 
