@@ -8,44 +8,42 @@ CHESS is a data framework for recording, reconstructing, and planning the operat
 laboratory, whether automated or not. CHESS does not store the state of a lab (what is where, what
 is in it, how full it is) at each point in time. It records the operations that produced that
 state, which are movements, environmental changes, transfers, and reads, in a permanent, append-only
-[ledger](manual/ledger.md). Any state is reconstructed on demand by simulating that history. The
+[ledger](@extref CHESSDatabase :doc:`manual/ledger`). Any state is reconstructed on demand by simulating that history. The
 design follows the way chess games are recorded: as a sequence of moves, not a sequence of board
 states, replayed by an engine that knows the rules.
 
-The repository holds a family of packages, grouped by role.
+## Packages
 
-**The CHESS engine**, documented on this site:
+The repository holds a family of packages. Each has its own documentation site.
 
-- **[`CHESSCore`](api/core.md)** is the lab engine. It defines the `Location`, `Stock`,
-  `Attribute`, and `Read` types and the in-memory operations on them: `move_into!`, `transfer!`,
-  `set_attribute!`, and `record_read!`.
-- **[`CHESSDatabase`](api/database.md)** keeps an append-only SQLite history of every operation. Its
-  reconstruction algorithms replay the history into `CHESSCore` objects on demand.
-- **[`CHESSLibrary`](api/library.md)** is a starter set of registered lab constants:
-  reagents, organisms (taxa, strains and constructs), location kinds, instruments, and standard stock recipes. It is built with the
-  registration macros of `CHESSCore` and can serve as a template for the constants of another lab.
-- **`CHESS`** is the umbrella package. It re-exports `CHESSCore`, `CHESSDatabase`,
-  `CHESSLibrary`, and `Unitful`, so loading `CHESS` loads all of them.
-- **[`CHESSParsers`](api/parsers.md)** parses instrument export files into a `DataFrame`, `CHESSCore`
-  reads, or JSON. `CHESS` does not re-export it, so it is loaded separately.
+### The CHESS engine
 
-**Schedulers**, which plan lab operations against the CHESS data model:
+| Package | Contents |
+|---|---|
+| [`CHESSCore`](@extref CHESSCore :doc:`index`) | The `Location`, `Stock`, `Attribute`, and `Read` types and the in-memory operations on them |
+| [`CHESSDatabase`](@extref CHESSDatabase :doc:`index`) | An append-only SQLite history of every operation, and the reconstruction of state from it |
+| [`CHESSLibrary`](@extref CHESSLibrary :doc:`index`) | A starter set of registered reagents, organisms, labware, instruments, and stock recipes |
+| [`CHESSParsers`](@extref CHESSParsers :doc:`index`) | Parsers for instrument export files |
 
-- **[`Pourfecto`](https://jensenlab.github.io/CHESS/pourfecto/dev/)** plans and schedules automated
-  liquid-handling workflows.
-- **[`PlateMaps`](https://jensenlab.github.io/CHESS/platemaps/dev/)** schedules physical plate
-  layouts.
-- **[`RunMaps`](manual/runmaps.md)** represents and schedules linked runs, controls, and
-  duplicates.
+The `CHESS` package re-exports `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `Unitful`, so loading `CHESS` loads
+all of them. `CHESSParsers` is loaded separately.
 
-**Experiments, data processing, and plotting:**
+### Schedulers
 
-- **[`CHESSExperiments`](manual/experiments.md)** describes experimental designs: factors, design
-  matrices, and blocking.
-- **[`CHESSProcessing`](manual/processing.md)** provides composable processing operations on
-  recorded experiment data.
-- **[`CHESSRendering`](https://jensenlab.github.io/CHESS/chessrendering/dev/)** provides shared
-  plate and grid plotting functions.
+| Package | Contents |
+|---|---|
+| [`Pourfecto`](@extref Pourfecto :doc:`index`) | Planning and scheduling of automated liquid-handling workflows, with `PourfectoCore` and `PourfectoLibrary` |
+| [`PlateMaps`](@extref PlateMaps :doc:`index`) | Physical plate layouts |
+| [`RunMaps`](@extref RunMaps :doc:`index`) | Linked runs, controls, and duplicates |
+| [`CHESSProtocols`](@extref CHESSProtocols :doc:`index`) | Protocol files, step types, and validation |
+
+### Experiments, data processing, and plotting
+
+| Package | Contents |
+|---|---|
+| [`CHESSExperiments`](@extref CHESSExperiments :doc:`index`) | Experimental designs: factors, design matrices, and blocking |
+| [`CHESSProcessing`](@extref CHESSProcessing :doc:`index`) | Composable processing operations on recorded experiment data |
+| [`CHESSRendering`](@extref CHESSRendering :doc:`index`) | Plate and grid plotting |
 
 ## Installation
 
@@ -72,9 +70,6 @@ other than CHESS, such as Pourfecto, set `--project` to the directory of that pa
 - The **[Quick Start](quickstart.md)** builds a small lab and reads an inherited temperature.
 - The **[Tutorial](tutorial.md)** follows one experiment from setup to reconstruction and uses each
   part of CHESS once.
-- The **Manual** describes the core concepts of CHESS in the order that they build on each other,
-  starting with [Locations](manual/core-concepts.md).
-- The **[API Reference](api/core.md)** lists every documented function, macro, and type of
-  `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `CHESSParsers`.
-
-
+- **[Locations](@extref CHESSCore :doc:`manual/core-concepts`)** is the first page of the CHESSCore manual, which
+  describes the core concepts of CHESS in the order that they build on each other.
+- **[Troubleshooting](manual/troubleshooting.md)** explains common errors.

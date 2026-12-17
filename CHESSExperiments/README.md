@@ -1,6 +1,6 @@
 # CHESSExperiments.jl
 
-[![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/dev/manual/experiments/)
+[![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/chessexperiments/dev/manual/experiments/)
 
 `CHESSExperiments` describes what an experiment is meant to test before anything is prepared. An
 `Experiment` holds a design matrix with one row for each planned trial and one column for each
@@ -30,6 +30,6 @@ expt.design                  # the design matrix
 
 ## Documentation
 
-The [manual page](https://jensenlab.github.io/CHESS/dev/manual/experiments/) describes design
+The [manual page](https://jensenlab.github.io/CHESS/chessexperiments/dev/manual/experiments/) describes design
 columns, factors, parsing a spreadsheet, controls and replicates, and scheduling onto plates. The
-[API reference](https://jensenlab.github.io/CHESS/dev/api/experiments/) lists every function.
+[API reference](https://jensenlab.github.io/CHESS/chessexperiments/dev/api/experiments/) lists every function.

@@ -28,7 +28,7 @@ julia> create_db(path);
 julia> connect_SQLite(path)
 ```
 
-See [Database Architecture](manual/db-architecture.md) for what the database contains.
+See [Database Architecture](@extref CHESSDatabase :doc:`manual/db-architecture`) for what the database contains.
 
 ## Build the lab
 
@@ -55,8 +55,8 @@ new record:
 julia> for x in (bench, incubator, reader); upload(move_into!, room, x); end
 ```
 
-See [Locations](manual/core-concepts.md), [Movement & Occupancy](manual/movement.md), and
-[Committing & Uploading](manual/committing-uploading.md).
+See [Locations](@extref CHESSCore :doc:`manual/core-concepts`), [Movement & Occupancy](@extref CHESSCore :doc:`manual/movement`), and
+[Committing & Uploading](@extref CHESSDatabase :doc:`manual/committing-uploading`).
 
 ## Prepare media and a starter culture
 
@@ -74,7 +74,7 @@ julia> bottle = commit_location!(bottle);
 ```
 
 The organism is a made-up strain, registered here because `CHESSLibrary` holds no strains (see
-[Organisms & Cultures](manual/organisms-cultures.md)):
+[Organisms & Cultures](@extref CHESSCore :doc:`manual/organisms-cultures`)):
 
 ```jldoctest tutorial
 julia> register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"));
@@ -96,7 +96,7 @@ julia> for x in (bottle, tube); upload(move_into!, bench, x); end
 ```
 
 `commit_location!` returns a new, committed location, so the variables are reassigned to its
-result. See [Stocks](manual/stocks.md) and [Organisms & Cultures](manual/organisms-cultures.md).
+result. See [Stocks](@extref CHESSCore :doc:`manual/stocks`) and [Organisms & Cultures](@extref CHESSCore :doc:`manual/organisms-cultures`).
 
 ## Fill and inoculate a plate
 
@@ -129,7 +129,7 @@ julia> stock(plate["A1"])
 
 The well now holds 200 µL, with 4.00 µL·OD of *E. alpha* biomass.
 
-See [Wells: Depositing & Transferring Material](manual/wells.md).
+See [Wells: Depositing & Transferring Material](@extref CHESSCore :doc:`manual/wells`).
 
 ## Incubate
 
@@ -146,7 +146,7 @@ Dict{Symbol, Attribute} with 1 entry:
   :Temperature => 37.0 °C
 ```
 
-See [Environmental Attributes & Inheritance](manual/attributes.md).
+See [Environmental Attributes & Inheritance](@extref CHESSCore :doc:`manual/attributes`).
 
 ## Read the plate
 
@@ -168,8 +168,8 @@ julia> reads(plate["A1"])
  0.42 OD
 ```
 
-See [Reads & Instrument Measurements](manual/reads.md) and
-[Instrument Interfaces](manual/instrument-interfaces.md).
+See [Reads & Instrument Measurements](@extref CHESSCore :doc:`manual/reads`) and
+[Instrument Interfaces](@extref CHESSDatabase :doc:`manual/instrument-interfaces`).
 
 ## Correct a mistake
 
@@ -207,7 +207,7 @@ julia> stock(reconstruct_location(a2))
  water    water  202 μL          100 %
 ```
 
-See [The Ledger](manual/ledger.md) and [Caching & Repair](manual/caching-repair.md).
+See [The Ledger](@extref CHESSDatabase :doc:`manual/ledger`) and [Caching & Repair](@extref CHESSDatabase :doc:`manual/caching-repair`).
 
 ## Look back in time
 
@@ -245,12 +245,12 @@ julia> stock(reconstruct_location(a2, get_last_sequence_id(), recorded_before_fi
  water    water  200 μL          100 %
 ```
 
-See [Reconstruction](manual/reconstruction.md).
+See [Reconstruction](@extref CHESSDatabase :doc:`manual/reconstruction`).
 
 ## Where to go next
 
-The [Manual](manual/core-concepts.md) describes each of these topics in depth, starting with
-[Locations](manual/core-concepts.md). [Pourfecto](https://jensenlab.github.io/CHESS/pourfecto/dev/)
+The manuals of the package sites describe each of these topics in depth, starting with
+[Locations](@extref CHESSCore :doc:`manual/core-concepts`). [Pourfecto](@extref Pourfecto :doc:`index`)
 plans liquid-handling steps like the plate filling above automatically.
-[Parsing Instrument Files](manual/parsing-instrument-files.md) describes loading real plate-reader
+[Parsing Instrument Files](@extref CHESSParsers :doc:`manual/parsing-instrument-files`) describes loading real plate-reader
 exports instead of typing values.

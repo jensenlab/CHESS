@@ -57,7 +57,7 @@ using Pourfecto
 
 ---
 
-Most workflows also utilize the [CHESSCore](https://jensenlab.github.io/CHESS/dev/api/core/), [Unitful](https://github.com/JuliaPhysics/Unitful.jl), and [DataFrames](https://github.com/JuliaData/DataFrames.jl) Julia packages.
+Most workflows also utilize the [CHESSCore](https://jensenlab.github.io/CHESS/chesscore/dev/api/core/), [Unitful](https://github.com/JuliaPhysics/Unitful.jl), and [DataFrames](https://github.com/JuliaData/DataFrames.jl) Julia packages.
 
 ```julia
 using CHESSCore

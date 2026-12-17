@@ -40,7 +40,7 @@ The input dataframe must include:
 
 | Column | Description |
 |---|---|
-| `labware` | Name of a labware product registered in the CHESSCore registry, such as `WP96`. The plate kinds used on this page come from `CHESSLibrary`, which is loaded with CHESS. See [Registering Lab Constants](https://jensenlab.github.io/CHESS/dev/manual/registering-lab-constants/). |
+| `labware` | Name of a labware product registered in the CHESSCore registry, such as `WP96`. The plate kinds used on this page come from `CHESSLibrary`, which is loaded with CHESS. See [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`). |
 | `name` | Name of the labware instance |
 | `well` | Well identifier, such as `"A1"`, `"B12"`, or `"H2"` |
 
@@ -177,7 +177,7 @@ water_stock = 1u"mL" * string_to_component("water", Liquid)
 add_stock!(plate, water_stock, 1, 1)  # adds stock to row 1, column 1; well A1
 ```
 
-CHESSCore's [Locations](https://jensenlab.github.io/CHESS/dev/manual/core-concepts/) page describes location kinds, wells, and `deposit!`, which `add_stock!` uses.
+CHESSCore's [Locations](@extref CHESSCore :doc:`manual/core-concepts`) page describes location kinds, wells, and `deposit!`, which `add_stock!` uses.
 
 !!! note
     Some Pourfecto examples set `.stock` directly, as in `wells(plate)[row, col].stock = ...`, or add to it, as in `well.stock += ...`, instead of calling `add_stock!` or `deposit!`. This shortcut skips the well-capacity check of `deposit!`. It is appropriate when building a target composition that is known to fit. Use `deposit!` for labware whose existing contents are not known.

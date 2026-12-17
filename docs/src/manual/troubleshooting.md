@@ -9,25 +9,25 @@ covered in detail.
 
 Thrown by [`move_into!`](@ref) when the location being moved is [`is_locked`](@ref). Locked
 locations cannot be moved from their current parent, though their own children can still be moved.
-See [Movement & Occupancy](movement.md) for the full set of move-refusal reasons.
+See [Movement & Occupancy](@extref CHESSCore :doc:`manual/movement`) for the full set of move-refusal reasons.
 
 ### `AlreadyLocatedInError`
 
 Thrown by [`move_into!`](@ref) when the location being moved is already inside the target parent.
-See [Movement & Occupancy](movement.md).
+See [Movement & Occupancy](@extref CHESSCore :doc:`manual/movement`).
 
 ### `PlacementError`
 
 Thrown by [`move_into!`](@ref) when the parent is a `Labware` and the move cannot be placed: the
 parent has no open slot, no open slot takes the child, or the named slot or placement does not fit.
-The message lists the reason for each slot tried. See [Movement & Occupancy](movement.md).
+The message lists the reason for each slot tried. See [Movement & Occupancy](@extref CHESSCore :doc:`manual/movement`).
 
 ### `FixedMembershipError`
 
 Thrown when trying to add or remove a slot from a `Labware`'s fixed internal structure, or move a
 `Well` independently of its `Labware` -- both are permanently fixed at construction. See
-[Locations](core-concepts.md) for the generic-vs-fixed distinction between `GenericLocation` and
-`Labware`/`Well`, and [Movement & Occupancy](movement.md) for how it applies to `move_into!`.
+[Locations](@extref CHESSCore :doc:`manual/core-concepts`) for the generic-vs-fixed distinction between `GenericLocation` and
+`Labware`/`Well`, and [Movement & Occupancy](@extref CHESSCore :doc:`manual/movement`) for how it applies to `move_into!`.
 
 ### `ChildNotFoundError` and `AmbiguousChildNameError`
 
@@ -52,7 +52,7 @@ Well Capacity Error: 1000 mL is greater than the well's capacity (400 μL)
 ```
 
 Capacity is fixed by the labware product the well was built from; see
-[Wells: Depositing & Transferring Material](wells.md).
+[Wells: Depositing & Transferring Material](@extref CHESSCore :doc:`manual/wells`).
 
 ### `UnfilledDrawError`
 
@@ -71,7 +71,7 @@ again, or lift the protocol that draws from it. What the database accepts when w
 ### `MixingError`
 
 Thrown by `Stock` subtraction (`-`) when the result would leave a reagent at a negative quantity.
-See [Stocks](stocks.md) for `Stock` arithmetic.
+See [Stocks](@extref CHESSCore :doc:`manual/stocks`) for `Stock` arithmetic.
 
 ## Registered names
 
@@ -86,7 +86,7 @@ ArgumentError: Symbol Nonexistent could not be found in lab modules Module[CHESS
 The error suggests close matches when there are any. Lookups only search CHESS and registered lab
 modules, so a constant registered in your own session is used through its binding (`DemoPlate`),
 not `loc"DemoPlate"`. A lab module must be registered with `CHESSCore.register_lab` and loaded in
-the module where the lookup runs. See [Registering Lab Constants](registering-lab-constants.md).
+the module where the lookup runs. See [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`).
 
 ### "is defined differently by"
 
@@ -98,7 +98,7 @@ Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently 
 
 Use the registered definition, or pick a new name. Identical definitions load without an error.
 `@reagent` and `@species` silently replace a registration made earlier in the same module. See
-[Registering Lab Constants](registering-lab-constants.md).
+[Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`).
 
 ## Databases
 
@@ -106,7 +106,7 @@ Use the registered definition, or pick a new name. Identical definitions load wi
 
 A `CHESSDatabase` function ran before any database was connected. Call
 [`connect_SQLite`](@ref) with the database path first, or [`create_db`](@ref) and then
-`connect_SQLite` for a new database. See [Database Architecture](db-architecture.md).
+`connect_SQLite` for a new database. See [Database Architecture](@extref CHESSDatabase :doc:`manual/db-architecture`).
 
 ### `UncommittedLocationError`
 
@@ -118,13 +118,13 @@ Uncommitted Location Error: Room A has no location_id and has not been committed
 
 Build the location with [`generate_location`](@ref), or commit an in-memory one with
 [`commit_location!`](@ref) and use the location it returns. Nothing is written to the database
-when this error is thrown. See [Committing & Uploading](committing-uploading.md).
+when this error is thrown. See [Committing & Uploading](@extref CHESSDatabase :doc:`manual/committing-uploading`).
 
 ### "does not exist yet -- use append_ledger or insert_ledger"
 
 `update(...; replace=s)` or [`replace_ledger`](@ref) was given a sequence ID past the end of the
 ledger. Only an existing entry can be replaced; append a new one instead, or use `insert=s` to add
-one in the middle. See [The Ledger](ledger.md).
+one in the middle. See [The Ledger](@extref CHESSDatabase :doc:`manual/ledger`).
 
 ### "the new operation is not the same type of operation as the previous one"
 
@@ -138,7 +138,7 @@ After amending history, `update` replays everything that happened afterward to c
 history is still possible. If the correction makes a later step impossible, such as a transfer out
 of a well that would now be empty, the replay throws the same error that step would throw on its
 own (for example `WellCapacityError` or `MixingError`), and the database is left unchanged. See
-[Caching & Repair](caching-repair.md).
+[Caching & Repair](@extref CHESSDatabase :doc:`manual/caching-repair`).
 
 !!! warning "Allocating the ledger row yourself"
     `update` also accepts `ledger_id=replace_ledger(s)` or `ledger_id=insert_ledger(s)`. Those
@@ -175,4 +175,4 @@ Pkg.resolve()
 
 Pourfecto's default optimizer, and `RunMaps`' `solver = "MILP"` option, use Gurobi, which needs a
 license (free for academic use). Pourfecto can use a free solver through its `optimizer` keyword;
-see the [Pourfecto documentation](https://jensenlab.github.io/CHESS/pourfecto/dev/).
+see the [Pourfecto documentation](@extref Pourfecto :doc:`index`).

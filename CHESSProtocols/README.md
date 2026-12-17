@@ -26,4 +26,4 @@ julia --project=CHESSProtocols
 
 ## Documentation
 
-See [Protocols](https://jensenlab.github.io/CHESS/dev/manual/protocols/) in the manual.
+See [Protocols](https://jensenlab.github.io/CHESS/chessprotocols/dev/manual/protocols/) in the manual.

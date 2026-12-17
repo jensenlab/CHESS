@@ -9,7 +9,7 @@ which well on which plate each node occupies. It is the placement half of plate 
 
 The relationships between nodes, such as which run needs which controls and which runs are
 duplicates, belong to the separate package
-[`RunMaps`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/). `PlateMaps` has no notion of a
+[`RunMaps`](@extref RunMaps :doc:`manual/runmaps`). `PlateMaps` has no notion of a
 run or a control. Its core type, [`PlateMap`](@ref), records which node occupies which well.
 
 ## Core type
@@ -29,7 +29,7 @@ does not describe the problem.
 
 1. **Standalone.** [`mkedge`](@ref) builds edges and [`schedule_platemap`](@ref) places them. No
    other CHESS package is needed.
-2. **With [`RunMaps`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/).** A package extension
+2. **With [`RunMaps`](@extref RunMaps :doc:`manual/runmaps`).** A package extension
    that is active when both packages are loaded adds `schedule_platemap(wells, rm::RunMap,
    placeable_roles; kwargs...)` and methods of `describe`, `plate_scene`, and `DataFrame` for a `RunMap`.
 3. **With `CHESSCore`.** Another package extension adds `wells_from_product` and
@@ -44,7 +44,7 @@ several plates and the DataFrame and JSON interfaces.
 
 ## Installation
 
-PlateMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the PlateMaps environment:
+PlateMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](@extref CHESS `Installation`), then, in the clone, start Julia with the PlateMaps environment:
 
 ```bash
 julia --project=PlateMaps

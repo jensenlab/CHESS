@@ -3,7 +3,7 @@
 !!! note
     This page describes how Pourfecto converts tables to and from CHESSCore's `Stock` type. It
     assumes familiarity with `Stock`, which CHESSCore's
-    [Stocks](https://jensenlab.github.io/CHESS/dev/manual/stocks/) page describes.
+    [Stocks](@extref CHESSCore :doc:`manual/stocks`) page describes.
 
 ## Creating Stocks from Tables 
 
@@ -168,5 +168,5 @@ buffer = 1u"mL" * water + 10u"mg" * sodium_chloride
 scaled = 2 * buffer
 ```
 
-CHESSCore's [Stocks](https://jensenlab.github.io/CHESS/dev/manual/stocks/) page describes the operations in full.
+CHESSCore's [Stocks](@extref CHESSCore :doc:`manual/stocks`) page describes the operations in full.
 

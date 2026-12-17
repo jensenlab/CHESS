@@ -6,20 +6,20 @@ CurrentModule = PourfectoCore
 
 [Pourfecto.jl](https://github.com/jensenlab/Pourfecto) is a julia package for generating automated liquid-handling workflows by turning experimental goals into executable liquid-handling protocols. It separates protocol design into two stages: planning, which determines how available reagents should be combined to produce the desired target solutions, and scheduling, which decides how those transfers should be carried out on specific liquid-handling instruments. Pourfecto accounts for reagent availability, stock quantities, target compositions, labware constraints, instrument capabilities, deck space, and allowable transfer volumes to produce optimized workflows.
 
-Pourfecto builds directly on [CHESSCore](https://jensenlab.github.io/CHESS/dev/)'s reagent, stock, and labware/location model — see the [CHESS documentation](https://jensenlab.github.io/CHESS/dev/) for the underlying data model this package plans and schedules over.
+Pourfecto builds directly on [CHESSCore](@extref CHESSCore :doc:`index`)'s reagent, stock, and labware/location model — see the [CHESSCore documentation](@extref CHESSCore :doc:`index`) for the underlying data model this package plans and schedules over.
 
 !!! note "Prerequisite reading"
     Pourfecto's manual assumes familiarity with CHESSCore's
-    [Locations](https://jensenlab.github.io/CHESS/dev/manual/core-concepts/),
-    [Movement & Occupancy](https://jensenlab.github.io/CHESS/dev/manual/movement/),
-    [Reagents & Species](https://jensenlab.github.io/CHESS/dev/manual/reagents-species/), and
-    [Stocks](https://jensenlab.github.io/CHESS/dev/manual/stocks/) chapters. The ledger/database
+    [Locations](@extref CHESSCore :doc:`manual/core-concepts`),
+    [Movement & Occupancy](@extref CHESSCore :doc:`manual/movement`),
+    [Reagents & Species](@extref CHESSCore :doc:`manual/reagents-species`), and
+    [Stocks](@extref CHESSCore :doc:`manual/stocks`) chapters. The ledger/database
     chapters (Committing & Uploading, The Ledger, Caching & Repair, and so on) aren't needed to use
     Pourfecto.
 
 ## Installation
 
-Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the Pourfecto environment:
+Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](@extref CHESS `Installation`), then, in the clone, start Julia with the Pourfecto environment:
 
 ```bash
 julia --project=Pourfecto
