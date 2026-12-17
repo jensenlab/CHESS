@@ -4,9 +4,8 @@
 
 `RunMaps` records how the runs of an experiment relate to each other: which controls validate which
 sample and which wells are duplicates of the same treatment. A `RunMap` is a set of nodes joined by
-directed, labeled links. The package also schedules controls and duplicates for common layouts, with
-a greedy algorithm or an optimization model, and converts a run map to a table or to JSON. It does
-not decide where anything goes on a plate. `PlateMaps` places a run map onto plates.
+directed, labeled links. The package converts a run map to a table or to JSON. It does not decide
+which plate or well anything goes in; `PlateMaps` does that.
 
 ## Installation
 
@@ -29,16 +28,10 @@ link!(rm, :B, :pos, :positive)
 
 sort(linked_runs(rm, :A))       # [:neg, :pos]
 sort(linking_runs(rm, :pos))    # [:A, :B]
-
-# Six runs, one positive and one negative control per group, at most five nodes per group
-groups = schedule_uniform_controls([1, 2, 3, 4, 5, 6], Dict(:positive => 1, :negative => 1), 5)
-n_components(groups)            # 2
 ```
-
-The `solver = "MILP"` option of the scheduling functions needs a Gurobi license.
 
 ## Documentation
 
-The [manual page](https://jensenlab.github.io/CHESS/dev/manual/runmaps/) describes runs and links,
-scheduling, and the table and JSON formats. The
+The [manual page](https://jensenlab.github.io/CHESS/dev/manual/runmaps/) describes runs and links
+and the table and JSON formats. The
 [API reference](https://jensenlab.github.io/CHESS/dev/api/runmaps/) lists every function.
