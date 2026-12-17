@@ -24,13 +24,13 @@ function PlateMap(df::DataFrame)
 end
 
 """
-    DataFrame(pms::Vector{PlateMap}) -> DataFrame
+    DataFrame(pms::AbstractVector{<:PlateMap}) -> DataFrame
 
 Compile a multi-plate schedule into a single `DataFrame`: [`DataFrame(pm)`](@ref) for each plate, stacked
 with a leading `plate` column (1-based, matching `pms`' order) to disambiguate rows across plates (well
 `"A1"` exists on every plate). See [`platemaps_from_dataframe`](@ref) for the reverse.
 """
-function DataFrame(pms::Vector{PlateMap})
+function DataFrame(pms::AbstractVector{<:PlateMap})
     dfs = DataFrame[]
     for (i,pm) in enumerate(pms)
         df = DataFrame(pm)
@@ -43,7 +43,7 @@ end
 """
     platemaps_from_dataframe(df::DataFrame) -> Vector{PlateMap}
 
-Reverse of [`DataFrame(pms::Vector{PlateMap})`](@ref): splits `df` on its required `plate` column
+Reverse of [`DataFrame(pms::AbstractVector{<:PlateMap})`](@ref): splits `df` on its required `plate` column
 (sorted ascending) and reconstructs each plate via the existing [`PlateMap(df)`](@ref) on that group's
 `well,row,col,active,occupant` columns.
 """

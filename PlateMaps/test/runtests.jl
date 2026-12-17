@@ -1,4 +1,4 @@
-using Test, PlateMaps, DataFrames, JSON, Random, CHESSRendering, HiGHS
+using Test, PlateMaps, RunMaps, DataFrames, JSON, Random, CHESSRendering, HiGHS
 import RunMaps
 import CHESSCore
 
@@ -336,6 +336,30 @@ end
     @test platemaps_from_dataframe(df_multi) == pms
 
     @test_throws ErrorException platemaps_from_dataframe(DataFrame(pm))
+end
+
+@testset "batch and JSON interfaces on plates with mixed run names" begin
+    occupant = Matrix{Union{Missing,Any}}(missing,2,3)
+    occupant[1,1] = :s1
+    occupant[2,1] = (:pos,1,3)
+    occupant[1,2] = "s2"
+    occupant[2,2] = 7
+    occupant[1,3] = (strain = :a, copy = 1)
+    pm = PlateMap{Any}(trues(2,3),occupant)
+    back = json_to_platemap(platemap_to_json(pm))
+    @test back isa PlateMap{Any}
+    @test back == pm
+    @test typeof.(skipmissing(back.occupant)) == typeof.(skipmissing(pm.occupant))
+
+    plates = PlateMap{Any}[pm,pm] # the element type of `plan.plates`
+    @test json_to_platemaps(platemaps_to_json(plates)) == plates
+    @test platemaps_from_dataframe(DataFrame(plates)) == plates
+    @test nrow(DataFrame(plates, RunMap())) == 12
+
+    tuples = Matrix{Union{Missing,Tuple{Symbol,Int}}}(missing,2,2)
+    tuples[1,1] = (:pos,1)
+    pt = PlateMap(trues(2,2),tuples)
+    @test json_to_platemap(platemap_to_json(pt)) == pt
 end
 
 @testset "JSON interface" begin

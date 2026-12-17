@@ -32,15 +32,25 @@ _json_scalar(v) = v
 _from_json(::Type{Symbol},v) = Symbol(v)
 _from_json(::Type{T},v) where T = convert(T,v)
 
+# Plates of a plan hold run names of several types (`PlateMap{Any}`), so no one node type describes them.
+# Their names are tagged one by one, as in a saved plan.
+const MIXED_NODE_TYPE = "Any"
+
 function lower_occupant(M::Matrix{Union{Missing,T}}) where T
-    return Dict(TYPEKEY => "Occupant", "size" => [size(M,1),size(M,2)], "node_type" => string(T),
-                "data" => [ismissing(v) ? nothing : _json_scalar(v) for v in vec(M)])
+    mixed = !haskey(NODE_TYPE_REGISTRY,string(T)) && (!isconcretetype(T) || T <: Union{Tuple,NamedTuple})
+    encode = mixed ? _encode : _json_scalar
+    return Dict(TYPEKEY => "Occupant", "size" => [size(M,1),size(M,2)], "node_type" => mixed ? MIXED_NODE_TYPE : string(T),
+                "data" => Any[ismissing(v) ? nothing : encode(v) for v in vec(M)])
 end
 
 function raise_occupant(d::JSON.Object{String,Any})
     d[TYPEKEY] == "Occupant" || error("Not an Occupant dict")
     m, n = d["size"]
     tname = d["node_type"]
+    if tname == MIXED_NODE_TYPE
+        data = Any[v === nothing ? missing : _decode(v) for v in d["data"]]
+        return reshape(data,m,n)
+    end
     T = get(NODE_TYPE_REGISTRY,tname,nothing)
     T === nothing && error("Unknown node_type \"$tname\" -- register it in NODE_TYPE_REGISTRY to deserialize")
     data = Union{Missing,T}[v === nothing ? missing : _from_json(T,v) for v in d["data"]]
@@ -55,6 +65,7 @@ function raise_platemap(d::JSON.Object{String,Any})
     d[TYPEKEY] == "PlateMap" || error("Not a PlateMap dict")
     wells = raise_bitmatrix(d["wells"])
     occupant = raise_occupant(d["occupant"])
+    d["occupant"]["node_type"] == MIXED_NODE_TYPE && return PlateMap{Any}(wells,occupant)
     return PlateMap(wells,occupant)
 end
 
@@ -71,7 +82,8 @@ platemap_to_json(pm::PlateMap) = JSON.json(pm)
     json_to_platemap(s::AbstractString) -> PlateMap
 
 Parse a JSON string (produced by [`platemap_to_json`](@ref)) back into a `PlateMap`. The node-identity
-type is reconstructed via [`NODE_TYPE_REGISTRY`](@ref).
+type is reconstructed via [`NODE_TYPE_REGISTRY`](@ref). A plate whose run names have several types, such as a
+plate of a plan, keeps the type of each name, which may be an integer, string, symbol, tuple or named tuple.
 """
 json_to_platemap(s::AbstractString) = raise_platemap(JSON.parse(s))
 
@@ -81,7 +93,7 @@ function raise_platemaps(d::JSON.Object{String,Any})
 end
 
 """
-    platemaps_to_json(pms::Vector{PlateMap}) -> String
+    platemaps_to_json(pms::AbstractVector{<:PlateMap}) -> String
 
 Serialize a multi-plate schedule to a single JSON string: a `__type__`-tagged `"PlateMapBatch"` wrapper
 around each plate's own `JSON.lower` form, matching the tagged-`Dict` convention every other JSON
@@ -90,7 +102,7 @@ shape in this package uses. Deliberately not a `JSON.lower(::Vector{PlateMap})` 
 
 See also: [`json_to_platemaps`](@ref)
 """
-platemaps_to_json(pms::Vector{PlateMap}) = JSON.json(Dict(TYPEKEY=>"PlateMapBatch","plates"=>[JSON.lower(pm) for pm in pms]))
+platemaps_to_json(pms::AbstractVector{<:PlateMap}) = JSON.json(Dict(TYPEKEY=>"PlateMapBatch","plates"=>[JSON.lower(pm) for pm in pms]))
 
 """
     json_to_platemaps(s::AbstractString) -> Vector{PlateMap}

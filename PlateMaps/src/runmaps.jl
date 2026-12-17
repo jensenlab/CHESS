@@ -99,13 +99,13 @@ function DataFrame(pm::PlateMap,rm::RunMap)
 end
 
 """
-    DataFrame(pms::Vector{PlateMap}, rm::RunMap) -> DataFrame
+    DataFrame(pms::AbstractVector{<:PlateMap}, rm::RunMap) -> DataFrame
 
 Multi-plate form of [`DataFrame(pm::PlateMap, rm::RunMap)`](@ref): each plate's joined `DataFrame`,
 stacked with a leading `plate` column (1-based, matching `pms`' order), same pattern as
-[`DataFrame(pms::Vector{PlateMap})`](@ref).
+[`DataFrame(pms::AbstractVector{<:PlateMap})`](@ref).
 """
-function DataFrame(pms::Vector{PlateMap},rm::RunMap)
+function DataFrame(pms::AbstractVector{<:PlateMap},rm::RunMap)
     dfs = DataFrames.DataFrame[]
     for (i,pm) in enumerate(pms)
         df = DataFrame(pm,rm)

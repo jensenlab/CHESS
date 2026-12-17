@@ -115,13 +115,10 @@ With `CHESSExperiments`, `schedule_blocked_layout` makes a plan from a design ta
 
 ## DataFrame and JSON interfaces
 
-A single plate:
+A single plate, here the first plate of the plan:
 
 ```julia
-occupant = Matrix{Union{Missing,Symbol}}(missing, 8, 12)
-occupant[1, 1:3] = [:s1, :s2, :s3]
-pm = PlateMap(trues(8, 12), occupant)
-
+pm = plan.plates[1]
 df = DataFrame(pm)
 PlateMap(df) == pm
 
@@ -129,15 +126,13 @@ json_to_platemap(platemap_to_json(pm)) == pm
 ```
 
 A batch of several plates converts to one table or one JSON document. The table has a leading
-`plate` column, and the JSON is wrapped with a `"PlateMapBatch"` tag. The batch functions take a
-`Vector{PlateMap}`. A whole plan is saved with `plan_to_json` instead:
+`plate` column, and the JSON is wrapped with a `"PlateMapBatch"` tag:
 
 ```julia
-pms = PlateMap[pm, pm]
-df = DataFrame(pms)                    # one "plate" column, stacked rows
-platemaps_from_dataframe(df) == pms
+df = DataFrame(plan.plates)            # one "plate" column, stacked rows
+platemaps_from_dataframe(df) == plan.plates
 
-json_to_platemaps(platemaps_to_json(pms)) == pms
+json_to_platemaps(platemaps_to_json(plan.plates)) == plan.plates
 ```
 
 `DataFrame(pm, rm::RunMap)` returns the table of a plate joined with a `RunMap`.
