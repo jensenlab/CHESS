@@ -85,7 +85,7 @@ function _reagent_concentration(st, reagent, family)
         reagent isa Liquid || throw(StepError("a percentage concentration needs a liquid reagent, but \"$(name(reagent))\" is not"))
         return Unitful.uconvert(Unitful.NoUnits, get(liquids(st), reagent, 0u"mL") / vol)
     end
-    mass = if reagent isa Solid
+    mass = if reagent isa AbstractSolid
         get(solids(st), reagent, 0u"g")
     else
         d = density(reagent)
@@ -108,7 +108,7 @@ const DILUTE_TO_CONCENTRATION_STEP = FunctionStepType("dilute_to_concentration",
         p = step.params
         _only!(p, "source", "destination", "diluent", "reagent", "concentration", "volume", "aseptic")
         reagent = _param(ctx, p, "reagent", :component)
-        reagent isa Union{Solid,Liquid} || throw(StepError("parameter \"reagent\": must be a solid or liquid reagent"))
+        reagent isa Union{AbstractSolid,Liquid} || throw(StepError("parameter \"reagent\": must be a solid or liquid reagent"))
         c = _param(ctx, p, "concentration", :quantity)
         (source = _param(ctx, p, "source", :loc), destination = _param(ctx, p, "destination", :loc),
          diluent = _param(ctx, p, "diluent", :loc), reagent = reagent, concentration = c,

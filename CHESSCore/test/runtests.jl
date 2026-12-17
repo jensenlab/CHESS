@@ -8,6 +8,7 @@ include("products.jl")
 include("chemistry.jl")
 include("recipes.jl")
 include("organisms.jl")
+include("dna.jl")
 
 # test new unit parsing
 @testset "NewUnitParsing" begin

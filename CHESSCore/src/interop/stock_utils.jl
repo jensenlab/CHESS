@@ -43,7 +43,7 @@ end
 
 Infer a `StockComponent` from `str` and the dimension of `unit` -- used by the "vc"/"q" DataFrame
 format, where a column's identity has to be guessed from its unit when it isn't otherwise
-registered. Tries `reagentparse(str)` first; on failure, dispatches on `unit`'s dimension: a bare
+registered. A name that starts with `dna:` is a [`DNA`](@ref). Tries `reagentparse(str)` first; on failure, dispatches on `unit`'s dimension: a bare
 `OD` dimension (vc's organism "concentration") or a `Biomass` dimension (`OD*Volume`, q's organism
 quantity) both delegate to [`string_to_component(str,::Type{Strain})`](@ref); mass/molarity/
 density/amount dimensions assume an unregistered `Solid`; dimensionless/volume dimensions assume an
@@ -51,6 +51,7 @@ unregistered `Liquid`.
 """
 function string_to_component(str::AbstractString,unit::Unitful.Units;reagent_context=CHESSCore,org_context=CHESSCore,kwargs...)
 
+    _is_dna_name(str) && return _dna_from_name(str)
     try
         return reagentparse(str;reagent_context=reagent_context)
     catch
@@ -110,6 +111,7 @@ See also: [`component_to_string`](@ref)
 
 """
 function string_to_component(str::AbstractString,chem_type::Type{<:Reagent};reagent_context=CHESSCore,kwargs...)
+    _is_dna_name(str) && return _dna_from_name(str)
     try
         return reagentparse(str;reagent_context=reagent_context)
     catch
@@ -155,11 +157,17 @@ function component_to_string(r::CHESSCore.Reagent; reagent_context=CHESSCore,kwa
 end
 
 component_to_string(o::CHESSCore.Strain; kwargs...) = o.name
+component_to_string(d::CHESSCore.DNA; kwargs...) = _dna_prefix * d.name
+
+# how text formats mark a name as DNA
+const _dna_prefix = "dna:"
+_is_dna_name(str::AbstractString) = startswith(str,_dna_prefix)
+_dna_from_name(str::AbstractString) = DNA(chopprefix(str,_dna_prefix))
 
 
 ## Stock queries
 """
-    concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
+    concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.AbstractSolid)
     concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Liquid)
     concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
 
@@ -176,7 +184,7 @@ For an `Strain`, [`Biomass`](@ref)'s dimension (`OD*Volume`) never matches the v
 this always takes the cross-dimension branch and returns a plain `Biomass/total` ratio in `OD` --
 i.e. the culture's current, on-demand-derived optical density, never a stored value.
 """
-function concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
+function concentration(stock::CHESSCore.Stock,ingredient::CHESSCore.AbstractSolid)
     total = CHESSCore.quantity(stock)
     # e.g. an Empty stock -- 0 g/mL (not 0 percent) to stay dimensionally consistent with the
     # Solution/Culture case (a solid's mass relative to a volume total, matching the common case
@@ -202,7 +210,7 @@ end
 
 
 """
-    quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
+    quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.AbstractSolid)
     quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Liquid)
     quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Strain)
 
@@ -210,7 +218,7 @@ Return the quantity of an ingredient in a stock using the preferred units for th
 organism's [`Biomass`](@ref) in `OD*mL`).
 
 """
-function quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.Solid)
+function quantity(stock::CHESSCore.Stock,ingredient::CHESSCore.AbstractSolid)
     if ingredient in stock
         quant = solids(stock)[ingredient]
         if !isa(quant,Unitful.Mass)

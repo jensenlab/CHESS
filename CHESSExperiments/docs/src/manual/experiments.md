@@ -225,35 +225,50 @@ linked to the original so `CHESSProcessing` can average them later.
 ## Scheduling onto plates
 
 With `RunMaps` and `PlateMaps` also loaded, [`schedule_blocked_layout`](@ref) expands the control
-templates, splits the rows by blocking factor, and schedules each group onto its own plates. It
-takes the usable wells of one plate as a `BitMatrix` and the control roles to place:
+templates, keeps the blocking groups on separate plates and plans them with a `PlacementStrategy`,
+which names the usable wells, the control roles and how each role is placed:
 
 ```jldoctest experiments
 julia> using RunMaps, PlateMaps
 
-julia> scheduled = schedule_blocked_layout(expt, trues(2, 4), (:positive, :negative);
-           reagent_context = ctx);
+julia> strategy = controls_then_random([:positive, :negative]; allowed = trues(2, 4));
+
+julia> scheduled = schedule_blocked_layout(expt, strategy; reagent_context = ctx);
 
 julia> unique(layout(scheduled).labware)
 2-element Vector{Union{Missing, String}}:
- "g1_p1"
- "g2_p1"
+ "p1"
+ "p2"
 
 julia> sort(collect(get_parameter(scheduled, :plate_conditions)); by = first)
 2-element Vector{Pair{Any, Dict{Symbol, Any}}}:
- "g1_p1" => Dict(:atmosphere => :aerobic)
- "g2_p1" => Dict(:atmosphere => :anaerobic)
+ "p1" => Dict(:atmosphere => :aerobic)
+ "p2" => Dict(:atmosphere => :anaerobic)
 
 ```
 
-The aerobic rows went to plate `g1_p1` and the anaerobic rows to `g2_p1`. The result records:
+The aerobic rows went to plate `p1` and the anaerobic rows to `p2`. The result records:
 
 - `:layout`, a `DataFrame` with one row per well giving the design row it holds (`run_index`) and
   whether it is a positive or negative control;
 - `:plate_conditions`, each plate's shared blocking values;
 - `:well_conditions`, each placed well's organism and non-blocking condition values, keyed by
   `(labware, well)`;
-- `:run_map` and `:plate_maps`, the scheduling structures `CHESSProcessing` uses later.
+- `:run_map` and `:plate_maps`, the planned map and the plates that `CHESSProcessing` uses later;
+- `:plate_plan`, the saved plan. `plate_plan(scheduled)` reads it, including from a design reloaded
+  from the database.
+
+The returned design has one row for each control well, so a control with three wells per plate has
+three rows on every plate that needs it. A sample is linked only to controls on its own plate. Use
+`link_by = [:column]` to tie a control row to the samples with the same value in a column, and
+`surrounding = [:water => :unused]` to fill the other wells with a control row of role `:water`.
+
+[`fill_plates!`](@ref) deposits stocks into labware by well name:
+
+```julia
+plates = Dict(label => build_location(loc"WP96", label) for label in first.(get_parameter(scheduled, :plate_maps)))
+fill_plates!(plates, scheduled, row -> stocks[row.medium])
+```
 
 The layout has the columns in [`LAYOUT_COLUMNS`](@ref). [`populate_well_conditions`](@ref) fills
 `:well_conditions` for any scheduled experiment, however it was scheduled, because it reads only the
@@ -279,16 +294,18 @@ julia> length(get_parameter(repopulated, :well_conditions)) == length(get_parame
 true
 ```
 
-Placement within a plate is randomized, so the exact wells vary from run to run. Looking a well up
-by its design row works regardless. Design row 7 is the aerobic negative control, which has no
-inoculum:
+The exact wells depend on the seed. Looking a well up by its design row works regardless. The
+aerobic negative control has no inoculum:
 
 ```jldoctest experiments
 julia> lay = layout(scheduled);
 
-julia> well7 = only(filter(r -> isequal(r.run_index, 7), eachrow(lay)));
+julia> control = findfirst(i -> string(scheduled.design.control_role[i]) == "negative" &&
+                                scheduled.design.atmosphere[i] == :aerobic, 1:nrow(scheduled.design));
 
-julia> get_parameter(scheduled, :well_conditions)[(well7.labware, well7.well)]
+julia> well = only(filter(r -> isequal(r.run_index, control), eachrow(lay)));
+
+julia> get_parameter(scheduled, :well_conditions)[(well.labware, well.well)]
 Dict{Symbol, Any} with 1 entry:
   :EAL_01 => missing
 ```

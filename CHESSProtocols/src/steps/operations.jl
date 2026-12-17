@@ -136,7 +136,7 @@ const OBSERVE_STEP = FunctionStepType("observe", 1;
         else
             comp = _param(ctx, p, "component", :component)
             q = _param(ctx, p, "quantity", :amount)
-            ok = comp isa Liquid ? _isvolume(q) : comp isa Solid ? _ismass(q) : comp isa Strain ? _isbiomass(q) : false
+            ok = comp isa Liquid ? _isvolume(q) : comp isa AbstractSolid ? _ismass(q) : comp isa Strain ? _isbiomass(q) : false
             ok || throw(StepError("parameter \"quantity\": $(quantity_string(q)) does not suit a $(nameof(typeof(comp)))"))
             a["component"] = comp
             a["quantity"] = q

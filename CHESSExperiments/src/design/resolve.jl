@@ -1,14 +1,20 @@
+# the reagent a design column names; `dna:<name>` is a DNA, which needs no registration
+function _design_reagent(name::AbstractString; reagent_context)
+    startswith(name, "dna:") && return CHESSCore.DNA(chopprefix(name, "dna:"))
+    CHESSCore.reagentparse(name; reagent_context = reagent_context)
+end
+
 """
     is_registered_reagent(name::Symbol; reagent_context=CHESSCore) -> Bool
 
 Structural check: is `name` a reagent CHESSCore already knows about (via
 `CHESSCore.reagentparse`/`reagent_context`)? This is how a `:reagent`-destination column is
 recognized -- by looking it up against whatever's already registered, not by registering a
-`Factor` per reagent (there could be hundreds).
+`Factor` per reagent (there could be hundreds). A `dna:<name>` column is a `DNA`, which counts as one.
 """
 function is_registered_reagent(name::Symbol; reagent_context = CHESSCore)
     try
-        CHESSCore.reagentparse(string(name); reagent_context = reagent_context)
+        _design_reagent(string(name); reagent_context = reagent_context)
         return true
     catch
         return false
@@ -148,7 +154,7 @@ function resolve_stock(
     liquid_volume_used = 0u"mL"
     for rname in reagent_names
         haskey(units, rname) || throw(ArgumentError("no unit specified for reagent factor :$rname"))
-        reagent = CHESSCore.reagentparse(string(rname); reagent_context = reagent_context)
+        reagent = _design_reagent(string(rname); reagent_context = reagent_context)
         qty = row[rname] * Unitful.uparse(units[rname])
         contribution, consumed = _reagent_contribution(qty, reagent, total_volume)
         stock += contribution

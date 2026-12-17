@@ -6,8 +6,9 @@ DocTestSetup = :(using RunMaps, DataFrames)
 
 `RunMaps` records how the runs of an experiment relate to each other: which controls validate which
 sample, and which wells are duplicates of the same treatment. It says nothing about where anything
-goes on a plate; [`PlateMaps`](@extref PlateMaps :doc:`index`) places a run map
-onto plates, and [Experimental Designs](@extref CHESSExperiments :doc:`manual/experiments`) builds run maps from a design automatically.
+goes on a plate; [`PlateMaps`](@extref PlateMaps :doc:`index`) takes a run map of
+what each run needs, plans the plates, and returns a run map of what each run got.
+[Experimental Designs](@extref CHESSExperiments :doc:`manual/experiments`) builds run maps from a design automatically.
 It is a separate package that is loaded separately from `CHESS`.
 
 ## Runs and links
@@ -57,54 +58,6 @@ julia> n_runs(rm), n_edges(rm)
 
 [`relation_types`](@ref), [`roles`](@ref RunMaps.roles), [`has_link`](@ref), and [`edges`](@ref) answer other
 questions about the same links, and links can carry a metadata `Dict`.
-
-## Scheduling controls and duplicates
-
-Three functions build run maps for common layouts instead of linking by hand:
-
-- [`schedule_uniform_controls`](@ref) splits runs into groups no larger than a cap, creates new
-  control nodes for each group, and links every run in the group to them.
-- [`schedule_duplicates`](@ref) creates duplicate nodes for each run, linked with `:duplicate`.
-- [`schedule_controls!`](@ref) adds controls drawn from pools of existing runs to a map, keeping any
-  already-linked runs (such as a run and its duplicates) in the same group.
-
-Six runs with one positive and one negative control per group, at most five nodes per group, gives
-two groups of three runs and two controls each:
-
-```jldoctest runmaps
-julia> u = schedule_uniform_controls([1, 2, 3, 4, 5, 6], Dict(:positive => 1, :negative => 1), 5);
-
-julia> n_components(u), component_sizes(u)
-(2, [5, 5])
-
-julia> sort(linked_runs(u, 1))
-2-element Vector{Any}:
- :negative_g1_1
- :positive_g1_1
-```
-
-Each group is its own connected component of the map: controls are never shared between groups.
-`solver = "MILP"` uses an optimization model instead of the default greedy grouping and needs a
-Gurobi license. [`group_solvers`](@ref) maps the name of each predefined grouping solver to its
-function.
-
-The new nodes are named by an ID factory. The keyword `linked_run_id_factory` of
-`schedule_uniform_controls` and the keyword `duplicate_id_factory` of `schedule_duplicates` take a
-function to replace the default naming. [`default_linked_run_id_factory`](@ref) produces names such as
-`:positive_g1_1`, and [`default_duplicate_id_factory`](@ref) produces names such as `:A_dup1`:
-
-```jldoctest runmaps
-julia> sort(collect(keys(group_solvers)))
-2-element Vector{String}:
- "MILP"
- "greedy"
-
-julia> default_linked_run_id_factory(1, :positive, 1)
-:positive_g1_1
-
-julia> default_duplicate_id_factory(:A, 1)
-:A_dup1
-```
 
 ## Editing a map
 

@@ -21,6 +21,13 @@ with [`Strain`](@ref).
 """
 abstract type Reagent <: StockComponent end
 
+"""
+    abstract type AbstractSolid <: Reagent
+
+A reagent that a [`Stock`](@ref) tracks by mass: [`Solid`](@ref) and [`DNA`](@ref).
+"""
+abstract type AbstractSolid <: Reagent end
+
 
 
 
@@ -77,11 +84,11 @@ end
 
 
 """
-    struct Solid <: Reagent
+    struct Solid <: AbstractSolid
 
 Solids are [`Reagent`](@ref) subtypes that exist in solid phase at STP. We typically express solid quantities in terms of a mass or moles.
 """
-struct Solid <: Reagent
+struct Solid <: AbstractSolid
     name::String
     molecular_weight::Union{Unitful.MolarMass,Missing}
     density::Union{Unitful.Density,Missing}

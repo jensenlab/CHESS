@@ -36,6 +36,6 @@ export is_registered_reagent, factor_destination, classify_columns, resolve_stoc
 export populate_well_conditions
 export parse_design
 export control_role, expand_control_templates
-export partition_by_blocking, schedule_blocked_layout
+export partition_by_blocking, schedule_blocked_layout, plate_plan, fill_plates!
 
 end # module CHESSExperiments

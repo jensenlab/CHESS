@@ -36,6 +36,7 @@ include("test_encumbered_observation.jl")
 include("test_migrate_chemistry.jl")
 
 include("test_definitions.jl")
+include("test_dna.jl")
 
 include("test_reconstruct_contents_ancestor_closure.jl")
 

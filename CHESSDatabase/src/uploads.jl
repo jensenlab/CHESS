@@ -205,6 +205,57 @@ function upload_component(reagent::Reagent)
     return id
 end
 
+# the stored DNA of this name, as a component ID, or `nothing`
+function _dna_id(name::AbstractString)
+    found = query_db("SELECT ComponentID FROM Reagents WHERE Name = ? AND Type = 'DNA'",(name,))
+    nrow(found) == 0 ? nothing : found[1,1]
+end
+
+"""
+    get_component_id(d::DNA)
+
+The component ID of the DNA named like `d`, uploading `d` if there is none. A recorded DNA is left as it is:
+correct one with [`upload_component`](@ref).
+"""
+function get_component_id(d::DNA)
+    id = _dna_id(name(d))
+    isnothing(id) ? upload_component(d) : id
+end
+
+"""
+    upload_component(d::DNA)
+
+Record `d`, or correct the recorded DNA of the same name, and return its component ID. Every field `d` fills in
+replaces the recorded one, and a field `d` leaves empty keeps the recorded value. A snapshot of the definition
+is stored when it changes.
+"""
+function upload_component(d::DNA)
+    log_libraries!()
+    id = _dna_id(name(d))
+    if isnothing(id)
+        execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Reagent",missing))
+        id = query_db("SELECT Max(ID) FROM Components")[1,1]
+        execute_db("INSERT INTO Reagents(ComponentID,Name,Type,MolecularWeight,Density,CID) Values(?,?,?,?,?,?)",
+            (id,name(d),"DNA",_grams_per_mole(molecular_weight(d)),missing,missing))
+    else
+        d = _merge_dna(_reagent_from_definition(_definition_at("Reagent",id,Dates.now())),d)
+        execute_db("UPDATE Reagents SET MolecularWeight = ? WHERE ComponentID = ?",(_grams_per_mole(molecular_weight(d)),id))
+    end
+    record_definition!("Reagent",id,_dna_definition(d))
+    return id
+end
+
+"""
+    get_dna(name::AbstractString; time=Dates.now()) -> DNA
+
+The recorded DNA called `name`, with the definition current at `time`. Throws `ArgumentError` if there is none.
+"""
+function get_dna(name::AbstractString;time::DateTime=Dates.now())
+    id = _dna_id(name)
+    isnothing(id) && throw(ArgumentError("no DNA named \"$name\" is recorded"))
+    get_component(id;time=time)
+end
+
 """
     get_species_id(spc::Species)
 
