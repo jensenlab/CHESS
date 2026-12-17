@@ -36,3 +36,23 @@ wo_check(p) = children(p) isa Matrix && size(children(p)) == (8,12) && name.(chi
     @test wo_check(released)
     @test wo_check(commit_location!(released))
 end
+
+@testset "reconstruct_children! on one location or several" begin
+    plate = reconstruct_location(location_id(wo_plate))
+    room = reconstruct_location(location_id(wo_room))
+    wells_before = location_id.(children(plate))
+    held = Set(location_id.(children(room)))
+
+    for target in ([plate,room], [plate], Location[room,plate[1,1]])
+        @test isnothing(reconstruct_children!(target))
+    end
+    @test wo_check(plate) && location_id.(children(plate)) == wells_before
+    @test Set(location_id.(children(room))) == held
+    @test all(c -> CHESSCore.parent(c) === plate, children(plate))
+    @test all(c -> CHESSCore.parent(c) === room, children(room))
+
+    reconstruct_children!(room)
+    @test all(c -> CHESSCore.parent(c) === room, children(room))
+    @test isempty(children(plate[1,1]))
+    @test isnothing(reconstruct_children!(Labware[]))
+end
