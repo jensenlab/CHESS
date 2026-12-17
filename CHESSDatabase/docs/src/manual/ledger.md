@@ -133,7 +133,7 @@ depends on the state before it.
 
 - `get_last_sequence_id(time=now())` returns the newest `SequenceID` as of `time`.
 - `get_sequence_id(ledger_id)` returns the slot that a `Ledger` row belongs to.
-- `CHESSDatabase.get_all_ledger_ids(sequence_id, time=now())` returns every revision of one slot up to `time`.
+- `get_all_ledger_ids(sequence_id, time=now())` returns every revision of one slot up to `time`.
 
 `get_last_ledger_id` has two forms that are not interchangeable:
 

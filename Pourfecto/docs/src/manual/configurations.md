@@ -416,13 +416,13 @@ This configuration describes a simple single-channel pipette that can aspirate f
 Configurations can be converted to JSON and back. `config_to_json` serializes a configuration:
 
 ```julia
-j_config  = PourfectoCore.config_to_json(config)
+j_config  = config_to_json(config)
 ```
 
 `json_to_config` reconstructs it:
 
 ```julia
-PourfectoCore.json_to_config(j_config)
+json_to_config(j_config)
 ```
 
 ```@docs

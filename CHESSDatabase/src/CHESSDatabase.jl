@@ -114,7 +114,7 @@ export upload_group
 export  update,upload, upload_barcode, update_barcode , process_update,upload_read
 export upload_instrument_setting, get_instrument_settings, get_reads, reconstruct_reads, reconstruct_reads!
 #queries
-export get_last_ledger_id,get_last_sequence_id,get_last_encumbrance_id,get_last_protocol_id,get_sequence_id
+export get_all_ledger_ids,get_last_ledger_id,get_last_sequence_id,get_last_encumbrance_id,get_last_protocol_id,get_sequence_id
 #generate_location
 export generate_location
 #commit_location
