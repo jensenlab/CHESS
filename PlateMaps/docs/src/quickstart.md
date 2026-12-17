@@ -4,6 +4,17 @@ CurrentModule = PlateMaps
 
 # Quick Start
 
+## Set up an environment
+
+The examples on this page use packages that the `PlateMaps` environment does not load, such as `RunMaps`,
+`CHESSCore` and `HiGHS`. In the clone, start Julia with `julia --project=@platemaps` and run, once:
+
+```julia
+using Pkg
+Pkg.develop([PackageSpec(path = p) for p in ["CHESSCore", "CHESSLibrary", "CHESSRendering", "RunMaps", "PlateMaps"]])
+Pkg.add(["DataFrames", "HiGHS"])
+```
+
 ## A first plan
 
 ```julia
@@ -23,8 +34,8 @@ plate_scene(plan, 1)   # a drawing of the first plate
 `control_copies` is the number of wells per plate for each control, as one number or a `Dict` keyed
 by control or role. A control copy is named `(control, plate, k)`, for example `(:pos, 1, 3)`.
 
-Splitting blocks over plates solves an integer program with Gurobi. `set_optimizer!(HiGHS.Optimizer)`
-uses another solver instead.
+Splitting blocks over plates solves an integer program with Gurobi. `using HiGHS` and
+`set_optimizer!(HiGHS.Optimizer)` use another solver instead.
 
 ## Strategies
 
@@ -107,6 +118,10 @@ With `CHESSExperiments`, `schedule_blocked_layout` makes a plan from a design ta
 A single plate:
 
 ```julia
+occupant = Matrix{Union{Missing,Symbol}}(missing, 8, 12)
+occupant[1, 1:3] = [:s1, :s2, :s3]
+pm = PlateMap(trues(8, 12), occupant)
+
 df = DataFrame(pm)
 PlateMap(df) == pm
 
@@ -114,9 +129,11 @@ json_to_platemap(platemap_to_json(pm)) == pm
 ```
 
 A batch of several plates converts to one table or one JSON document. The table has a leading
-`plate` column, and the JSON is wrapped with a `"PlateMapBatch"` tag:
+`plate` column, and the JSON is wrapped with a `"PlateMapBatch"` tag. The batch functions take a
+`Vector{PlateMap}`. A whole plan is saved with `plan_to_json` instead:
 
 ```julia
+pms = PlateMap[pm, pm]
 df = DataFrame(pms)                    # one "plate" column, stacked rows
 platemaps_from_dataframe(df) == pms
 

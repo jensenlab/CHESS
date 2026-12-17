@@ -62,7 +62,7 @@ end
 # created — the combined A/B volume is highest in the top-left corner and
 # decreases toward the bottom-right.
 
-plot(target_plate; well_heatmap=true)
+write_svg("target_plate.svg", labware_scene(target_plate; well_heatmap=true))
 
 # ## Planning and scheduling
 #

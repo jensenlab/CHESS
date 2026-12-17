@@ -191,15 +191,17 @@ as a special string in `"value"`.
 ## Locations
 
 `location_to_dict` and `dict_to_location` convert a whole tree of locations at once. Every location
-type has the fields `kind`, `name`, `is_locked`, `is_active`, its own `attributes`, and `reads`.
-The types add:
+type has the fields `type`, `name`, `is_locked`, `is_active`, its own `attributes`, and `reads`. `type` is
+`"GenericLocation"`, `"Labware"` or `"Well"`. The types add:
 
 - `GenericLocation` adds a `"children"` list, and each child is converted in the same way. Children
   can have children, nested as deep as the hierarchy goes.
-- `Well` adds `"stock"`, which is a nested `stock_to_dict`.
-- `Labware` stores `"wells"` as a nested two-dimensional array that matches its shape, so a
-  `Labware` and its wells convert to a `Dict` and back as one unit.
-- An instrument `Labware` also has `actuatable_attributes`, `performable_operations`, and
+- `Well` adds `"stock"`, which is a nested `stock_to_dict`, `"sterile"` and `"capacity_uL"`.
+- `Labware` adds `"product"` and `"wells"`, a nested two-dimensional array that matches its shape, so a
+  `Labware` and its wells convert to a `Dict` and back as one unit. `"occupants"` lists what is placed in its
+  open slots. `"vendor"` and `"catalog"` are informational, and `"configuration"` and `"lot"` appear when the
+  labware has one.
+- A location with heads, such as an instrument `Labware`, also has `actuatable_attributes`, `performable_operations`, and
   `readable_types`. These are informational. Reconstruction ignores them and takes the capabilities
   from the product that the name resolves to.
 

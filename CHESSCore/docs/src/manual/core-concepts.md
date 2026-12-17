@@ -47,11 +47,12 @@ Locations come in three structural types.
 
 - **[`GenericLocation`](@ref)**: a container with mutable, unordered membership. Children can be
   added and removed freely, subject to the rules in [Movement & Occupancy](movement.md). Examples
-  are rooms, benches, shelves, freezers, and incubators.
+  are labs, rooms, benches and shelves.
 - **[`Labware`](@ref)**: a fixed set of slots, built once from its product and never
   restructured afterward. Adding or removing a slot throws `FixedMembershipError`. The labware as a
   whole can still be moved; only its internal slots are fixed. Examples are microwell plates,
-  bottles, and tube racks.
+  bottles, tube racks, and the instruments with slots, such as the incubators and freezers of
+  `CHESSLibrary`.
 - **[`Well`](@ref)**: a terminal leaf that never has children. A well is permanently fused to its
   labware and cannot be relocated on its own. A well is also the only place material is stored;
   see [Stocks & Chemistry](stocks.md). Labware and generic locations never hold reagents.

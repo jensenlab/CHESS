@@ -68,9 +68,18 @@ atoms. The description is one of three kinds:
 - the marker `opaque`, for a species whose atoms are intentionally not described (see
   [Opaque reagents](#Opaque-reagents)).
 
-CHESS registers common ions such as Na⁺, Cl⁻, and Ca²⁺ from the data files of `CHESSLibrary` (see
-[Registering Lab Constants](registering-lab-constants.md)). [`@species`](@ref) registers a new species
-from a label, a name, a charge, and a formula:
+A library defines a species with a data file, such as `species/Na⁺.toml`:
+
+```toml
+display_name = "Na+"
+charge = 1
+formula = "Na"
+pubchemid = 923
+```
+
+`CHESSLibrary` defines common ions such as Na⁺, Cl⁻, and Ca²⁺ this way (see
+[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files)). In a script or a
+test, [`@species`](@ref) registers a new species from a label, a name, a charge, and a formula:
 
 ```jldoctest reagents
 julia> @species Li⁺ "Li+" 1 "Li"
@@ -124,12 +133,13 @@ species has no stored weight that could disagree with it.
 
 ## Reagent types
 
-`Reagent` is an abstract type with three concrete subtypes, `Solid`, `Liquid`, and `Gas`, which
-share three fields: `name`, `molecular_weight`, and `density`. A solid is dosed by mass or amount and a
+`Reagent` is an abstract type with four concrete subtypes. [`Solid`](@ref), [`Liquid`](@ref), and `Gas`
+share three fields: `name`, `molecular_weight`, and `density`. [`DNA`](@ref) has its own fields (see
+[DNA](#DNA)). A solid is dosed by mass or amount and a
 liquid by volume. A liquid can also be dosed by mass or amount: either is converted to a volume with the
 liquid's density, and an unknown density is an error. A reagent has no PubChem ID of its own, because PubChem identifies compounds. The
 ID belongs to the species a reagent is made of, and [`pubchemid`](@ref) of a reagent made of one species
-returns that species' ID. CHESS already includes a starter set of reagents, which [`@rgt_str`](@ref)
+returns that species' ID. CHESS already includes reagents from `CHESSLibrary`, which [`@rgt_str`](@ref)
 recalls by name:
 
 ```jldoctest reagents
@@ -146,9 +156,73 @@ julia> pubchemid(rgt"water")
 962
 ```
 
+## DNA
+
+[`DNA`](@ref) is DNA held in a container: a plasmid preparation, a PCR product, genomic DNA or a pooled
+library. It is not defined in a library. A script or an import creates it where the DNA is made or received,
+and CHESSDatabase stores it. A DNA is identified by its name. Its `sequence`, `length`, `topology`
+(`:linear` or `:circular`), `strandedness` (`:single` or `:double`), `molecular_weight` and `notes` are
+optional. Without an entered molecular weight, the weight is calculated from the sequence, topology and
+strandedness, or from the length and strandedness.
+
+DNA is a solid component of a stock. It is dosed by mass, not by volume:
+
+```jldoctest reagents
+julia> plasmid = DNA("pEX2"; length=4000, topology=:circular, strandedness=:double)
+pEX2
+
+julia> molecular_weight(plasmid)
+2.4716e6 g mol⁻¹
+
+julia> 250u"ng" * plasmid + 1u"mL" * rgt"water"
+1.00 mL Solution (2 reagent(s))
+ Solids  Name  Amount  Concentration
+─────────────────────────────────────
+ pEX2    pEX2  250 ng    250 ng mL⁻¹
+
+ Liquids  Name   Amount   Concentration
+────────────────────────────────────────
+ water    water  1.00 mL          100 %
+```
+
+Tables and data frames write a DNA with the prefix `dna:`, such as a column named `dna:pEX2`. A name with that
+prefix is read back as a DNA with only its name. A [`Construct`](@ref) is a different thing: it describes what
+a [`Strain`](@ref) carries.
+
 ## Defining a reagent
 
-[`@reagent`](@ref) registers a new reagent from a label, a name, a type, a description of its
+A library defines a reagent with a data file. The file name is the label of the constant, so
+`reagents/boric_acid.toml` defines `boric_acid`:
+
+```toml
+display_name = "Boric Acid"
+phase = "solid"
+density = "1.435 g/mL"
+
+[composition]
+formula = "BH3O3"
+pubchemid = 7628
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "B0252"
+```
+
+A reagent that dissolves into several species lists them in place of the formula, as sodium chloride does:
+
+```toml
+display_name = "Sodium Chloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+```
+
+[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files) describes every key.
+In a script or a test, [`@reagent`](@ref) registers a new reagent from a label, a name, a type, a description of its
 chemistry, a density, and the PubChem ID of the species it is made of. The chemistry argument says
 what the reagent is made of. An
 elemental formula string registers the reagent as a single neutral species with that formula, and
@@ -194,7 +268,9 @@ only what stays true across purchases. Price, quantity, received date, lot, and 
 purchase or a bottle and are not recorded. A stated purity is information only: the reagent is the pure
 composition, and nothing reads the grade.
 
-[`@reagent_product`](@ref) registers a product of a reagent, and [`reagent_products`](@ref) returns the
+A library lists products as `[[product]]` tables in the reagent file, as above, or adds them to a reagent of
+another library (see [Products added by a library](registering-lab-constants.md#Products-added-by-a-library)).
+In a script or a test, [`@reagent_product`](@ref) registers a product of a reagent, and [`reagent_products`](@ref) returns the
 products registered for it:
 
 ```jldoctest reagents
@@ -317,7 +393,7 @@ pure species.
 
 [`set_dissolution!`](@ref) registers the dissolution of a reagent that is already defined. The
 dissolutions are held in [`dissolutions`](@ref), keyed by the reagent itself and not by its type,
-because every reagent is a value of one of three types and the type cannot tell two solids apart.
+because every reagent is a value of a few types and the type cannot tell two solids apart.
 A reagent is neutral, so the charges of its products, weighted by their coefficients, must sum to
 zero:
 

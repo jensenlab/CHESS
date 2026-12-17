@@ -8,7 +8,8 @@ Using Pourfecto takes five steps:
 4. Run the planning and scheduling algorithm to create a solved [`Pourcast`](@ref).
 5. Compile and inspect the `Pourcast`.
 
-The example on this page is complete and runs as written. It mixes water and ethanol into three wells
+The example on this page is complete and runs as written in the environment that
+[Installation](index.md#Installation) sets up. It mixes water and ethanol into three wells
 of a plate. It uses the free SCIP solver. The default solver, Gurobi, needs a license, and
 [Choosing a solver](@ref pourfecto_choosing_a_solver) describes the options. The
 [Checkerboard Assay](@ref) example in the Examples section is a larger, runnable workflow.
@@ -95,19 +96,20 @@ With an output directory, `pourfecto` creates this file structure:
 ```
 <output_directory>/
 ├── pourcast.json
+├── compile_total.csv
 ├── target_plate_images/
-│   ├── <plate name 1>.png
+│   ├── <plate name 1>.svg
 │   └── ...
 ├── <Configuration 1>/
 │   ├── <protocol 1>/
-│   │   ├── loading_instructions.png
+│   │   ├── loading_instructions.svg
 │   │   ├── loading_table.csv
 │   │   └── instrument files ...
 │   ├── <protocol 2>/ ...
 │   └── ...
 ├── <Configuration 2>/
 │   ├── <protocol 1>/
-│   │   ├── loading_instructions.png
+│   │   ├── loading_instructions.svg
 │   │   ├── loading_table.csv
 │   │   └── instrument files ...
 │   └── ...
@@ -115,6 +117,8 @@ With an output directory, `pourfecto` creates this file structure:
 ```
 
 - `pourcast.json` is the saved `Pourcast`.
+- `compile_total.csv` counts the instrument, protocol, source labware, target labware and transfer
+  volume of each compiled protocol.
 - `target_plate_images/` holds a heatmap of the planned final volume of each well in each target
   plate, which helps to verify the solution visually.
 - Each `<Configuration>/` folder holds the instrument files for one configuration. Each subfolder is

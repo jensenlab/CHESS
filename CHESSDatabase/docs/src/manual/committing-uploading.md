@@ -28,8 +28,9 @@ julia> CHESSCore.location_id(room)
 ```
 
 [`commit_location!(loc)`](@ref) commits a location that was already built with `build_location`.
-It returns a new committed `Location` and leaves `loc` unchanged, because `location_id`, `name`,
-and `kind` are immutable fields of every `Location` subtype:
+It returns a new committed `Location` and leaves `loc` unchanged, because `location_id` is an
+immutable field of every `Location` subtype. The name can be changed later (see
+[Renaming](ledger.md#Renaming)):
 
 ```jldoctest committing
 julia> eph_root = build_location("merge test room");
@@ -74,6 +75,8 @@ writes that operation to the database:
 |---|---|
 | `move_into!` | `upload_movement` |
 | `transfer!` | `upload_transfer` |
+| `discard!` | `upload_discard` |
+| `remove_from_parent!` | `upload_remove_from_parent` |
 | `set_attribute!` | `upload_environment_attribute` |
 | `record_read!` | `upload_read` |
 | `lock!`, `unlock!`, `toggle_lock!` | `upload_lock` |
@@ -81,6 +84,7 @@ writes that operation to the database:
 | `rename!` | `upload_rename` |
 | `assign_barcode!` | `update_barcode` |
 | `observe!` | `upload_observation` |
+| `void!` | `upload_void` (see [Voiding an entry](ledger.md#Voiding-an-entry)) |
 
 ## Amending history
 

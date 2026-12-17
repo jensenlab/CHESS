@@ -69,9 +69,9 @@ with the relevant cache masked out by setting `max_cache` to just before it. Any
 impossible state that the edit created, such as a negative stock or an overfilled well, then
 surfaces as an error instead of persisting.
 
-`cache_repair(ledger_id)` determines the kind of operation that was edited, using
-`isa_transfer`, `isa_movement`, `isa_environment_attribute`, `isa_lock`, and `isa_activity`, and
-repairs the matching cache. It finds every cache reachable from the edited sequence point onward
+`cache_repair(ledger_id)` determines the classes of operation in the edited entry (transfer, discard,
+movement, attribute, lock, activity, or observation) and repairs the matching caches. A void repairs the
+caches of the operation that it voids. Renames, reads, and instrument settings have no cache. It finds every cache reachable from the edited sequence point onward
 and recomputes each value with that cache masked out (`max_cache = cache_seq_id - 1`). If the
 recomputed value differs from the stale cache, or the history behind the cache has since been
 amended, it writes a new cache row that supersedes the old one from that point forward. The old row

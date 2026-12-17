@@ -418,7 +418,7 @@ render_protocol(p; progress = step_progress(protocol_id))
 A step type supplies its template as a `render_step` method, or as the `render` keyword of
 `FunctionStepType`: a function of the step, its parsed parameters and a `RenderContext`, returning a
 `RenderedStep` (a sentence and optional detail lines). `render_loc`, `render_quantity` and `render_code` format
-the parts. All 27 version 1 types have a template. A type without one is rendered generically as
+the parts. All 28 version 1 types have a template. A type without one is rendered generically as
 `type (version n): name = value, ...`. `has_render_template` tells whether a type has its own, and
 `render_protocol(p; strict = true)` throws for a type that does not, so a package can require templates.
 

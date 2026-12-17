@@ -62,11 +62,13 @@ cause:
 ### Detailed and generic messages
 
 Assigning a conflict to specific constraints needs an optimizer that supports conflict (IIS)
-analysis. Gurobi and HiGHS support it, and SCIP does not. Without conflict analysis,
+analysis. Gurobi and HiGHS support it, and SCIP does not. HiGHS does not support the constraints that
+`enforce_minimum_shot=true` adds (see [Choosing a solver](@ref pourfecto_choosing_a_solver)). Without conflict analysis,
 `InfeasibleSolveError` still identifies the priority level or scheduling stage at which the solve
 failed, but `causes` is empty and the message gives a generic hint to check the targets, sources,
-and pinned wells. `optimizer=Gurobi.Optimizer` or `optimizer=HiGHS.Optimizer` produces a detailed
-breakdown of the same problem.
+and pinned wells. `optimizer=Gurobi.Optimizer` produces a detailed
+breakdown of the same problem. `optimizer=HiGHS.Optimizer` does so only for problems without minimum-shot
+constraints.
 
 ### Scheduling-stage infeasibility
 
@@ -105,7 +107,7 @@ pourfecto([reservoir, source_plate], [target_plate], [configurations["plate_mast
     allow_in_place=true, priority=PriorityDict("NaOH"=>UInt(0)), enforce_minimum_shot=true)
 ```
 
-This raises an `InfeasibleSolveError` with the message:
+With the default Gurobi optimizer, this raises an `InfeasibleSolveError` with the message:
 
 ```text
 the problem is infeasible at priority level 0. The following constraints cannot be satisfied together:

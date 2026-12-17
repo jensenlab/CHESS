@@ -37,15 +37,10 @@ The slotting functions on this page find that assignment.
 
 ## The compile pipeline
 
-```
-pourfecto(...) solves a Pourcast
-  -> compile(directory, pourcast)
-       -> per Configuration: slotting_requirements determines which source/target labware
-          pairs must be co-slotted
-       -> packing_method (default packing_greedy) produces one or more SlottingDict layouts
-       -> for each layout: write_instrument_files(protocol_directory, design, sources, targets,
-          config, slotting; kwargs...)
-```
+["The compiler pipeline"](@ref pourfecto_new_instrument) on the
+[Defining a New Instrument](@ref pourfecto_new_instrument) page shows the steps of `compile`, from a solved
+`Pourcast` to the instrument files. This page describes the slotting step, the built-in instruments and how to
+read the results.
 
 For each `Configuration` in the `Pourcast`, `compile` first determines which source and target
 labware pairs must be on the deck at the same time. A pair matters only if the solved plan transfers
@@ -53,11 +48,6 @@ a nonzero volume between them on that configuration. A deck has a limited number
 every pair can share one layout. `compile` calls a `packing_method`, which is
 [`packing_greedy`](@ref) by default, to split the pairs across one or more layouts. Each layout
 becomes its own protocol folder.
-
-["The compiler pipeline"](@ref pourfecto_new_instrument) on the
-[Defining a New Instrument](@ref pourfecto_new_instrument) page describes the same pipeline for
-instrument authors who override `write_instrument_files` or `packing_greedy`. This page describes
-the built-in instruments and how to read the results.
 
 ## Slotting layouts
 
@@ -157,7 +147,7 @@ remainder can share a batch with other destinations.
 
 One slot on the Nimbus deck, `TubeRack50ML_WellNames_0006` slot 5, is reserved for a Conical50 tube that
 holds liquid waste. It is the slot nearest the tip rack and waste area. The reservation is a fixture
-of the physical deck, not a per-protocol choice: the `reserved` table of the `nimbus` entry in the
+of the physical deck, not a per-protocol choice: the `reserved` table of the `nimbus_default` entry in the
 lab's `pourfecto_settings/` names it, and `reserved(config)` lists it. `slotting_greedy` places every
 reserved fixture of any configuration in its slot on every compile, whether or not the protocol uses
 `insert_blowouts`, and excludes the slot from ordinary source and target slotting. The other 35 of the 36

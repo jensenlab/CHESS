@@ -21,7 +21,8 @@ the volume that the transfers predict.
 - `observe!(child, parent)` states that a child is in a parent, or nowhere when the parent is
   `nothing`. This moves the child like `move_into!` and ignores a lock on the child. Occupancy rules
   still apply.
-- `observe!(location, facet, value)` states a scalar fact. The facet is `:locked` or `:active`.
+- `observe!(location, facet, value)` states a scalar fact. The facet is `:locked`, `:active` or, for a well,
+  `:sterile` (see [Sterility](sterility.md)).
 - `observe!(labware, lot)` states the [`Lot`](@ref) that a labware was received as. See
   [Receiving labware as a lot](#Receiving-labware-as-a-lot).
 
@@ -69,13 +70,21 @@ its product, the manufacturer's lot number, and optionally the global trade item
 the barcode, the quantity purchased, what that quantity cost, the arrival date, and notes. A reagent bottle is a labware, so a
 new bottle is received with three observations: its barcode, its contents, and its lot.
 
-```julia
-bottle = generate_location(Bottle1L, "HCl 37%")
-assign_barcode!(Barcode("010406183773616210MKCS9055240258148-2.5L422null"), bottle)
-observe(bottle[1, 1], rgt"HCl", 2.5u"L")
-observe(bottle, Lot("Sigma-Aldrich", "258148", "MKCS9055";
-                    gtin = "04061837736162", quantity = 2.5u"L", cost = 61.5,
-                    received = Date(2026, 10, 14), expires = Date(2028, 10, 14)))
+```jldoctest observations
+julia> using Dates
+
+julia> bottle = generate_location(loc"Bottle1L", "HCl 37%");
+
+julia> assign_barcode!(Barcode("010406183773616210MKCS9055240258148-2.5L422null"), bottle);
+
+julia> observe(bottle[1, 1], rgt"HCl", 500u"mL");
+
+julia> observe(bottle, Lot("Sigma-Aldrich", "258148", "MKCS9055";
+                           gtin = "04061837736162", quantity = 500u"mL", cost = 61.5,
+                           received = Date(2026, 10, 14), expires = Date(2028, 10, 14)));
+
+julia> lot(bottle).lot
+"MKCS9055"
 ```
 
 A lot is provenance. The quantity is the amount purchased and does not change, while the contents of
@@ -165,7 +174,7 @@ julia> observation_discrepancies([a2])
  Row │ LedgerID  SequenceID  LocationID  Facet      Key    Predicted  Observed
      │ Int64     Int64       Int64       String     Any    Any        Any
 ─────┼─────────────────────────────────────────────────────────────────────────
-   1 │        4           4          10  component  water  50.0 μL    45.0 μL
+   1 │        6           6          10  component  water  50.0 μL    45.0 μL
 ```
 
 ## Older databases

@@ -26,7 +26,7 @@ julia> move_into!(incubator, plate)
 ## Defining new attribute kinds
 
 A location's environment is made up of attribute kinds, registered with the [`@attribute`](@ref)
-macro. Like location kinds, each is a named constant plus a registry entry, recalled by name.
+macro. Each is a named constant plus a registry entry, recalled by name.
 CHESS already includes common kinds such as `Temperature` and `Humidity`, so this example defines a
 new one:
 

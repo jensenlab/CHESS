@@ -5,59 +5,29 @@ DocTestSetup = :(using CHESS)
 DocTestFilters = [r"and by [^.]*?\.? Registered" => s"and by Main. Registered"]
 ```
 
-Five macros register lab constants: [`@attribute`](@ref), `@read`, [`@species`](@ref), [`@reagent`](@ref), and
-[`@stock`](@ref). Organisms are not registered by a macro: they are data files (see
-[Organism data files](#Organism-data-files)). Each macro defines a constant in the calling module and records it in a registry so
-that it can be found by name. The pattern follows
-[Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units and dimensions
-with `@unit` and `@dimension` and recalls them with `u"..."`. This page describes the shared
-machinery using a small lab module:
+Lab constants are defined as data files, one TOML file per entry, in the `library/` directory of a Julia
+package. `CHESSLibrary` is the public library, and its species, reagents, stock recipes, taxa, labware and
+instruments are all data files. Attributes and reads are the exception: a library registers them with
+[`@attribute`](@ref) and `@read` in its source. [`@species`](@ref), [`@reagent`](@ref),
+[`@reagent_product`](@ref) and [`@stock`](@ref) define the same kinds of constant in Julia code, for scripts
+and tests.
 
-```jldoctest registering
-julia> module MyLab
-       using CHESS
-       @attribute Turbidity u"percent"
-       @reagent ethanol "ethanol" Liquid 46.07u"g/mol" 0.789u"g/mL" 702
-       end;
+| Constant | In a library | In a script or test | Recalled with |
+|---|---|---|---|
+| Species | `library/species/` | [`@species`](@ref) | `spc"..."` |
+| Reagent | `library/reagents/` | [`@reagent`](@ref) | `rgt"..."` |
+| Stock recipe | `library/recipes/` (see [Stocks](stocks.md)) | [`@stock`](@ref) | `stock"..."` |
+| Organism | `library/taxa/`, `library/strains/`, `library/constructs/` | data files only | `org"..."` |
+| Labware and instruments | product files (see [Products](core-concepts.md#Products)) | data files only | `loc"..."` |
+| Attribute, read | `@attribute`, `@read` in the package source | the same macros | `attr"..."`, `read"..."` |
 
-julia> CHESSCore.register_lab(MyLab);
-```
-
-## Per-module registries and the central merge
-
-Each registration macro keeps a private dictionary scoped to the module that calls it. For
-example, `@attribute` stores every attribute kind it defines in a dictionary kept in hidden storage
-that user code cannot reference by accident. The central `attribute_kinds` registry of `CHESSCore`
-is a dictionary of the same kind, scoped to `CHESSCore`. Labware, instruments, and heads are not
-registered by macros; they are product entries described in [Products](core-concepts.md).
-
-[`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
-`CHESSCore.labmodules` and, unless `lab_module` is `CHESSCore`, merges the module's registries into
-the central ones: `chemprops`, `dissolutions`, `attribute_kinds`, `read_kinds`, and
-`stock_recipes`. It then loads the module's data files. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
-module can therefore be developed and tested alone, because its own dictionary works before
-`register_lab` is called, and is merged into the shared namespace once, typically from the module's
-`__init__`.
-
-## Duplicate registration
-
-A name may be defined more than once only with the same definition. A differing definition is an error that
-names both origins, whether the two come from data files or from [`@attribute`](@ref), [`@read`](@ref) and
-[`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
-unit fails:
-
-```jldoctest registering
-julia> @attribute Turbidity u"OD"
-ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. Registered entries are never edited in place; give the changed entry a new name.
-```
-
-Within one session, [`@reagent`](@ref) and [`@species`](@ref) have no such check when a name is registered
-again. A conflict between two lab modules is still found by `register_lab`.
+DNA needs no entry in a library (see [DNA](reagents-species.md#DNA)).
 
 ## Libraries
 
-A library is a Julia package that holds mostly data files. `CHESSLibrary` is the public library, and a lab keeps
-its own data in a package that depends on it, so that loading the lab package loads both:
+A library is a Julia package that holds mostly data files. A lab keeps its own data in a package that depends on
+`CHESSLibrary`, so that loading the lab package loads both. `@library_data` declares the product and organism
+directories, and `@define_chemistry` defines a constant for every species, reagent and recipe file:
 
 ```julia
 module MyLabLibrary
@@ -82,61 +52,6 @@ reads an older format refuses to load it.
 
 [`check_library`](@ref) validates a loaded library before a release. It checks that the library refers only to
 itself and to its declared dependencies, and that no name of an earlier release has been removed or used again.
-
-## Namespaces
-
-A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the five macros exports the names it defines. The constant
-exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
-paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
-`@rgt_str`, `@org_str`, and `@stock_str`.
-
-## How the string macros resolve a name
-
-All string macros use the same lookup:
-
-1. Search the lab modules visible to the caller. When the code runs, this list is built from
-   `CHESSCore.labmodules`, keeping only modules that the calling module has itself loaded.
-   Registering a lab module globally is not enough on its own.
-2. If nothing matches, try charge-symbol candidates, in which ASCII `+` and `-` are converted to
-   Unicode superscripts (see [Reagents & Species](reagents-species.md)).
-3. If the name exists in a globally registered lab module that is not visible to the caller, an
-   error names the module that must be loaded:
-
-   ```jldoctest registering
-   julia> module OtherModule
-          using CHESS
-          turbidity() = attr"Turbidity"
-          end
-   ERROR: LoadError: ArgumentError: Symbol `Turbidity` was found in the globally registered lab module MyLab
-   but was not in the provided list of lab modules CHESSCore, CHESSLibrary.
-
-   (Consider `using MyLab` in your module?)
-   ```
-4. If the name does not exist anywhere, a typo-tolerant "did you mean" search runs against the
-   visible modules.
-
-If a name resolves in more than one visible module, the last registered one wins, and a warning is
-logged if the values differ.
-
-## Browsing registered constants
-
-[`registry_summary`](@ref) collects every registered constant into one `NamedTuple`, keyed by
-category. It is the fastest way to see what a lab module such as `CHESSLibrary` defines:
-
-```jldoctest registering
-julia> registry_summary([CHESSCore, MyLab]).reagents
-1-element Vector{NamedTuple}:
- (module_ = MyLab, name = :ethanol, type = Liquid, molecular_weight = 46.07 g mol⁻¹, density = 0.789 g mL⁻¹, pubchemid = 702, products = ReagentProduct[])
-```
-
-With no arguments, `registry_summary()` covers every lab module registered globally. Unlike the
-string macros, it is not limited to modules visible to the caller. The `organisms`, `locations`,
-`attributes`, and `reads` entries come from the central registries. An `organisms` row holds the name,
-display name, taxon, scientific name, parent and aliases of a registered strain. The `reagents`, `species`,
-and `stocks` entries are found by scanning each module's names and filtering by type, because
-reagents and species have no central registry and `stock_recipes` holds only stocks registered
-with `@stock`.
 
 ## Reagent and species data files
 
@@ -304,3 +219,106 @@ in the same format as the sources of other library data. The names and value typ
 
 To register an organism, add a file to the directory and rebuild the module; there is no code to edit. The fields of
 each entry type are described under `StrainEntry`, `Taxon` and `Construct`.
+
+## Constants defined in code
+
+The macros define a constant in the calling module and record it in a registry so that it can be found by
+name. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
+and dimensions with `@unit` and `@dimension` and recalls them with `u"..."`. The examples below use a small lab
+module:
+
+```jldoctest registering
+julia> module MyLab
+       using CHESS
+       @attribute Turbidity u"percent"
+       @reagent ethanol "ethanol" Liquid 46.07u"g/mol" 0.789u"g/mL" 702
+       end;
+
+julia> CHESSCore.register_lab(MyLab);
+```
+
+### Per-module registries and the central merge
+
+Each registration macro keeps a private dictionary scoped to the module that calls it. For
+example, `@attribute` stores every attribute kind it defines in a dictionary kept in hidden storage
+that user code cannot reference by accident. The central `attribute_kinds` registry of `CHESSCore`
+is a dictionary of the same kind, scoped to `CHESSCore`. Labware, instruments, and heads are not
+registered by macros; they are product entries described in [Products](core-concepts.md#Products).
+
+[`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
+`CHESSCore.labmodules` and, unless `lab_module` is `CHESSCore`, merges the module's registries into
+the central ones: `chemprops`, `dissolutions`, reagent products, `attribute_kinds`,
+`read_kinds`, and `stock_recipes`. It then loads the module's data files. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
+module can therefore be developed and tested alone, because its own dictionary works before
+`register_lab` is called, and is merged into the shared namespace once, typically from the module's
+`__init__`.
+
+### Duplicate registration
+
+A name may be defined more than once only with the same definition. A differing definition is an error that
+names both origins, whether the two come from data files or from [`@attribute`](@ref), [`@read`](@ref) and
+[`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
+unit fails:
+
+```jldoctest registering
+julia> @attribute Turbidity u"OD"
+ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. Registered entries are never edited in place; give the changed entry a new name.
+```
+
+Within one session, [`@reagent`](@ref) and [`@species`](@ref) have no such check when a name is registered
+again. A conflict between two lab modules is still found by `register_lab`.
+
+### Namespaces
+
+A lab module can register hundreds of constants, and loading it should not add all of them to the
+namespace of the loading code. None of the five macros exports the names it defines. The constant
+exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
+paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
+`@rgt_str`, `@org_str`, and `@stock_str`.
+
+### How the string macros resolve a name
+
+All string macros use the same lookup:
+
+1. Search the lab modules visible to the caller. When the code runs, this list is built from
+   `CHESSCore.labmodules`, keeping only modules that the calling module has itself loaded.
+   Registering a lab module globally is not enough on its own.
+2. If nothing matches, try charge-symbol candidates, in which ASCII `+` and `-` are converted to
+   Unicode superscripts (see [Reagents & Species](reagents-species.md)).
+3. If the name exists in a globally registered lab module that is not visible to the caller, an
+   error names the module that must be loaded:
+
+   ```jldoctest registering
+   julia> module OtherModule
+          using CHESS
+          turbidity() = attr"Turbidity"
+          end
+   ERROR: LoadError: ArgumentError: Symbol `Turbidity` was found in the globally registered lab module MyLab
+   but was not in the provided list of lab modules CHESSCore, CHESSLibrary.
+
+   (Consider `using MyLab` in your module?)
+   ```
+4. If the name does not exist anywhere, a typo-tolerant "did you mean" search runs against the
+   visible modules.
+
+If a name resolves in more than one visible module, the last registered one wins, and a warning is
+logged if the values differ.
+
+### Browsing registered constants
+
+[`registry_summary`](@ref) collects every registered constant into one `NamedTuple`, keyed by
+category. It is the fastest way to see what a lab module such as `CHESSLibrary` defines:
+
+```jldoctest registering
+julia> registry_summary([CHESSCore, MyLab]).reagents
+1-element Vector{NamedTuple}:
+ (module_ = MyLab, name = :ethanol, type = Liquid, molecular_weight = 46.07 g mol⁻¹, density = 0.789 g mL⁻¹, pubchemid = 702, products = ReagentProduct[])
+```
+
+With no arguments, `registry_summary()` covers every lab module registered globally. Unlike the
+string macros, it is not limited to modules visible to the caller. The `organisms`, `locations`,
+`attributes`, and `reads` entries come from the central registries. An `organisms` row holds the name,
+display name, taxon, scientific name, parent and aliases of a registered strain. The `reagents`, `species`,
+and `stocks` entries are found by scanning each module's names and filtering by type, because
+reagents and species have no central registry. The `stocks` entries therefore include recipes from data
+files, stocks from `@stock`, and any other `Stock` constant of a module.

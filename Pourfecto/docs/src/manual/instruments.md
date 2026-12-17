@@ -262,7 +262,7 @@ load.
 ## [Testing an instrument](@id pourfecto_testing_instruments)
 
 `PourfectoCore.TestUtils` is a submodule of reusable conformance checks. The test suite of Pourfecto runs
-the same checks on its seven built-in instruments. `using PourfectoCore.TestUtils` loads them in another
+the same checks on built-in instruments. `using PourfectoCore.TestUtils` loads them in another
 test suite.
 
 **Tier 1** needs no solver and is safe for any CI:
@@ -287,7 +287,8 @@ test_pourcast_compilation("My Instrument Compilation", pc)
 It compiles the solved `Pourcast` into a temporary directory and checks that the expected output
 structure exists. This verifies that `write_instrument_files` produces files, which the mask and
 deck checks do not. The test does not run a solver itself, so one must already be configured. SCIP is
-a Pourfecto dependency and works as a free default. [Choosing a solver](@ref pourfecto_choosing_a_solver)
+a free solver that works here. It is a dependency of `PourfectoCore`, and `using SCIP` also needs it in the active
+environment (see [Installation](../index.md#Installation)). [Choosing a solver](@ref pourfecto_choosing_a_solver)
 compares SCIP, HiGHS, and Gurobi.
 
 ```@docs

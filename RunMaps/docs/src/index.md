@@ -1,6 +1,6 @@
 # RunMaps
 
-`RunMaps` represents and schedules linked runs, controls, and duplicates.
+`RunMaps` represents linked runs, controls, and duplicates.
 
 RunMaps is a package of the CHESS repository and is installed with it, as the [CHESS installation instructions](@extref CHESS `Installation`) describe.
 

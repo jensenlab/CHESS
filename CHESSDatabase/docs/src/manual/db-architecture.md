@@ -111,11 +111,18 @@ every `set_attribute!` call.
 
 ## Operations
 
-Every mutating `CHESSCore` operation has a matching append-only table: `Transfers`, `Movements`,
-`Reads`, `Locks`, `Activity`, and `InstrumentSettings`. Each has a `LedgerID`, which places the row
-in the history, and an `InstrumentID` and `InstrumentTime`, which record the instrument that
-performed the operation, if any. The `InstrumentID` columns are indexed. See
-[Instrument Interfaces](instrument-interfaces.md).
+Every mutating `CHESSCore` operation has a matching append-only table: `Transfers`, `Discards`, `Movements`,
+`Reads`, `Locks`, `Activity`, `InstrumentSettings`, and `Names` (renames). Observations are kept in
+`ObservedComponents`, `ObservedAttributes`, `ObservedParents`, `ObservedLocks`, `ObservedActivity`,
+`ObservedSterility`, and `ObservedLots`. `Voids` records withdrawn entries (see [The Ledger](ledger.md)).
+Each of these rows has a `LedgerID`, which places it in the history. `Transfers`, `Discards`, `Movements`,
+`Reads`, `InstrumentSettings`, and `Voids` also have an `InstrumentID` and `InstrumentTime`, which record the
+instrument that performed the operation, if any. `Locks`, `Activity`, and `Names` do not. The `InstrumentID`
+columns are indexed. See [Instrument Interfaces](instrument-interfaces.md).
+
+A [`DNA`](@extref CHESSCore :jl:type:`CHESSCore.DNA`) is stored when it is first used: a row in `Components`,
+a row in `Reagents` with the type `DNA`, and a snapshot of its definition. [`get_dna`](@ref) reads it back by
+name, and [`upload_component`](@ref CHESSDatabase.upload_component) corrects it.
 
 ## Caching
 

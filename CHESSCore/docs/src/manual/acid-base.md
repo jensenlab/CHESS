@@ -36,7 +36,18 @@ AcidBaseSystem(Species[AspartateCation, L-aspartic acid, AspartateAnion, Asparta
 
 ## Registering one
 
-[`set_acid_base_system!`](@ref) registers a system for a [`Reagent`](@ref), and
+A library declares a system in the `[acid_base]` group of a reagent file. `species` lists the species from
+fully protonated to fully deprotonated, `pka` gives the pKa of each step, and `"@identity"` stands for the
+single species of the reagent itself. This is the group of `CHESSLibrary`'s acetic acid:
+
+```toml
+# library/reagents/acetic_acid.toml
+[acid_base]
+species = ["@identity", "OAc⁻"]
+pka = [4.76]
+```
+
+In a script or a test, [`set_acid_base_system!`](@ref) registers a system for a [`Reagent`](@ref), and
 [`acid_base_system`](@ref) looks it up. The systems are held in [`acid_base_systems`](@ref), keyed
 by the reagent, like the dissolutions. The lookup returns `nothing` for a reagent with no
 registered weak acid or base, which is the default. This registry is independent of a reagent's
@@ -154,7 +165,7 @@ julia> round(pH(acetate; water_correction=true); digits=3)
 The Davies equation corrects for ionic strength with the charge of an ion alone. For an ion with
 published parameters, [`set_ion_parameters!`](@ref) registers the ion-size parameter `å` in Ångströms
 and the empirical parameter `b` of the Truesdell-Jones equation. The parameters are held in
-[`ion_parameters`](@ref), keyed by the chemical. An ion without parameters uses the Davies equation.
+[`ion_parameters`](@ref), keyed by the [`Species`](@ref). An ion without parameters uses the Davies equation.
 `CHESSLibrary` registers parameters for common inorganic ions:
 
 ```jldoctest acid_base

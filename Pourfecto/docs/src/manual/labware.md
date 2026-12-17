@@ -177,7 +177,7 @@ water_stock = 1u"mL" * string_to_component("water", Liquid)
 add_stock!(plate, water_stock, 1, 1)  # adds stock to row 1, column 1; well A1
 ```
 
-CHESSCore's [Locations](@extref CHESSCore :doc:`manual/core-concepts`) page describes location kinds, wells, and `deposit!`, which `add_stock!` uses.
+CHESSCore's [Locations](@extref CHESSCore :doc:`manual/core-concepts`) page describes location types, products, wells, and `deposit!`, which `add_stock!` uses.
 
 !!! note
     Some Pourfecto examples set `.stock` directly, as in `wells(plate)[row, col].stock = ...`, or add to it, as in `well.stock += ...`, instead of calling `add_stock!` or `deposit!`. This shortcut skips the well-capacity check of `deposit!`. It is appropriate when building a target composition that is known to fit. Use `deposit!` for labware whose existing contents are not known.

@@ -36,8 +36,7 @@ upload(transfer!, powder, bottle, 5u"g"; aseptic=false)               # bottle a
 observe(bottle, :sterile, true)                                       # filtered: sterile again
 ```
 
-`encumber(protocol, transfer!, ...; aseptic=false)` records the flag on the planned transfer. Planned
-sterility observations are not supported.
+`encumber(protocol, transfer!, ...; aseptic=false)` records the flag on the planned transfer.
 
 ## Reconstruction
 

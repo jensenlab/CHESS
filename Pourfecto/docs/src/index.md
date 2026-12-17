@@ -4,7 +4,7 @@
 CurrentModule = PourfectoCore
 ```
 
-[Pourfecto.jl](https://github.com/jensenlab/Pourfecto) is a julia package for generating automated liquid-handling workflows by turning experimental goals into executable liquid-handling protocols. It separates protocol design into two stages: planning, which determines how available reagents should be combined to produce the desired target solutions, and scheduling, which decides how those transfers should be carried out on specific liquid-handling instruments. Pourfecto accounts for reagent availability, stock quantities, target compositions, labware constraints, instrument capabilities, deck space, and allowable transfer volumes to produce optimized workflows.
+[Pourfecto.jl](https://github.com/jensenlab/CHESS) is a julia package for generating automated liquid-handling workflows by turning experimental goals into executable liquid-handling protocols. It separates protocol design into two stages: planning, which determines how available reagents should be combined to produce the desired target solutions, and scheduling, which decides how those transfers should be carried out on specific liquid-handling instruments. Pourfecto accounts for reagent availability, stock quantities, target compositions, labware constraints, instrument capabilities, deck space, and allowable transfer volumes to produce optimized workflows.
 
 Pourfecto builds directly on [CHESSCore](@extref CHESSCore :doc:`index`)'s reagent, stock, and labware/location model — see the [CHESSCore documentation](@extref CHESSCore :doc:`index`) for the underlying data model this package plans and schedules over.
 
@@ -19,13 +19,25 @@ Pourfecto builds directly on [CHESSCore](@extref CHESSCore :doc:`index`)'s reage
 
 ## Installation
 
-Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](@extref CHESS `Installation`), then, in the clone, start Julia with the Pourfecto environment:
+Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository. Follow the
+[CHESS installation instructions](@extref CHESS `Installation`) to clone it. The examples on this site also
+use packages that the `Pourfecto` environment does not load, such as `DataFrames`, `SCIP` and `CHESSCore`. Set
+up an environment that has them by starting Julia in the clone:
 
 ```bash
-julia --project=Pourfecto
+julia --project=@pourfecto
 ```
 
-and load the package:
+and running, once:
+
+```julia
+using Pkg
+Pkg.develop([PackageSpec(path = p) for p in ["CHESSCore", "CHESSRendering", "PourfectoCore", "PourfectoLibrary", "Pourfecto"]])
+Pkg.add(["DataFrames", "SCIP", "Unitful", "CSV"])
+```
+
+`@pourfecto` is a named environment that later sessions open with the same command. Add `HiGHS` or `Gurobi` to
+it to use those solvers. Load the package with:
 
 ```julia
 using Pourfecto

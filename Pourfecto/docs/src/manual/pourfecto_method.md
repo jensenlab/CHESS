@@ -71,7 +71,7 @@ For example:
 pc = pourfecto(
     [source_plate],
     [target_plate],
-    ["single_channel_pipette"],
+    ["single_channel_default"],
 )
 ```
 

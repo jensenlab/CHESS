@@ -8,12 +8,11 @@ category: `reagents`, `species`, `organisms`, `locations`, `attributes`, `reads`
 
 `organisms`/`locations`/`attributes`/`reads` are read directly from CHESSCore's central registries
 (the strain registry, the labware and instrument product registries, [`attribute_kinds`](@ref) and [`read_kinds`](@ref)), which
-already hold everything needed. `reagents`/`species` have no such registry, and `stocks`'
-registry ([`stock_recipes`](@ref)) only reflects `Stock`s explicitly registered via
-[`@stock`](@ref) -- so like [`symbol`](@ref)'s own reverse lookup, all three are instead found here
-by scanning `names(m; all=true)` of each module in `context` and filtering by type. This
-deliberately finds every `Stock` in scope for a complete summary, including ones never registered
-via `@stock` -- unlike [`@stock_str`](@ref)'s intentionally registry-only lookup.
+already hold everything needed. `reagents`/`species` have no such registry, so like
+[`symbol`](@ref)'s own reverse lookup, they are found by scanning `names(m; all=true)` of each module
+in `context` and filtering by type. `stocks` are found the same way. This includes recipes from data
+files, stocks registered with [`@stock`](@ref) and any other `Stock` constant, unlike
+[`@stock_str`](@ref), which looks only in [`stock_recipes`](@ref).
 
 This is a pure data-assembly step, intended as the groundwork for documentation generation (e.g. a
 script that renders the result to Markdown/HTML) -- it does not itself produce any rendered output.

@@ -7,9 +7,9 @@ DocTestFilters = [r"└ @ CHESSCore .*"]
 
 This page describes how [locations](core-concepts.md) move within a hierarchy.
 
-A room, bench or incubator is a [`GenericLocation`](@ref): it takes any location and has no capacity
-limit. A plate, rack or instrument is a [`Labware`](@ref) built from a product, and it takes only what
-its open slots hold (see [Placement into open slots](#Placement-into-open-slots)).
+A room or bench is a [`GenericLocation`](@ref): it takes any location and has no capacity
+limit. A plate, rack or instrument, including an incubator or a freezer of `CHESSLibrary`, is a
+[`Labware`](@ref) built from a product, and it takes only what its open slots hold (see [Placement into open slots](#Placement-into-open-slots)).
 
 ## `move_into!`
 
@@ -21,13 +21,13 @@ julia> lab = build_location("Lab");
 
 julia> bench = build_location("Bench");
 
-julia> incubator = build_location("Incubator");
+julia> shelf = build_location("Shelf");
 
 julia> plate = build_location(loc"WP96", "Plate 1");
 
 julia> move_into!(lab, bench)
 
-julia> move_into!(lab, incubator)
+julia> move_into!(lab, shelf)
 
 julia> move_into!(bench, plate)
 ```
@@ -35,7 +35,7 @@ julia> move_into!(bench, plate)
 ```mermaid
 graph TD
     Lab[Lab] --> Bench[Bench]
-    Lab[Lab] --> Incubator[Incubator]
+    Lab[Lab] --> Shelf[Shelf]
     Bench[Bench] --> Plate[Plate]
 ```
 
@@ -46,20 +46,20 @@ tree. [`children(x)`](@ref children) returns its children.
 julia> children(lab)
 2-element Vector{Location}:
  Bench
- Incubator
+ Shelf
 
 julia> print(parent(plate))
 Bench
 ```
 
-Over an experiment, a plate might start on a bench, move into an incubator overnight, and then move
+Over an experiment, a plate might start on a bench, move onto a shelf overnight, and then move
 into a plate reader to be measured. Each is the same kind of event: a location moving into a new
 parent.
 
-Moving the plate into the incubator:
+Moving the plate onto the shelf:
 
 ```jldoctest movement
-julia> move_into!(incubator, plate)
+julia> move_into!(shelf, plate)
 ```
 
 The tree changes accordingly.
@@ -67,29 +67,29 @@ The tree changes accordingly.
 ```mermaid
 graph TD
     Lab2[Lab] --> Bench2[Bench]
-    Lab2 --> Incubator2[Incubator]
-    Incubator2 --> Plate2[Plate]
+    Lab2 --> Shelf2[Shelf]
+    Shelf2 --> Plate2[Plate]
 ```
 
-`Bench` no longer has `Plate` as a child and `Incubator` does. `Lab` does not change, because the
+`Bench` no longer has `Plate` as a child and `Shelf` does. `Lab` does not change, because the
 `Lab`/`Plate` relationship was never recorded. A move changes exactly one relationship, a
 location's parent, and everything nested inside that location moves with it.
 
-The children confirm the change: `bench` has no children, `incubator` has `plate`, and `lab`'s
+The children confirm the change: `bench` has no children, `shelf` has `plate`, and `lab`'s
 children are unchanged:
 
 ```jldoctest movement
 julia> children(bench)
 Location[]
 
-julia> children(incubator)
+julia> children(shelf)
 1-element Vector{Location}:
  Plate 1
 
 julia> children(lab)
 2-element Vector{Location}:
  Bench
- Incubator
+ Shelf
 ```
 
 ## Placement into open slots
@@ -237,7 +237,7 @@ julia> children_named(lab, "Bench")
 1-element Vector{Location}:
  Bench
 
-julia> children_named(lab, "Shelf")
+julia> children_named(lab, "Freezer")
 Location[]
 
 julia> size(wells(plate))

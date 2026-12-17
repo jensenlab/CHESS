@@ -7,7 +7,8 @@ Represents a physical material: a substance you can weigh out or pipette and sto
 identify the materials in the lab's mixtures and solutions, tracked in [`Stock`](@ref)'s
 `SolidDict`/`LiquidDict`.
 
-All `Reagent` subtypes have three fields utilized by CHESSCore:
+[`Solid`](@ref), [`Liquid`](@ref) and [`Gas`](@ref) have three fields utilized by CHESSCore ([`DNA`](@ref) has its
+own fields, and its density is `missing`):
 1) `name`: the name by which the reagent will be referred to
 2) `molecular_weight`: the reagent's stored molecular weight. For a reagent defined by a formula or a [`Dissolution`](@ref), this is the weight derived from it when the reagent was defined, and [`molecular_weight`](@ref) re-derives it from the registered [`dissolution`](@ref) whenever one exists. If the weight is unknown, `missing`.
 3) `density`: the reagent's density at STP, if known, is used by CHESSCore to facilitate conversions between mass and volume quantities of the reagent. If `density` is unknown or undefined, it is assigned a value of `missing`

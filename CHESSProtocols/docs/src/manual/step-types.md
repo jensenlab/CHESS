@@ -4,9 +4,9 @@
 CurrentModule = CHESSProtocols
 ```
 
-`CHESSProtocols` registers 27 step types at version 1 when it loads. [`STEP_TYPES_V1`](@ref) lists them and
+`CHESSProtocols` registers 28 step types at version 1 when it loads. [`STEP_TYPES_V1`](@ref) lists them and
 [`register_step_types_v1!`](@ref) registers them, skipping any that are already present. Ten are written
-as operations or timing marks; seventeen are composites that expand to other steps. Each compiled
+as operations or timing marks; eighteen are composites that expand to other steps. Each compiled
 protocol records the `name@version` of every type it used, so a later version of a type never changes an
 earlier compile. See [Protocols](protocols.md) for the compiler passes and the file format.
 

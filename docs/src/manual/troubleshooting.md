@@ -173,6 +173,7 @@ Pkg.resolve()
 
 ### Solver licenses
 
-Pourfecto's default optimizer, and `RunMaps`' `solver = "MILP"` option, use Gurobi, which needs a
-license (free for academic use). Pourfecto can use a free solver through its `optimizer` keyword;
-see the [Pourfecto documentation](@extref Pourfecto :doc:`index`).
+Pourfecto's default optimizer, and the step of `PlateMaps` that splits blocks over plates, use Gurobi,
+which needs a license (free for academic use). Pourfecto can use a free solver through its `optimizer`
+keyword; see the [Pourfecto documentation](@extref Pourfecto :doc:`index`). `PlateMaps` can use one
+through `PlateMaps.set_optimizer!`.

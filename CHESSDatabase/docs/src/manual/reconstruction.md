@@ -151,6 +151,28 @@ depend on transfers made several steps before any cached snapshot. It proceeds i
 [Caching & Repair](caching-repair.md) describes how the caches stay correct as the history is
 amended.
 
+## Limiting a reconstruction
+
+By default [`reconstruct_location`](@ref) rebuilds the whole location. The `depth` keyword rebuilds less:
+
+| `depth` | Fields filled, with those of every lower level |
+|---|---|
+| 0 | name and kind |
+| 1 | the parent as a shell with only its ID, activity, lock, lot |
+| 2 | the chain of ancestors and the attributes |
+| 3 | children and the stock of a well |
+| 5 | reads |
+
+Three keywords limit the parts that can be large. `max_closure` skips the stock of a well whose transfer
+ancestry has more rows than the limit, `children_limit` keeps only the first children of a
+`GenericLocation`, and `reads_limit` reads only the newest reads. A limit without `depth` means depth 5.
+With `report = true` the function returns the location and a [`ReconstructionReport`](@ref):
+
+```julia
+well, report = reconstruct_location(well_id; max_closure = 1000, report = true)
+plate = reconstruct_location(plate_id; depth = 1)
+```
+
 ## Finding many locations at once
 
 Reconstruction rebuilds one location. To list or filter many, [`find_locations`](@ref) returns the ID,

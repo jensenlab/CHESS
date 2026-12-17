@@ -1,7 +1,8 @@
 # CHESSLibrary
 
-`CHESSLibrary` is a starter set of registered lab constants: reagents, organisms, labware, instruments, and standard
-stock recipes. It is built with the registration macros of `CHESSCore` and can serve as a template for the constants of
+`CHESSLibrary` is a starter set of lab constants: species, reagents, organism taxa, labware, instruments, and
+standard stock recipes. They are data files in its `library/` directory, one TOML file per entry. Attributes and
+reads are registered with `@attribute` and `@read` in its source. It can serve as a template for the library of
 another lab.
 
 CHESSLibrary is a package of the CHESS repository and is installed with it, as the [CHESS installation instructions](@extref CHESS `Installation`) describe.

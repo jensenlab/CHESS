@@ -27,7 +27,7 @@ julia> string_to_component("custom buffer", Liquid)
 custom buffer
 ```
 
-The returned reagent identifies the reagent in planning and labeling. Calculations that need molecular weight or density, such as conversions between mass and moles or between mass and volume, need a registered reagent. CHESSCore's [Reagents & Species](@extref CHESSCore :doc:`manual/reagents-species`) page describes registration with the `@reagent` macro, `register_lab`, and the `reagent_context` keyword, and `component_to_string`, the inverse of `string_to_component`.
+The returned reagent identifies the reagent in planning and labeling. Calculations that need molecular weight or density, such as conversions between mass and moles or between mass and volume, need a registered reagent. CHESSCore's [Reagents & Species](@extref CHESSCore :doc:`manual/reagents-species`) page describes how a library defines reagents as data files, the `@reagent` macro for scripts and tests, and the `reagent_context` keyword, and `component_to_string`, the inverse of `string_to_component`.
 
 Pourfecto's examples and tests use this form, and Pourfecto calls it when it parses reagent names from [stock](@ref pourfecto_stocks) tables.
 

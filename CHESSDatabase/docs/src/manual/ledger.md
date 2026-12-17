@@ -82,11 +82,58 @@ julia> julia_time(stored)
 2026-01-01T09:30:00
 ```
 
+## Renaming
+
+`upload(rename!, location, new_name)` renames a committed location and records the rename.
+[`location_name`](@ref) returns the name as of a sequence ID and time, and a reconstruction uses that name:
+
+```jldoctest ledger
+julia> incubator = generate_location(loc"Incubator", "Incubator 1");
+
+julia> id = CHESSCore.location_id(incubator);
+
+julia> renamed_at = upload(rename!, incubator, "Incubator A");
+
+julia> location_name(id)
+"Incubator A"
+
+julia> location_name(id, get_sequence_id(renamed_at) - 1)
+"Incubator 1"
+```
+
+## Voiding an entry
+
+`update(void!; replace = s)` withdraws the operation at sequence ID `s`, one that should never have been
+recorded. The void is a new revision of the slot, so reconstructions as of an earlier time still contain the
+operation. Replacing a voided slot with an operation of the same kind restores it, and a void cannot be
+voided.
+
+```jldoctest ledger
+julia> update(void!; replace = get_sequence_id(renamed_at));
+
+julia> location_name(id)
+"Incubator 1"
+```
+
+## Ticks
+
+A tick is one ledger entry that holds several operations, recorded as simultaneous.
+[`upload_tick`](@ref) takes each operation as a tuple of the function and its arguments:
+
+```jldoctest ledger
+julia> tick = upload_tick((set_attribute!, incubator, attr"Temperature"(37u"°C")),
+                          (set_attribute!, incubator, attr"Humidity"(90u"percent")));
+```
+
+Reads, attributes, instrument settings, renames and observations can share a tick if no two of them state the
+same fact. A transfer, discard, movement, lock or activity operation is alone in its tick, because its effect
+depends on the state before it.
+
 ## Query helpers
 
 - `get_last_sequence_id(time=now())` returns the newest `SequenceID` as of `time`.
 - `get_sequence_id(ledger_id)` returns the slot that a `Ledger` row belongs to.
-- `get_all_ledger_ids(sequence_id, time=now())` returns every revision of one slot up to `time`.
+- `CHESSDatabase.get_all_ledger_ids(sequence_id, time=now())` returns every revision of one slot up to `time`.
 
 `get_last_ledger_id` has two forms that are not interchangeable:
 

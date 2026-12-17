@@ -129,7 +129,8 @@ ERROR: Mixing Error with sodium_chloride
 ## Components
 
 Reagents and organisms are the two kinds of component that a stock tracks. Both are
-[`StockComponent`](@ref)s. [`all_reagents`](@ref) lists the solid and liquid reagents of a stock or
+[`StockComponent`](@ref)s. DNA is a reagent that is tracked by mass, such as `250u"ng"`, and tables write its
+name with the prefix `dna:` (see [DNA](reagents-species.md#DNA)). [`all_reagents`](@ref) lists the solid and liquid reagents of a stock or
 of a vector of stocks without duplicates, and [`all_components`](@ref) also lists the organisms.
 [`set_component`](@ref) returns a copy of a stock with one component at an exact quantity, which is
 a mass for a solid, a volume for a liquid, and a [`Biomass`](@ref CHESSCore.Biomass) for an organism.
@@ -205,8 +206,8 @@ julia> solids["Sodium Chloride"]["Amount"]
 ## Named stocks
 
 [`@stock`](@ref) registers a named stock, like [`@reagent`](@ref)
-and [`@species`](@ref). [`@stock_str`](@ref) recalls it. Only stocks
-registered this way can be recalled, so an intermediate stock, such as a concentrated solution
+and [`@species`](@ref). [`@stock_str`](@ref) recalls it. Of the stocks written
+in Julia code, only those registered this way can be recalled, so an intermediate stock, such as a concentrated solution
 combined into a larger recipe, is never recalled by accident:
 
 ```jldoctest stocks

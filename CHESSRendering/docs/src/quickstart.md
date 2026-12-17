@@ -19,9 +19,9 @@ A `Scene` is a list of drawing primitives in millimetres. `write_svg` and `to_sv
 ## Categorical fills, labels and states
 
 ```julia
-fills = fill(nothing, 8, 12)
+fills = Matrix{Any}(nothing, 8, 12)
 fills[2, 3] = "#6baed6"
-states = fill(nothing, 8, 12)
+states = Matrix{Any}(nothing, 8, 12)
 states[1, :] .= :inactive
 sc = grid_scene(g; fills = fills, states = states, theme = :dark)
 ```
@@ -37,6 +37,8 @@ sc = scene(layout; entries = [Entry(["Source"], "Plate A"; kind = "WP96")])
 ## Several scenes in one picture
 
 ```julia
+sc1 = grid_scene(g; values = rand(8, 12))
+sc2 = grid_scene(g; values = rand(8, 12))
 arrange([sc1, sc2]; columns = 2, title = "Flow")
 ```
 
