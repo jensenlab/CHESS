@@ -284,6 +284,12 @@ CHESSCore.performable_operations(h::Head) = isnothing(h.product) ? Set{Function}
 CHESSCore.readable_types(h::Head) = isnothing(h.product) ? Set{Symbol}() : CHESSCore.readable_types(h.product)
 CHESSCore.is_capable(::Head) = true
 
+# A head is a CHESSCore registry entry but has no `name` field, so it needs its own display method.
+function Base.show(io::IO,h::Head{I}) where I
+    n = length(h.pistons)
+    print(io,"Head{",nameof(I),"}(",isnothing(h.product) ? "" : string(repr(h.product.name),", "),n," piston",n == 1 ? "" : "s",")")
+end
+
 pistons(h::Head) = h.pistons
 aspirate_channels(h::Head) = h.aspirate_channels
 dispense_channels(h::Head) = h.dispense_channels

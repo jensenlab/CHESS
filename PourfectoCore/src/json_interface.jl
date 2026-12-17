@@ -19,6 +19,23 @@ for T in subtypes(InstrumentModel)
   INSTRUMENT_TYPES[type_tag(T)] = T
 end
 
+# The table above holds what was defined when PourfectoCore loaded. An instrument from another package
+# or a script is found among the current subtypes, by the name it was written under or else by its bare
+# type name, which has to be unique.
+function instrument_type(tag::AbstractString)
+    haskey(INSTRUMENT_TYPES,tag) && return INSTRUMENT_TYPES[tag]
+    models = subtypes(InstrumentModel)
+    matches = filter(T -> type_tag(T) == tag, models)
+    if isempty(matches)
+        bare = last(split(tag,'.'))
+        matches = filter(T -> string(nameof(T)) == bare, models)
+    end
+    length(matches) == 1 && return only(matches)
+    throw(ArgumentError(isempty(matches) ?
+        "no instrument model named \"$tag\" is defined; load the package that defines it before loading the file" :
+        "several instrument models are named \"$tag\": $(join(matches,", "))"))
+end
+
 const ACTUATOR_TYPES = Dict{String,DataType}(
     "ContinuousActuator" => ContinuousActuator,
     "DiscreteActuator"   => DiscreteActuator,
@@ -65,6 +82,70 @@ function raise_amount(d::JSON.Object{String,Any})
 end
 
 # ----------------------------
+# Rational helpers
+# ----------------------------
+# Stocks built from integers hold Rational amounts, which JSON writes as {"num":1,"den":2}.
+# `raise_value` turns those objects back into Rationals, inside dictionaries and arrays too.
+raise_value(x) = x
+raise_value(v::AbstractVector) = map(raise_value, v)
+function raise_value(d::AbstractDict)
+    if length(d) == 2 && haskey(d,"num") && haskey(d,"den")
+        return Rational(d["num"], d["den"])
+    end
+    return Dict{String,Any}(k => raise_value(v) for (k,v) in d)
+end
+
+# The column of a reagent in a stock table is named for the reagent, which does not say whether that
+# reagent is registered in a lab library. `pourcast_to_json` records it for every column.
+component_context() = vcat([CHESSCore],CHESSCore.labmodules)
+
+function reagent_records(p::Pourcast)
+    held = vcat(source_stocks(p),target_stocks(p),
+        (CHESSCore.stock(w) for l in vcat(source_labware(p),target_labware(p)) for w in CHESSCore.wells(l))...)
+    records = Dict{String,Any}()
+    for r in CHESSCore.all_components(held)
+        r isa CHESSCore.Reagent || continue
+        records[component_to_string(r)] = reagent_record(r)
+    end
+    return records
+end
+
+function reagent_record(r::CHESSCore.Reagent)
+    try
+        return Dict("symbol" => string(CHESSCore.symbol(r;context=component_context())))
+    catch e
+        e isa ArgumentError || rethrow()
+        return Dict("type" => string(nameof(typeof(r))))
+    end
+end
+
+# The reagents of the columns, by column name. A registered reagent whose library is not loaded is left
+# out, so that its column is parsed by name like any other. A file saved without records gives none.
+function raise_reagents(records)
+    components = Dict{String,Any}()
+    isnothing(records) && return components
+    for (column,record) in records
+        if haskey(record,"type")
+            components[column] = getfield(CHESSCore,Symbol(record["type"]))(column,missing,missing)
+        else
+            try
+                components[column] = reagentparse(record["symbol"];reagent_context=component_context())
+            catch e
+                e isa ArgumentError || rethrow()
+            end
+        end
+    end
+    return components
+end
+
+# A labware without a filled well has no row in the labware table, so each labware is also listed by
+# product and name.
+labware_list(lws) = [(CHESSCore.product(l).name,CHESSCore.name(l)) for l in lws]
+
+# A DataFrame from one of the tables written by `pourcast_to_json`.
+raise_table(j::AbstractString) = mapcols!(raise_value, DataFrame(JSON.parse(j)))
+
+# ----------------------------
 # BitMatrix helpers
 # ----------------------------
 function lower_bitmatrix(M::BitMatrix)
@@ -104,7 +185,7 @@ JSON.lower(c::Channel) = Dict(
 function lower_channels(ch::AbstractArray{<:Channel})
   Dict(
   TYPEKEY => "ChannelSet",
-  "size" => [size(ch,1),size(ch,2)],
+  "size" => collect(size(ch)),
   "data" => vec(collect(ch))
   )
 end
@@ -160,7 +241,7 @@ end
 function lower_deck(deck::AbstractArray{<:DeckPosition})
     Dict(
         TYPEKEY => "Deck",
-        "size" => [size(deck,1), size(deck,2)],   # works for 1D too (n, 1) if you pass reshape
+        "size" => collect(size(deck)),
         "data" => vec(collect(deck)),
     )
 end
@@ -200,15 +281,14 @@ end
 
 function raise_channels(d::JSON.Object{String,Any})
   d[TYPEKEY] == "ChannelSet" || error("Not a ChannelSet dict")
-  m,n = d["size"]
   data = Channel[raise_channel(c) for c in d["data"]]
-  return reshape(data,m,n)
+  return reshape(data,Int.(d["size"])...)
 end 
 
 
 function raise_head(d::JSON.Object{String,Any})
     d[TYPEKEY] == "Head" || error("Not a Head dict")
-    I = INSTRUMENT_TYPES[d["instrument_type"]]
+    I = instrument_type(d["instrument_type"])
     pistons  = [raise_piston(p) for p in d["pistons"]]
     aspirate_channels = raise_channels(d["aspirate_channels"])
     aspirate_mask     = raise_bitmatrix(d["aspirate_mask"])
@@ -237,23 +317,22 @@ end
 
 function raise_deck(d::JSON.Object{String,Any})
     d[TYPEKEY] == "Deck" || error("Not a Deck dict")
-    m, n = d["size"]
     data = DeckPosition[raise_deckpos(p) for p in d["data"]]
-    return reshape(data, m, n)
+    return reshape(data, Int.(d["size"])...)
 end
 
 
 function raise_settings(x::JSON.Object{String,Any}) 
     ins = InstrumentSettings()
     for key in keys(x) 
-      ins[key] = x[key]
+      ins[key] = raise_value(x[key])
     end 
     return ins 
   end 
 
 function raise_configuration(d::JSON.Object{String,Any})
     d[TYPEKEY] == "Configuration" || error("Not a Configuration dict")
-    I = INSTRUMENT_TYPES[d["instrument_type"]]
+    I = instrument_type(d["instrument_type"])
     head = raise_head(d["head"])                 # already encodes instrument_type; registry must match
     deck = raise_deck(d["deck"])
     settings = raise_settings(d["settings"])
@@ -315,6 +394,9 @@ function pourcast_to_json(p::Pourcast)
     "target_stocks" => (objecttable(ts),objecttable(tu)),
     "source_labware" => (objecttable(sl),objecttable(slu)),
     "target_labware" => (objecttable(tl),objecttable(tlu)),
+    "source_labware_list" => labware_list(source_labware(p)),
+    "target_labware_list" => labware_list(target_labware(p)),
+    "reagents" => reagent_records(p),
     "configurations" => config_to_json.(configs(p)),
     "params" => params(p),
     "model_solution" => model_solution(p),
@@ -331,11 +413,28 @@ raise_array(x) = x
 raise_array(v::AbstractVector) = all(x -> x isa Real, v) ? Float64.(v) : stack(raise_array.(v))
 
 
+# Rebuild the labware of one side of a Pourcast. `list` is `nothing` in files saved without it.
+function raise_labware(table,list,components)
+    filled = df_to_labware(raise_table(table[1]),raise_table(table[2]);components=components)
+    isnothing(list) && return filled
+    return Labware[_listed_labware(filled,product_name,name) for (product_name,name) in list]
+end
+
+function _listed_labware(filled,product_name,name)
+    i = findfirst(l -> CHESSCore.name(l) == name && CHESSCore.product(l).name == product_name, filled)
+    return isnothing(i) ? build_location(lookup_product(product_name),name) : filled[i]
+end
+
+
 """
     json_to_pourcast(j::String) -> Pourcast
 
 Deserialize a JSON string produced by [`pourcast_to_json`](@ref) back into a
 [`Pourcast`](@ref) instance.
+
+Registered reagents are looked up in CHESSCore and the lab libraries loaded at the time of the call, so
+load the libraries the run used first. An unregistered reagent, or one whose library is not loaded,
+comes back with its name and no properties.
 """
 function json_to_pourcast(j::String)
 
@@ -347,15 +446,21 @@ function json_to_pourcast(j::String)
     src_labware = json_dict["source_labware"]
     tgt_labware = json_dict["target_labware"]
 
-    ss = df_to_stock(DataFrame(JSON.parse(src_stocks[1])),DataFrame(JSON.parse(src_stocks[2])))
-    ts = df_to_stock(DataFrame(JSON.parse(tgt_stocks[1])),DataFrame(JSON.parse(tgt_stocks[2])))
-    sl = df_to_labware(DataFrame(JSON.parse(src_labware[1])),DataFrame(JSON.parse(src_labware[2])))
-    tl = df_to_labware(DataFrame(JSON.parse(tgt_labware[1])),DataFrame(JSON.parse(tgt_labware[2])))
-    #sl = json_dict["source_labware"]
-    #tl= json_dict["target_labware"]
-    c = json_to_config.(json_dict["configurations"])
+    components = raise_reagents(get(json_dict,"reagents",nothing))
+    stocks_from(t) = df_to_stock(raise_table(t[1]),raise_table(t[2]);components=components)
+    ss = stocks_from(src_stocks)
+    ts = stocks_from(tgt_stocks)
+    sl = raise_labware(src_labware,get(json_dict,"source_labware_list",nothing),components)
+    tl = raise_labware(tgt_labware,get(json_dict,"target_labware_list",nothing),components)
+    # a planning-only Pourcast has no configurations, so the element type has to be given
+    c = Configuration[json_to_config(x) for x in json_dict["configurations"]]
     p = json_dict["params"]
-    p = ParameterDict(Symbol.(keys(p)).=> values(p))
+    p = ParameterDict(Symbol(k) => raise_value(v) for (k,v) in p)
+    for k in (:pourfecto_vesion,:gurobi_version)
+        if get(p,k,nothing) isa AbstractString
+            p[k] = VersionNumber(p[k])
+        end
+    end
     if :priority in keys(p) 
         p[:priority] = PriorityDict(p[:priority])
     end 
