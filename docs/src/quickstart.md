@@ -45,5 +45,5 @@ julia> environment(plate["A1"])[:Temperature]
 25.0 °C
 ```
 
-[Locations](manual/core-concepts.md) describes the objects used here, and
-[Environmental Attributes & Inheritance](manual/attributes.md) describes inheritance.
+[Locations](@extref CHESSCore :doc:`manual/core-concepts`) describes the objects used here, and
+[Environmental Attributes & Inheritance](@extref CHESSCore :doc:`manual/attributes`) describes inheritance.

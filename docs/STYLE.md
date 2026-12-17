@@ -58,11 +58,19 @@ Rules for writing and revising pages on the CHESS documentation sites.
 
 ## Checking a page
 
-Run the page's doctests before committing:
+Each site builds by itself in the `docs` environment, which runs the doctests of its pages:
 
 ```bash
-julia --project=docs docs/make.jl
+julia --project=docs CHESSCore/docs/make.jl
 ```
 
-The build uses `checkdocs = :exports` and does not set `warnonly`, so an undocumented export or an
-unresolved `@ref` fails it.
+The home site builds with `docs/make.jl`. Before committing, build every site and check the links between them:
+
+```bash
+julia --project=docs docs/build_all.jl
+```
+
+This build fails on a doctest failure, an export without a docstring, an unresolved `@ref`, or a broken link.
+
+A reference to a docstring of another package is written as a plain `@ref`. A link to a page of another site is
+written ``[Locations](@extref CHESSCore :doc:`manual/core-concepts`)``.

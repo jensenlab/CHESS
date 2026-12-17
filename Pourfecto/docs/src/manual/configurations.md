@@ -15,7 +15,7 @@ Pourfecto uses **configurations** to describe the liquid-handling instruments av
 
 Configurations are supplied to Pourfecto when solving for a [`Pourcast`](@ref). They tell the algorithm what operations are physically possible.
 
-A `Configuration` is not the same as a capability-bearing instrument location in CHESSCore (see [Reads & Instrument Measurements](https://jensenlab.github.io/CHESS/dev/manual/reads/)). In CHESSCore, an instrument's capabilities control which operations can be recorded against a physical device in the ledger. A `Configuration` describes a device for scheduling only. The two are not linked: compiling a `Pourcast` writes protocol files and does not call `upload(...; instrument=...)`.
+A `Configuration` is not the same as a capability-bearing instrument location in CHESSCore (see [Reads & Instrument Measurements](@extref CHESSCore :doc:`manual/reads`)). In CHESSCore, an instrument's capabilities control which operations can be recorded against a physical device in the ledger. A `Configuration` describes a device for scheduling only. The two are not linked: compiling a `Pourcast` writes protocol files and does not call `upload(...; instrument=...)`.
 
 !!! note
     Most users need only [Using pre-defined Configurations](@ref) below. The rest of this page

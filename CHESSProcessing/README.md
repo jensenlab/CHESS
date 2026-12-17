@@ -1,6 +1,6 @@
 # CHESSProcessing.jl
 
-[![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/dev/manual/processing/)
+[![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/chessprocessing/dev/manual/processing/)
 
 `CHESSProcessing` turns plate readings into one value for each row of an experimental design. It
 provides six composable operations: `resolve`, `aggregate`, `normalize`, `correct`, `flag`, and
@@ -50,6 +50,6 @@ merge(experiment, rm, plates, :normalized => normalized)   # one row for each de
 
 ## Documentation
 
-The [manual page](https://jensenlab.github.io/CHESS/dev/manual/processing/) describes the
+The [manual page](https://jensenlab.github.io/CHESS/chessprocessing/dev/manual/processing/) describes the
 operations, missing data, and corrections. The
-[API reference](https://jensenlab.github.io/CHESS/dev/api/processing/) lists every function.
+[API reference](https://jensenlab.github.io/CHESS/chessprocessing/dev/api/processing/) lists every function.

@@ -1,20 +1,39 @@
 [deps]
 CHESS = "62dec9b8-6080-46d4-b979-4cedd2cd98ca"
+CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
+CHESSDatabase = "a378c3a1-3085-4ba8-9ece-5d836f51da24"
 CHESSExperiments = "9a6e6b5e-3b8b-4f1a-9c1a-7a6a2c1d4e2f"
+CHESSLibrary = "51347251-55e0-4e7d-9685-600600911616"
 CHESSParsers = "c41996af-383d-4049-9b52-09a73c86e265"
 CHESSProcessing = "05176080-c56e-465b-921b-14207d558f03"
 CHESSProtocols = "700b4ddf-ba2f-4463-b010-cbad5ce7d1b2"
+CHESSRendering = "20bf2cea-ffa4-4b33-86bd-147c747af559"
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterInterLinks = "d12716ef-a0f6-4df4-a9f1-a5a34e75c656"
 DocumenterMermaid = "a078cd44-4d9c-4618-b545-3ab9d77f9177"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
 PlateMaps = "959c7cfa-264f-46b3-a453-ad157d8748d9"
+Pourfecto = "82aece00-2e0a-4aa7-b3de-eea0746b1d2e"
+PourfectoCore = "6035a71c-d403-45a7-b9a8-7e13ecdcd0af"
+PourfectoLibrary = "44497c92-0845-409b-9b62-34fb46bf74ab"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 RunMaps = "4727e467-4cb1-465a-9422-666f2dae70b6"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [sources]
 CHESS = {path = ".."}
+CHESSCore = {path = "../CHESSCore"}
+CHESSDatabase = {path = "../CHESSDatabase"}
 CHESSExperiments = {path = "../CHESSExperiments"}
+CHESSLibrary = {path = "../CHESSLibrary"}
 CHESSParsers = {path = "../CHESSParsers"}
 CHESSProcessing = {path = "../CHESSProcessing"}
 CHESSProtocols = {path = "../CHESSProtocols"}
+CHESSRendering = {path = "../CHESSRendering"}
 PlateMaps = {path = "../PlateMaps"}
+Pourfecto = {path = "../Pourfecto"}
+PourfectoCore = {path = "../PourfectoCore"}
+PourfectoLibrary = {path = "../PourfectoLibrary"}
 RunMaps = {path = "../RunMaps"}

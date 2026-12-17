@@ -1,4 +1,6 @@
-using Documenter, Literate, CHESSCore, CHESSLibrary, PourfectoLibrary, PourfectoCore, Pourfecto
+include(joinpath(@__DIR__, "..", "..", "docs", "shared.jl"))
+
+using Literate, CHESSCore, CHESSLibrary, PourfectoLibrary, PourfectoCore, Pourfecto
 
 const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
 const GENERATED_DIR = joinpath(@__DIR__, "src", "examples")
@@ -32,15 +34,13 @@ end
 # The jldoctest blocks of the PourfectoCore docstrings use the names and units unqualified, as in a user session.
 DocMeta.setdocmeta!(PourfectoCore, :DocTestSetup, :(using PourfectoCore, Unitful; import PourfectoCore: InstrumentModel, SingleChannel, Configuration, Head, Piston, Channel, ContinuousActuator, SingleRepeater, UnconstrainedPosition, piston_dimension, pistons); recursive=true)
 
-makedocs(sitename="Pourfecto.jl",
+build_site("Pourfecto";
 modules=[PourfectoCore, PourfectoLibrary, CHESSCore],
 # CHESSCore is listed so that the manual can show the stock and labware table conversions that Pourfecto re-exports;
-# the rest of CHESSCore is documented on the CHESS site.
+# the rest of CHESSCore is documented on the CHESSCore site.
 checkdocs_ignored_modules=[CHESSCore],
-repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
 # The single API page lists every documented name, with a source link on each.
-format=Documenter.HTML(size_threshold=300_000, size_threshold_warn=250_000),
-warnonly=[:cross_references],
+html=(; size_threshold=300_000, size_threshold_warn=250_000),
 pages = [
     "Home" => "index.md",
     "Quick Start" => "quickstart.md",
@@ -69,23 +69,3 @@ pages = [
 ]
 
 )
-
-# The CHESS, Pourfecto, PlateMaps, and CHESSRendering workflows all push to the same gh-pages
-# branch, so a push can lose a race with another workflow. deploydocs fetches the current gh-pages
-# on every call, so calling it again picks up the other push.
-for attempt in 1:5
-    try
-        deploydocs(
-            repo="github.com/jensenlab/CHESS.git",
-            dirname="pourfecto",
-            devbranch="main",
-            push_preview=true,
-        )
-        break
-    catch err
-        attempt == 5 && rethrow()
-        @warn "deploydocs failed; retrying" attempt exception=err
-        sleep(5 * attempt + 10 * rand())
-    end
-end
-

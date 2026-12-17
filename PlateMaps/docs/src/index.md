@@ -9,7 +9,7 @@ a placement strategy, puts the runs on as few plates as possible, places each ki
 method, and records how every layout was made.
 
 The relationships, such as which run needs which controls and which runs are replicates, are written
-as a [`RunMaps.RunMap`](https://jensenlab.github.io/CHESS/dev/manual/runmaps/). `RunMaps` records
+as a [`RunMaps.RunMap`](@extref RunMaps :doc:`manual/runmaps`). `RunMaps` records
 relationships; `PlateMaps` decides plates and wells.
 
 ## How a plan is made
@@ -32,7 +32,7 @@ relationships; `PlateMaps` decides plates and wells.
 
 ## Installation
 
-PlateMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the PlateMaps environment:
+PlateMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](@extref CHESS `Installation`), then, in the clone, start Julia with the PlateMaps environment:
 
 ```bash
 julia --project=PlateMaps
