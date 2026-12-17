@@ -63,8 +63,8 @@ existing_warnings(entries, library) =
 """
     check(library)
 
-Load the library package at `library` and run `check_library` on it. Returns the warnings, or throws
-[`AuthoringError`](@ref).
+Audit the library package at `library`: load it and run `check_library` on it. Returns warnings about entries that
+lack what a new entry must record, or throws [`AuthoringError`](@ref).
 """
 function check(library)
     result = load_copy(library, FileChange[], "check")

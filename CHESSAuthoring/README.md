@@ -49,7 +49,8 @@ julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl publish LIBRAR
 julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl check   LIBRARY
 ```
 
-`preview` changes nothing in the library. `publish` merges through a pull request; `--push` merges locally and
+`preview` changes nothing in the library. `check` is the audit of a library, and the only command that warns about
+entries already in it. `publish` merges through a pull request; `--push` merges locally and
 pushes instead.
 
 ## Limits

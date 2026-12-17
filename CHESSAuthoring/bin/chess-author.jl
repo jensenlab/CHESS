@@ -19,7 +19,6 @@ function main(args)
     elseif command == "preview"
         p = preview(library, JSON.parsefile(rest[1]))
         print(p.summary)
-        foreach(w -> println("warning: ", w), p.warnings)
         println("token: ", p.token)
     elseif command == "publish"
         commit = publish(library, JSON.parsefile(rest[1]), rest[2]; via="--push" in rest ? "push" : "pr")

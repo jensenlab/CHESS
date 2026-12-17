@@ -4,23 +4,21 @@
     preview(library, spec)
 
 Write `spec` into a copy of the library package at `library` and check it. Returns a named tuple with the `token`
-that [`publish`](@ref) takes, the `summary` to show the person adding the entry, the `changes` and the `warnings`
-about entries already in the library. Throws [`AuthoringError`](@ref) if a required field is missing, the entry
+that [`publish`](@ref) takes, the `summary` to show the person adding the entry and the `changes`. Entries already in
+the library are audited by [`check`](@ref), not here. Throws [`AuthoringError`](@ref) if a required field is missing, the entry
 looks like one that exists, or the library would not pass its check.
 
 An entry that looks like an existing one is added only if `spec["not_a_duplicate"]` says why it is different.
 """
 function preview(library, spec)
     changes = file_changes(spec, library)
-    name = library_name(library)
     entries = load_copy(library, FileChange[], "index")["entries"]
     matches = duplicates(spec, changes, entries)
     isempty(matches) || present(get(spec, "not_a_duplicate", nothing)) ||
         throw(AuthoringError(vcat("this may already exist (set not_a_duplicate to the reason if it is different):", matches)))
     result = load_copy(library, changes, "check")
     result["problem"] === nothing || throw(AuthoringError(result["problem"]))
-    (token = token(changes), summary = summary_text(changes), changes = changes,
-     warnings = sort!(existing_warnings(result["entries"], name)))
+    (token = token(changes), summary = summary_text(changes), changes = changes)
 end
 
 git(library, args...) = String(strip(read(Cmd(`git $(collect(args))`; dir=library), String)))
