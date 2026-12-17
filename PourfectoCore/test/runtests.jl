@@ -91,6 +91,7 @@ include("tempest.jl")
 include("instruments.jl")
 include("small_helpers.jl")
 include("plotting.jl")
+include("display.jl")
 
 if RUN_SOLVER_TESTS
     include("types.jl")
@@ -99,6 +100,7 @@ if RUN_SOLVER_TESTS
     include("algorithm_helpers.jl")
     include("pourfecto.jl")
     include("json_interface.jl")
+    include("json_roundtrip.jl")
     include("test_problems/checkerboard.jl")
     include("test_problems/organism_scheduling.jl")
     #include("test_problems/combinatorial_media.jl")
