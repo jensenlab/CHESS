@@ -1,23 +1,25 @@
-function get_vc_components(vc::DataFrame,units::DataFrame;kwargs...)
+# `components` gives the component of a column by name; the other columns are parsed from name and unit.
+function get_vc_components(vc::DataFrame,units::DataFrame;components::AbstractDict=Dict{String,Any}(),kwargs...)
     colnames =names(vc)
     # in the vc format, each column other than the "volume" column is a reagent or organism
     component_names = setdiff(colnames,["volume"])
     # take units from first row to supply to the parser
     un = units[1,component_names]
 
-    components = string_to_component.(component_names,string_to_unit.(collect(un));kwargs...)
-
-    return Dict(component_names .=> components)
+    return Dict(n => _column_component(n,un[n],components;kwargs...) for n in component_names)
 end
 
-function get_quant_components(quant::DataFrame,units::DataFrame;kwargs...)
+function get_quant_components(quant::DataFrame,units::DataFrame;components::AbstractDict=Dict{String,Any}(),kwargs...)
     component_names  =names(quant)
     # take units from first row to supply to the parser
     un = units[1,component_names]
 
-    components = string_to_component.(component_names,string_to_unit.(collect(un));kwargs...)
+    return Dict(n => _column_component(n,un[n],components;kwargs...) for n in component_names)
+end
 
-    return Dict(component_names .=> components)
+function _column_component(name,unit,components;kwargs...)
+    haskey(components,name) && return components[name]
+    return string_to_component(name,string_to_unit(unit);kwargs...)
 end
 
 
@@ -55,7 +57,8 @@ Build one [`Stock`](@ref) per row of a table in the volume/concentration ("vc") 
 column for each stock's total, plus one concentration column per reagent or organism. `units` gives
 the unit string for every column, either in one row shared by all stocks or one row per stock.
 Column names are parsed with [`string_to_component`](@ref), which takes the `reagent_context` and
-`org_context` keywords. Throws an error if `units` holds quantity units (use [`q_to_stock`](@ref))
+`org_context` keywords. A column listed in the `components` keyword (name => component) takes that
+component and is not parsed. Throws an error if `units` holds quantity units (use [`q_to_stock`](@ref))
 or a concentration unit that does not combine with the volume.
 
 See the Interop manual page for the table formats. [`df_to_stock`](@ref) picks the format
@@ -126,7 +129,7 @@ end
 
 Build one [`Stock`](@ref) per row of a table in the quantity ("q") format: one column per reagent
 or organism holding an absolute amount (mass, volume, moles, or biomass). `units` works as in
-[`vc_to_stock`](@ref), and so do the `reagent_context`/`org_context` keywords. Throws an error if
+[`vc_to_stock`](@ref), and so do the `reagent_context`, `org_context` and `components` keywords. Throws an error if
 `units` holds concentration units (use [`vc_to_stock`](@ref)).
 """
 function q_to_stock(quant::DataFrame,units::DataFrame;kwargs...)
