@@ -21,7 +21,7 @@ abstract type PlannerExample <: InstrumentModel end
         acts = action_list()
         push_action!(acts,1,:tip_change,1)
         push_action!(acts,1,:tip_change,2) # two tips in one step: two tips, one change time
-        push_action!(acts,2,:aspirate,1;labware="a",well="1",volume=100)
+        push_action!(acts,2,:aspirate,1;labware="a",well="A1",volume=100)
         push_action!(acts,3,:dispense,1;labware="t",well="A1",volume=50)
         push_action!(acts,4,:dispense,1;labware="t",well="A2",volume=50)
         push_action!(acts,5,:wash,1)
@@ -53,7 +53,7 @@ abstract type PlannerExample <: InstrumentModel end
         PourfectoCore.plan_actions(d,s,t,c::Configuration{PlannerExample},sl::SlottingDict;kwargs...) = begin
             a = action_list()
             push_action!(a,1,:tip_change,1)
-            push_action!(a,2,:aspirate,1;labware="planner_source",well="1",volume=90)
+            push_action!(a,2,:aspirate,1;labware="planner_source",well="A1",volume=90)
             push_action!(a,3,:dispense,1;labware=tname,well="A1",volume=50)
             push_action!(a,4,:dispense,1;labware=tname,well="B1",volume=get(kwargs,:second,40))
             a

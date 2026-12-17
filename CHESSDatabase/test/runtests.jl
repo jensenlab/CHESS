@@ -755,6 +755,8 @@ include("test_void_facets.jl")
 
 include("test_completed_encumbrances.jl")
 
+include("test_well_order.jl")
+
 # defines a recording query_db for the rest of the run, so it is the last file; it runs on the shared database, before it is removed
 include("test_deep_chain_routing.jl")
 

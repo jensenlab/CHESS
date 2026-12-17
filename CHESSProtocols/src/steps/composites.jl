@@ -395,7 +395,7 @@ const READ_PLATE_STEP = FunctionStepType("read_plate", 1;
     end,
     expand = (x, ctx) -> begin
         plate = resolve(ctx, x.plate)
-        names = isnothing(x.wells) ? String[name(w) for w in children(plate)] : x.wells
+        names = isnothing(x.wells) ? String[name(w) for w in vec(children(plate))] : x.wells
         isempty(names) && throw(StepError("\"$(_ls(x.plate))\" has no wells to read"))
         c = Children(ctx)
         for n in names

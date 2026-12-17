@@ -60,6 +60,21 @@ The [`InstrumentConfiguration`](@ref) an instrument runs, or `nothing`.
 configuration(x::Labware) = x.configuration
 
 """
+    children(x::Labware)
+
+For a labware that holds only wells (a plate, tube, bottle or reservoir), the wells as a `Matrix` of the shape
+of its well grid, column-major: `children(plate)[2]` and `children(plate)[2,1]` are B1, `children(plate)[1,2]`
+is A2. For a labware with open slots (a rack, box or deck), the occupants as a `Vector`, in the order they
+were placed.
+"""
+function AbstractTrees.children(x::Labware)
+    ch = x.children
+    rows, cols = shape(x)
+    length(ch) == rows*cols > 0 && all(c -> c isa Well,ch) || return ch
+    reshape(ch,rows,cols)
+end
+
+"""
     slot(x::Location)
 
 The name of the slot `x` is placed in, or `nothing` when it sits in no slot (a well, or a labware in a
@@ -80,8 +95,8 @@ placement(::Location) = nothing
 """
     wells(x::Labware)
 
-The wells of `x` as a `Matrix` of the shape of its well grid (see [`shape`](@ref)), in the layout of the
-product's fused slots. The same wells are in [`children`](@ref).
+The wells of `x` as a `Matrix` of the shape of its well grid (see [`shape`](@ref)), column-major like
+[`children`](@ref).
 """
 function wells(x::Labware)
     sh = shape(x)

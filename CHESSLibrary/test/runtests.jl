@@ -5,6 +5,7 @@ include("test_pubchem_audit.jl")
 include("test_apply_species_cids.jl")
 include("test_chemistry_baseline.jl")
 include("test_product_library.jl")
+include("test_well_order.jl")
 
 @testset "CHESSLibrary loads and registers as a lab module" begin
     @test isdefined(CHESSLibrary, :get_mw_density)

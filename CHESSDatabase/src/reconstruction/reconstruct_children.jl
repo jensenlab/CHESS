@@ -74,7 +74,7 @@ function reconstruct_children!(locations::Vector{<:Location},sequence_id::Intege
         if locations[i] isa CHESSCore.Well
             continue 
         else 
-            locations[i].children=children(parallel_locs[i])
+            locations[i].children=parallel_locs[i].children
         end
     end
 
@@ -87,13 +87,13 @@ function reconstruct_children!(location::Location,sequence_id::Integer=get_last_
         return nothing 
     elseif location isa CHESSCore.Labware 
         empty!(location.children)
-        append!(location.children,children(parallel_loc))
+        append!(location.children,parallel_loc.children)
         for c in location.children
             c.parent=location
         end
 
     else 
-        location.children = children(parallel_loc)
+        location.children = parallel_loc.children
     end 
     return nothing 
 end 

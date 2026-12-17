@@ -7,7 +7,7 @@ product_name = "Thermo Scientific 25 mL reagent reservoir, V-bottom, sterile"
 notes = "Used only at pipetting time with handheld pipettes and not for storing reagents (Ben, 2026-11-30); no instrument in Pourfecto aspirates from it. Pourfecto integration is to be done at a later time (Ben, 2026-11-30)."
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "0 mm"
 y = "0 mm"
 fused = true

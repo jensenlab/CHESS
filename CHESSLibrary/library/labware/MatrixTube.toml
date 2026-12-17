@@ -7,7 +7,7 @@ product_name = "Thermo Scientific Matrix 1.0 mL screw-top 2D tube, V-bottom"
 interfaces = ["CryoTubeBore"]
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "0 mm"
 y = "0 mm"
 fused = true

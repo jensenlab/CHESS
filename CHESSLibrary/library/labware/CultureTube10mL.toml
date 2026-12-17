@@ -17,7 +17,7 @@ document = "Fisher Scientific listings FB149569C and 149569C (diameter 17 mm, le
 revision = "retrieved 2026-11"
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "8.5 mm"
 y = "8.5 mm"
 fused = true

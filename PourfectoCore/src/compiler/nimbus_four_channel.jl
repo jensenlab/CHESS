@@ -627,7 +627,7 @@ function four_channel_capacities(config::Configuration{NimbusFourChannel}; volum
     return capacity, capacity - reserved
 end
 
-# The grid position of a well name; a single-well labware (named "1") sits at (1,1).
+# The grid position of a well name; a name that is not a grid name sits at (1,1).
 well_position(well) = occursin(r"^[A-Za-z]+[0-9]+$",string(well)) ? well_to_cartesian(string(well)) : CartesianIndex(1,1)
 
 # One reagent's split_oversized demand, per destination (labware id, kind) in first-appearance order.
