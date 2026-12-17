@@ -33,31 +33,33 @@ The slot list of the product `x` was built from.
 """
 slots(x::Labware) = slots(product(x))
 
-# The fused slots of a labware hold its wells; those of an instrument hold its fixed heads, and build no wells.
-_fused_slots(p::LabwareProduct) = Slot[s for s in p.slots if s.fused]
+# The fused slots of a labware hold its wells, in the order the wells are built and stored: column by column
+# (A1, B1, ...) where they form a grid. Those of an instrument hold its fixed heads, and build no wells.
+_fused_slots(p::LabwareProduct) = _well_layout_full(p)[4]
 _fused_slots(::InstrumentProduct) = Slot[]
 _open_slots(p::_Product) = Slot[s for s in p.slots if !s.fused]
 
-# (rows, cols, index matrix): the grid the fused slots of a product form, derived from their centres. Slots
-# that do not form a full grid are laid out as one row.
-const _layout_cache = IdDict{Any,Tuple{Int,Int,Matrix{Int}}}()
+# (rows, cols, index matrix, ordered slots): the grid the fused slots of a product form, derived from their
+# centres, and those slots in column-major order, so that `M == LinearIndices(M)`. Slots that do not form a full
+# grid are laid out as one row, in the order the product declares them.
+const _layout_cache = IdDict{Any,Tuple{Int,Int,Matrix{Int},Vector{Slot}}}()
 function _well_layout_full(p::_Product)
     get!(_layout_cache,p) do
-        fs = _fused_slots(p)
+        fs = p isa LabwareProduct ? Slot[s for s in p.slots if s.fused] : Slot[]
         n = length(fs)
-        n == 0 && return (0,0,zeros(Int,0,0))
+        n == 0 && return (0,0,zeros(Int,0,0),fs)
+        row = (1,n,reshape(collect(1:n),1,n),fs)
         # a fused slot with an unknown centre cannot be placed in a grid
-        any(s -> ismissing(s.centre),fs) && return (1,n,reshape(collect(1:n),1,n))
+        any(s -> ismissing(s.centre),fs) && return row
         xs = sort!(unique(round.(Int,[1000*s.centre[1] for s in fs])))
         ys = sort!(unique(round.(Int,[1000*s.centre[2] for s in fs])))
-        if length(xs)*length(ys) == n
-            M = zeros(Int,length(ys),length(xs))
-            for (i,s) in enumerate(fs)
-                M[searchsortedfirst(ys,round(Int,1000*s.centre[2])),searchsortedfirst(xs,round(Int,1000*s.centre[1]))] = i
-            end
-            all(>(0),M) && return (length(ys),length(xs),M)
+        length(xs)*length(ys) == n || return row
+        M = zeros(Int,length(ys),length(xs))
+        for (i,s) in enumerate(fs)
+            M[searchsortedfirst(ys,round(Int,1000*s.centre[2])),searchsortedfirst(xs,round(Int,1000*s.centre[1]))] = i
         end
-        (1,n,reshape(collect(1:n),1,n))
+        all(>(0),M) || return row
+        (length(ys),length(xs),reshape(collect(1:n),length(ys),length(xs)),fs[vec(M)])
     end
 end
 _well_layout(p::_Product) = _well_layout_full(p)[3]

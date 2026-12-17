@@ -15,8 +15,8 @@ abstract type Location end
 """
     children(x::Location)
 
-The locations directly inside `x`, a `Vector`. For a [`Labware`](@ref) these are its wells (in slot order)
-followed by what is placed in its open slots; a [`Well`](@ref) has none.
+The locations directly inside `x`, a `Vector`; a [`Well`](@ref) has none. A [`Labware`](@ref) that holds only
+wells returns them as a column-major `Matrix` instead, see [`children(::Labware)`](@ref).
 """
 AbstractTrees.children(x::Location) = x.children
 AbstractTrees.parent(x::Location) =x.parent

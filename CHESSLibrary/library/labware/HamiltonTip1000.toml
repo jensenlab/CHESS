@@ -18,7 +18,7 @@ kind = "estimate"
 origin = "length of Hamilton's clear 1000 uL tip (235822: 95.1 mm); the diameters are typical of a 1000 uL tip, not from a Hamilton drawing"
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "6 mm"
 y = "6 mm"
 fused = true

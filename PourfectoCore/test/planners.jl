@@ -10,7 +10,7 @@ import PourfectoCore: convert_design, batch_design, convert_design_four_channel,
         src = conicals(["tr_a","tr_b"]); tgt = [plate("tr_plate")]
         d = zeros(2,96); d[1,1] = 10; d[2,2] = 20
         rows = transfer_rows(d,src,tgt)
-        @test rows[!,"Source Labware ID"] == ["tr_a","tr_b"] && rows[!,"Source Position ID"] == ["1","1"]
+        @test rows[!,"Source Labware ID"] == ["tr_a","tr_b"] && rows[!,"Source Position ID"] == ["A1","A1"]
         @test rows[!,"Destination Position ID"] == ["A1","B1"] && rows[!,"Volume (uL)"] == [10.0,20.0]
         @test all(==(:DeepWP96),rows[!,"Destination Kind"])
         @test_throws ArgumentError transfer_rows(zeros(3,96),src,tgt)
@@ -61,7 +61,7 @@ import PourfectoCore: convert_design, batch_design, convert_design_four_channel,
             rand() < 0.5 && (d[s,w] = rand(30:60))
         end
         d[2,3] = 1500
-        names = [(CHESSCore.name(s),"1") for s in src]
+        names = [(CHESSCore.name(s),"A1") for s in src]
         acts = plan_channels(d,src,tgt,four;row_spacing=2,channel_order=names)
         @test isempty(action_problems(acts,d,src,tgt,four))
         sl = slotting_greedy(vcat(src,tgt),four)
@@ -116,13 +116,13 @@ import PourfectoCore: convert_design, batch_design, convert_design_four_channel,
         eight = configurations["eight_channel_vertical_default"]
         src = conicals(["sh_a","sh_b"]); tgt = [plate("sh_plate")]
         d = zeros(2,96); d[1,:] .= 40; d[2,1:10] .= 50
-        acts = plan_channels(d,src,tgt,eight;row_spacing=1,shared=[("sh_a","1")])
+        acts = plan_channels(d,src,tgt,eight;row_spacing=1,shared=[("sh_a","A1")])
         @test isempty(action_problems(acts,d,src,tgt,eight))
         # the shared source is dispensed by several channels at once: fewer steps than wells
         shared_steps = unique(acts.step[(acts.kind .== :dispense) .& (acts.labware .== CHESSCore.name(tgt[1]))])
         @test length(shared_steps) < 96 + 10
         @test length(unique(acts.channel[(acts.kind .== :aspirate) .& (acts.labware .== "sh_a")])) == 8
-        @test_throws ArgumentError plan_channels(d,src,tgt,eight;row_spacing=1,shared=[("nope","1")])
+        @test_throws ArgumentError plan_channels(d,src,tgt,eight;row_spacing=1,shared=[("nope","A1")])
 
         # a shared source dispenses a full column in one window
         items = [DispenseItem(r,CartesianIndex(r,3),40.0) for r in 1:8]

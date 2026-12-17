@@ -69,35 +69,26 @@ Set the children of existing locations to their reconstructed state. Arguments w
 [`reconstruct_children`](@ref).
 """
 function reconstruct_children!(locations::Vector{<:Location},sequence_id::Integer=get_last_sequence_id(),time::DateTime=Dates.now(),max_cache::Integer=sequence_id;encumbrances=false)
-    parallel_locs=reconstruct_children(locations,sequence_id,time,max_cache;encumbrances=encumbrances)
-    for i in eachindex(locations)
-        if locations[i] isa CHESSCore.Well
-            continue 
-        else 
-            locations[i].children=children(parallel_locs[i])
-        end
-    end
-
+    parallel_locs=reconstruct_children(Int.(location_id.(locations)),sequence_id,time,max_cache;encumbrances=encumbrances)
+    foreach(_adopt_children!,locations,parallel_locs)
     return nothing 
 end 
 
 function reconstruct_children!(location::Location,sequence_id::Integer=get_last_sequence_id(),time::DateTime=Dates.now(),max_cache::Integer=sequence_id;encumbrances=false)
     parallel_loc=reconstruct_children(location_id(location),sequence_id,time,max_cache;encumbrances=encumbrances)
-    if location isa CHESSCore.Well 
-        return nothing 
-    elseif location isa CHESSCore.Labware 
-        empty!(location.children)
-        append!(location.children,children(parallel_loc))
-        for c in location.children
-            c.parent=location
-        end
-
-    else 
-        location.children = children(parallel_loc)
-    end 
+    _adopt_children!(location,parallel_loc)
     return nothing 
 end 
 
+# Give `location` the children of its reconstructed copy, with `location` as their parent.
+function _adopt_children!(location::Location,parallel_loc::Location)
+    location isa CHESSCore.Well && return nothing # a well has none
+    location.children=copy(parallel_loc.children)
+    for c in location.children
+        c.parent=location
+    end
+    return nothing
+end
 
 
 

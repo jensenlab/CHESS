@@ -2,7 +2,7 @@
     _build_location(product,name::String,next_id::Function)
 
 Build a [`Labware`](@ref) object graph for `product`, with a [`Well`](@ref) in each fused slot named after the
-slot, obtaining each node's `location_id` from `next_id(name,what)`, where `what` is the capacity of the well
+slot, column by column, obtaining each node's `location_id` from `next_id(name,what)`, where `what` is the capacity of the well
 for a well and the product for the labware (see [`location_type_name`](@ref)). This is the shared, pure (no database calls) graph-construction logic behind both
 `generate_location` (real, DB-backed, in CHESSDatabase) and [`build_location`](@ref) (no `location_id`,
 in-memory only).

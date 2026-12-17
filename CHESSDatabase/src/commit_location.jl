@@ -48,7 +48,7 @@ end
 function _commit_tree!(loc::Labware,new_locs::Vector{Location})
     is_committed(loc) && return loc
     real_id = upload_new_location(name(loc),loc)
-    cs = _commit_tree!.(children(loc),Ref(new_locs))
+    cs = _commit_tree!.(loc.children,Ref(new_locs))
     real = Labware(real_id,name(loc),product(loc);configuration=configuration(loc),children=cs,attributes=attributes(loc),
         is_locked=is_locked(loc),is_active=is_active(loc),lot=CHESSCore.lot(loc),slot=CHESSCore.slot(loc),placement=CHESSCore.placement(loc))
     for c in cs
@@ -95,7 +95,7 @@ function release_location(loc::Well)
 end
 
 function release_location(loc::Labware)
-    cs = release_location.(children(loc))
+    cs = release_location.(loc.children)
     eph = Labware(nothing,name(loc),product(loc);configuration=configuration(loc),children=cs,attributes=attributes(loc),
         is_locked=is_locked(loc),is_active=is_active(loc),lot=CHESSCore.lot(loc),slot=CHESSCore.slot(loc),placement=CHESSCore.placement(loc))
     for c in cs

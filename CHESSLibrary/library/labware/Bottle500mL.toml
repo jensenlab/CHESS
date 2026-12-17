@@ -14,7 +14,7 @@ document = "Fisher Scientific listing FB800500 (diameter 86 mm) and Thermo Fishe
 revision = "retrieved 2026-11"
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "43.0 mm"
 y = "43.0 mm"
 fused = true

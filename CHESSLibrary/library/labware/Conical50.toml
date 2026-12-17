@@ -14,7 +14,7 @@ by = "Ben David"
 date = 2026-12-08
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "15 mm"
 y = "15 mm"
 fused = true

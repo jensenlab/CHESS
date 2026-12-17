@@ -15,7 +15,7 @@ kind = "estimate"
 origin = "outside diameter and height of the filter funnel on its receiver bottle are estimates; no vendor dimensions found and not measured"
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "52.5 mm"
 y = "52.5 mm"
 fused = true

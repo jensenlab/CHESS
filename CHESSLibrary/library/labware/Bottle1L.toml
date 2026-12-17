@@ -13,7 +13,7 @@ document = "Fisher Scientific / Thermo Fisher catalog listing FB8001000 via dist
 revision = "retrieved 2026-11"
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "50.5 mm"
 y = "50.5 mm"
 fused = true

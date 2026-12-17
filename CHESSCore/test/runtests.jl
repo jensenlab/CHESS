@@ -517,7 +517,12 @@ end
 @testset "Labware indexing" begin
     @test plate1[1,1] === CHESSCore.wells(plate1)[1,1]
     @test plate1[5] === CHESSCore.wells(plate1)[5] # linear indexing follows the well matrix, column by column
-    @test plate1[1,2] === children(plate1)[2] # children are in slot order, row by row
+    # children are the same matrix: column by column, so index 2 and [2,1] are B1 and [1,2] is A2
+    @test size(children(plate1)) == (8,12)
+    @test children(plate1)[2] === children(plate1)[2,1] === plate1[2,1]
+    @test children(plate1)[1,2] === children(plate1)[9] === plate1[1,2]
+    @test name.(children(plate1)[[1,2,9,96]]) == ["A1","B1","A2","H12"]
+    @test name.(vec(children(plate1))) == [plate_namer(r,c) for c in 1:12 for r in 1:8]
     @test all(w -> w isa Well,children(plate1))
     @test size(plate1) == (8,12)
     @test length(plate1) == 96
@@ -1330,7 +1335,7 @@ end
 end
 
 @testset "Labware misc accessors" begin
-    @test vec(permutedims(CHESSCore.wells(plate1))) == children(plate1)
+    @test CHESSCore.wells(plate1) == children(plate1)
     @test CHESSCore.vendor(plate1) == "Test"
     @test CHESSCore.catalog(plate1) == "TPlate96"
     @test collect(eachindex(plate1)) == collect(eachindex(CHESSCore.wells(plate1)))

@@ -8,7 +8,7 @@ product_name = "Altemis AlteTube 1.4 mL 2D barcoded external-thread tube, with c
 interfaces = ["CryoTubeBore"]
 [layout]
 [[layout.slots]]
-name = "1"
+name = "A1"
 x = "0 mm"
 y = "0 mm"
 fused = true

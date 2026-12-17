@@ -59,7 +59,7 @@ function _tube(args)
     end
     table = Dict{String,Any}(
         "body" => Dict{String,Any}("shape" => shape,"source" => _doc_source(args)),
-        "layout" => Dict{String,Any}("slots" => [Dict{String,Any}("name" => "1","x" => _str(d/2),"y" => _str(d/2),"fused" => true)],"source" => _doc_source(args)),
+        "layout" => Dict{String,Any}("slots" => [Dict{String,Any}("name" => "A1","x" => _str(d/2),"y" => _str(d/2),"fused" => true)],"source" => _doc_source(args)),
         "well" => _family_well(args))
     haskey(args,"interface") && (table["interfaces"] = [string(args["interface"])])
     _family_material(args,table)
