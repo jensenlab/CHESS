@@ -18,3 +18,4 @@ CHESSLibrary/templates/
 
 CHESSLibrary/analysis/fit_opaque_titration.jl
 docs/ph_model_notes/
+docs/src/assets/catalog/
