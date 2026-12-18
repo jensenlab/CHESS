@@ -1,7 +1,7 @@
 # CHESSAuthoring
 
 Adds entries to a CHESS library from structured fields, so that nobody writes TOML by hand. Lab scientists use it
-through the `add-strain` and `add-reagent` skills of Claude Code (`.claude/skills/`). The design is in
+through the `add-strain`, `add-reagent` and `correct-entry` skills of Claude Code (`.claude/skills/`). The design is in
 [docs/design/library-authoring.md](../docs/design/library-authoring.md).
 
 ## Setting up a lab computer
@@ -47,13 +47,19 @@ julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl search  LIBRAR
 julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl preview LIBRARY SPEC.json
 julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl publish LIBRARY SPEC.json TOKEN
 julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl check   LIBRARY
+julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl collisions LIBRARY
+julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl catalog LIBRARY OUTPUT.html
+julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl create  DIRECTORY NAME [DEPENDENCY...]
 ```
 
 `preview` changes nothing in the library. `check` is the audit of a library, and the only command that warns about
-entries already in it. `publish` merges through a pull request; `--push` merges locally and
+entries already in it. `collisions` lists the names the library shares with the libraries it loads. `catalog` builds
+the searchable page of the library and the public libraries, and refuses to write it inside a git working tree.
+`create` writes a new library package. `publish` merges through a pull request; `--push` merges locally and
 pushes instead.
 
 ## Limits
 
-- Entries can be added, not corrected or removed.
+- Entries can be added and have fields corrected, not renamed or removed. A list of tables, such as a reagent's
+  products, is added to and not corrected.
 - Labware and instruments are not covered yet.
