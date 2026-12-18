@@ -47,6 +47,16 @@ function load_copy(library, changes, mode)
     output = joinpath(space, "result.json")
     rm(output; force=true)
     packages = vcat(repository_dependencies(library), copy)
+    # the labware entries of an instrument model are read by PourfectoCore
+    pourfecto = joinpath(repository, "PourfectoCore")
+    (any(c -> startswith(c.path, "library/labware_entries"), changes) || isdir(joinpath(copy, "library", "labware_entries")) ||
+     pourfecto in packages || joinpath(repository, "PourfectoLibrary") in packages) && !(pourfecto in packages) &&
+        pushfirst!(packages, pourfecto)
+    # an environment is built for one set of packages
+    listed = joinpath(space, "packages.txt")
+    wanted = join(sort(string.(packages)), "\n")
+    (isfile(listed) && read(listed, String) == wanted) || rm(environment; force=true, recursive=true)
+    write(listed, wanted)
     command = `$(Base.julia_cmd()) --startup-file=no $(joinpath(@__DIR__, "worker.jl")) $environment $(library_name(library)) $output $mode $packages`
     errors = IOBuffer()
     if !success(pipeline(command; stdout=errors, stderr=errors))
@@ -101,7 +111,7 @@ end
 same(a, b) = a !== nothing && b !== nothing && lowercase(strip(string(a))) == lowercase(strip(string(b)))
 product_key(p) = (lowercase(get(p, "supplier", "")), p["catalog_number"] === nothing ? nothing : lowercase(p["catalog_number"]))
 
-kind_of_path = Dict("species" => "species", "reagents" => "reagents", "reagent_products" => "reagent_products",
+kind_of_path = Dict("labware_entries" => "labware_entries", "species" => "species", "reagents" => "reagents", "reagent_products" => "reagent_products",
                     "strains" => "strains", "taxa" => "taxa", "constructs" => "constructs")
 
 # Existing entries that look like what `spec` adds.

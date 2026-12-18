@@ -31,6 +31,9 @@ function index_entries()
         add("strains", e, l; display_name=e.display_name, taxon=e.taxon, aliases=[a.value for a in e.aliases],
             biosafety_level=level === nothing ? nothing : level.value)
     end
+    for (e, l) in records(:labware_entries)
+        add("labware_entries", e, l)
+    end
     for (e, l) in records(:taxa)
         add("taxa", e, l; display_name=e.scientific_name)
     end

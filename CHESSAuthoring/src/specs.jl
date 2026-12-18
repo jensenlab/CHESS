@@ -243,6 +243,52 @@ function product_files(r::Reader, library::AbstractString)
     [FileChange(path, content, !existed)]
 end
 
+# --- labware entries of an instrument model ----------------------------------------------------------------------
+
+function direction_fields(r::Reader, key)
+    t = subtable(r, key)
+    t === nothing && return nothing
+    archetype = get_value(t, "archetype"; required=true)
+    archetype === nothing || archetype in ("sliding_window", "blanket") ||
+        problem!(t, "archetype", "use sliding_window or blanket")
+    out = fields("archetype" => archetype)
+    if archetype == "sliding_window"
+        append!(out, fields("v_spacing" => get_value(t, "v_spacing", Integer), "h_spacing" => get_value(t, "h_spacing", Integer),
+                            "v_out" => get_value(t, "v_out", Bool), "h_out" => get_value(t, "h_out", Bool)))
+    end
+    append!(out, fields("height" => get_value(t, "height")))
+    unused!(t)
+    out
+end
+
+# An instrument model opts in a labware with an entry. It is used only after a person has confirmed that it works
+# on the instrument, and the person is the `by` of the entry's source.
+function labware_entry_files(r::Reader)
+    header = header_comment(r)
+    model = get_value(r, "model"; required=true)
+    labware = get_value(r, "labware"; required=true)
+    description = get_value(r, "description"; required=true)
+    aspirate = direction_fields(r, "aspirate")
+    dispense = direction_fields(r, "dispense")
+    aspirate === nothing && dispense === nothing && problem!(r, "aspirate", "give how the instrument aspirates or dispenses with this labware")
+    src = source_fields(r)
+    if src !== nothing
+        kind = Dict(src)["kind"]
+        kind == "estimate" && problem!(r, "source", "an entry is used only after a person has confirmed on the instrument that it works: " *
+                                                    "give who tested it and when (kind measured), or the document that states it")
+    end
+    (model === nothing || labware === nothing) && return FileChange[]
+    for (key, value) in ("model" => model, "labware" => labware)
+        occursin(name_pattern, value) || problem!(r, key, "use only letters, digits and underscores")
+    end
+    sections = Pair{String,Fields}[]
+    aspirate === nothing || push!(sections, "[aspirate]" => aspirate)
+    dispense === nothing || push!(sections, "[dispense]" => dispense)
+    push!(sections, "[source]" => something(src, Fields()))
+    top = fields("description" => description, "model" => model, "labware" => labware)
+    [new_file("labware_entries", "$(model)_$(labware)", render([header], top, sections))]
+end
+
 # --- corrections ------------------------------------------------------------------------------------------------
 
 const correctable = ("species", "reagents", "strains", "taxa", "constructs")
@@ -366,11 +412,13 @@ function file_changes(spec::AbstractDict, library::AbstractString)
         product_files(r, library)
     elseif kind == "correction"
         correction_files(r, library)
+    elseif kind == "labware_entry"
+        labware_entry_files(r)
     else
-        kind === nothing || problem!(r, "kind", "use strain, reagent, product or correction")
+        kind === nothing || problem!(r, "kind", "use strain, reagent, product, correction or labware_entry")
         FileChange[]
     end
-    kind in ("strain", "reagent", "product", "correction") && unused!(r)
+    kind in ("strain", "reagent", "product", "correction", "labware_entry") && unused!(r)
     isempty(r.problems) || throw(AuthoringError(r.problems))
     for c in changes
         c.new && isfile(joinpath(library, c.path)) && push!(r.problems, "$(c.path) already exists")

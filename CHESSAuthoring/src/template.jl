@@ -61,7 +61,7 @@ function create_library(directory, name; depends=["CHESSLibrary"])
 
         end # module $name
         """)
-    for dir in library_directories
+    for dir in vcat(collect(library_directories), "PourfectoLibrary" in depends ? ["labware_entries"] : String[])
         write_file("library/$dir/.gitkeep", "")
     end
     write_file("test/runtests.jl", """

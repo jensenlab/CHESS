@@ -13,6 +13,7 @@ isfile(joinpath(environment, "Manifest.toml")) || Pkg.develop([PackageSpec(path=
 
 using CHESSCore
 @eval using $(Symbol(library))
+any(p -> basename(p) == "PourfectoCore", packages) && @eval using PourfectoCore
 
 include("index.jl")
 

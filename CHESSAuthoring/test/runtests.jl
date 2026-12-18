@@ -199,3 +199,33 @@ end
         rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
     end
 end
+
+@testset "labware entries" begin
+    entry = Dict{String,Any}("kind" => "labware_entry", "added_by" => "A Scientist", "model" => "Cobra",
+        "labware" => "AltemisBox", "description" => "Tested with the Cobra on 2026-12-01: all eight channels reach the wells.",
+        "aspirate" => Dict("archetype" => "sliding_window", "v_spacing" => 1, "h_spacing" => 1),
+        "dispense" => Dict("archetype" => "sliding_window", "v_out" => true, "height" => "2 mm"),
+        "source" => Dict("kind" => "measured", "by" => "A Scientist", "date" => "2026-12-01"))
+    mktempdir() do library
+        change = only(file_changes(entry, library))
+        @test change.path == "library/labware_entries/Cobra_AltemisBox.toml" && change.new
+        table = TOML.parse(change.content)
+        @test table["model"] == "Cobra" && table["aspirate"]["h_spacing"] == 1 && table["dispense"]["v_out"] == true
+        @test table["source"]["kind"] == "measured" && table["source"]["by"] == "A Scientist"
+        # an estimate is not a confirmation
+        problems = try file_changes(merge(entry, Dict("source" => Dict("kind" => "estimate", "origin" => "guess"))), library); String[] catch e e.problems end
+        @test any(occursin("confirmed on the instrument", p) for p in problems)
+        @test_throws AuthoringError file_changes(filter(p -> first(p) ∉ ("aspirate", "dispense"), entry), library)
+        @test_throws AuthoringError file_changes(merge(entry, Dict("aspirate" => Dict("archetype" => "fan"))), library)
+        @test_throws AuthoringError file_changes(filter(p -> first(p) != "description", entry), library)
+    end
+    mktempdir() do root
+        library = create_library(joinpath(root, "PfLabLibrary"), "PfLabLibrary"; depends=["CHESSLibrary", "PourfectoLibrary"])
+        @test isdir(joinpath(library, "library", "labware_entries"))
+        shown = preview(library, entry)
+        @test occursin("Cobra_AltemisBox", shown.summary)
+        # the copy of the library loads with the entry, so a labware that does not exist is refused
+        @test_throws AuthoringError preview(library, merge(entry, Dict("labware" => "NoSuchLabware")))
+        rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
+    end
+end
