@@ -55,21 +55,30 @@ function load_copy(library, changes, mode)
     JSON.parsefile(output)
 end
 
-# Entries of the private library that lack what a new entry must record.
-existing_warnings(entries, library) =
-    ["strain $(e["name"]) has no biosafety level" for e in entries
-     if e["kind"] == "strains" && e["library"] == library && e["biosafety_level"] === nothing]
-
 """
     check(library)
 
 Audit the library package at `library`: load it and run `check_library` on it. Returns warnings about entries that
-lack what a new entry must record, or throws [`AuthoringError`](@ref).
+lack what a new entry must record, or throws [`AuthoringError`](@ref). [`collisions`](@ref) lists the names the
+library shares with others.
 """
 function check(library)
     result = load_copy(library, FileChange[], "check")
     result["problem"] === nothing || throw(AuthoringError(result["problem"]))
-    sort!(existing_warnings(result["entries"], library_name(library)))
+    sort!(String.(result["warnings"]))
+end
+
+"""
+    collisions(library)
+
+What the library shares with the libraries it loads, as text: the names that several libraries define, alike or
+differently, and entries of different names with the same PubChem ID or supplier and catalog number. It informs
+and never fails [`check`](@ref).
+"""
+function collisions(library)
+    result = load_copy(library, FileChange[], "check")
+    result["problem"] === nothing || throw(AuthoringError(result["problem"]))
+    sort!(String.(result["collisions"]))
 end
 
 searchable(e) = lowercase.(string.(filter(!isnothing, vcat(e["name"], get(e, "display_name", nothing),
@@ -127,4 +136,21 @@ function duplicates(spec, changes, entries)
         end
     end
     unique!(found)
+end
+
+"""
+    catalog(output, libraries...)
+
+Build the searchable catalog of `CHESSLibrary`, `PourfectoLibrary` and the library packages `libraries` as one HTML
+file at `output` (a path ending in `.js` gets only the data). The first run takes a few minutes. A page that holds a
+library from outside this repository is private data, so it is not written inside a git working tree: choose an
+`output` outside any clone. Throws [`AuthoringError`](@ref) with the reason when no page is written.
+"""
+function catalog(output, libraries...)
+    script = joinpath(repository, "CHESSLibrary", "tools", "build_catalog.jl")
+    log = IOBuffer()
+    command = `$(Base.julia_cmd()) --startup-file=no $script -o $(abspath(expanduser(output))) $(abspath.(expanduser.(collect(libraries))))`
+    success(pipeline(command; stdout=log, stderr=log)) ||
+        throw(AuthoringError(String.(filter(!isempty, split(String(take!(log)), '\n')))[1:min(end, 6)]))
+    abspath(expanduser(output))
 end

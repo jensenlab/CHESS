@@ -16,6 +16,14 @@ using CHESSCore
 
 include("index.jl")
 
+function collision_text(r)
+    if r.kind === :same_name
+        "$(r.registry) \"$(r.name)\" is defined by $(join(r.libraries, ", ")), " * (r.identical ? "alike" : "differently")
+    else
+        "$(join(r.entries, " and ")) share $(r.reason)"
+    end
+end
+
 result = Dict{String,Any}("entries" => index_entries())
 if mode == "check"
     result["problem"] = try
@@ -25,5 +33,18 @@ if mode == "check"
         e isa ArgumentError || rethrow()
         e.msg
     end
+end
+if mode == "check"
+    warnings = String[]
+    for (rname, reg) in CHESSCore.registries, (n, definitions) in reg.definitions
+        haskey(definitions, library) || continue
+        CHESSCore.in_library(library) do
+            for w in CHESSCore.entry_warnings(definitions[library])
+                push!(warnings, "$rname \"$n\" $w")
+            end
+        end
+    end
+    result["warnings"] = warnings
+    result["collisions"] = [collision_text(r) for r in CHESSCore.collision_report(library=library)]
 end
 write(output, to_json(result))

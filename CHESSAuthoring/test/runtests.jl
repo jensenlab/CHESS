@@ -98,6 +98,7 @@ end
             @test isempty(readchomp(Cmd(`git status --porcelain`; dir=library)))
             @test readchomp(Cmd(`git rev-parse HEAD`; dir=library)) == readchomp(Cmd(`git rev-parse origin/main`; dir=library))
             @test isempty(check(library))
+            @test collisions(library) isa Vector{String}
             @test any(e -> e["name"] == "EAL_01", search(library, ["XCC"]))
             again = merge(strain, Dict("name" => "EAL_02"))
             delete!(again, "new_taxon")
@@ -162,5 +163,39 @@ end
         @test_throws AuthoringError file_changes(merge(spec, Dict("set" => Dict("display_name" => "x"), "entry" => "strains")), library)
         @test_throws AuthoringError file_changes(merge(spec, Dict("set" => Dict("name" => "x"))), library)
         @test_throws AuthoringError file_changes(merge(spec, Dict("set" => Dict("composition.pubchemid" => 1))), library) # no change
+    end
+end
+
+@testset "catalog" begin
+    mktempdir() do library
+        mkpath(joinpath(library, "library"))
+        write(joinpath(library, "Project.toml"), "name = \"CatalogTestLibrary\"\n")
+        # a page with a library from outside the repository is not written inside a git working tree
+        err = try catalog(joinpath(CHESSAuthoring.repository, "catalog_test.html"), library); nothing catch e e end
+        @test err isa AuthoringError
+        @test any(occursin("git working tree", p) for p in err.problems)
+        @test !isfile(joinpath(CHESSAuthoring.repository, "catalog_test.html"))
+    end
+end
+
+@testset "a new library" begin
+    mktempdir() do root
+        library = joinpath(root, "NewLabLibrary")
+        @test create_library(library, "NewLabLibrary") == library
+        project = TOML.parsefile(joinpath(library, "Project.toml"))
+        @test project["name"] == "NewLabLibrary" && project["library_schema"] == 1
+        @test haskey(project["deps"], "CHESSCore") && haskey(project["deps"], "CHESSLibrary")
+        @test isdir(joinpath(library, "library", "strains")) && isfile(joinpath(library, "test", "runtests.jl"))
+        @test_throws AuthoringError create_library(library, "NewLabLibrary") # not empty
+        @test_throws AuthoringError create_library(joinpath(root, "other"), "not a name")
+        @test_throws AuthoringError create_library(joinpath(root, "other"), "OtherLibrary"; depends=["NoSuchLibrary"])
+        # the new library loads, is checked and takes an addition
+        @test isempty(check(library))
+        spec = Dict("kind" => "strain", "added_by" => "A", "name" => "NEW_01", "display_name" => "New strain",
+            "taxon" => "Examplococcus_alpha", "creator" => "ABC", "source" => "A. Colleague",
+            "biosafety_level" => Dict("value" => 1, "source" => Dict("kind" => "estimate", "origin" => "the species")),
+            "new_taxon" => Dict("name" => "Examplococcus_alpha", "scientific_name" => "Examplococcus alpha"))
+        @test occursin("NEW_01", preview(library, spec).summary)
+        rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
     end
 end
