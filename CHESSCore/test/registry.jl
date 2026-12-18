@@ -325,3 +325,23 @@ end
 end
 
 end # Registry
+
+# A name that two lab modules define differently needs the module's name; one that they define alike does not.
+module CodeNamesA
+x = 1
+same = 5
+end
+module CodeNamesB
+x = 2
+same = 5
+end
+@testset "CodeNameLookup" begin
+    mods = [CodeNamesA,CodeNamesB]
+    check = v -> v isa Integer
+    @test CHESSCore.lookup_named_value(mods,:same,check) == 5
+    err = try CHESSCore.lookup_named_value(mods,:x,check); nothing catch e e end
+    @test err isa AmbiguousEntryError
+    @test occursin("CodeNamesA/x",sprint(showerror,err)) && occursin("CodeNamesB/x",sprint(showerror,err))
+    @test CHESSCore.lookup_named_value(mods,:(CodeNamesB/x),check) == 2
+    @test CHESSCore.lookup_named_value([CodeNamesA],:x,check) == 1
+end
