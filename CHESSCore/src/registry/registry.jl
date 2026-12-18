@@ -133,6 +133,14 @@ const load_context = Base.ScopedValues.ScopedValue{Union{Nothing,LoadContext}}(n
 # library => the references its entries made while they loaded
 const library_references = Dict{String,Set{@NamedTuple{from::Tuple{Symbol,String},to::Tuple{Symbol,String}}}}()
 
+"""
+    entry_warnings(entry)
+
+Problems of `entry` that do not stop it loading, as texts: a field a new entry must have and this one lacks.
+[`check_library`](@ref) reports them as warnings. Defaults to none; an entry type extends it.
+"""
+entry_warnings(::RegistryEntry) = String[]
+
 # Run when an entry is added to its registry, for state derived from it.
 on_register(::RegistryEntry) = nothing
 

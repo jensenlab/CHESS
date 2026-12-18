@@ -509,6 +509,14 @@ function markers(s::Strain)
     vcat([markers(lookup_entry(Construct,c)) for c in e.constructs]...,e.markers)
 end
 
+function entry_warnings(e::StrainEntry)
+    problems = String[]
+    ismissing(e.creator) && push!(problems,"has no creator")
+    ismissing(e.source) && push!(problems,"has no source")
+    ismissing(property(e,:biosafety_level)) && push!(problems,"has no biosafety level")
+    problems
+end
+
 """
     property(x, key::Symbol) -> Union{Property,Missing}
 

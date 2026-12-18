@@ -349,3 +349,29 @@ end
     @test CHESSCore.lookup_named_value(mods,:(CodeNamesB/x),check) == 2
     @test CHESSCore.lookup_named_value([CodeNamesA],:x,check) == 1
 end
+
+@testset "InteropChecks" begin
+    function lib(name,deps,files)
+        dir = mktempdir()
+        project = "name = \"$name\"\nlibrary_schema = 1\n"
+        isempty(deps) || (project *= "[deps]\n"*join(("$d = \"11111111-2222-3333-4444-000000000000\"" for d in deps),"\n")*"\n")
+        write(joinpath(dir,"Project.toml"),project)
+        mkpath(joinpath(dir,"library","materials"))
+        for (f,text) in files
+            write(joinpath(dir,"library","materials",f*".toml"),text)
+        end
+        load_library(joinpath(dir,"library"))
+    end
+    lib("ck_base",String[],["ck_same"=>"description = \"one\"\n","ck_differs"=>"description = \"base\"\n"])
+    lib("ck_top",["ck_base"],["ck_same"=>"description = \"one\"\n","ck_differs"=>"description = \"top\"\n","ck_own"=>"description = \"own\"\n"])
+    problems,inherited = CHESSCore._interop_problems("ck_top")
+    @test length(problems) == 1 && occursin("ck_differs",only(problems)) && occursin("ck_base",only(problems))
+    @test inherited == Set(["materials/ck_same","materials/ck_differs"])
+    @test CHESSCore._interop_problems("ck_base") == (String[],Set{String}())
+    # a library that does not depend on the other has nothing to compare against
+    lib("ck_apart",String[],["ck_differs"=>"description = \"apart\"\n"])
+    @test isempty(first(CHESSCore._interop_problems("ck_apart")))
+    # a name with a slash
+    register!(Material("ck/slash","d",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
+    @test any(occursin("ck/slash",p) for p in first(CHESSCore._interop_problems("session")))
+end
