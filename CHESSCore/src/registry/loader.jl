@@ -122,7 +122,8 @@ end
 # Load the data directories `dirs` (pairs of entry type and directory) of one library. Every file is known
 # before the first is read, so an entry may refer to any other entry of the library.
 function _load_directories(library::AbstractString,dirs;record::Bool=true)
-    context = LoadContext(library)
+    deps = isempty(dirs) ? String[] : String.(keys(get(_library_project(dirname(first(dirs)[2])),"deps",Dict())))
+    context = LoadContext(library;dependencies=deps)
     order = Tuple{Symbol,String}[]
     record && foreach(root -> _record_library(library,root),unique(dirname(dir) for (_,dir) in dirs))
     for (E,dir) in dirs
@@ -141,7 +142,7 @@ function _load_directories(library::AbstractString,dirs;record::Bool=true)
             end
         end
     end
-    [registry(r).entries[n] for (r,n) in order]
+    [_group_entry(registry(r),n,library) for (r,n) in order]
 end
 
 """

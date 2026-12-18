@@ -9,8 +9,8 @@ The [`LabwareProduct`](@ref) or [`InstrumentProduct`](@ref) registered under `na
 [`UnknownEntryError`](@ref) when neither registry has it.
 """
 function lookup_product(name::AbstractString)
-    haskey(registry(LabwareProduct).entries,String(name)) && return lookup_entry(LabwareProduct,name)
-    haskey(registry(InstrumentProduct).entries,String(name)) && return lookup_entry(InstrumentProduct,name)
+    has_entry(LabwareProduct,name) && return lookup_entry(LabwareProduct,name)
+    has_entry(InstrumentProduct,name) && return lookup_entry(InstrumentProduct,name)
     lookup_entry(LabwareProduct,name) # raises the registry's UnknownEntryError, listing the registered names
 end
 

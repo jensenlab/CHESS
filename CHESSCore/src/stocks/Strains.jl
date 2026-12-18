@@ -352,7 +352,7 @@ function check_organism_registries()
         end
     end
     for (n,e) in strains
-        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
+        has_entry(Taxon,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
         for c in e.constructs
             haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered"*in_file(StrainEntry,n))
         end

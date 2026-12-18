@@ -244,7 +244,7 @@ function read_reference(r::Fields,key::AbstractString,::Type{E};required::Bool=t
     try
         lookup_entry(E,n)
     catch e
-        e isa UnknownEntryError || rethrow()
+        e isa Union{UnknownEntryError,AmbiguousEntryError} || rethrow()
         fail(r,key,sprint(showerror,e))
     end
 end

@@ -267,7 +267,7 @@ end
         Base.invokelatest(CHESSCore.register_lab,lab)
         @test count(e -> e.name == "polypropylene",entries(Material)) == 1
         # a registry defined after the lab registered loads from the registered libraries on request
-        delete!(registry(Widget).entries,"blue")
+        delete!(registry(Widget).entries,"blue"); delete!(registry(Widget).definitions,"blue")
         @test_throws UnknownEntryError lookup_entry(Widget,"blue")
         @test load_registered_libraries(Widget) === nothing
         @test lookup_entry(Widget,"blue").colour == "blue"
@@ -280,11 +280,32 @@ end
         @test any(endswith("library"),deps)
         @test_throws ArgumentError macroexpand(@__MODULE__,:(CHESSCore.@library_data "fixtures/registry/no_such_dir"))
     end
-    # a library with a changed entry under an existing name is refused
+    # a library with a changed entry under an existing name loads beside it, as library/name
     mktempdir() do dir
         mkpath(joinpath(dir,"materials"))
         write(joinpath(dir,"materials","polypropylene.toml"),"description = \"changed\"\n")
-        err = try load_library(dir); nothing catch e e end
+        origin = only(entry_origins(Material,"polypropylene"))
+        load_library(dir;library="side_by_side")
+        @test lookup_entry(Material,"$origin/polypropylene").description != "changed"
+        @test lookup_entry(Material,"side_by_side/polypropylene").description == "changed"
+        err = try lookup_entry(Material,"polypropylene"); nothing catch e e end
+        @test err isa AmbiguousEntryError
+        @test occursin("side_by_side/polypropylene",sprint(showerror,err))
+        @test has_entry(Material,"polypropylene")
+        @test entry_origins(Material,"polypropylene") == sort([origin,"side_by_side"])
+        @test entry_origins(Material,"side_by_side/polypropylene") == ["side_by_side"]
+        @test_throws UnknownEntryError lookup_entry(Material,"nolib/polypropylene")
+        # a library that loads after one of them resolves the short name to its own entry
+        mktempdir() do dir2
+            mkpath(joinpath(dir2,"materials"))
+            write(joinpath(dir2,"materials","polypropylene.toml"),"description = \"changed\"\n")
+            load_library(dir2;library="same_as_side")
+            @test entry_origins(Material,"side_by_side/polypropylene") == ["same_as_side","side_by_side"]
+            @test lookup_entry(Material,"same_as_side/polypropylene") === lookup_entry(Material,"side_by_side/polypropylene")
+        end
+        # two definitions within one library are still an error
+        err = try register!(Material("polypropylene","other",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)));
+                  register!(Material("polypropylene","another",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),))); nothing catch e e end
         @test err isa DuplicateEntryError
     end
     # errors in a library name the file

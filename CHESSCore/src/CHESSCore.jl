@@ -188,8 +188,8 @@ export string_to_component, component_to_string, reagent_df, component_df, all_r
 export vc_to_stock, stock_to_vc, q_to_stock, stock_to_q
 export registry_summary
 # data-file registries
-export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, entries, content_hash, entry_identity
-export RegistryLoadError, DuplicateEntryError, UnknownEntryError
+export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, has_entry, entries, content_hash, entry_identity
+export RegistryLoadError, DuplicateEntryError, UnknownEntryError, AmbiguousEntryError
 export Source, DocumentSource, MeasuredSource, EstimateSource
 export entry_origins, check_library, loaded_libraries, LoadedLibrary
 public library_schema_version

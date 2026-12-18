@@ -123,8 +123,10 @@ struct LoadContext
     library::String
     pending::Dict{Tuple{Symbol,String},String} # (registry, name) => file
     stack::Vector{Tuple{Symbol,String}}
+    dependencies::Set{String} # the libraries this one declares as dependencies
 end
-LoadContext(library::AbstractString) = LoadContext(String(library),Dict{Tuple{Symbol,String},String}(),Tuple{Symbol,String}[])
+LoadContext(library::AbstractString;dependencies=Set{String}()) = LoadContext(String(library),
+    Dict{Tuple{Symbol,String},String}(),Tuple{Symbol,String}[],Set{String}(dependencies))
 
 const load_context = Base.ScopedValues.ScopedValue{Union{Nothing,LoadContext}}(nothing)
 
@@ -146,8 +148,10 @@ Validate `entry` and add it to its registry, recording the library it comes from
 `"session"` for an entry registered from code.
 
 Registering a name that is already registered changes nothing when the definitions agree: the same
-[`content_hash`](@ref) within one library, and every field the same between two libraries. Otherwise it throws
-[`DuplicateEntryError`](@ref), which names both origins. No library takes priority. Returns the registered entry.
+[`content_hash`](@ref) within one library, and every field the same between two libraries. Two libraries that
+define one name differently both load, and the registry holds each as `library/name` ([`lookup_entry`](@ref)).
+Two definitions of one name within a library throw [`DuplicateEntryError`](@ref), which names both origins.
+Returns the registered entry.
 """
 function register!(entry::E) where {E<:RegistryEntry}
     reg = registry(E)
@@ -155,61 +159,153 @@ function register!(entry::E) where {E<:RegistryEntry}
     context = load_context[]
     library = context === nothing ? "session" : context.library
     file = context === nothing ? "" : get(context.pending,(reg.name,entry.name),"")
-    existing = get(reg.entries,entry.name,nothing)
-    if existing === nothing
-        reg.entries[entry.name] = entry
-        reg.definitions[entry.name] = Dict(library => entry)
-        reg.files[(library,entry.name)] = file
+    name = entry.name
+    definitions = get(reg.definitions,name,nothing)
+    if definitions === nothing
+        reg.entries[name] = entry
+        reg.definitions[name] = Dict(library => entry)
+        reg.files[(library,name)] = file
         on_register(entry)
         return entry
     end
-    definitions = get!(() -> Dict{String,E}(),reg.definitions,entry.name)
     own = get(definitions,library,nothing)
     if own !== nothing
         content_hash(own) == content_hash(entry) || _duplicate(reg,library,file,own,library,file,entry)
-        return existing
+        return _group_entry(reg,name,library)
     end
-    for (other,definition) in definitions
-        _definition(definition) == _definition(entry) ||
-            _duplicate(reg,other,get(reg.files,(other,entry.name),""),definition,library,file,entry)
-    end
+    reg.files[(library,name)] = file
     definitions[library] = entry
-    reg.files[(library,entry.name)] = file
-    existing
+    # an entry with the same definition as one already loaded joins it
+    for (other,definition) in definitions
+        other == library && continue
+        if _definition(definition) == _definition(entry)
+            return _group_entry(reg,name,library)
+        end
+    end
+    # a differing definition: every definition is held as library/name
+    if haskey(reg.entries,name)
+        first_entry = pop!(reg.entries,name)
+        groups = _definition_groups(definitions,exclude=library)
+        reg.entries[_qualified(first(first(groups)),name)] = first_entry
+    end
+    reg.entries[_qualified(library,name)] = entry
+    on_register(entry)
+    entry
+end
+
+_qualified(library,name) = string(library,"/",name)
+
+# The libraries of `definitions` grouped by definition, each group's libraries sorted, the groups ordered by
+# their first library.
+function _definition_groups(definitions;exclude=nothing)
+    groups = Dict{String,Vector{String}}()
+    for (lib,d) in definitions
+        lib == exclude && continue
+        push!(get!(() -> String[],groups,_definition(d)),lib)
+    end
+    sort!([sort!(g) for g in values(groups)];by=first)
+end
+
+# The registered entry that stands for the definition `library` made of `name`.
+function _group_entry(reg::Registry,name::AbstractString,library::AbstractString)
+    haskey(reg.entries,name) && return reg.entries[name]
+    definitions = reg.definitions[name]
+    mine = _definition(definitions[library])
+    for (lib,d) in definitions
+        _definition(d) == mine && haskey(reg.entries,_qualified(lib,name)) && return reg.entries[_qualified(lib,name)]
+    end
+    error("no registered entry for $(reg.name) \"$name\" of $library")
 end
 
 _duplicate(reg,old_library,old_file,old,new_library,new_file,new) = throw(DuplicateEntryError(reg.name,new.name,
     content_hash(old),content_hash(new),_origin_text(old_library,old_file),_origin_text(new_library,new_file)))
 
+# The library and name of `library/name`, or nothing for a short name.
+function _split_qualified(name::AbstractString)
+    i = findfirst('/',name)
+    i === nothing ? nothing : (String(name[1:prevind(name,i)]),String(name[nextind(name,i):end]))
+end
+
+# The qualified names of the distinct definitions of `name`, one per group of libraries.
+_candidates(reg::Registry,name::AbstractString) =
+    sort!([_qualified(g[1],name) for g in _definition_groups(reg.definitions[name])])
+
 """
     entry_origins(E, name)
 
-The libraries that define the entry of type `E` named `name`, sorted. Empty when no entry has that name.
+The libraries that define the entry of type `E` named `name`, sorted. `name` is a short name, which gives the
+libraries of every definition, or `library/name`, which gives the libraries that define the same as `library`.
+Empty when no entry has that name.
 """
 function entry_origins(::Type{E},name::AbstractString) where {E<:RegistryEntry}
     reg = registry(E)
-    haskey(reg.entries,name) ? sort!(collect(keys(reg.definitions[name]))) : String[]
+    q = _split_qualified(name)
+    if q === nothing
+        haskey(reg.definitions,name) ? sort!(collect(keys(reg.definitions[name]))) : String[]
+    else
+        library,short = q
+        definitions = get(reg.definitions,short,nothing)
+        (definitions === nothing || !haskey(definitions,library)) && return String[]
+        mine = _definition(definitions[library])
+        sort!([lib for (lib,d) in definitions if _definition(d) == mine])
+    end
 end
 
 """
     lookup_entry(E, name)
 
-The entry of type `E` registered as `name`. Throws [`UnknownEntryError`](@ref) if there is none.
+The entry of type `E` registered as `name`. `name` is a short name, or `library/name` for the definition of
+`library`. Throws [`UnknownEntryError`](@ref) if there is none.
+
+When libraries define a short name differently, an entry read from a data file resolves it to the definition of its
+own library, else of a library it declares as a dependency. Any other use of the short name throws
+[`AmbiguousEntryError`](@ref), which lists the `library/name` forms.
 """
 function lookup_entry(::Type{E},name::AbstractString) where {E<:RegistryEntry}
     reg = registry(E)
-    _resolve_reference(reg.name,String(name))
-    haskey(reg.entries,name) || throw(UnknownEntryError(reg.name,String(name),collect(keys(reg.entries))))
-    reg.entries[name]
+    name = String(name)
+    q = _split_qualified(name)
+    short = q === nothing ? name : q[2]
+    _resolve_reference(reg.name,short,q === nothing ? nothing : q[1])
+    definitions = get(reg.definitions,short,nothing)
+    if q !== nothing
+        (definitions === nothing || !haskey(definitions,q[1])) &&
+            throw(UnknownEntryError(reg.name,name,sort!(collect(keys(reg.entries)))))
+        return _group_entry(reg,short,q[1])
+    end
+    definitions === nothing && throw(UnknownEntryError(reg.name,name,collect(keys(reg.entries))))
+    haskey(reg.entries,name) && return reg.entries[name]
+    context = load_context[]
+    if context !== nothing
+        haskey(definitions,context.library) && return _group_entry(reg,name,context.library)
+        near = sort!([lib for lib in keys(definitions) if lib in context.dependencies])
+        groups = unique(_definition(definitions[lib]) for lib in near)
+        length(groups) == 1 && return _group_entry(reg,name,first(near))
+    end
+    throw(AmbiguousEntryError(reg.name,name,_candidates(reg,name)))
+end
+
+"""
+    has_entry(E, name)
+
+Whether `name` (a short name or `library/name`) names an entry of type `E`, including a short name that several
+libraries define differently.
+"""
+function has_entry(::Type{E},name::AbstractString) where {E<:RegistryEntry}
+    reg = registry(E)
+    q = _split_qualified(name)
+    q === nothing ? haskey(reg.definitions,String(name)) :
+        haskey(get(reg.definitions,q[2],Dict{String,E}()),q[1])
 end
 
 # During a library load, read the referenced file first if it is still pending, and record the reference.
-function _resolve_reference(rname::Symbol,name::String)
+function _resolve_reference(rname::Symbol,name::String,library=nothing)
     context = load_context[]
     (context === nothing || isempty(context.stack)) && return nothing
     from = context.stack[end]
     push!(get!(valtype(library_references),library_references,context.library),(from = from,to = (rname,name)))
-    haskey(context.pending,(rname,name)) && _load_pending!(context,(rname,name))
+    (library === nothing || library == context.library) && haskey(context.pending,(rname,name)) &&
+        _load_pending!(context,(rname,name))
     nothing
 end
 
