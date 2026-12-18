@@ -68,10 +68,11 @@ defines the component, as the loader recorded it, and is `NULL` for a component 
 ### Definition snapshots
 
 `Definitions(ID, Kind, SubjectID, Hash, Definition, Origin, RecordedAt)` holds a dated snapshot of a definition
-each time it changes. `Kind` is `"Reagent"` (`SubjectID` is a `Components.ID`) or `"Species"` (a `Species.ID`).
+each time it changes. `Kind` is `"Reagent"` or `"Strain"` (`SubjectID` is a `Components.ID`) or `"Species"` (a `Species.ID`).
 `Definition` is canonical JSON with sorted keys, `Hash` is its SHA-256, and a definition that equals the latest
 snapshot is not stored again. A reagent's snapshot includes the species in its dissolution, so it holds
-everything the reagent refers to. [`record_definition!`](@ref) stores a snapshot and
+everything the reagent refers to. A strain's snapshot holds its registered entry with its taxon, its constructs and
+the species of its marker agents; [`get_strain_definition`](@ref) reads it as plain data. [`record_definition!`](@ref) stores a snapshot and
 [`definition_history`](@ref) lists them.
 
 `get_component` and [`get_species`](@ref CHESSDatabase.get_species) read the snapshot recorded at or before a `time` (the first one,

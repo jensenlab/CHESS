@@ -49,6 +49,51 @@
     @test_throws SQLite.SQLiteException CHESSDatabase.execute_db("UPDATE Definitions SET Hash = 'x'")
 end
 
+# A strain keeps its ID through corrections to its entry; each change stores a snapshot of the entry with its
+# taxon, constructs and the species of its marker agents, and an experiment reads the one current at its time.
+@testset "strain definition snapshots" begin
+    mktempdir() do dir
+        write(joinpath(dir,"snapagent.toml"),"display_name = \"snapagent\"\nphase = \"solid\"\n\n[composition]\nformula = \"C18H36N4O11\"\n")
+        CHESSCore.register!(CHESSCore.load_entry(ReagentEntry,joinpath(dir,"snapagent.toml")))
+    end
+    CHESSCore.register!(Taxon("snap_taxon";scientific_name="Snapax testis",
+        properties=Dict(:growth_temperature => Property(37u"°C",EstimateSource("snapshot test")))))
+    CHESSCore.register!(Construct("snap_plasmid","plasmid",missing,missing,missing,"sequences/snap_plasmid.gb",
+        [Marker("resistance","snapagent","snap_plasmid")],[Alias("sheet","snap plasmid (Δ)")],missing))
+    entry(genotype) = StrainEntry("snap_strain";taxon="snap_taxon",genotype=genotype,constructs=["snap plasmid (Δ)"],
+        markers=[Marker("resistance","snapagent",missing)],
+        properties=Dict(Symbol("selection.snapagent") => Property(50u"µg/mL",EstimateSource("snapshot test"))))
+    CHESSCore.register!(entry("first"))
+
+    id = CHESSDatabase.get_component_id(Strain("snap_strain"))
+    @test CHESSDatabase.get_component_id(Strain("snap_strain")) == id
+    @test nrow(definition_history("Strain",id)) == 1 # an unchanged definition is not stored again
+    d = get_strain_definition("snap_strain")
+    @test d["kind"] == "strain" && d["registered"] && d["genotype"] == "first" && d["taxon"]["scientific_name"] == "Snapax testis"
+    @test d["taxon"]["properties"]["growth_temperature"]["value"]["value"] ≈ 310.15 # stored in the preferred unit
+    @test d["properties"]["selection.snapagent"]["value"]["unit"] == "kg/m^3"
+    @test only(d["constructs"])["name"] == "snap_plasmid" && only(d["constructs"])["sequence"] == "sequences/snap_plasmid.gb" # a link, not the sequence
+    @test only(only(d["constructs"])["markers"])["species"][1]["name"] == "snapagent" # the species of the agent
+    @test d["markers"][1]["location"] === nothing # an unknown location is stored as null
+
+    t_before = Dates.now()
+    sleep(0.1)
+    delete!(CHESSCore.registry(StrainEntry).entries,"snap_strain")
+    CHESSCore.register!(entry("second"))
+    @test CHESSDatabase.get_component_id(Strain("snap_strain")) == id
+    @test nrow(definition_history("Strain",id)) == 2
+    @test get_strain_definition("snap_strain";time=t_before)["genotype"] == "first"
+    @test get_strain_definition("snap_strain")["genotype"] == "second"
+    @test_throws ArgumentError get_strain_definition("never_uploaded")
+
+    # a strain with no registered entry is its name only
+    bare = CHESSDatabase.get_component_id(Strain("snap_unregistered"))
+    @test get_strain_definition("snap_unregistered") == Dict("format" => 1,"kind" => "strain","name" => "snap_unregistered","registered" => false)
+    @test nrow(definition_history("Strain",bare)) == 1
+    @test CHESSDatabase.get_component(id) == Strain("snap_strain")
+    delete!(CHESSCore.registry(StrainEntry).entries,"snap_strain")
+end
+
 @testset "library log" begin
     dir = mktempdir()
     write(joinpath(dir,"Project.toml"),"name = \"LogLibrary\"\nuuid = \"11111111-2222-3333-4444-555555555556\"\nversion = \"1.2.0\"\nlibrary_schema = 1\n")

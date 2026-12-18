@@ -331,15 +331,10 @@ end
 """
     get_component_id(str::Strain)
 
-Return the `Components.ID`/`Strains.ComponentID` for `str`, uploading it first (via
-`upload_component`) if no row with its internal name exists. Only the identity is stored: the
-taxon, lineage, genotype, markers and properties stay in the registered [`StrainEntry`](@ref).
+Return the `Components.ID`/`Strains.ComponentID` for `str`, uploading it first if it is new. Identical to
+[`upload_component`](@ref).
 """
-function get_component_id(str::Strain)
-    id = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(str.name,))
-    nrow(id)==1 && return id[1,1]
-    return upload_component(str)
-end
+get_component_id(str::Strain) = upload_component(str)
 
 function _strain_origin(name::AbstractString)
     try
@@ -350,11 +345,26 @@ function _strain_origin(name::AbstractString)
     end
 end
 
+"""
+    upload_component(str::Strain)
+
+Return the component ID of `str`, which is identified by its internal name: a correction to its entry keeps the
+ID. A new strain gets a `Components` and a `Strains` row. When the definition (the registered entry with its
+taxon, constructs and marker species) differs from the latest snapshot, a snapshot of it is stored (see
+[`record_definition!`](@ref) and [`get_strain_definition`](@ref)). A strain with no registered entry is its name
+only.
+"""
 function upload_component(str::Strain)
     log_libraries!()
-    execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Strain",_strain_origin(str.name)))
-    id=query_db("SELECT Max(ID) FROM Components")[1,1]
-    execute_db("INSERT INTO Strains(ComponentID,Name) Values(?,?)",(id,str.name))
+    found = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(str.name,))
+    if nrow(found) == 1
+        id = found[1,1]
+    else
+        execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Strain",_strain_origin(str.name)))
+        id=query_db("SELECT Max(ID) FROM Components")[1,1]
+        execute_db("INSERT INTO Strains(ComponentID,Name) Values(?,?)",(id,str.name))
+    end
+    record_definition!("Strain",id,_strain_definition(str);origin=query_db("SELECT Origin FROM Components WHERE ID = ?",(id,))[1,1])
     return id
 end
 

@@ -1,9 +1,9 @@
 # Definition snapshots and the library log.
 #
-# A reagent or species keeps one ID through corrections to its definition. Each time the definition changes,
+# A reagent, species or strain keeps one ID through corrections to its definition. Each time the definition changes,
 # `Definitions` gets a dated snapshot: the canonical text of the definition together with everything it
 # refers to, at any depth. A reagent's snapshot holds the species it dissolves into; a species refers to
-# nothing. The `Reagents`, `Dissolutions` and `Species` tables hold the current definition and the identity
+# nothing; a strain's snapshot holds its taxon, its constructs and the species its markers name. The `Reagents`, `Dissolutions` and `Species` tables hold the current definition and the identity
 # (reagent name and type, species name and charge); an experiment reconstructed at time T reads the snapshot
 # current at T.
 #
@@ -40,6 +40,63 @@ function _reagent_definition(reagent::Reagent)
     Dict{String,Any}("format" => _definition_format,"kind" => "reagent","name" => name(reagent),
         "type" => string(nameof(typeof(reagent))),"molecular_weight" => _grams_per_mole(molecular_weight(reagent)),
         "density" => ismissing(d) ? missing : ustrip(uconvert(u"g/mL",d)),"dissolution" => products)
+end
+
+# A strain's definition is the registered entry with everything it refers to, so it can be read without the
+# library files: the taxon, the constructs it carries and the species of each marker's agent. A construct
+# contributes its `sequence` as written (a path or an accession); the sequence itself is not copied. A strain
+# without a registered entry is its name only.
+function _source_definition(src::CHESSCore.Source)
+    src isa CHESSCore.DocumentSource && return Dict{String,Any}("kind" => "document","document" => src.document,"revision" => src.revision)
+    src isa CHESSCore.MeasuredSource && return Dict{String,Any}("kind" => "measured","by" => src.by,"date" => string(src.date))
+    Dict{String,Any}("kind" => "estimate","origin" => src.origin)
+end
+
+function _property_definition(p::CHESSCore.Property)
+    v = p.value
+    value = if v isa Unitful.AbstractQuantity
+        q = upreferred(v)
+        Dict{String,Any}("value" => Float64(ustrip(q)),"unit" => string(unit(q)))
+    else
+        v
+    end
+    Dict{String,Any}("value" => value,"note" => p.note,"source" => _source_definition(p.source))
+end
+
+_properties_definition(properties) = Dict{String,Any}(String(k) => _property_definition(p) for (k,p) in properties)
+
+function _marker_definition(m::Marker)
+    species = try
+        [_species_definition(s) for s in CHESSCore.agent_species(m)]
+    catch err
+        err isa CHESSCore.UnknownEntryError || rethrow()
+        Any[]
+    end
+    sort!(species;by = d -> (d["name"],d["charge"]))
+    Dict{String,Any}("kind" => m.kind,"agent" => m.agent,"location" => m.location,"species" => species)
+end
+
+_markers_definition(markers) = sort!([_marker_definition(m) for m in markers];by = d -> (d["agent"],d["kind"],something(d["location"],"")))
+_aliases_definition(aliases) = sort!([Dict{String,Any}("kind" => a.kind,"value" => a.value) for a in aliases];by = d -> (d["kind"],d["value"]))
+
+function _construct_definition(c::Construct)
+    Dict{String,Any}("name" => c.name,"kind" => c.kind,"parent" => c.parent,"origin" => c.origin,"host_range" => c.host_range,
+        "sequence" => c.sequence,"markers" => _markers_definition(c.markers),"aliases" => _aliases_definition(c.aliases),"notes" => c.notes)
+end
+
+function _taxon_definition(t::Taxon)
+    Dict{String,Any}("name" => t.name,"scientific_name" => t.scientific_name,"ncbi_taxon_id" => t.ncbi_taxon_id,
+        "gtdb_name" => t.gtdb_name,"properties" => _properties_definition(t.properties))
+end
+
+function _strain_definition(s::Strain)
+    e = CHESSCore.strain_entry(s)
+    e === nothing && return Dict{String,Any}("format" => _definition_format,"kind" => "strain","name" => s.name,"registered" => false)
+    Dict{String,Any}("format" => _definition_format,"kind" => "strain","name" => e.name,"registered" => true,
+        "display_name" => e.display_name,"taxon" => _taxon_definition(CHESSCore.taxon(e)),"parent" => e.parent,"genotype" => e.genotype,
+        "constructs" => sort!([_construct_definition(find_construct(c)) for c in e.constructs];by = d -> d["name"]),
+        "markers" => _markers_definition(e.markers),"aliases" => _aliases_definition(e.aliases),"creator" => e.creator,
+        "source" => e.source,"notes" => e.notes,"properties" => _properties_definition(e.properties))
 end
 
 _species_from_definition(d) = _species_from_row(d["name"],d["charge"],d["formula"],d["molecular_weight"],d["pubchemid"])
@@ -113,7 +170,8 @@ end
     record_definition!(kind, subject_id, definition; origin=missing)
 
 Store a snapshot of `definition` (a `Dict` of plain values) for the reagent (`kind = "Reagent"`, a
-`Components.ID`) or species (`kind = "Species"`, a `Species.ID`) `subject_id`, unless the latest snapshot
+`Components.ID`), species (`kind = "Species"`, a `Species.ID`) or strain (`kind = "Strain"`, a `Components.ID`)
+`subject_id`, unless the latest snapshot
 has the same canonical text. Returns `true` if a snapshot was stored. Snapshots are never changed or
 deleted.
 """
@@ -142,13 +200,27 @@ end
 """
     definition_history(kind, subject_id)
 
-The snapshots stored for a reagent (`kind = "Reagent"`, by `Components.ID`) or species (`"Species"`, by
-`Species.ID`), oldest first: `Hash`, `Definition` (the canonical text), `Origin` and `RecordedAt` (a `DateTime`).
+The snapshots stored for a reagent (`kind = "Reagent"`, by `Components.ID`), species (`"Species"`, by
+`Species.ID`) or strain (`"Strain"`, by `Components.ID`), oldest first: `Hash`, `Definition` (the canonical text), `Origin` and `RecordedAt` (a `DateTime`).
 """
 function definition_history(kind::AbstractString,subject_id::Integer)
     rows = query_db("SELECT Hash, Definition, Origin, RecordedAt FROM Definitions WHERE Kind = ? AND SubjectID = ? ORDER BY RecordedAt, ID",(kind,subject_id))
     rows.RecordedAt = julia_time.(rows.RecordedAt)
     rows
+end
+
+"""
+    get_strain_definition(name::AbstractString; time=Dates.now()) -> Union{Dict,Nothing}
+
+The definition of the recorded strain `name` current at `time`, as plain data read from its snapshot: the strain
+entry with its taxon, constructs and the species of its marker agents, so it does not depend on the library
+files. Before the first snapshot it gives the first one. `nothing` when no snapshot is recorded. Throws
+`ArgumentError` if the strain is not in the database.
+"""
+function get_strain_definition(name::AbstractString;time::DateTime=Dates.now())
+    id = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(name,))
+    nrow(id) == 0 && throw(ArgumentError("no strain named \"$name\" is recorded"))
+    _definition_at("Strain",id[1,1],time)
 end
 
 # The time a reconstruction reads definitions at. The reconstruction functions set it from their `time`

@@ -84,7 +84,7 @@ include("./voids.jl")
 #database
 export create_db, migrate_chemistry!
 export get_dna
-export record_definition!, definition_history, log_libraries!, library_log
+export record_definition!, definition_history, get_strain_definition, log_libraries!, library_log
 #indexes.jl
 export create_indexes!, drop_indexes!
 #location_queries.jl
