@@ -39,8 +39,11 @@ function _read_from_row(row)
           ismissing(row.Unit)  ? row.Value :
           parse(Float64,row.Value)*_parse_unit(row.Unit)
     rd_time = ismissing(row.InstrumentTime) ? nothing : julia_time(row.InstrumentTime)
-    return rk(val,rd_time)
+    strain = (hasproperty(row,:StrainComponentID) && !ismissing(row.StrainComponentID)) ? _strain_name(row.StrainComponentID) : nothing
+    return rk(val,rd_time;strain)
 end
+
+_strain_name(component_id::Integer) = query_db("SELECT Name FROM Strains WHERE ComponentID = ?",(component_id,))[1,1]
 
 # The newest `limit` reads of `loc`, recorded oldest first. Returns `true` when older reads were left out.
 function _reconstruct_newest_reads!(loc::Location,limit::Integer,sequence_id::Integer,time::DateTime)
@@ -63,4 +66,40 @@ function reconstruct_reads(location_id::Integer,sequence_id::Integer=get_last_se
     loc=t(location_id,n)
     reconstruct_reads!(loc,sequence_id,time,max_cache;encumbrances=encumbrances)
     return loc
+end
+
+"""
+    latest_read(location_id::Integer, kind, time::DateTime=Dates.now(); strain=nothing, sequence_id::Integer=get_last_sequence_id(), recorded_by::DateTime=Dates.now())
+
+The latest read of `kind` (a [`ReadKind`](@ref) or its name) of the location at or before `time`, with its age, or
+`nothing` if there is none. With `strain` (a [`Strain`](@ref) or its name), only reads that name that strain count.
+The result is a `NamedTuple` `(read, age)`: the [`Read`](@ref) and `time` minus the time of the read (its
+`InstrumentTime`, or the upload time when there is none). The value is not carried forward through later transfers, so
+the age says how far to trust it. `time` bounds the time of the read; `sequence_id` and `recorded_by` bound what the ledger
+knew (by default, everything recorded so far). A voided read, or one in a slot that was amended, is not a read.
+"""
+function latest_read(location_id::Integer,kind::Union{ReadKind,AbstractString,Symbol},time::DateTime=Dates.now();
+        strain::Union{Nothing,Strain,AbstractString}=nothing,sequence_id::Integer=get_last_sequence_id(),recorded_by::DateTime=Dates.now())
+    type = kind isa ReadKind ? string(kind.name) : string(kind)
+    t = db_time(time)
+    known = db_time(recorded_by)
+    pred = _visible_predicate("vl","?","?","?")
+    key = "COALESCE(r.InstrumentTime, r.Time)"
+    params = Any[0,sequence_id,known,known,location_id,type]
+    filter = ""
+    if !isnothing(strain)
+        found = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(strain isa Strain ? strain.name : String(strain),))
+        nrow(found) == 0 && return nothing # no read can name a strain that is not recorded
+        filter = " AND r.StrainComponentID = ?"
+        push!(params,found[1,1])
+    end
+    push!(params,t)
+    rows = query_db("""
+        SELECT r.* FROM Reads r CROSS JOIN Ledger vl ON vl.ID = r.LedgerID AND $pred
+        WHERE r.LocationID = ? AND r.Type = ?$filter AND $key <= ?
+        ORDER BY $key DESC, r.ID DESC LIMIT 1""",Tuple(params))
+    nrow(rows) == 0 && return nothing
+    row = rows[1,:]
+    read = _read_from_row(row)
+    return (read = read,age = time - julia_time(something(row.InstrumentTime,row.Time)))
 end

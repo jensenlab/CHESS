@@ -100,12 +100,19 @@ location at once (as opposed to `Attribute`'s single-slot-per-kind, overwritable
 
 `time` is the instrument's own recorded time for this read (`nothing` if unknown/unavailable) — kept
 as data only, never compared across different instruments. See [`read_time`](@ref).
+
+`strain` is the internal name of the [`Strain`](@ref) the read measures, or `nothing` when the read is of the
+location as a whole. It tells strains apart in a culture that holds several, as a viability read does. See
+[`read_strain`](@ref).
 """
 struct Read
     kind::ReadKind
     value::Union{Real,String,Missing,UnknownValue}
     time::Union{DateTime,Nothing}
-    function Read(kind::ReadKind,value::Union{Unitful.Quantity,AbstractString,Missing,UnknownValue},time::Union{DateTime,Nothing}=nothing)
+    strain::Union{Nothing,String}
+    function Read(kind::ReadKind,value::Union{Unitful.Quantity,AbstractString,Missing,UnknownValue},time::Union{DateTime,Nothing}=nothing;
+            strain::Union{Nothing,AbstractString}=nothing)
+        isnothing(strain) || !isempty(strip(strain)) || throw(ArgumentError("a read of a strain needs the strain's name"))
         if value isa UnknownValue
             val = value
         elseif ismissing(value)
@@ -119,11 +126,12 @@ struct Read
                 throw(ArgumentError("\"$value\" is not an allowed value for $(kind.name); allowed: $(kind.allowed_values)"))
             val = String(value)
         end
-        new(kind,val,time)
+        new(kind,val,time,isnothing(strain) ? nothing : String(strain))
     end
 end
 
-(k::ReadKind)(value::Union{Unitful.Quantity,AbstractString,Missing,UnknownValue},time::Union{DateTime,Nothing}=nothing) = Read(k,value,time)
+(k::ReadKind)(value::Union{Unitful.Quantity,AbstractString,Missing,UnknownValue},time::Union{DateTime,Nothing}=nothing;strain::Union{Nothing,AbstractString}=nothing) =
+    Read(k,value,time;strain)
 
 """
     value(x::Read)
@@ -155,6 +163,13 @@ avoid colliding with `Base.time`.
 read_time(x::Read) = x.time
 
 """
+    read_strain(x::Read)
+
+The internal name of the strain a [`Read`](@ref) measures, or `nothing` if it does not name one.
+"""
+read_strain(x::Read) = x.strain
+
+"""
     quantity(x::Read)
 
 Return the quantity of a [`Read`](@ref). Returns `missing`/[`Unknown`](@ref) unchanged if the read's
@@ -173,11 +188,11 @@ Base.show(io::IO,x::Read;digits=2) = isunknown(value(x)) ? print(io,"Unknown") :
     is_qualitative(read_kind(x)) ? print(io,value(x)) : print(io,round(quantity(x),digits=digits))
 
 function ==(x::Read,y::Read)
-    return x.kind===y.kind && quantity(x)==quantity(y) && x.time==y.time
+    return x.kind===y.kind && quantity(x)==quantity(y) && x.time==y.time && x.strain==y.strain
 end
 
 function Base.hash(r::Read,h::UInt)
-    hash(r.kind,hash(quantity(r),hash(r.time,h)))
+    hash(r.kind,hash(quantity(r),hash(r.time,hash(r.strain,h))))
 end
 
 """

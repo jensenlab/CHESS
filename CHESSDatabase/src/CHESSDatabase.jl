@@ -112,7 +112,7 @@ export connect_SQLite, execute_db, query_db,sql_transaction,sql_commit,sql_rollb
 #uploads
 export upload_group
 export  update,upload, upload_barcode, update_barcode , process_update,upload_read
-export upload_instrument_setting, get_instrument_settings, get_reads, reconstruct_reads, reconstruct_reads!
+export upload_instrument_setting, get_instrument_settings, get_reads, latest_read, reconstruct_reads, reconstruct_reads!
 #queries
 export get_all_ledger_ids,get_last_ledger_id,get_last_sequence_id,get_last_encumbrance_id,get_last_protocol_id,get_sequence_id
 #generate_location

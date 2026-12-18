@@ -108,6 +108,7 @@ function read_to_dict(r::Read)
         "value" => valout,
         "unit" => is_quantitative(rk) ? unit_to_string(read_unit(r)) : nothing,
         "time" => isnothing(read_time(r)) ? nothing : string(read_time(r)),
+        "strain" => read_strain(r),
     )
 end
 
@@ -122,7 +123,7 @@ function dict_to_read(d::Dict)
           d["state"] == "missing" ? missing :
           is_quantitative(rk) ? d["value"] * string_to_unit(d["unit"]) : d["value"]
     t = isnothing(d["time"]) ? nothing : DateTime(d["time"])
-    return Read(rk, val, t)
+    return Read(rk, val, t; strain = get(d, "strain", nothing))
 end
 
 """

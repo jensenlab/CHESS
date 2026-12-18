@@ -752,6 +752,7 @@ include("test_barcode_events.jl")
 include("test_batched_content_cache.jl")
 include("test_void.jl")
 include("test_planned_reads.jl")
+include("test_viability_reads.jl")
 include("test_void_facets.jl")
 
 include("test_completed_encumbrances.jl")

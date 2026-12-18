@@ -465,7 +465,9 @@ in-memory mutation ([`record_read!`](@ref)) is the caller's responsibility (norm
 `upload(record_read!,loc,read;instrument=...)`, which calls both). `instrument_time` is accepted and
 ignored -- `read`'s own [`read_time`](@ref) is what's stored as `Reads.InstrumentTime`, since a `Read`
 carries its own recorded time intrinsically. `Value`/`Unit` come from `quantity(read)`: quantitative
-reads store a numeric string + unit; qualitative reads store the raw string with a `NULL` unit.
+reads store a numeric string + unit; qualitative reads store the raw string with a `NULL` unit. A read that
+names a strain ([`read_strain`](@ref)) stores its component ID in `Reads.StrainComponentID`, uploading the strain
+if it is new; other reads store `NULL`.
 """
 function upload_read(loc::Location,read::Read;ledger_id=append_ledger(),time::Dates.DateTime=now(),
         instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing)
@@ -474,8 +476,15 @@ function upload_read(loc::Location,read::Read;ledger_id=append_ledger(),time::Da
     q = quantity(read)
     val = (ismissing(q) || isunknown(q)) ? missing : is_qualitative(read_kind(read)) ? q : string(ustrip(q))
     un = (ismissing(q) || isunknown(q) || is_qualitative(read_kind(read))) ? missing : string(unit(q))
-    execute_db("INSERT OR IGNORE INTO Reads(LedgerID,LocationID,Type,Value,Unit,Time,InstrumentID,InstrumentTime) Values(?,?,?,?,?,?,?,?)",
-        (ledger_id,location_id(loc),string(read_kind(read).name),val,un,upload_time,instrument_id,instrument_upload_time))
+    strain_id = isnothing(read_strain(read)) ? missing : get_component_id(Strain(read_strain(read)))
+    execute_db("INSERT OR IGNORE INTO Reads(LedgerID,LocationID,Type,Value,Unit,Time,InstrumentID,InstrumentTime,StrainComponentID) Values(?,?,?,?,?,?,?,?,?)",
+        (ledger_id,location_id(loc),string(read_kind(read).name),val,un,upload_time,instrument_id,instrument_upload_time,strain_id))
+    return nothing
+end
+
+# a database made before reads could name a strain gains the column when it is connected to
+function _ensure_read_strain_column!()
+    _table_exists("Reads") && !_column_exists("Reads","StrainComponentID") && execute_db("ALTER TABLE Reads ADD COLUMN StrainComponentID INTEGER")
     return nothing
 end
 

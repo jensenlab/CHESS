@@ -49,6 +49,7 @@ function connect_SQLite(path;readonly::Bool=false)
     _ensure_encumbered_read_table!()
     _ensure_sterility_schema!()
     _ensure_selection_schema!()
+    _ensure_read_strain_column!()
     _ensure_barcode_events_table!()
     _ensure_indexes!() # last, so the tables above are indexed too
     return nothing

@@ -135,7 +135,7 @@ export FixedMembershipError, ChildNotFoundError, AmbiguousChildNameError, Uncomm
 export JensenLabUnits # custom units
 export Attribute, AttributeDict,set_attribute! ,attribute_unit, attribute_kind
 export AttributeKind, attribute_kinds, Unknown, UnknownValue, isunknown
-export Read, ReadKind, read_kinds, @read, @read_str, read_kind, read_unit, read_time, reads, record_read!
+export Read, ReadKind, read_kinds, @read, @read_str, read_kind, read_unit, read_time, read_strain, reads, record_read!
 export observe!, set_component
 export is_quantitative, is_qualitative
 export @loc_str, product, lookup_product

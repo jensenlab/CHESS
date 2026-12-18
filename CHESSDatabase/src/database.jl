@@ -418,9 +418,11 @@ function create_db(path)
         Time INTEGER,
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
+        StrainComponentID INTEGER,
         FOREIGN KEY(LocationID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID)ON UPDATE CASCADE ON DELETE RESTRICT,
-        FOREIGN KEY(InstrumentID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT
+        FOREIGN KEY(InstrumentID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
+        FOREIGN KEY(StrainComponentID) REFERENCES Components(ID) ON UPDATE CASCADE ON DELETE RESTRICT
     );
     """
 
