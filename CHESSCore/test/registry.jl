@@ -280,33 +280,37 @@ end
         @test any(endswith("library"),deps)
         @test_throws ArgumentError macroexpand(@__MODULE__,:(CHESSCore.@library_data "fixtures/registry/no_such_dir"))
     end
-    # a library with a changed entry under an existing name loads beside it, as library/name
+    # two libraries that define one name differently load side by side, as library/name
     mktempdir() do dir
         mkpath(joinpath(dir,"materials"))
-        write(joinpath(dir,"materials","polypropylene.toml"),"description = \"changed\"\n")
-        origin = only(entry_origins(Material,"polypropylene"))
-        load_library(dir;library="side_by_side")
-        @test lookup_entry(Material,"$origin/polypropylene").description != "changed"
-        @test lookup_entry(Material,"side_by_side/polypropylene").description == "changed"
-        err = try lookup_entry(Material,"polypropylene"); nothing catch e e end
-        @test err isa AmbiguousEntryError
-        @test occursin("side_by_side/polypropylene",sprint(showerror,err))
-        @test has_entry(Material,"polypropylene")
-        @test entry_origins(Material,"polypropylene") == sort([origin,"side_by_side"])
-        @test entry_origins(Material,"side_by_side/polypropylene") == ["side_by_side"]
-        @test_throws UnknownEntryError lookup_entry(Material,"nolib/polypropylene")
-        # a library that loads after one of them resolves the short name to its own entry
+        write(joinpath(dir,"materials","sbs_mat.toml"),"description = \"first\"\n")
+        load_library(dir;library="sbs_first")
+        @test lookup_entry(Material,"sbs_mat").description == "first"
         mktempdir() do dir2
             mkpath(joinpath(dir2,"materials"))
-            write(joinpath(dir2,"materials","polypropylene.toml"),"description = \"changed\"\n")
-            load_library(dir2;library="same_as_side")
-            @test entry_origins(Material,"side_by_side/polypropylene") == ["same_as_side","side_by_side"]
-            @test lookup_entry(Material,"same_as_side/polypropylene") === lookup_entry(Material,"side_by_side/polypropylene")
+            write(joinpath(dir2,"materials","sbs_mat.toml"),"description = \"changed\"\n")
+            load_library(dir2;library="sbs_second")
         end
+        @test lookup_entry(Material,"sbs_first/sbs_mat").description == "first"
+        @test lookup_entry(Material,"sbs_second/sbs_mat").description == "changed"
+        err = try lookup_entry(Material,"sbs_mat"); nothing catch e e end
+        @test err isa AmbiguousEntryError
+        @test occursin("sbs_second/sbs_mat",sprint(showerror,err))
+        @test has_entry(Material,"sbs_mat")
+        @test entry_origins(Material,"sbs_mat") == ["sbs_first","sbs_second"]
+        @test entry_origins(Material,"sbs_second/sbs_mat") == ["sbs_second"]
+        @test_throws UnknownEntryError lookup_entry(Material,"nolib/sbs_mat")
+        # a library that defines the same as one of them joins it
+        mktempdir() do dir3
+            mkpath(joinpath(dir3,"materials"))
+            write(joinpath(dir3,"materials","sbs_mat.toml"),"description = \"changed\"\n")
+            load_library(dir3;library="sbs_third")
+        end
+        @test entry_origins(Material,"sbs_second/sbs_mat") == ["sbs_second","sbs_third"]
+        @test lookup_entry(Material,"sbs_third/sbs_mat") === lookup_entry(Material,"sbs_second/sbs_mat")
         # two definitions within one library are still an error
-        err = try register!(Material("polypropylene","other",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)));
-                  register!(Material("polypropylene","another",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),))); nothing catch e e end
-        @test err isa DuplicateEntryError
+        register!(Material("dup_in_library","other",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
+        @test_throws DuplicateEntryError register!(Material("dup_in_library","another",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
     end
     # errors in a library name the file
     mktempdir() do dir
