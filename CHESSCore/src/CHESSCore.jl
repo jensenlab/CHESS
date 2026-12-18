@@ -84,6 +84,7 @@ include("./stocks/Stocks.jl")
 include("./stocks/StockDisplay.jl")
 include("./stocks/AcidBase.jl")
 include("./stocks/ChemistryData.jl")
+include("./registry/collisions.jl")
 include("./stocks/Recipes.jl")
 include("./stocks/Composition.jl")
 include("./locations/Well.jl")
@@ -191,7 +192,7 @@ export registry_summary
 export RegistryEntry, Registry, define_registry!, register!, registry, lookup_entry, has_entry, registered_name, in_library, library_depends_on, entries, content_hash, entry_identity
 export RegistryLoadError, DuplicateEntryError, UnknownEntryError, AmbiguousEntryError
 export Source, DocumentSource, MeasuredSource, EstimateSource
-export entry_origins, entry_warnings, check_library, loaded_libraries, LoadedLibrary
+export entry_origins, entry_warnings, check_library, collision_report, loaded_libraries, LoadedLibrary
 public library_schema_version
 export load_entry, load_directory, load_library, load_registered_libraries, @library_data, register_family!, family_names
 export Material, PropertyOverride, material_property, property_source, max_temperature, min_temperature, short_wavelength_cutoff

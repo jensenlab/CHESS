@@ -375,3 +375,26 @@ end
     register!(Material("ck/slash","d",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
     @test any(occursin("ck/slash",p) for p in first(CHESSCore._interop_problems("session")))
 end
+
+@testset "CollisionReport" begin
+    report = collision_report()
+    same = filter(r -> r.kind === :same_name && r.registry === :materials,report)
+    row(n) = only(filter(r -> r.name == n,same))
+    @test row("ck_same").identical && row("ck_same").libraries == ["ck_base","ck_top"]
+    @test !row("ck_differs").identical && row("ck_differs").libraries == ["ck_apart","ck_base","ck_top"]
+    @test all(r -> r.name != "ck_own",same)
+    @test all(r -> "ck_top" in r.libraries,collision_report(library="ck_top") |> r -> filter(x -> x.kind === :same_name,r))
+    # entries of different names that share a PubChem ID are look-alikes
+    for (lib,name) in (("lookalike_a","ion_one"),("lookalike_b","ion_two"))
+        dir = mktempdir()
+        write(joinpath(dir,"Project.toml"),"name = \"$lib\"\nlibrary_schema = 1\n")
+        mkpath(joinpath(dir,"library","species"))
+        write(joinpath(dir,"library","species",name*".toml"),"display_name = \"$name\"\ncharge = 1\nformula = \"Li\"\npubchemid = 987654\n")
+        load_library(joinpath(dir,"library"))
+    end
+    like = filter(r -> r.kind === :look_alike && r.registry === :species && "lookalike_a/ion_one" in r.entries,collision_report())
+    @test only(like).entries == ["lookalike_a/ion_one","lookalike_b/ion_two"]
+    @test occursin("987654",only(like).reason)
+    @test isempty(filter(r -> r.kind === :look_alike && r.registry === :species && "lookalike_a/ion_one" in r.entries,
+        collision_report(library="ck_top")))
+end
