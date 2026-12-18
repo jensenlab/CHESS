@@ -286,6 +286,22 @@ function lookup_entry(::Type{E},name::AbstractString) where {E<:RegistryEntry}
 end
 
 """
+    registered_name(E, name)
+
+The name the registry of `E` holds the entry of `name` (a short name or `library/name`) under: the short name when
+one library or several agreeing ones define it, else the `library/name` of the first library that defines it.
+Throws like [`lookup_entry`](@ref).
+"""
+function registered_name(::Type{E},name::AbstractString) where {E<:RegistryEntry}
+    reg = registry(E)
+    found = lookup_entry(E,name)
+    for (key,e) in reg.entries
+        e === found && return key
+    end
+    String(name)
+end
+
+"""
     has_entry(E, name)
 
 Whether `name` (a short name or `library/name`) names an entry of type `E`, including a short name that several

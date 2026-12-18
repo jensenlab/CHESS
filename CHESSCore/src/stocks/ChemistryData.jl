@@ -266,7 +266,7 @@ end
 The [`Species`](@ref) of the registered [`SpeciesEntry`](@ref) `label`. [`@define_chemistry`](@ref) binds it to
 `label` in the lab module `m`.
 """
-define_species(::Module,label::AbstractString) = species_value(lookup_entry(SpeciesEntry,label))
+define_species(m::Module,label::AbstractString) = in_library(() -> species_value(lookup_entry(SpeciesEntry,label)),string(nameof(m)))
 
 # The species named `label`, from whichever loaded library defines it.
 _registered_species(label::AbstractString) = species_value(lookup_entry(SpeciesEntry,label))
@@ -309,7 +309,9 @@ end
 Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m` as
 [`@reagent`](@ref) and [`@reagent_product`](@ref) do. [`@define_chemistry`](@ref) binds it to `label` in `m`.
 """
-function define_reagent!(m::Module,label::AbstractString)
+define_reagent!(m::Module,label::AbstractString) = in_library(() -> _define_reagent!(m,label),string(nameof(m)))
+
+function _define_reagent!(m::Module,label::AbstractString)
     e = lookup_entry(ReagentEntry,label)
     mw,d = reagent_chemistry(m,e)
     r = _reagent_phases[e.phase](e.display_name,mw,e.density)

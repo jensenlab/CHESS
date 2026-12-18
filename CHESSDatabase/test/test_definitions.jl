@@ -73,3 +73,48 @@ end
     @test_throws SQLite.SQLiteException CHESSDatabase.execute_db("DELETE FROM LibraryLog")
     delete!(CHESSCore._loaded_libraries,"LogLibrary")
 end
+
+# Libraries that define one name alike share its component; libraries that differ have components of their own.
+@testset "shared components" begin
+    function make_library(name,formula;deps=String[])
+        dir = mktempdir()
+        project = "name = \"$name\"\nuuid = \"11111111-2222-3333-4444-$(lpad(string(abs(hash(name)) % 10^12),12,'0'))\"\nversion = \"1.0.0\"\nlibrary_schema = 1\n"
+        isempty(deps) || (project *= "[deps]\n"*join(("$d = \"11111111-2222-3333-4444-000000000000\"" for d in deps),"\n")*"\n")
+        write(joinpath(dir,"Project.toml"),project)
+        mkpath(joinpath(dir,"library","species"))
+        write(joinpath(dir,"library","species","shared_ion.toml"),"display_name = \"Shared ion\"\ncharge = 1\nformula = \"$formula\"\n")
+        CHESSCore.load_library(joinpath(dir,"library"))
+    end
+    origin(id) = query_db("SELECT Origin FROM Species WHERE ID = ?",(id,))[1,1]
+    species_name(id) = query_db("SELECT Name FROM Species WHERE ID = ?",(id,))[1,1]
+
+    make_library("SharedA","Na")
+    sodium = Species("Shared ion",1,"Na")
+    id = CHESSDatabase.get_species_id(sodium)
+    @test origin(id) == "SharedA"
+    make_library("SharedB","Na";deps=["SharedA"])
+    @test CHESSDatabase.get_species_id(sodium) == id
+    @test origin(id) == "SharedA,SharedB"
+    @test nrow(query_db("SELECT * FROM Species WHERE Name LIKE '%Shared ion'")) == 1
+
+    # a library that defines the name differently has a component of its own
+    make_library("SharedC","K")
+    potassium = Species("Shared ion",1,"K")
+    id_k = CHESSDatabase.get_species_id(potassium)
+    @test id_k != id
+    @test species_name(id_k) == "SharedC/Shared ion"
+    @test origin(id_k) == "SharedC"
+    @test CHESSDatabase.get_species_id(potassium) == id_k
+    @test CHESSDatabase.get_species_id(sodium) == id
+    @test species_name(id) == "Shared ion"
+
+    # when libraries that shared a component stop agreeing, the one the other depends on keeps it
+    choose(libs,rows,hash) = CHESSDatabase._choose_component(rows,libs,hash)
+    row(libs,hash="old") = [(id = 7,name = "x",libraries = libs,hash = hash)]
+    @test choose(["SharedA"],row(["SharedA","SharedB"]),"new") == (:update,7)  # SharedB depends on SharedA
+    @test choose(["SharedB"],row(["SharedA","SharedB"]),"new") == (:new,nothing)
+    @test choose(["SharedC"],row(["SharedC","SharedD"]),"new") == (:update,7)   # unrelated: first writer
+    @test choose(["SharedD"],row(["SharedC","SharedD"]),"new") == (:new,nothing)
+    @test choose(["SharedA"],row(["SharedA"]),"new") == (:update,7)
+    @test choose(["SharedB"],row(["SharedA"],"new"),"new") == (:same,7)
+end

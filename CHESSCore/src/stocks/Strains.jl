@@ -320,7 +320,12 @@ end
 
 The [`Strain`](@ref) a [`StrainEntry`](@ref) describes.
 """
-strain_value(e::StrainEntry) = Strain(e.name)
+function strain_value(e::StrainEntry)
+    for (key,v) in registry(StrainEntry).entries
+        v === e && return Strain(key)
+    end
+    Strain(e.name)
+end
 
 """
     check_organism_registries()
@@ -379,6 +384,8 @@ when there is none.
 function find_strain(identifier::AbstractString)
     entries = registry(StrainEntry).entries
     haskey(entries,identifier) && return Strain(identifier)
+    # a short name several libraries define differently is an error, and `library/name` names one of them
+    has_entry(StrainEntry,identifier) && return Strain(registered_name(StrainEntry,identifier))
     for e in values(entries), a in e.aliases
         a.value == identifier && return Strain(e.name)
     end
