@@ -1,0 +1,15 @@
+display_name = "Streptococcus gordonii SK 3"
+taxon = "Streptococcus_gordonii"
+source = "L. Hoyer (UIUC)"
+
+[[alias]]
+kind = "lab"
+value = "SK 3"
+
+[[alias]]
+kind = "ATCC"
+value = "10558"
+
+[[alias]]
+kind = "NCTC"
+value = "7865"

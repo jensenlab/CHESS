@@ -1,0 +1,7 @@
+display_name = "Pediococcus acidilactici ATCC8042"
+taxon = "Pediococcus_acidilactici"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "8042"

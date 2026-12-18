@@ -1,0 +1,7 @@
+display_name = "Cupriavidus necator ATCC17699"
+taxon = "Cupriavidus_necator"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "17699"

@@ -1,0 +1,11 @@
+display_name = "Listeria innocua ATCC 51742"
+taxon = "Listeria_innocua"
+source = "Jensen Lab"
+
+[[alias]]
+kind = "lab"
+value = "ATCC 51742"
+
+[[alias]]
+kind = "ATCC"
+value = "51742"

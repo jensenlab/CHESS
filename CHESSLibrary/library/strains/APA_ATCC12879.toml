@@ -1,0 +1,7 @@
+display_name = "Acetobacter pasteurianus ATCC12879"
+taxon = "Acetobacter_pasteurianus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "12879"

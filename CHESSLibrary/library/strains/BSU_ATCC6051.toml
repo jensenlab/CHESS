@@ -1,0 +1,7 @@
+display_name = "Bacillus subtilis ATCC6051"
+taxon = "Bacillus_subtilis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "6051"

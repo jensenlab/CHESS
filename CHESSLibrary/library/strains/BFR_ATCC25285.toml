@@ -1,0 +1,7 @@
+display_name = "Bacteroides fragilis ATCC25285"
+taxon = "Bacteroides_fragilis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "25285"

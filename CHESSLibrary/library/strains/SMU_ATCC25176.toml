@@ -1,0 +1,6 @@
+display_name = "Streptococcus mutans ATCC25176"
+taxon = "Streptococcus_mutans"
+
+[[alias]]
+kind = "ATCC"
+value = "25176"

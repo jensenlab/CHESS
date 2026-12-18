@@ -1,0 +1,6 @@
+display_name = "Streptococcus salivarius ATCC7073"
+taxon = "Streptococcus_salivarius"
+
+[[alias]]
+kind = "ATCC"
+value = "7073"

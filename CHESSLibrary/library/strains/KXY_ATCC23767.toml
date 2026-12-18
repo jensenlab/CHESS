@@ -1,0 +1,7 @@
+display_name = "Komagataeibacter xylinus ATCC23767"
+taxon = "Komagataeibacter_xylinus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "23767"

@@ -1,0 +1,7 @@
+display_name = "Arthrobacter globiformis ATCC8010"
+taxon = "Arthrobacter_globiformis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "8010"

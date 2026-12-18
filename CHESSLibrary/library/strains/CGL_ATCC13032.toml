@@ -1,0 +1,7 @@
+display_name = "Corynebacterium glutamicum ATCC13032"
+taxon = "Corynebacterium_glutamicum"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "13032"
