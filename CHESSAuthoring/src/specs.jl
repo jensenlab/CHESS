@@ -11,7 +11,9 @@ struct FileChange
     path::String
     content::String
     new::Bool
+    before::String # the content a changed file had
 end
+FileChange(path, content, new) = FileChange(path, content, new, "")
 
 # Collects every problem of a spec, so that all can be asked for at once.
 struct Reader
@@ -241,6 +243,111 @@ function product_files(r::Reader, library::AbstractString)
     [FileChange(path, content, !existed)]
 end
 
+# --- corrections ------------------------------------------------------------------------------------------------
+
+const correctable = ("species", "reagents", "strains", "taxa", "constructs")
+
+const section_line = r"^\s*(\[\[?)\s*([^\]]+?)\s*\]\]?\s*(#.*)?$"
+const key_line = r"^\s*([A-Za-z0-9_-]+|\"[^\"]+\")\s*="
+
+# The last line of the value that starts at line `i`: a list or table spread over several lines ends at the line
+# where its brackets close.
+function value_end(lines, i)
+    depth = 0
+    for j in i:length(lines)
+        text = replace(lines[j], r"\"(?:[^\"\\]|\\.)*\"" => "\"\"", r"#.*$" => "")
+        j == i && (text = split(text, '='; limit=2)[end])
+        depth += count(c -> c in "[{", text) - count(c -> c in "]}", text)
+        depth <= 0 && return j
+    end
+    length(lines)
+end
+
+# Where each line of a data file belongs: the section it is in ("" before the first header), and whether that
+# section is a list of tables.
+function line_sections(lines)
+    out = Tuple{String,Bool}[]
+    current = ("", false)
+    i = 1
+    while i <= length(lines)
+        m = match(section_line, lines[i])
+        if m !== nothing && !occursin(key_line, lines[i])
+            current = (String(m[2]), m[1] == "[[")
+        end
+        stop = occursin(key_line, lines[i]) ? value_end(lines, i) : i
+        for _ in i:stop
+            push!(out, current)
+        end
+        i = stop + 1
+    end
+    out
+end
+
+# `text` with the fields in `set` (dotted paths such as "composition.pubchemid" to values) written and the paths in
+# `unset` removed. Lines that are not touched stay as they are, comments and unknown fields included.
+function edit_toml(text, set, unset, problems)
+    lines = String.(split(rstrip(text), '\n'))
+    for (path, value) in vcat([(p, v) for (p, v) in set], [(p, missing) for p in unset])
+        parts = split(path, '.')
+        section, key = join(parts[1:end-1], '.'), String(parts[end])
+        placed = line_sections(lines)
+        if any(w -> w[1] == section && w[2], placed)
+            problem_text!(problems, path, "is in a list of tables; edit it by hand")
+            continue
+        end
+        found = findfirst(i -> placed[i][1] == section && (m = match(key_line, lines[i])) !== nothing &&
+                               strip(m[1], '"') == key, eachindex(lines))
+        if value === missing
+            found === nothing ? problem_text!(problems, path, "is not in the file") :
+                deleteat!(lines, found:value_end(lines, found))
+            continue
+        end
+        new = "$(tomlkey(key)) = $(tomlvalue(value))"
+        if found !== nothing
+            splice!(lines, found:value_end(lines, found), [new])
+        elseif any(w -> w[1] == section, placed)
+            idxs = [i for i in eachindex(lines) if placed[i][1] == section]
+            code(i) = !isempty(strip(lines[i])) && !startswith(strip(lines[i]), "#") && !occursin(section_line, lines[i])
+            at = something(findlast(code, idxs), findlast(i -> !isempty(strip(lines[i])), idxs), 0)
+            insert!(lines, at == 0 ? first(idxs) : idxs[at] + 1, new)
+        elseif isempty(section)
+            first_section = findfirst(l -> occursin(section_line, l) && !occursin(key_line, l), lines)
+            insert!(lines, first_section === nothing ? length(lines) + 1 : first_section, new)
+        else
+            append!(lines, ["", "[$section]", new])
+        end
+    end
+    join(lines, '\n') * "\n"
+end
+
+problem_text!(problems, path, text) = (push!(problems, "$path: $text"); nothing)
+
+function correction_files(r::Reader, library::AbstractString)
+    by = get_value(r, "added_by"; required=true)
+    reason = get_value(r, "reason"; required=true)
+    group = get_value(r, "entry"; required=true)
+    group === nothing || group in correctable || problem!(r, "entry", "use one of $(join(correctable, ", "))")
+    name = entry_name(r)
+    set = get_value(r, "set", AbstractDict)
+    unset = something(get_value(r, "unset", AbstractVector), String[])
+    set === nothing && isempty(unset) && problem!(r, "set", "give the fields to change in set or unset")
+    any(p -> p == "name" || p == "display_name" && group == "strains", vcat(collect(keys(something(set, Dict()))), unset)) &&
+        problem!(r, "set", "a name is changed by the maintainer, not through a correction")
+    (group === nothing || name === nothing || !(group in correctable)) && return FileChange[]
+    path = joinpath("library", group, "$name.toml")
+    isfile(joinpath(library, path)) || (problem!(r, "name", "there is no $group entry $name in this library"); return FileChange[])
+    old = read(joinpath(library, path), String)
+    problems = String[]
+    new = edit_toml(old, [String(k) => v for (k, v) in something(set, Dict())], String.(unset), problems)
+    foreach(p -> problem!(r, "set", p), problems)
+    new == rstrip(old) * "\n" && isempty(problems) && problem!(r, "set", "nothing changes")
+    # the correction is recorded after the comments at the top of the file
+    lines = split(chomp(new), '\n')
+    at = something(findfirst(l -> !startswith(l, "#"), lines), length(lines) + 1)
+    insert!(lines, at, "# Corrected by $by: $reason")
+    isempty(r.problems) ? [FileChange(path, join(lines, '\n') * "\n", false, old)] : FileChange[]
+end
+
 """
     file_changes(spec, library)
 
@@ -257,11 +364,13 @@ function file_changes(spec::AbstractDict, library::AbstractString)
         reagent_files(r)
     elseif kind == "product"
         product_files(r, library)
+    elseif kind == "correction"
+        correction_files(r, library)
     else
-        kind === nothing || problem!(r, "kind", "use strain, reagent or product")
+        kind === nothing || problem!(r, "kind", "use strain, reagent, product or correction")
         FileChange[]
     end
-    kind in ("strain", "reagent", "product") && unused!(r)
+    kind in ("strain", "reagent", "product", "correction") && unused!(r)
     isempty(r.problems) || throw(AuthoringError(r.problems))
     for c in changes
         c.new && isfile(joinpath(library, c.path)) && push!(r.problems, "$(c.path) already exists")
@@ -273,13 +382,19 @@ end
 # The token names exactly these files, so that what is merged is what was confirmed.
 token(changes) = bytes2hex(sha256(join(("$(c.path)\0$(c.content)" for c in changes), "\0")))[1:16]
 
-# The confirmation text, built from the files to be written.
+# The confirmation text, built from the files to be written. A changed file shows the lines it loses and gains.
 function summary_text(changes)
     io = IOBuffer()
     for c in changes
         println(io, c.new ? "New file " : "Changed file ", c.path, ":")
-        for line in split(rstrip(c.content), '\n')
-            println(io, "    ", line)
+        if c.new || isempty(c.before)
+            for line in split(rstrip(c.content), '\n')
+                println(io, "    ", line)
+            end
+        else
+            was, now = split(rstrip(c.before), '\n'), split(rstrip(c.content), '\n')
+            foreach(l -> l in now || println(io, "  - ", l), was)
+            foreach(l -> l in was || println(io, "  + ", l), now)
         end
         println(io)
     end

@@ -107,3 +107,60 @@ end
         end
     end
 end
+
+@testset "corrections" begin
+    using CHESSAuthoring: edit_toml
+    text = """
+        # Added by A.
+        # Vendor sheet.
+        display_name = "Salt"
+        phase = "solid"
+
+        [composition]
+        formula = "NaCl"
+        pubchemid = 1
+        species = [
+          { name = "Na⁺", coefficient = 1 },
+          { name = "Cl⁻", coefficient = 1 },
+        ]
+
+        [[product]]
+        supplier = "S"
+        """
+    problems = String[]
+    new = edit_toml(text, ["composition.pubchemid" => 5234, "density" => "2.16 g/mL"], String[], problems)
+    @test isempty(problems)
+    table = TOML.parse(new)
+    @test table["composition"]["pubchemid"] == 5234 && table["density"] == "2.16 g/mL"
+    @test table["composition"]["species"][2]["name"] == "Cl⁻"          # untouched
+    @test startswith(new, "# Added by A.\n# Vendor sheet.\ndisplay_name")  # comments kept
+    @test occursin("density = \"2.16 g/mL\"\n\n[composition]", new)         # new top-level key stays above the sections
+    # a list is replaced whole, a key is removed, a missing section is added
+    new = edit_toml(text, ["composition.species" => [Dict("name" => "Na⁺", "coefficient" => 1)], "evidence.note" => "x"],
+                    ["composition.formula"], problems)
+    table = TOML.parse(new)
+    @test length(table["composition"]["species"]) == 1 && !haskey(table["composition"], "formula")
+    @test table["evidence"]["note"] == "x" && table["product"][1]["supplier"] == "S"
+    @test isempty(problems)
+    # a list of tables is left to hand editing
+    edit_toml(text, ["product.supplier" => "T"], String[], problems)
+    @test any(occursin("list of tables", p) for p in problems)
+
+    mktempdir() do library
+        mkpath(joinpath(library, "library", "reagents"))
+        write(joinpath(library, "library", "reagents", "salt.toml"), text)
+        spec = Dict("kind" => "correction", "added_by" => "A Scientist", "entry" => "reagents", "name" => "salt",
+                    "reason" => "PubChem ID was wrong", "set" => Dict("composition.pubchemid" => 5234))
+        change = only(file_changes(spec, library))
+        @test !change.new && change.path == "library/reagents/salt.toml"
+        @test TOML.parse(change.content)["composition"]["pubchemid"] == 5234
+        @test occursin("# Corrected by A Scientist: PubChem ID was wrong", change.content)
+        shown = CHESSAuthoring.summary_text([change])
+        @test occursin("  - pubchemid = 1", shown) && occursin("  + pubchemid = 5234", shown)
+        @test occursin("  + # Corrected by A Scientist", shown) && !occursin("display_name", shown)
+        @test_throws AuthoringError file_changes(merge(spec, Dict("name" => "missing")), library)
+        @test_throws AuthoringError file_changes(merge(spec, Dict("set" => Dict("display_name" => "x"), "entry" => "strains")), library)
+        @test_throws AuthoringError file_changes(merge(spec, Dict("set" => Dict("name" => "x"))), library)
+        @test_throws AuthoringError file_changes(merge(spec, Dict("set" => Dict("composition.pubchemid" => 1))), library) # no change
+    end
+end

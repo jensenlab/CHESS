@@ -45,8 +45,10 @@ function publish(library, spec, confirmed; via="pr", branch="main")
 
     name = get(spec, "name", get(spec, "reagent", nothing))
     before = git(library, "rev-parse", "HEAD")
-    topic = "add/$(spec["kind"])-$name-$confirmed"
-    message = "Add $(spec["kind"]) $name\n\nAdded by $(spec["added_by"])."
+    correction = spec["kind"] == "correction"
+    topic = "$(correction ? "correct" : "add")/$(correction ? spec["entry"] : spec["kind"])-$name-$confirmed"
+    message = correction ? "Correct $(spec["entry"]) $name\n\n$(spec["reason"])\n\nCorrected by $(spec["added_by"])." :
+        "Add $(spec["kind"]) $name\n\nAdded by $(spec["added_by"])."
     git(library, "checkout", "--quiet", "-b", topic)
     try
         for c in shown.changes
