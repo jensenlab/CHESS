@@ -34,17 +34,35 @@ end
 Property(value,source::Source;note=missing) = Property(value,source,note)
 
 """
-    Marker(confers, concentration, location)
+    marker_kinds
 
-A selectable marker a strain or construct carries. `confers` says what it confers (`"spectinomycin
-resistance"`, `"cysteine auxotrophy"`), `concentration` is the working concentration of the selective agent
-(`missing` if not stated), and `location` is `"chromosome"` or the name of the [`Construct`](@ref) that
-carries it.
+The kinds of [`Marker`](@ref): `"resistance"` (the organism grows despite the agent), `"auxotrophy"` (the
+organism needs the agent supplied) and `"sensitivity"` (the agent counter-selects the organism, as
+4-chlorophenylalanine does).
+"""
+const marker_kinds = ("resistance","auxotrophy","sensitivity")
+
+"""
+    Marker(kind, agent, location)
+
+A selectable marker a strain or construct carries. `kind` is one of [`marker_kinds`](@ref). `agent` is the
+name of the registered reagent the marker concerns: the selective agent (`"spectinomycin"`) or, for an
+auxotrophy, the required nutrient (`"cysteine"`). `location` is `"chromosome"`, the name of the
+[`Construct`](@ref) that carries the marker, or `missing` when it is not known.
+
+The agent stands for every species of its reagent's acid-base family, so one marker matches the
+protonation forms of an agent; see [`agent_species`](@ref). A marker carries no concentration: the working
+concentration of the agent is the property `selection.<agent>` of the taxon or strain; see [`selection`](@ref).
 """
 struct Marker
-    confers::String
-    concentration::Union{Missing,Unitful.Quantity}
-    location::String
+    kind::String
+    agent::String
+    location::Union{Missing,String}
+    function Marker(kind::AbstractString,agent::AbstractString,location::Union{Missing,AbstractString})
+        kind in marker_kinds || throw(ArgumentError("unknown marker kind \"$kind\"; the kinds are $(join(marker_kinds,", "))"))
+        isempty(strip(agent)) && throw(ArgumentError("a marker needs an agent"))
+        new(String(kind),String(agent),ismissing(location) ? missing : String(location))
+    end
 end
 
 """
@@ -74,6 +92,11 @@ The properties a taxon or strain may carry, mapped to the kind of value each tak
 | `atmosphere` | `:text` | taxon, strain |
 | `media` | `:text` | taxon, strain |
 | `doubling_time` | `:time` | taxon, strain |
+| `selection.<agent>` | `:concentration` | taxon, strain |
+
+`selection.<agent>` is the working concentration of a selective agent, given as a mass concentration such as
+`"50 µg/mL"`; `<agent>` is the name of a registered reagent. A file writes it as
+`[properties.selection.<agent>]`. See [`selection`](@ref).
 """
 const property_kinds = Dict{Symbol,Symbol}(
     :biosafety_level => :level,
@@ -85,6 +108,9 @@ const property_kinds = Dict{Symbol,Symbol}(
     :doubling_time => :time,
 )
 const _strain_only_properties = (:recombinant,)
+
+_is_selection(key::Symbol) = startswith(string(key),"selection.") && length(string(key)) > length("selection.")
+_known_property(key::Symbol) = haskey(property_kinds,key) || _is_selection(key)
 
 function _read_property_value(g::Fields,key::AbstractString,kind::Symbol)
     if kind === :level
@@ -101,6 +127,8 @@ function _read_property_value(g::Fields,key::AbstractString,kind::Symbol)
         read_quantity(g,"value",u"K";required=true)
     elseif kind === :time
         read_quantity(g,"value",u"s";required=true)
+    elseif kind === :concentration
+        read_quantity(g,"value",u"g/L";required=true)
     end
 end
 
@@ -111,8 +139,17 @@ function _read_properties(r::Fields;strain::Bool)
     t === missing && return Dict{Symbol,Property}()
     out = Dict{Symbol,Property}()
     for key in sort!(collect(keys(t.table)))
+        if key == "selection"
+            sel = read_table(t,"selection")
+            for agent in sort!(collect(keys(sel.table)))
+                g = read_group(sel,agent)
+                out[Symbol("selection.",agent)] = Property(_read_property_value(g.fields,"selection.$agent",:concentration),g.source,
+                    read_string(g.fields,"note";required=false))
+            end
+            continue
+        end
         sym = Symbol(key)
-        haskey(property_kinds,sym) || fail(t,key,"unknown property; the properties are $(join(sort!(string.(keys(property_kinds))),", "))")
+        haskey(property_kinds,sym) || fail(t,key,"unknown property; the properties are $(join(sort!([string.(keys(property_kinds))...;"selection.<agent>"]),", "))")
         !strain && sym in _strain_only_properties && fail(t,key,"$key applies to a strain, not a taxon")
         g = read_group(t,key)
         value = _read_property_value(g.fields,key,property_kinds[sym])
@@ -122,13 +159,21 @@ function _read_properties(r::Fields;strain::Bool)
     out
 end
 
-function _read_markers(r::Fields;location::AbstractString)
+# `location` is where a marker without one sits: a construct's markers sit on the construct, and a strain's
+# marker without a location has an unknown location.
+function _read_markers(r::Fields;location::Union{Missing,AbstractString})
     tables = read_tables(r,"marker")
     tables === missing && return Marker[]
     map(tables) do t
-        Marker(read_string(t,"confers"),read_quantity(t,"concentration",u"g/L"),
-            coalesce(read_string(t,"location";required=false),String(location)))
+        kind = read_string(t,"kind")
+        kind in marker_kinds || fail(t,"kind","unknown marker kind \"$kind\"; the kinds are $(join(marker_kinds,", "))")
+        Marker(kind,read_string(t,"agent"),coalesce(read_string(t,"location";required=false),location))
     end
+end
+
+function _read_aliases(r::Fields)
+    tables = read_tables(r,"alias")
+    tables === missing ? Alias[] : [Alias(read_string(t,"kind"),read_string(t,"value")) for t in tables]
 end
 
 """
@@ -185,13 +230,18 @@ host_range = "Gram-positive and Gram-negative"   # optional
 sequence = "sequences/pEX2.gb"                   # optional path or accession of the sequence file
 notes = "..."                                    # optional
 
+[[alias]]                                        # optional: other identifiers, such as sheet notation
+kind = "sheet"                                   # that is unsafe in a file name
+value = "pEX2 (Δcat)"
+
 [[marker]]
-confers = "spectinomycin resistance"
-concentration = "400 µg/mL"                      # optional
+kind = "resistance"
+agent = "spectinomycin"                          # a registered reagent
 ```
 
 The markers of a construct have the construct's name as their location. `sequence` is a link; the sequence is
-not held in the entry.
+not held in the entry. A construct is found by its name or an alias with [`find_construct`](@ref), which is
+how a strain's `constructs` list resolves it.
 """
 struct Construct <: RegistryEntry
     name::String
@@ -201,15 +251,19 @@ struct Construct <: RegistryEntry
     host_range::Union{Missing,String}
     sequence::Union{Missing,String}
     markers::Vector{Marker}
+    aliases::Vector{Alias}
     notes::Union{Missing,String}
 end
 
 registry_name(::Type{Construct}) = :constructs
 
+Construct(name,kind,parent,origin,host_range,sequence,markers,notes) =
+    Construct(name,kind,parent,origin,host_range,sequence,markers,Alias[],notes)
+
 function parse_entry(::Type{Construct},name::String,r::Fields)
     Construct(name,read_string(r,"kind"),read_string(r,"parent";required=false),read_string(r,"origin";required=false),
         read_string(r,"host_range";required=false),read_string(r,"sequence";required=false),
-        _read_markers(r;location=name),read_string(r,"notes";required=false))
+        _read_markers(r;location=name),_read_aliases(r),read_string(r,"notes";required=false))
 end
 
 function validate(c::Construct)
@@ -217,7 +271,33 @@ function validate(c::Construct)
         m.location == c.name || throw(ArgumentError("construct \"$(c.name)\" has a marker located at \"$(m.location)\"; a construct's markers sit on the construct"))
     end
     ismissing(c.parent) || c.parent != c.name || throw(ArgumentError("construct \"$(c.name)\" is its own parent"))
+    taken = Dict{String,String}() # identifier => the construct that owns it
+    for other in values(registry(Construct).entries)
+        other.name == c.name && continue
+        taken[other.name] = other.name
+        for a in other.aliases
+            taken[a.value] = other.name
+        end
+    end
+    for id in vcat([c.name],[a.value for a in c.aliases])
+        owner = get(taken,id,nothing)
+        owner === nothing || throw(ArgumentError("\"$id\" already identifies the construct \"$owner\"; names and aliases must be unique"))
+    end
     nothing
+end
+
+"""
+    find_construct(identifier) -> Construct
+
+The registered construct whose name or alias is `identifier`. Throws `ArgumentError` when there is none.
+"""
+function find_construct(identifier::AbstractString)
+    entries = registry(Construct).entries
+    haskey(entries,identifier) && return entries[identifier]
+    for e in values(entries), a in e.aliases
+        a.value == identifier && return e
+    end
+    throw(ArgumentError("no construct is registered with the name or alias \"$identifier\""))
 end
 
 """
@@ -241,9 +321,16 @@ kind = "XCC"
 value = "XCC-0001"
 
 [[marker]]                           # markers not carried by a construct
-confers = "spectinomycin resistance"
-concentration = "400 µg/mL"
-location = "chromosome"              # optional; "chromosome" by default
+kind = "resistance"                  # resistance, auxotrophy or sensitivity
+agent = "spectinomycin"              # a registered reagent
+location = "chromosome"              # optional; the location is unknown when it is left out
+
+[properties.selection.spectinomycin] # working concentration of a selective agent
+value = "400 µg/mL"
+[properties.selection.spectinomycin.source]
+kind = "document"
+document = "Strains.xlsx"
+revision = "retrieved 2026-12"
 
 [properties.recombinant]
 value = true
@@ -253,7 +340,8 @@ document = "Strains.xlsx"
 revision = "retrieved 2026-12"
 ```
 
-Markers are not inherited through `parent`: a strain lists the markers it has. See [`markers`](@ref).
+Markers are not inherited through `parent`: a strain lists the markers it has. See [`markers`](@ref). `constructs`
+names constructs by name or alias.
 """
 struct StrainEntry <: RegistryEntry
     name::String
@@ -279,10 +367,9 @@ StrainEntry(name::AbstractString;taxon::AbstractString,display_name::AbstractStr
     StrainEntry(String(name),String(display_name),String(taxon),parent,genotype,constructs,markers,aliases,creator,source,notes,properties)
 
 function parse_entry(::Type{StrainEntry},name::String,r::Fields)
-    alias_tables = read_tables(r,"alias")
-    aliases = alias_tables === missing ? Alias[] : [Alias(read_string(t,"kind"),read_string(t,"value")) for t in alias_tables]
+    aliases = _read_aliases(r)
     StrainEntry(name,read_string(r,"display_name"),read_string(r,"taxon"),read_string(r,"parent";required=false),
-        read_string(r,"genotype";required=false),read_strings(r,"constructs"),_read_markers(r;location="chromosome"),aliases,
+        read_string(r,"genotype";required=false),read_strings(r,"constructs"),_read_markers(r;location=missing),aliases,
         read_string(r,"creator";required=false),read_string(r,"source";required=false),read_string(r,"notes";required=false),
         _read_properties(r;strain=true))
 end
@@ -290,14 +377,19 @@ end
 function validate(e::StrainEntry)
     try
         lookup_entry(Taxon,e.taxon)
-        foreach(c -> lookup_entry(Construct,c),e.constructs)
+        foreach(find_construct,e.constructs)
     catch err
-        err isa UnknownEntryError || rethrow()
-        throw(ArgumentError("strain \"$(e.name)\": "*sprint(showerror,err)))
+        err isa UnknownEntryError || err isa ArgumentError || rethrow()
+        throw(ArgumentError("strain \"$(e.name)\": "*(err isa ArgumentError ? err.msg : sprint(showerror,err))))
     end
     ismissing(e.parent) || e.parent != e.name || throw(ArgumentError("strain \"$(e.name)\" is its own parent"))
+    held = Set{String}(["chromosome"])
+    for c in e.constructs
+        construct = find_construct(c)
+        push!(held,c,construct.name,(a.value for a in construct.aliases)...)
+    end
     for m in e.markers
-        (m.location == "chromosome" || m.location in e.constructs) ||
+        (ismissing(m.location) || m.location in held) ||
             throw(ArgumentError("strain \"$(e.name)\": a marker is located at \"$(m.location)\", which is neither \"chromosome\" nor one of its constructs"))
     end
     taken = Dict{String,String}() # identifier => the strain that owns it
@@ -327,7 +419,8 @@ strain_value(e::StrainEntry) = Strain(e.name)
 
 Check the references between registered taxa, constructs and strains that cannot be checked as each entry
 loads, because an entry may refer to another of its own registry that loads later: every `parent` of a
-construct or strain exists, no lineage loops, and every strain's construct and taxon exist. Throws
+construct or strain exists, no lineage loops, every strain's construct and taxon exist, and every marker
+agent and `selection.<agent>` property names a registered reagent. Throws
 `ArgumentError` listing every problem with its file. [`register_lab`](@ref) calls it after loading a library.
 """
 function check_organism_registries()
@@ -354,8 +447,29 @@ function check_organism_registries()
     for (n,e) in strains
         haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
         for c in e.constructs
-            haskey(constructs,c) || push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered"*in_file(StrainEntry,n))
+            try
+                find_construct(c)
+            catch err
+                err isa ArgumentError || rethrow()
+                push!(problems,"strain \"$n\" carries construct \"$c\", which is not registered"*in_file(StrainEntry,n))
+            end
         end
+    end
+    reagents = registry(ReagentEntry).entries
+    for (set,label,E) in ((constructs,"construct",Construct),(strains,"strain",StrainEntry))
+        for (n,e) in set, m in e.markers
+            haskey(reagents,m.agent) || push!(problems,"$label \"$n\" has a marker with agent \"$(m.agent)\", which is not a registered reagent"*in_file(E,n))
+        end
+    end
+    for (n,e) in strains, key in keys(e.properties)
+        _is_selection(key) || continue
+        agent = String(key)[length("selection.")+1:end]
+        haskey(reagents,agent) || push!(problems,"strain \"$n\" has the property $key, but \"$agent\" is not a registered reagent"*in_file(StrainEntry,n))
+    end
+    for (n,t) in registry(Taxon).entries, key in keys(t.properties)
+        _is_selection(key) || continue
+        agent = String(key)[length("selection.")+1:end]
+        haskey(reagents,agent) || push!(problems,"taxon \"$n\" has the property $key, but \"$agent\" is not a registered reagent"*in_file(Taxon,n))
     end
     isempty(problems) || throw(ArgumentError("organism registries are inconsistent:\n  "*join(sort!(unique(problems)),"\n  ")))
     nothing
@@ -484,7 +598,7 @@ The [`Construct`](@ref)s a registered strain carries; empty when it is not regis
 """
 function constructs(s::Strain)
     e = strain_entry(s)
-    e === nothing ? Construct[] : [lookup_entry(Construct,c) for c in e.constructs]
+    e === nothing ? Construct[] : [find_construct(c) for c in e.constructs]
 end
 
 """
@@ -499,27 +613,60 @@ markers(c::Construct) = c.markers
 function markers(s::Strain)
     e = strain_entry(s)
     e === nothing && return Marker[]
-    vcat([markers(lookup_entry(Construct,c)) for c in e.constructs]...,e.markers)
+    vcat([markers(find_construct(c)) for c in e.constructs]...,e.markers)
 end
 
 """
     property(x, key::Symbol) -> Union{Property,Missing}
 
-The [`Property`](@ref) `key` (see [`property_kinds`](@ref)) of a strain, taxon or strain entry. A strain's own
+The [`Property`](@ref) `key` (see [`property_kinds`](@ref); `Symbol("selection.kanamycin")` is the working
+concentration of kanamycin) of a strain, taxon or strain entry. A strain's own
 value overrides its taxon's; the result is `missing` when neither states it. Properties are never defaulted.
 """
 property(t::Taxon,key::Symbol) = get(t.properties,key,missing)
 function property(e::StrainEntry,key::Symbol)
-    haskey(property_kinds,key) || throw(ArgumentError("unknown property :$key"))
+    _known_property(key) || throw(ArgumentError("unknown property :$key"))
     haskey(e.properties,key) ? e.properties[key] : property(taxon(e),key)
 end
 function property(s::Strain,key::Symbol)
     e = strain_entry(s)
     if e === nothing
-        haskey(property_kinds,key) || throw(ArgumentError("unknown property :$key"))
+        _known_property(key) || throw(ArgumentError("unknown property :$key"))
         return missing
     end
     property(e,key)
+end
+
+"""
+    selection(x, agent) -> Union{Property,Missing}
+
+The working concentration of the selective `agent` (a reagent name) for a strain, taxon or strain entry, as
+a [`Property`](@ref) of mass concentration: the strain's own value, else its taxon's, else `missing`.
+Equivalent to `property(x, Symbol("selection.", agent))`.
+"""
+selection(x,agent::AbstractString) = property(x,Symbol("selection.",agent))
+
+"""
+    agent_species(m::Marker; lab=CHESSCore) -> Vector{Species}
+
+The species a [`Marker`](@ref)'s agent can take in a medium: the species of its reagent's acid-base family
+when the reagent has one (ampicillin: cation, neutral and anion), otherwise the species the reagent
+dissolves into. A marker matches a medium that holds any of them. `lab` is the lab module the reagent's
+chemistry is built in. Throws `UnknownEntryError` when the agent is not a registered reagent.
+"""
+function agent_species(m::Marker;lab::Module=CHESSCore)
+    e = lookup_entry(ReagentEntry,m.agent)
+    own = collect(keys(last(reagent_chemistry(lab,e)).products))
+    ismissing(e.acid_base) && return own
+    map(e.acid_base.species) do label
+        if label == "@identity"
+            only(own)
+        elseif startswith(label,"@identity:")
+            only(keys(last(reagent_chemistry(lab,lookup_entry(ReagentEntry,label[length("@identity:")+1:end]))).products))
+        else
+            _registered_species(label)
+        end
+    end
 end
 
 """

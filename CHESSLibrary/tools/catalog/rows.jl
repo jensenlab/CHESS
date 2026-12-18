@@ -183,8 +183,7 @@ end
 
 # --- organisms ------------------------------------------------------------------------------------------------
 
-marker_text(markers) = join(("$(m.confers)$(ismissing(m.concentration) ? "" : " $(cell(m.concentration))") ($(m.location))"
-                             for m in markers), "; ")
+marker_text(markers) = join(("$(m.agent) $(m.kind) ($(coalesce(m.location, "location unknown")))" for m in markers), "; ")
 property_text(properties) = join(("$k: $(cell(p.value))" for (k, p) in sort!(collect(properties); by=p -> string(first(p)))), "; ")
 
 function organism_tables(dirs)
@@ -203,7 +202,7 @@ function organism_tables(dirs)
     constructs = entry_table(:constructs, "Constructs",
             ["Kind", "Parent", "Origin", "Host range", "Markers", "Sequence", "Notes"], dirs) do e
         sequence = ismissing(e.sequence) ? missing : "$(length(e.sequence)) characters"
-        [e.kind, e.parent, e.origin, e.host_range, marker_text(e.markers), sequence, e.notes], ()
+        [e.kind, e.parent, e.origin, e.host_range, marker_text(e.markers), sequence, e.notes], (a.value for a in e.aliases)
     end
     [taxa, strains, constructs]
 end

@@ -82,18 +82,31 @@ that no lineage loops.
 
 ### Marker
 
-A marker records what it confers, an optional working concentration, and where it sits. The location
-is `chromosome` or the name of a construct. A strain gets its markers from two places: those declared
-by its constructs, and the `[[marker]]` tables in its own file, which describe chromosomal markers.
-Markers are not inherited through `parent`. A deletion or a cassette swap can remove a marker the
-parent carried, so each strain states the markers it has.
+A marker records a `kind`, the `agent` it concerns, and where it sits. The kind is `resistance` (the
+organism grows despite the agent), `auxotrophy` (the organism needs the agent supplied) or `sensitivity`
+(the agent counter-selects the organism). The agent is the name of a registered reagent: the selective
+agent, or the required nutrient for an auxotrophy. It stands for every species of the reagent's acid-base
+family, so a marker naming ampicillin also matches a medium made from a salt of it; see
+[`agent_species`](@ref). The location is `chromosome`, the name or alias of a construct, or absent when it
+is not known.
+
+A marker has no concentration. The working concentration of an agent is the property
+`selection.<agent>` of the taxon or strain, such as `[properties.selection.kanamycin]`, with a `value`
+that is a mass concentration (`"50 µg/mL"`) and a source. A taxon holds the typical value for its
+organisms and a strain overrides it; [`selection`](@ref) returns the strain's value, then the taxon's.
+
+A strain gets its markers from two places: those declared by its constructs, and the `[[marker]]`
+tables in its own file. Markers are not inherited through `parent`. A deletion or a cassette swap can
+remove a marker the parent carried, so each strain states the markers it has.
 
 ### Construct
 
 A construct is a DNA construct such as a plasmid. It has a `kind`, and optionally a `parent`
-construct, an `origin`, a `host_range`, a `sequence` and `[[marker]]` tables. `sequence` is a path or
+construct, an `origin`, a `host_range`, a `sequence`, `[[alias]]` tables and `[[marker]]` tables. `sequence` is a path or
 accession of a sequence file. The sequence itself is not held in the entry. The markers of a
-construct sit on the construct.
+construct sit on the construct. An alias is a `kind` and a `value`, as for a strain; it keeps notation
+that is unsafe in a file name, and [`find_construct`](@ref) resolves it. A strain's `constructs` list
+may use either the name or an alias.
 
 ```toml
 # library/constructs/pEX2.toml
@@ -104,8 +117,8 @@ host_range = "Gram-positive and Gram-negative"
 sequence = "sequences/pEX2.gb"
 
 [[marker]]
-confers = "spectinomycin resistance"
-concentration = "400 µg/mL"
+kind = "resistance"
+agent = "spectinomycin"
 ```
 
 ### Properties
@@ -194,9 +207,17 @@ creator = "ABC"
 genotype = "S3: P1-reporter"
 
 [[marker]]
-confers = "spectinomycin resistance"
-concentration = "400 µg/mL"
+kind = "resistance"
+agent = "spectinomycin"
 location = "chromosome"
+
+[properties.selection.spectinomycin]
+value = "400 µg/mL"
+
+[properties.selection.spectinomycin.source]
+kind = "document"
+document = "strains.xlsx"
+revision = "strain sheet"
 
 [properties.recombinant]
 value = true
@@ -233,27 +254,27 @@ julia> register!(Taxon("Bacillus_subtilis"; scientific_name = "Bacillus subtilis
 julia> register!(StrainEntry("BSU_168"; taxon = "Bacillus_subtilis", display_name = "Bacillus subtilis 168"));
 
 julia> register!(Construct("pDemo", "plasmid", missing, missing, missing, missing,
-                           [Marker("spectinomycin resistance", missing, "pDemo")], missing));
+                           [Marker("resistance", "spectinomycin", "pDemo")], missing));
 
 julia> register!(StrainEntry("BSU_168_pDemo"; taxon = "Bacillus_subtilis", parent = "BSU_168",
                              constructs = ["pDemo"], genotype = "pDemo"));
 
 julia> register!(StrainEntry("BSU_168_cat"; taxon = "Bacillus_subtilis", parent = "BSU_168",
                              genotype = "amyE::cat",
-                             markers = [Marker("chloramphenicol resistance", missing, "chromosome")]));
+                             markers = [Marker("resistance", "chloramphenicol", "chromosome")]));
 
 julia> lineage(org"BSU_168_pDemo")
 2-element Vector{Strain}:
  BSU_168_pDemo
  BSU_168
 
-julia> [m.confers for m in markers(org"BSU_168_pDemo")]
+julia> [m.agent for m in markers(org"BSU_168_pDemo")]
 1-element Vector{String}:
- "spectinomycin resistance"
+ "spectinomycin"
 
-julia> [m.confers for m in markers(org"BSU_168_cat")]
+julia> [m.agent for m in markers(org"BSU_168_cat")]
 1-element Vector{String}:
- "chloramphenicol resistance"
+ "chloramphenicol"
 
 julia> markers(org"BSU_168")
 Marker[]

@@ -145,7 +145,7 @@ export AbstractSolid,DNA,dna_sequence,dna_length,topology,strandedness
 export Species,H⁺,OH⁻ # chemical-identity types
 export ReagentProduct, reagent_products, add_reagent_product!, @reagent_product # where a reagent is obtained
 export charge, Dissolution, dissolution, set_dissolution!, dissolutions, by_mass
-export Strain, StrainEntry, Taxon, Construct, Marker, Property, Alias # organism types
+export Strain, StrainEntry, Taxon, Construct, Marker, Property, Alias, marker_kinds # organism types
 export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipes # Stock types
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
@@ -157,8 +157,8 @@ export is_committed, build_location, location_type_name, location_from_type_name
 # chemicals/reagents
 export molecular_weight, density, pubchemid , speciesparse, reagentparse, symbol
 # Organisms
-export orgparse, find_strain, strain_value, strain_entry, check_organism_registries
-export taxon, aliases, parent_strain, lineage, genotype, constructs, markers, property, property_kinds
+export orgparse, find_strain, find_construct, strain_value, strain_entry, check_organism_registries
+export taxon, aliases, parent_strain, lineage, genotype, constructs, markers, property, property_kinds, selection, agent_species
 # Stocks
 export solids, liquids, reagents, organisms, volume_estimate, quantity, reagent_display
 export total_concentration, pH, net_hydrogen_ion_concentration, atoms

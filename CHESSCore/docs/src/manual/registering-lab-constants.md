@@ -211,8 +211,10 @@ kind = "XCC"
 value = "XCC-0001"
 ```
 
-A construct, such as a plasmid, gives a `kind` and optionally a `parent`, `origin`, `host_range`, `sequence` and
-`[[marker]]` tables. Only facts that a source supports are recorded: an unknown property or identifier is left out,
+A construct, such as a plasmid, gives a `kind` and optionally a `parent`, `origin`, `host_range`, `sequence`,
+`[[alias]]` tables and `[[marker]]` tables. A marker gives a `kind` (`resistance`, `auxotrophy` or `sensitivity`) and
+the `agent`, the name of a registered reagent; its `location` is `chromosome`, a construct, or left out when unknown.
+The working concentration of an agent is the property `selection.<agent>` of a taxon or strain. Only facts that a source supports are recorded: an unknown property or identifier is left out,
 never given a default. A `[properties.*]` table gives a `value`, an optional `note` and a `[properties.*.source]` table
 in the same format as the sources of other library data. The names and value types of properties are listed in
 `property_kinds`.
