@@ -65,3 +65,21 @@ function Base.showerror(io::IO,e::UnknownEntryError)
     end
     nothing
 end
+
+"""
+    AmbiguousEntryError(registry, name, candidates)
+
+`name` is defined differently by several libraries and was used without saying which. `candidates` lists the
+`library/name` forms, any of which can be used in its place.
+"""
+struct AmbiguousEntryError <: Exception
+    registry::Symbol
+    name::String
+    candidates::Vector{String}
+end
+
+function Base.showerror(io::IO,e::AmbiguousEntryError)
+    print(io,"Ambiguous Entry Error: ",e.registry," entry \"",e.name,"\" is defined differently by several libraries; use ",
+        join(e.candidates," or "))
+    nothing
+end

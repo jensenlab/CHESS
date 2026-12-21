@@ -682,6 +682,13 @@ suggestion (Levenshtein distance) when nothing matches.
 """
 function lookup_named_value(labmods, ex::Expr, check::Function)
     if ex.head == :call
+        # `Module/name`: the name as the lab module `Module` defines it
+        if ex.args[1] == :/ && length(ex.args) == 3 && ex.args[2] isa Symbol && ex.args[3] isa Symbol
+            i = findfirst(m -> nameof(m) == ex.args[2],labmods)
+            if i !== nothing && isdefined(labmods[i],ex.args[3]) && check(getfield(labmods[i],ex.args[3]))
+                return getfield(labmods[i],ex.args[3])
+            end
+        end
         ex.args[1] in allowed_funcs ||
             throw(ArgumentError(
                   """$(ex.args[1]) is not a valid function call when parsing this expression.
@@ -784,13 +791,13 @@ function lookup_named_value(labmods, sym::Symbol, check::Function)
         end
     end
 
-    m = labmods[inds[end]]
-    u = getfield(m, sym)
-
-    any(u != u1 for u1 in getfield.(labmods[inds[1:(end-1)]], sym)) &&
-        @warn """Symbol $sym was found in multiple registered lab modules.
-                 We will use the one from $m."""
-    return u
+    values = [getfield(labmods[i], sym) for i in inds]
+    if any(v != values[1] for v in values[2:end])
+        # one name with several meanings: a short name is not enough
+        throw(AmbiguousEntryError(:chemistry,String(sym),
+            sort!(["$(nameof(labmods[i]))/$sym" for i in inds])))
+    end
+    return values[end]
 end
 
 lookup_named_value(unitmod::Module, ex::Symbol, check::Function) = lookup_named_value([unitmod], ex, check)

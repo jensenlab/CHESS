@@ -119,10 +119,44 @@ function _record_library(library::AbstractString,root::AbstractString)
     nothing
 end
 
+# library => the libraries its Project.toml declares as dependencies
+const _library_dependencies = Dict{String,Set{String}}()
+
+"""
+    library_depends_on(library, other)
+
+Whether the loaded library `library` declares `other` as a dependency, directly or through another library.
+"""
+function library_depends_on(library::AbstractString,other::AbstractString)
+    seen = Set{String}()
+    todo = String[library]
+    while !isempty(todo)
+        l = pop!(todo)
+        l in seen && continue
+        push!(seen,l)
+        for d in get(_library_dependencies,l,Set{String}())
+            d == other && return true
+            push!(todo,d)
+        end
+    end
+    false
+end
+
+"""
+    in_library(f, library)
+
+Run `f()` as the library `library` reads its own entries: a short name that libraries define differently
+resolves to the definition of `library`, else of one it depends on.
+"""
+in_library(f,library::AbstractString) = Base.ScopedValues.with(f,load_context =>
+    LoadContext(library;dependencies=get(_library_dependencies,String(library),Set{String}())))
+
 # Load the data directories `dirs` (pairs of entry type and directory) of one library. Every file is known
 # before the first is read, so an entry may refer to any other entry of the library.
 function _load_directories(library::AbstractString,dirs;record::Bool=true)
-    context = LoadContext(library)
+    deps = isempty(dirs) ? String[] : String.(keys(get(_library_project(dirname(first(dirs)[2])),"deps",Dict())))
+    context = LoadContext(library;dependencies=deps)
+    _library_dependencies[String(library)] = Set{String}(deps)
     order = Tuple{Symbol,String}[]
     record && foreach(root -> _record_library(library,root),unique(dirname(dir) for (_,dir) in dirs))
     for (E,dir) in dirs
@@ -141,7 +175,7 @@ function _load_directories(library::AbstractString,dirs;record::Bool=true)
             end
         end
     end
-    [registry(r).entries[n] for (r,n) in order]
+    [_group_entry(registry(r),n,library) for (r,n) in order]
 end
 
 """

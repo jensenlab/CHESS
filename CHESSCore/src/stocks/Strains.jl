@@ -412,7 +412,12 @@ end
 
 The [`Strain`](@ref) a [`StrainEntry`](@ref) describes.
 """
-strain_value(e::StrainEntry) = Strain(e.name)
+function strain_value(e::StrainEntry)
+    for (key,v) in registry(StrainEntry).entries
+        v === e && return Strain(key)
+    end
+    Strain(e.name)
+end
 
 """
     check_organism_registries()
@@ -445,7 +450,7 @@ function check_organism_registries()
         end
     end
     for (n,e) in strains
-        haskey(registry(Taxon).entries,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
+        has_entry(Taxon,e.taxon) || push!(problems,"strain \"$n\" has taxon \"$(e.taxon)\", which is not registered"*in_file(StrainEntry,n))
         for c in e.constructs
             try
                 find_construct(c)
@@ -493,6 +498,8 @@ when there is none.
 function find_strain(identifier::AbstractString)
     entries = registry(StrainEntry).entries
     haskey(entries,identifier) && return Strain(identifier)
+    # a short name several libraries define differently is an error, and `library/name` names one of them
+    has_entry(StrainEntry,identifier) && return Strain(registered_name(StrainEntry,identifier))
     for e in values(entries), a in e.aliases
         a.value == identifier && return Strain(e.name)
     end
@@ -614,6 +621,14 @@ function markers(s::Strain)
     e = strain_entry(s)
     e === nothing && return Marker[]
     vcat([markers(find_construct(c)) for c in e.constructs]...,e.markers)
+end
+
+function entry_warnings(e::StrainEntry)
+    problems = String[]
+    ismissing(e.creator) && push!(problems,"has no creator")
+    ismissing(e.source) && push!(problems,"has no source")
+    ismissing(property(e,:biosafety_level)) && push!(problems,"has no biosafety level")
+    problems
 end
 
 """

@@ -166,6 +166,55 @@ function _origin(::Type{E},display_name::AbstractString) where {E<:CHESSCore.Reg
     end
 end
 
+# ---- components that several libraries define ----
+#
+# A component is a reagent or species identified by its display name (and type, or charge). Libraries that define
+# one name identically share the component, and its `Origin` lists them. Libraries that define it differently
+# have separate components: the first holds the plain name and the others hold `library/name`.
+
+# The libraries whose entry of `E` with the display name `display` satisfies `matches(library, entry)`, in order.
+function _defining_libraries(::Type{E},display::AbstractString,matches::Function) where {E<:CHESSCore.RegistryEntry}
+    libraries = String[]
+    for (_,definitions) in CHESSCore.registry(E).definitions, (library,entry) in definitions
+        entry.display_name == display || continue
+        ok = try matches(library,entry) catch; false end
+        ok && push!(libraries,library)
+    end
+    sort!(unique!(libraries))
+end
+
+_origin_libraries(origin) = ismissing(origin) || isnothing(origin) || isempty(origin) ? String[] : String.(split(origin,","))
+
+# Which stored component the definition of the libraries `libraries` belongs to, among `rows` (the components of
+# one display name, each with `id`, `libraries` and the `hash` of its latest definition):
+#   (:same, id)    the definition is the one stored; the libraries join the component's origin
+#   (:update, id)  the component is theirs and its definition changes
+#   (:new, nothing) a new component is needed
+function _choose_component(rows,libraries::Vector{String},hash::AbstractString)
+    for r in rows
+        r.hash == hash && return (:same,r.id)
+    end
+    mine = [r for r in rows if !isdisjoint(r.libraries,libraries)]
+    isempty(mine) && return (:new,nothing)
+    r = first(mine)
+    others = setdiff(r.libraries,libraries)
+    isempty(others) && return (:update,r.id)
+    # the libraries diverged: the one the other depends on keeps the component and its history; between
+    # libraries that do not depend on one another, the first to write it keeps it
+    if all(o -> any(l -> CHESSCore.library_depends_on(o,l),libraries),others)
+        return (:update,r.id)
+    elseif all(l -> any(o -> CHESSCore.library_depends_on(l,o),others),libraries)
+        return (:new,nothing)
+    end
+    first(r.libraries) in libraries ? (:update,r.id) : (:new,nothing)
+end
+
+# The name a new component of display name `display` is stored under.
+function _new_component_name(display::AbstractString,libraries,taken::AbstractSet)
+    display in taken || return String(display)
+    isempty(libraries) ? String(display) : string(first(libraries),"/",display)
+end
+
 """
     record_definition!(kind, subject_id, definition; origin=missing)
 

@@ -23,6 +23,30 @@ function _release_tags(package::AbstractString,library::AbstractString)
     String.(split(read(Cmd(`git tag --list $(library*"-v*")`;dir=package),String),'\n';keepempty=false))
 end
 
+# How the entries of `library` stand against the libraries it depends on: the problems found, and the names
+# those libraries define, as "directory/name".
+function _interop_problems(library::AbstractString)
+    problems = String[]
+    inherited = Set{String}()
+    for (rname,reg) in registries, (n,definitions) in reg.definitions
+        n_own = get(definitions,library,nothing)
+        for (other,entry) in definitions
+            (other != library && library_depends_on(library,other)) || continue
+            push!(inherited,registry_directory(entry_type(reg))*"/"*n)
+            if n_own !== nothing && _definition(n_own) != _definition(entry)
+                push!(problems,"$rname \"$n\" differs from the entry of $other; use that entry, or give this one a name of its own")
+            end
+        end
+        if n_own !== nothing
+            occursin('/',n) && push!(problems,"$rname \"$n\" has a name containing \"/\"")
+            in_library(library) do
+                foreach(w -> @warn("$library: $rname \"$n\" $w"),entry_warnings(n_own))
+            end
+        end
+    end
+    problems,inherited
+end
+
 """
     check_library(lib::Module; releases)
 
@@ -32,11 +56,16 @@ Validate the loaded library `lib` before a release, throwing `ArgumentError` wit
 - its entries refer only to entries of itself, `CHESSCore` and the dependencies its `Project.toml` declares;
 - no entry of an earlier release of the same major version has been removed;
 - no name removed in an earlier release is used again;
-- every recipe's template adds each ingredient and names only ingredients ([`recipe_problems`](@ref)).
+- every recipe's template adds each ingredient and names only ingredients ([`recipe_problems`](@ref));
+- no entry differs from the entry of the same name in a library it depends on;
+- no entry name contains `/`, which would read as `library/name`.
 
-Loading `lib` has already checked that every reference resolves, that no references form a cycle and that no
-definition conflicts with another loaded library. `releases` lists the git refs of earlier releases; by default
-the tags named `<library>-v<version>`.
+An entry of an earlier release of the same major version may be removed when a library it depends on defines the
+same name, and a name removed in an earlier release may then be defined by that library. A field a new entry must
+have and an existing entry lacks (see [`entry_warnings`](@ref)) is a warning.
+
+Loading `lib` has already checked that every reference resolves and that no references form a cycle.
+`releases` lists the git refs of earlier releases; by default the tags named `<library>-v<version>`.
 """
 function check_library(lib::Module;releases=nothing)
     library = string(nameof(lib))
@@ -66,6 +95,9 @@ function check_library(lib::Module;releases=nothing)
         foreach(p -> push!(problems,"recipe \"$n\": $p"),recipe_problems(definitions[library]))
     end
 
+    interop,inherited = _interop_problems(library)
+    append!(problems,interop)
+
     names = Set{String}()
     for root in _library_dirs(lib)
         union!(names,_current_names(root))
@@ -82,9 +114,9 @@ function check_library(lib::Module;releases=nothing)
     for r in released
         union!(removed,setdiff(seen,r.names))
         union!(seen,r.names)
-        r.version.major == major && foreach(n -> push!(problems,"$n was released in $(r.version) and has been removed"),setdiff(r.names,names))
+        r.version.major == major && foreach(n -> push!(problems,"$n was released in $(r.version) and has been removed"),setdiff(r.names,names,inherited))
     end
-    foreach(n -> push!(problems,"$n was removed in an earlier release and its name is used again"),intersect(removed,names))
+    foreach(n -> push!(problems,"$n was removed in an earlier release and its name is used again"),setdiff(intersect(removed,names),inherited))
 
     isempty(problems) || throw(ArgumentError("library $library failed its checks:\n  "*join(sort!(unique(problems)),"\n  ")))
     nothing

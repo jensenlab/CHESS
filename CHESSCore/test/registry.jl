@@ -267,7 +267,7 @@ end
         Base.invokelatest(CHESSCore.register_lab,lab)
         @test count(e -> e.name == "polypropylene",entries(Material)) == 1
         # a registry defined after the lab registered loads from the registered libraries on request
-        delete!(registry(Widget).entries,"blue")
+        delete!(registry(Widget).entries,"blue"); delete!(registry(Widget).definitions,"blue")
         @test_throws UnknownEntryError lookup_entry(Widget,"blue")
         @test load_registered_libraries(Widget) === nothing
         @test lookup_entry(Widget,"blue").colour == "blue"
@@ -280,12 +280,37 @@ end
         @test any(endswith("library"),deps)
         @test_throws ArgumentError macroexpand(@__MODULE__,:(CHESSCore.@library_data "fixtures/registry/no_such_dir"))
     end
-    # a library with a changed entry under an existing name is refused
+    # two libraries that define one name differently load side by side, as library/name
     mktempdir() do dir
         mkpath(joinpath(dir,"materials"))
-        write(joinpath(dir,"materials","polypropylene.toml"),"description = \"changed\"\n")
-        err = try load_library(dir); nothing catch e e end
-        @test err isa DuplicateEntryError
+        write(joinpath(dir,"materials","sbs_mat.toml"),"description = \"first\"\n")
+        load_library(dir;library="sbs_first")
+        @test lookup_entry(Material,"sbs_mat").description == "first"
+        mktempdir() do dir2
+            mkpath(joinpath(dir2,"materials"))
+            write(joinpath(dir2,"materials","sbs_mat.toml"),"description = \"changed\"\n")
+            load_library(dir2;library="sbs_second")
+        end
+        @test lookup_entry(Material,"sbs_first/sbs_mat").description == "first"
+        @test lookup_entry(Material,"sbs_second/sbs_mat").description == "changed"
+        err = try lookup_entry(Material,"sbs_mat"); nothing catch e e end
+        @test err isa AmbiguousEntryError
+        @test occursin("sbs_second/sbs_mat",sprint(showerror,err))
+        @test has_entry(Material,"sbs_mat")
+        @test entry_origins(Material,"sbs_mat") == ["sbs_first","sbs_second"]
+        @test entry_origins(Material,"sbs_second/sbs_mat") == ["sbs_second"]
+        @test_throws UnknownEntryError lookup_entry(Material,"nolib/sbs_mat")
+        # a library that defines the same as one of them joins it
+        mktempdir() do dir3
+            mkpath(joinpath(dir3,"materials"))
+            write(joinpath(dir3,"materials","sbs_mat.toml"),"description = \"changed\"\n")
+            load_library(dir3;library="sbs_third")
+        end
+        @test entry_origins(Material,"sbs_second/sbs_mat") == ["sbs_second","sbs_third"]
+        @test lookup_entry(Material,"sbs_third/sbs_mat") === lookup_entry(Material,"sbs_second/sbs_mat")
+        # two definitions within one library are still an error
+        register!(Material("dup_in_library","other",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
+        @test_throws DuplicateEntryError register!(Material("dup_in_library","another",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
     end
     # errors in a library name the file
     mktempdir() do dir
@@ -304,3 +329,72 @@ end
 end
 
 end # Registry
+
+# A name that two lab modules define differently needs the module's name; one that they define alike does not.
+module CodeNamesA
+x = 1
+same = 5
+end
+module CodeNamesB
+x = 2
+same = 5
+end
+@testset "CodeNameLookup" begin
+    mods = [CodeNamesA,CodeNamesB]
+    check = v -> v isa Integer
+    @test CHESSCore.lookup_named_value(mods,:same,check) == 5
+    err = try CHESSCore.lookup_named_value(mods,:x,check); nothing catch e e end
+    @test err isa AmbiguousEntryError
+    @test occursin("CodeNamesA/x",sprint(showerror,err)) && occursin("CodeNamesB/x",sprint(showerror,err))
+    @test CHESSCore.lookup_named_value(mods,:(CodeNamesB/x),check) == 2
+    @test CHESSCore.lookup_named_value([CodeNamesA],:x,check) == 1
+end
+
+@testset "InteropChecks" begin
+    function lib(name,deps,files)
+        dir = mktempdir()
+        project = "name = \"$name\"\nlibrary_schema = 1\n"
+        isempty(deps) || (project *= "[deps]\n"*join(("$d = \"11111111-2222-3333-4444-000000000000\"" for d in deps),"\n")*"\n")
+        write(joinpath(dir,"Project.toml"),project)
+        mkpath(joinpath(dir,"library","materials"))
+        for (f,text) in files
+            write(joinpath(dir,"library","materials",f*".toml"),text)
+        end
+        load_library(joinpath(dir,"library"))
+    end
+    lib("ck_base",String[],["ck_same"=>"description = \"one\"\n","ck_differs"=>"description = \"base\"\n"])
+    lib("ck_top",["ck_base"],["ck_same"=>"description = \"one\"\n","ck_differs"=>"description = \"top\"\n","ck_own"=>"description = \"own\"\n"])
+    problems,inherited = CHESSCore._interop_problems("ck_top")
+    @test length(problems) == 1 && occursin("ck_differs",only(problems)) && occursin("ck_base",only(problems))
+    @test inherited == Set(["materials/ck_same","materials/ck_differs"])
+    @test CHESSCore._interop_problems("ck_base") == (String[],Set{String}())
+    # a library that does not depend on the other has nothing to compare against
+    lib("ck_apart",String[],["ck_differs"=>"description = \"apart\"\n"])
+    @test isempty(first(CHESSCore._interop_problems("ck_apart")))
+    # a name with a slash
+    register!(Material("ck/slash","d",100.0u"°C",missing,missing,(temperature = EstimateSource("test"),)))
+    @test any(occursin("ck/slash",p) for p in first(CHESSCore._interop_problems("session")))
+end
+
+@testset "CollisionReport" begin
+    report = collision_report()
+    same = filter(r -> r.kind === :same_name && r.registry === :materials,report)
+    row(n) = only(filter(r -> r.name == n,same))
+    @test row("ck_same").identical && row("ck_same").libraries == ["ck_base","ck_top"]
+    @test !row("ck_differs").identical && row("ck_differs").libraries == ["ck_apart","ck_base","ck_top"]
+    @test all(r -> r.name != "ck_own",same)
+    @test all(r -> "ck_top" in r.libraries,collision_report(library="ck_top") |> r -> filter(x -> x.kind === :same_name,r))
+    # entries of different names that share a PubChem ID are look-alikes
+    for (lib,name) in (("lookalike_a","ion_one"),("lookalike_b","ion_two"))
+        dir = mktempdir()
+        write(joinpath(dir,"Project.toml"),"name = \"$lib\"\nlibrary_schema = 1\n")
+        mkpath(joinpath(dir,"library","species"))
+        write(joinpath(dir,"library","species",name*".toml"),"display_name = \"$name\"\ncharge = 1\nformula = \"Li\"\npubchemid = 987654\n")
+        load_library(joinpath(dir,"library"))
+    end
+    like = filter(r -> r.kind === :look_alike && r.registry === :species && "lookalike_a/ion_one" in r.entries,collision_report())
+    @test only(like).entries == ["lookalike_a/ion_one","lookalike_b/ion_two"]
+    @test occursin("987654",only(like).reason)
+    @test isempty(filter(r -> r.kind === :look_alike && r.registry === :species && "lookalike_a/ion_one" in r.entries,
+        collision_report(library="ck_top")))
+end

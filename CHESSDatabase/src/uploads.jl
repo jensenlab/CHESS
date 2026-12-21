@@ -182,27 +182,54 @@ includes the species the reagent dissolves into.
 function upload_component(reagent::Reagent)
     log_libraries!()
     typ = string(nameof(typeof(reagent)))
+    display = name(reagent)
     definition = _reagent_definition(reagent)
     hash = _definition_hash(_json(definition))
-    found = query_db("""SELECT r.ComponentID,
-            (SELECT Hash FROM Definitions d WHERE d.Kind = 'Reagent' AND d.SubjectID = r.ComponentID ORDER BY d.RecordedAt DESC, d.ID DESC LIMIT 1) AS Hash
-        FROM Reagents r WHERE r.Name = ? AND r.Type = ?""",(name(reagent),typ))
-    if nrow(found) == 1
-        id = found[1,"ComponentID"]
-        isequal(found[1,"Hash"],hash) && return id
+    libraries = _defining_libraries(ReagentEntry,display,(library,entry) ->
+        CHESSCore.in_library(() -> _definition_hash(_json(_reagent_definition(CHESSCore.reagent_value(CHESSCore,entry)))) == hash,library))
+    rows = query_db("""SELECT r.ComponentID AS id, r.Name AS name, c.Origin AS origin,
+            (SELECT Hash FROM Definitions d WHERE d.Kind = 'Reagent' AND d.SubjectID = r.ComponentID ORDER BY d.RecordedAt DESC, d.ID DESC LIMIT 1) AS hash
+        FROM Reagents r JOIN Components c ON c.ID = r.ComponentID
+        WHERE r.Type = ? AND (r.Name = ? OR r.Name LIKE '%/%')""",(typ,display))
+    rows = [(id = r.id,name = r.name,libraries = _origin_libraries(r.origin),hash = r.hash) for r in eachrow(rows)
+        if r.name == display || endswith(r.name,"/"*display)]
+    # a component defined in code, or in no loaded library, is identified by its name alone
+    action,id = isempty(libraries) ? _legacy_choice(rows,display,hash) : _choose_component(rows,libraries,hash)
+    if action === :same
+        _join_origin!("Components","ID",id,libraries)
+        return id
+    elseif action === :update
         mw,d = definition["molecular_weight"],definition["density"]
         execute_db("UPDATE Reagents SET MolecularWeight = ?, Density = ?, CID = ? WHERE ComponentID = ?",(mw,d,pubchemid(reagent),id))
         execute_db("DELETE FROM Dissolutions WHERE ReagentComponentID = ?",(id,))
+        isempty(libraries) || execute_db("UPDATE Components SET Origin = ? WHERE ID = ?",(join(libraries,","),id))
     else
-        origin = _origin(ReagentEntry,name(reagent))
-        execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Reagent",origin))
+        stored = _new_component_name(display,libraries,Set(r.name for r in rows))
+        execute_db("INSERT INTO Components(Type,Origin) Values(?,?)",("Reagent",isempty(libraries) ? _origin(ReagentEntry,display) : join(libraries,",")))
         id=query_db("SELECT Max(ID) FROM Components")[1,1]
         execute_db("INSERT INTO Reagents(ComponentID,Name,Type,MolecularWeight,Density,CID) Values(?,?,?,?,?,?)",
-            (id,name(reagent),typ,definition["molecular_weight"],definition["density"],pubchemid(reagent)))
+            (id,stored,typ,definition["molecular_weight"],definition["density"],pubchemid(reagent)))
     end
     upload_dissolution(id,reagent)
     record_definition!("Reagent",id,definition;origin=query_db("SELECT Origin FROM Components WHERE ID = ?",(id,))[1,1])
     return id
+end
+
+# A component with no defining library: found by its plain name, a changed definition is a correction.
+function _legacy_choice(rows,display,hash)
+    plain = [r for r in rows if r.name == display]
+    isempty(plain) && return (:new,nothing)
+    r = only(plain)
+    isequal(r.hash,hash) ? (:same,r.id) : (:update,r.id)
+end
+
+# Add `libraries` to the origin of the row `id` of `table`, keeping the order of those already there.
+function _join_origin!(table::AbstractString,key::AbstractString,id::Integer,libraries)
+    isempty(libraries) && return nothing
+    current = _origin_libraries(query_db("SELECT Origin FROM $table WHERE $key = ?",(id,))[1,1])
+    joined = union(current,libraries)
+    joined == current || execute_db("UPDATE $table SET Origin = ? WHERE $key = ?",(join(joined,","),id))
+    nothing
 end
 
 # the stored DNA of this name, as a component ID, or `nothing`
@@ -267,17 +294,27 @@ function get_species_id(spc::Species)
     log_libraries!()
     definition = _species_definition(spc)
     hash = _definition_hash(_json(definition))
-    found = query_db("""SELECT s.ID,
-            (SELECT Hash FROM Definitions d WHERE d.Kind = 'Species' AND d.SubjectID = s.ID ORDER BY d.RecordedAt DESC, d.ID DESC LIMIT 1) AS Hash
-        FROM Species s WHERE s.Name = ? AND s.Charge = ?""",(name(spc),charge(spc)))
-    if nrow(found) == 1
-        id = found[1,"ID"]
-        isequal(found[1,"Hash"],hash) && return id
+    display = name(spc)
+    libraries = _defining_libraries(SpeciesEntry,display,(library,entry) ->
+        entry.charge == charge(spc) && _definition_hash(_json(_species_definition(CHESSCore.species_value(entry)))) == hash)
+    rows = query_db("""SELECT s.ID AS id, s.Name AS name, s.Origin AS origin,
+            (SELECT Hash FROM Definitions d WHERE d.Kind = 'Species' AND d.SubjectID = s.ID ORDER BY d.RecordedAt DESC, d.ID DESC LIMIT 1) AS hash
+        FROM Species s WHERE s.Charge = ? AND (s.Name = ? OR s.Name LIKE '%/%')""",(charge(spc),display))
+    rows = [(id = r.id,name = r.name,libraries = _origin_libraries(r.origin),hash = r.hash) for r in eachrow(rows)
+        if r.name == display || endswith(r.name,"/"*display)]
+    action,id = isempty(libraries) ? _legacy_choice(rows,display,hash) : _choose_component(rows,libraries,hash)
+    if action === :same
+        _join_origin!("Species","ID",id,libraries)
+        return id
+    elseif action === :update
         execute_db("UPDATE Species SET Formula = ?, MolecularWeight = ?, CID = ? WHERE ID = ?",
             (definition["formula"],definition["molecular_weight"],definition["pubchemid"],id))
+        isempty(libraries) || execute_db("UPDATE Species SET Origin = ? WHERE ID = ?",(join(libraries,","),id))
     else
+        stored = _new_component_name(display,libraries,Set(r.name for r in rows))
         execute_db("INSERT INTO Species(Name,Charge,Formula,MolecularWeight,CID,Origin) Values(?,?,?,?,?,?)",
-            (name(spc),charge(spc),definition["formula"],definition["molecular_weight"],definition["pubchemid"],_origin(SpeciesEntry,name(spc))))
+            (stored,charge(spc),definition["formula"],definition["molecular_weight"],definition["pubchemid"],
+             isempty(libraries) ? _origin(SpeciesEntry,display) : join(libraries,",")))
         id = query_db("SELECT Max(ID) FROM Species")[1,1]
     end
     record_definition!("Species",id,definition;origin=query_db("SELECT Origin FROM Species WHERE ID = ?",(id,))[1,1])
@@ -334,7 +371,18 @@ end
 Return the `Components.ID`/`Strains.ComponentID` for `str`, uploading it first if it is new. Identical to
 [`upload_component`](@ref).
 """
-get_component_id(str::Strain) = upload_component(str)
+function get_component_id(str::Strain)
+    id = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(str.name,))
+    nrow(id)==1 && return id[1,1]
+    # a strain that was stored under its plain name before another library defined the name differently
+    q = findfirst('/',str.name)
+    if q !== nothing
+        plain = query_db("SELECT s.ComponentID, c.Origin FROM Strains s JOIN Components c ON c.ID = s.ComponentID WHERE s.Name = ?",
+            (str.name[q+1:end],))
+        nrow(plain) == 1 && str.name[1:q-1] in _origin_libraries(plain[1,2]) && return plain[1,1]
+    end
+    return upload_component(str)
+end
 
 function _strain_origin(name::AbstractString)
     try
