@@ -26,7 +26,7 @@ without a circular dependency.
 [`letter_code`](@ref) and [`wellnames`](@ref) name rows in bijective base 26, and
 [`role_palette`](@ref) maps roles to consistent colors.
 
-The [Quick Start](@ref) shows each of these.
+The [Quick Start](@ref) shows each of these, and the [Gallery](@ref) shows the pictures they draw.
 
 ## Installation
 
