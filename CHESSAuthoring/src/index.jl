@@ -34,6 +34,12 @@ function index_entries()
     for (e, l) in records(:labware_entries)
         add("labware_entries", e, l)
     end
+    for (kind, key) in ("labware" => :labware, "instruments" => :instruments, "configurations" => :configurations, "heads" => :heads)
+        for (e, l) in records(key)
+            add(kind, e, l; vendor=hasproperty(e, :vendor) ? text(e.vendor) : nothing,
+                catalog_number=hasproperty(e, :catalog_number) ? text(e.catalog_number) : nothing)
+        end
+    end
     for (e, l) in records(:taxa)
         add("taxa", e, l; display_name=e.scientific_name)
     end

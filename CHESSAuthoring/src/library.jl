@@ -111,7 +111,8 @@ end
 same(a, b) = a !== nothing && b !== nothing && lowercase(strip(string(a))) == lowercase(strip(string(b)))
 product_key(p) = (lowercase(get(p, "supplier", "")), p["catalog_number"] === nothing ? nothing : lowercase(p["catalog_number"]))
 
-kind_of_path = Dict("labware_entries" => "labware_entries", "species" => "species", "reagents" => "reagents", "reagent_products" => "reagent_products",
+kind_of_path = Dict("labware_entries" => "labware_entries", "labware" => "labware", "instruments" => "instruments",
+                    "configurations" => "configurations", "heads" => "heads", "species" => "species", "reagents" => "reagents", "reagent_products" => "reagent_products",
                     "strains" => "strains", "taxa" => "taxa", "constructs" => "constructs")
 
 # Existing entries that look like what `spec` adds.
@@ -135,6 +136,15 @@ function duplicates(spec, changes, entries)
             for a in get(table, "alias", [])
                 any(x -> same(x, a["value"]), get(e, "aliases", [])) && say(e, "has the alias $(a["value"])")
             end
+        end
+    end
+    # labware and instruments with the same supplier and catalog number
+    data = get(spec, "data", nothing)
+    if data isa AbstractDict && haskey(data, "vendor") && !same(get(data, "catalog_number", nothing), "n/a")
+        for e in entries
+            e["kind"] in ("labware", "instruments") &&
+                same(get(e, "vendor", nothing), data["vendor"]) && same(get(e, "catalog_number", nothing), data["catalog_number"]) &&
+                say(e, "has the catalog number $(data["catalog_number"]) of $(data["vendor"])")
         end
     end
     for p in get(spec, "products", [])

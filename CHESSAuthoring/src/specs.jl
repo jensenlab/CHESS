@@ -291,6 +291,27 @@ end
 
 # --- corrections ------------------------------------------------------------------------------------------------
 
+# --- products, instruments and configurations ---------------------------------------------------------------------
+
+# Where each kind of file goes. The fields are the ones of the data file ([`CHESSCore`] reads and checks them when the
+# library loads), so the spec holds them as they are written there.
+const data_directories = Dict("labware" => "labware", "instrument" => "instruments", "configuration" => "configurations",
+                              "head" => "heads")
+
+function data_files(r::Reader, kind)
+    header = header_comment(r)
+    name = entry_name(r)
+    data = get_value(r, "data", AbstractDict; required=true)
+    name === nothing || data === nothing || haskey(data, "name") && problem!(r, "data", "the name is the file's name: leave `name` out")
+    data === nothing && return FileChange[]
+    for key in ("vendor", "catalog_number", "product_name")
+        kind in ("labware", "instrument") && !haskey(data, key) && problem!(r, "data", "give `$key`")
+    end
+    kind == "configuration" && !haskey(data, "instrument") && problem!(r, "data", "give `instrument`")
+    name === nothing && return FileChange[]
+    [new_file(data_directories[kind], name, data_toml([header], data))]
+end
+
 const correctable = ("species", "reagents", "strains", "taxa", "constructs")
 
 const section_line = r"^\s*(\[\[?)\s*([^\]]+?)\s*\]\]?\s*(#.*)?$"
@@ -414,11 +435,13 @@ function file_changes(spec::AbstractDict, library::AbstractString)
         correction_files(r, library)
     elseif kind == "labware_entry"
         labware_entry_files(r)
+    elseif kind in keys(data_directories)
+        data_files(r, kind)
     else
-        kind === nothing || problem!(r, "kind", "use strain, reagent, product, correction or labware_entry")
+        kind === nothing || problem!(r, "kind", "use strain, reagent, product, correction, labware_entry, labware, instrument, configuration or head")
         FileChange[]
     end
-    kind in ("strain", "reagent", "product", "correction", "labware_entry") && unused!(r)
+    (kind in ("strain", "reagent", "product", "correction", "labware_entry") || kind in keys(data_directories)) && unused!(r)
     isempty(r.problems) || throw(AuthoringError(r.problems))
     for c in changes
         c.new && isfile(joinpath(library, c.path)) && push!(r.problems, "$(c.path) already exists")

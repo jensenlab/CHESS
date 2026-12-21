@@ -1,7 +1,7 @@
 # CHESSAuthoring
 
 Adds entries to a CHESS library from structured fields, so that nobody writes TOML by hand. Lab scientists use it
-through the `add-strain`, `add-reagent`, `add-labware-entry` and `correct-entry` skills of Claude Code (`.claude/skills/`). The design is in
+through the `add-strain`, `add-reagent`, `add-labware`, `add-instrument`, `add-labware-entry` and `correct-entry` skills of Claude Code (`.claude/skills/`). The design is in
 [docs/design/library-authoring.md](../docs/design/library-authoring.md).
 
 ## Setting up a lab computer
@@ -62,5 +62,6 @@ pushes instead.
 
 - Entries can be added and have fields corrected, not renamed or removed. A list of tables, such as a reagent's
   products, is added to and not corrected.
-- Labware products, instrument products and configurations are not covered yet. A labware entry of an instrument model
+- Labware, instrument products, heads and configurations are written from the fields of their data files and checked by
+  the loader; a new liquid handler also needs a planner and writer, which are not data. A labware entry of an instrument model
   (`labware_entry`) is, and is written only with a source that names the person who tested it.

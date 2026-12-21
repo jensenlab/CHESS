@@ -229,3 +229,41 @@ end
         rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
     end
 end
+
+@testset "products, instruments and configurations" begin
+    labware = Dict{String,Any}("kind" => "labware", "added_by" => "A Scientist", "name" => "TestTube5",
+        "data" => Dict{String,Any}("vendor" => "Example Vendor", "catalog_number" => "TT-5", "product_name" => "5 mL test tube",
+            "interfaces" => ["Conical15Bore"],
+            "body" => Dict("shape" => Dict("kind" => "cylinder", "diameter" => "12 mm", "height" => "75 mm"),
+                           "source" => Dict("kind" => "measured", "by" => "A Scientist", "date" => "2026-12-08")),
+            "layout" => Dict("slots" => [Dict("name" => "A1", "x" => "6 mm", "y" => "6 mm", "fused" => true)],
+                             "source" => Dict("kind" => "estimate", "origin" => "one well at the axis of the tube")),
+            "well" => Dict("capacity" => "5000 µL", "shape" => Dict("kind" => "cylinder", "diameter" => "10 mm", "height" => "64 mm"),
+                           "source" => Dict("kind" => "estimate", "origin" => "capacity from the vendor page; inner size estimated"))))
+    mktempdir() do library
+        change = only(file_changes(labware, library))
+        @test change.path == "library/labware/TestTube5.toml" && change.new
+        table = TOML.parse(change.content)
+        @test table["vendor"] == "Example Vendor" && table["body"]["source"]["date"] isa CHESSAuthoring.Dates.Date
+        @test table["layout"]["slots"][1]["name"] == "A1" && table["well"]["shape"]["kind"] == "cylinder"
+        @test findfirst("[body]", change.content) < findfirst("[well]", change.content)
+        @test_throws AuthoringError file_changes(merge(labware, Dict("data" => Dict("vendor" => "V"))), library)
+        @test_throws AuthoringError file_changes(filter(p -> first(p) != "data", labware), library)
+        @test_throws AuthoringError file_changes(Dict("kind" => "configuration", "added_by" => "A", "name" => "x_default",
+            "data" => Dict("description" => "no instrument")), library)
+    end
+    mktempdir() do root
+        library = create_library(joinpath(root, "ToolsLibrary"), "ToolsLibrary")
+        @test occursin("TestTube5", preview(library, labware).summary)
+        # the loader refuses a shape that is not one
+        bad = deepcopy(labware); bad["data"]["well"]["shape"]["kind"] = "blob"
+        @test_throws AuthoringError preview(library, bad)
+        # a catalog number already in a library is shown
+        same_catalog = deepcopy(labware); same_catalog["name"] = "OtherTube"
+        same_catalog["data"]["vendor"] = "Corning"; same_catalog["data"]["catalog_number"] = "430791"
+        err = try preview(library, same_catalog); nothing catch e e end
+        @test err isa AuthoringError && any(occursin("430791", p) for p in err.problems)
+        @test occursin("OtherTube", preview(library, merge(same_catalog, Dict("not_a_duplicate" => "another tube"))).summary)
+        rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
+    end
+end
