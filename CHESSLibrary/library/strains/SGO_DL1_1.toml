@@ -10,4 +10,5 @@ kind = "ATCC"
 value = "49818"
 
 [[marker]]
-confers = "streptomycin resistance"
+kind = "resistance"
+agent = "streptomycin"
