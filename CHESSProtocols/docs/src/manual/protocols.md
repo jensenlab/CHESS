@@ -424,7 +424,79 @@ the parts. All 28 version 1 types have a template. A type without one is rendere
 
 ## Protocols from recipes
 
-A stock recipe (see [Stocks](@extref CHESSCore :doc:`manual/stocks`)) holds the amounts of one batch, so a protocol for making the stock is
+A stock recipe describes how the lab prepares a stock in batches: the amounts of one batch, a final volume reached
+with a diluent, other recipes as ingredients, and the steps that make it. A recipe is a physical procedure that the
+lab carries out, so it belongs with protocols and with a lab's library. CHESSCore needs only the stock itself, which
+[`@stock`](@extref CHESSCore :doc:`manual/stocks`) names.
+
+Recipes are data files in a library package, one file in its `recipes/` directory for each recipe, so that the lab keeps
+one shared definition that every script and protocol scales to the volume it needs. The file name is the recipe
+name. Loading the library registers the recipe for `stock"..."`, so `stock"lb_1000mL"` is the recipe
+`CHESSLibrary/library/recipes/lb_1000mL.toml`. Every recipe in a library is recalled by `stock"..."`, including recipes
+that other recipes use as ingredients.
+
+```toml
+description = "Todd-Hewitt broth with yeast extract."
+
+[final_volume]
+diluent = "water"
+volume = "350 mL"
+
+[[ingredient]]
+reagent = "thb"
+amount = "12.95 g"
+
+[[ingredient]]
+reagent = "yeast_extract"
+amount = "1.75 g"
+```
+
+The amounts are those of one batch. An ingredient is a reagent, with a mass (a volume for a liquid), or another
+recipe, with a volume of the stock that recipe makes. A recipe states one of two things about its volume:
+
+- Without `[final_volume]`, the batch is the amounts added.
+- With `[final_volume]`, the stock is brought to `volume` with the liquid reagent `diluent`. The amount of diluent is
+  not written. [`recipe_stock`](@extref CHESSCore.recipe_stock) adds the volume that the other ingredients leave, using
+  [`volume_estimate`](@extref CHESSCore.volume_estimate).
+
+[`recipe_stock`](@extref CHESSCore.recipe_stock) builds the [`Stock`](@extref CHESSCore.Stock) of a recipe, scaled by a number of batches or to a volume, and
+[`recipe_amounts`](@extref CHESSCore.recipe_amounts) lists the amounts to add:
+
+```julia-repl
+julia> recipe = CHESSCore.lookup_entry(RecipeEntry, "thy_350mL");
+
+julia> recipe_stock(recipe, 1u"L")
+1.00 L Solution (3 reagent(s))
+```
+
+### Templates
+
+A recipe that needs special handling lists the steps that make it, in order, as `[[template]]` entries. A step names
+the type of a step (see [Step types](step-types.md)) and the ingredients it adds. It never carries an amount, which the
+recipe gives once. A step can carry a `note` for the technician, and `[template.params]` for the step type's other
+parameters.
+
+```toml
+[[template]]
+step = "make_solution"
+ingredients = ["thb", "agar"]
+note = "Stir while heating."
+
+[[template]]
+step = "autoclave"
+[template.params]
+temperature = "121 °C"
+pressure = "1.1 atm"
+time = "20 minute"
+```
+
+Every ingredient must be added by some step, and a step names only ingredients of the recipe. [`recipe_problems`](@extref CHESSCore.recipe_problems)
+lists the faults of a template, and `check_library` rejects a library with a recipe that has any. A recipe without a
+template needs no handling beyond adding the ingredients in order and bringing the stock to volume.
+
+### Making a protocol
+
+A recipe holds the amounts of one batch, so a protocol for making the stock is
 generated from it. [`recipe_protocol`](@ref) takes a recipe and a batch, either a number of batches or the volume of
 stock wanted, and returns a [`Protocol`](@ref) with every amount scaled to the batch:
 

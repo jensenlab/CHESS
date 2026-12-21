@@ -68,18 +68,8 @@ atoms. The description is one of three kinds:
 - the marker `opaque`, for a species whose atoms are intentionally not described (see
   [Opaque reagents](#Opaque-reagents)).
 
-A library defines a species with a data file, such as `species/Na⁺.toml`:
-
-```toml
-display_name = "Na+"
-charge = 1
-formula = "Na"
-pubchemid = 923
-```
-
-`CHESSLibrary` defines common ions such as Na⁺, Cl⁻, and Ca²⁺ this way (see
-[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files)). In a script or a
-test, [`@species`](@ref) registers a new species from a label, a name, a charge, and a formula:
+[`@species`](@ref) registers a species from a label, a name, a charge, and a formula. With CHESSCore alone, this is
+how a species is defined:
 
 ```jldoctest reagents
 julia> @species Li⁺ "Li+" 1 "Li"
@@ -90,6 +80,19 @@ julia> round(u"g/mol", molecular_weight(Li⁺); digits=3)
 ```
 
 [`@spc_str`](@ref) recalls a registered species by name. The ASCII form `spc"Na+"` finds `Na⁺`.
+
+A library package keeps species as data files, so that they can be shared and reused, and
+`CHESSLibrary` defines common ions such as Na⁺, Cl⁻, and Ca²⁺ this way. A library's `species/Na⁺.toml` reads:
+
+```toml
+display_name = "Na+"
+charge = 1
+formula = "Na"
+pubchemid = 923
+```
+
+The data files and the tools that write them are described in
+[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files). A script needs none of this.
 
 A species can record the PubChem ID of its compound, as an optional last argument of
 [`@species`](@ref). The ID is descriptive metadata, available from [`pubchemid`](@ref). It is not part of
@@ -185,46 +188,43 @@ julia> 250u"ng" * plasmid + 1u"mL" * rgt"water"
  water    water  1.00 mL          100 %
 ```
 
+A DNA with a sequence takes its length from it, and its molecular weight from the sequence, topology and
+strandedness. The sequence is stored in upper case. A ten-base single-stranded oligonucleotide:
+
+```jldoctest reagents
+julia> oligo = DNA("oligo1"; sequence="atgcgtacgt", topology=:linear, strandedness=:single)
+oligo1
+
+julia> dna_sequence(oligo)
+"ATGCGTACGT"
+
+julia> dna_length(oligo)
+10
+
+julia> round(u"g/mol", molecular_weight(oligo); digits=2)
+3043.05 g mol⁻¹
+
+julia> 1u"µg" * oligo + 100u"µL" * rgt"water"
+100 μL Solution (2 reagent(s))
+ Solids  Name    Amount   Concentration
+────────────────────────────────────────
+ oligo1  oligo1  1.00 μg   10.0 μg mL⁻¹
+
+ Liquids  Name   Amount  Concentration
+───────────────────────────────────────
+ water    water  100 μL          100 %
+```
+
+An amount in moles is converted with the molecular weight, so `2u"nmol" * oligo` is 6.09 µg.
+
 Tables and data frames write a DNA with the prefix `dna:`, such as a column named `dna:pEX2`. A name with that
 prefix is read back as a DNA with only its name. A [`Construct`](@ref) is a different thing: it describes what
 a [`Strain`](@ref) carries.
 
 ## Defining a reagent
 
-A library defines a reagent with a data file. The file name is the label of the constant, so
-`reagents/boric_acid.toml` defines `boric_acid`:
-
-```toml
-display_name = "Boric Acid"
-phase = "solid"
-density = "1.435 g/mL"
-
-[composition]
-formula = "BH3O3"
-pubchemid = 7628
-
-[[product]]
-supplier = "Sigma-Aldrich"
-catalog_number = "B0252"
-```
-
-A reagent that dissolves into several species lists them in place of the formula, as sodium chloride does:
-
-```toml
-display_name = "Sodium Chloride"
-phase = "solid"
-
-[composition]
-species = [
-  { name = "Na⁺", coefficient = 1 },
-  { name = "Cl⁻", coefficient = 1 },
-]
-```
-
-[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files) describes every key.
-In a script or a test, [`@reagent`](@ref) registers a new reagent from a label, a name, a type, a description of its
-chemistry, a density, and the PubChem ID of the species it is made of. The chemistry argument says
-what the reagent is made of. An
+[`@reagent`](@ref) registers a reagent from a label, a name, a type, a description of its chemistry, a density,
+and the PubChem ID of the species it is made of. The chemistry argument says what the reagent is made of. An
 elemental formula string registers the reagent as a single neutral species with that formula, and
 the molecular weight is derived from the formula:
 
@@ -258,6 +258,43 @@ missing
 
 An invalid formula string is rejected when the reagent is defined.
 
+### In a library
+
+Definitions written in a script exist only in that session. A library package holds them as data files so that a
+lab's reagents, species, recipes and organisms can be shared and reused by every script and every lab member.
+The file name is the label of the constant, so `reagents/boric_acid.toml` defines `boric_acid`:
+
+```toml
+display_name = "Boric Acid"
+phase = "solid"
+density = "1.435 g/mL"
+
+[composition]
+formula = "BH3O3"
+pubchemid = 7628
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "B0252"
+```
+
+A reagent that dissolves into several species lists them in place of the formula, as sodium chloride does:
+
+```toml
+display_name = "Sodium Chloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+```
+
+[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files) describes every key and the
+authoring tools that create, correct, and check a library's files. CHESSCore needs none of them to define or use a
+reagent.
+
 ## Products
 
 A reagent is a material identified by its composition. A [`ReagentProduct`](@ref) records one way the lab
@@ -268,9 +305,7 @@ only what stays true across purchases. Price, quantity, received date, lot, and 
 purchase or a bottle and are not recorded. A stated purity is information only: the reagent is the pure
 composition, and nothing reads the grade.
 
-A library lists products as `[[product]]` tables in the reagent file, as above, or adds them to a reagent of
-another library (see [Products added by a library](registering-lab-constants.md#Products-added-by-a-library)).
-In a script or a test, [`@reagent_product`](@ref) registers a product of a reagent, and [`reagent_products`](@ref) returns the
+[`@reagent_product`](@ref) registers a product of a reagent, and [`reagent_products`](@ref) returns the
 products registered for it:
 
 ```jldoctest reagents
@@ -289,6 +324,11 @@ julia> reagent_products(carbamide)
 julia> reagent_products(carbamide)[1].grade
 "ACS reagent"
 ```
+
+A library package lists the products of its reagents as `[[product]]` tables in the reagent file, as in
+[In a library](#In-a-library), so that every script and lab member shares one record of where a reagent is bought. A
+library can also add products to a reagent that another library defines (see
+[Products added by a library](registering-lab-constants.md#Products-added-by-a-library)).
 
 A product that is already registered for the reagent is not added twice. Products are kept with the module
 that registers them, as dissolutions are, so a lab module's products are available once it is registered.

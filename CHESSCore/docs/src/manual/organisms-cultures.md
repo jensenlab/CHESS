@@ -358,6 +358,25 @@ The `OD` column above is the culture's current optical density, `Biomass / quant
 where `quantity(::Stock)` is the total liquid volume. It is derived on demand and never stored on
 the `Strain`.
 
+### Components of a culture
+
+[`all_reagents`](@ref) lists the solid and liquid reagents of a stock and leaves out its organisms.
+[`all_components`](@ref) lists every [`StockComponent`](@ref), which is the reagents and the organisms, so it is the
+function to use when the organisms should be counted:
+
+```jldoctest organisms
+julia> all_reagents(culture)
+2-element Vector{Reagent}:
+ sodium_chloride
+ water
+
+julia> all_components(culture)
+3-element Vector{StockComponent}:
+ sodium_chloride
+ water
+ EAL_01
+```
+
 ### Removing organisms
 
 Subtraction removes organism biomass as it does solids and liquids (see

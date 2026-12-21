@@ -16,12 +16,19 @@ and tests.
 |---|---|---|---|
 | Species | `library/species/` | [`@species`](@ref) | `spc"..."` |
 | Reagent | `library/reagents/` | [`@reagent`](@ref) | `rgt"..."` |
-| Stock recipe | `library/recipes/` (see [Stocks](stocks.md)) | [`@stock`](@ref) | `stock"..."` |
+| Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`@stock`](@ref) | `stock"..."` |
 | Organism | `library/taxa/`, `library/strains/`, `library/constructs/` | data files only | `org"..."` |
 | Labware and instruments | product files (see [Products](core-concepts.md#Products)) | data files only | `loc"..."` |
 | Attribute, read | `@attribute`, `@read` in the package source | the same macros | `attr"..."`, `read"..."` |
 
 DNA needs no entry in a library (see [DNA](reagents-species.md#DNA)).
+
+Definitions made with the macros exist only in the session that runs them, and CHESSCore needs nothing else to
+define and use a reagent, species or stock (see [Reagents & Species](reagents-species.md)). A library package exists
+for definitions that a lab shares and reuses: each lab member and script loads the same entries, a change is made
+once and kept in version control, and several libraries can be loaded together. The authoring tools of the
+`CHESSAuthoring` package write, correct, and check a library's data files, and
+[Generating data files](#Generating-data-files) describes the helpers that draft them from PubChem.
 
 ## Libraries
 

@@ -10,7 +10,7 @@ directory is structured and loaded.
 ```@autodocs
 Modules = [CHESS.CHESSCore]
 Pages = ["registry/registry.jl", "registry/reader.jl", "registry/loader.jl", "registry/errors.jl",
-         "registry/hash.jl", "registry/source.jl", "registry/families.jl"]
+         "registry/hash.jl", "registry/source.jl", "registry/families.jl", "registry/collisions.jl"]
 ```
 
 ## Materials and interfaces

@@ -36,18 +36,7 @@ AcidBaseSystem(Species[AspartateCation, L-aspartic acid, AspartateAnion, Asparta
 
 ## Registering one
 
-A library declares a system in the `[acid_base]` group of a reagent file. `species` lists the species from
-fully protonated to fully deprotonated, `pka` gives the pKa of each step, and `"@identity"` stands for the
-single species of the reagent itself. This is the group of `CHESSLibrary`'s acetic acid:
-
-```toml
-# library/reagents/acetic_acid.toml
-[acid_base]
-species = ["@identity", "OAc⁻"]
-pka = [4.76]
-```
-
-In a script or a test, [`set_acid_base_system!`](@ref) registers a system for a [`Reagent`](@ref), and
+[`set_acid_base_system!`](@ref) registers a system for a [`Reagent`](@ref), and
 [`acid_base_system`](@ref) looks it up. The systems are held in [`acid_base_systems`](@ref), keyed
 by the reagent, like the dissolutions. The lookup returns `nothing` for a reagent with no
 registered weak acid or base, which is the default. This registry is independent of a reagent's
@@ -69,6 +58,19 @@ julia> set_acid_base_system!(my_weak_acid, AcidBaseSystem([MyWeakAcid,MyConjugat
 
 julia> acid_base_system(my_weak_acid)
 AcidBaseSystem(Species[my weak acid, my conjugate base], [5.0])
+```
+
+### In a library
+
+A library package declares a system in the `[acid_base]` group of a reagent file, so that every script and lab member
+can reuse it. `species` lists the species from fully protonated to fully deprotonated, `pka` gives the pKa of each step, and `"@identity"` stands for the
+single species of the reagent itself. This is the group of `CHESSLibrary`'s acetic acid:
+
+```toml
+# library/reagents/acetic_acid.toml
+[acid_base]
+species = ["@identity", "OAc⁻"]
+pka = [4.76]
 ```
 
 ## `pH` with weak acid/base families
