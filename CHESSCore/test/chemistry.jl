@@ -159,3 +159,32 @@ end
 end
 
 end
+
+# A macro expands when its top-level statement is evaluated, so entries registered earlier in the same block are
+# only visible to `species`/`reagent`; these are registered before the testset.
+register!(SpeciesEntry("lk_ion","lk+",1,"Na",missing,false,missing))
+register!(fx_reagent("lk_salt","display_name = \"Lk salt\"\nphase = \"solid\"\n\n[composition]\nspecies = [{ name = \"lk_ion\", coefficient = 1 }]\n"))
+
+@testset "ChemistryLookup" begin
+    # spc"" and rgt"" resolve through the registries, so a session entry is found
+    @test spc"lk_ion" == species_value(lookup_entry(SpeciesEntry,"lk_ion"))
+    @test spc"session/lk_ion" == spc"lk_ion"
+    @test CHESSCore.species("lk_ion") == spc"lk_ion"
+    @test rgt"lk_salt" == CHESSCore.reagent("lk_salt")
+    @test rgt"lk_salt" isa Solid
+    # inside one block, an entry registered in the block is found by the runtime forms only
+    @test (register!(SpeciesEntry("lk_inner","lk2+",1,"K",missing,false,missing)); CHESSCore.species("lk_inner").charge == 1)
+    # a data-file entry bound in a lab module gives that module's constant, by short name or library/name
+    @test spc"H⁺" === H⁺
+    @test spc"CHESSCore/H⁺" === H⁺
+    @test spc"H+" === H⁺
+    # session entries are visible to every context; another library's entries are not
+    @test speciesparse("lk_ion";species_context=[CHESSCore]) == spc"lk_ion"
+    @test_throws ArgumentError reagentparse("water";reagent_context=[CHESSCore])
+    # a name that is not registered anywhere is still an error that suggests close names
+    @test_throws ArgumentError CHESSCore.reagent("lk_nonexistent")
+    @test_throws CHESSCore.UnknownEntryError CHESSCore.reagent("nolib/water")
+    # lab module constants defined without an entry are found as well
+    @test rgt"water" == TestChemOrg.water
+    @test CHESSCore.reagent("water") == TestChemOrg.water
+end

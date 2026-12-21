@@ -515,6 +515,13 @@ end
 
 
 
+# The name a `spc""`/`rgt""` string gives: a bare symbol, or `library/name` for the definition of one library.
+function _macro_name(str::AbstractString)
+    parts = split(str,'/')
+    length(parts) == 2 && all(p -> !isempty(p) && !any(isspace,p),parts) && return Expr(:call,:/,Symbol(parts[1]),Symbol(parts[2]))
+    Symbol(str)
+end
+
 """
     @spc_str(chemical)
 
@@ -543,7 +550,7 @@ macro spc_str(chemical)
     # `+`/`-` (Na+, Cl-), which Julia's parser treats as an incomplete binary expression rather than
     # part of an identifier. Symbol(str) has no such ambiguity for any string content. Compound
     # expression parsing (e.g. for speciesparse) is unaffected -- only this bare-lookup macro changes.
-    sym = Symbol(chemical)
+    sym = _macro_name(chemical)
     labmods = [CHESSCore]
     for m in CHESSCore.labmodules
         # Find registered lab extension modules which are also loaded by
@@ -573,7 +580,7 @@ julia> 1u"mL" * rgt"water"
 """
 macro rgt_str(reagent)
     # Bare Symbol lookup -- see the comment in @spc_str for why this doesn't use Meta.parse.
-    sym = Symbol(reagent)
+    sym = _macro_name(reagent)
     labmods = [CHESSCore]
     for m in CHESSCore.labmodules
         if isdefined(__module__, nameof(m)) && getfield(__module__, nameof(m)) === m
@@ -684,6 +691,8 @@ function lookup_named_value(labmods, ex::Expr, check::Function)
     if ex.head == :call
         # `Module/name`: the name as the lab module `Module` defines it
         if ex.args[1] == :/ && length(ex.args) == 3 && ex.args[2] isa Symbol && ex.args[3] isa Symbol
+            found = _registry_qualified(labmods,String(ex.args[2]),String(ex.args[3]),check)
+            found === nothing || return found
             i = findfirst(m -> nameof(m) == ex.args[2],labmods)
             if i !== nothing && isdefined(labmods[i],ex.args[3]) && check(getfield(labmods[i],ex.args[3]))
                 return getfield(labmods[i],ex.args[3])
@@ -746,6 +755,8 @@ function _charge_symbol_candidates(sym::Symbol)
 end
 
 function lookup_named_value(labmods, sym::Symbol, check::Function)
+    found = _registry_value(labmods,String(sym),check)
+    found === nothing || return found
     has_value = m->(isdefined(m,sym) && check(getfield(m, sym)))
     inds = findall(has_value, labmods)
     if isempty(inds)
@@ -809,6 +820,117 @@ spcstr_check_bool(::Any) =false
 
 rgtstr_check_bool(::Reagent) =true
 rgtstr_check_bool(::Any) =false
+
+# --- lookup through the registries ----------------------------------------------------------------------------------
+#
+# `spc"..."`, `rgt"..."` and `speciesparse`/`reagentparse` find a species or reagent first among the entries of the
+# species and reagent registries, then among the constants of the lab modules (for values defined without a
+# registry entry). A lookup sees the entries of the libraries named like the lab modules it is given, of CHESSCore
+# and of the session, so a library the caller does not use stays out of reach, as its constants do.
+
+# The registry entry type a `check` function looks for, or `nothing` for a kind that has no registry (attributes,
+# reads).
+_entry_type(::Function) = nothing
+_entry_type(::typeof(spcstr_check_bool)) = SpeciesEntry
+_entry_type(::typeof(rgtstr_check_bool)) = ReagentEntry
+
+function _visible_libraries(labmods)
+    mods = labmods isa Module ? [labmods] : labmods
+    Set{String}(vcat(["CHESSCore","session"],[string(nameof(m)) for m in mods]))
+end
+
+# The value of the entry `e`, which `library` defines. Its species are resolved as that library resolves them.
+function _entry_value(e::RegistryEntry,library::AbstractString)
+    built = e isa SpeciesEntry ? species_value(e) : in_library(() -> reagent_value(CHESSCore,e),String(library))
+    # an entry bound to a constant of its library's lab module gives that constant, so a lookup returns the same
+    # object the module exports
+    mod = library == "CHESSCore" ? CHESSCore : get(Dict(string(nameof(m)) => m for m in labmodules),String(library),nothing)
+    sym = Symbol(e.name)
+    if mod !== nothing && isdefined(mod,sym)
+        bound = getfield(mod,sym)
+        typeof(bound) == typeof(built) && bound == built && return bound
+    end
+    built
+end
+
+# The plain name, then its charge spellings: `Na+` is registered as `Na⁺`.
+_name_candidates(name::AbstractString) = String[name; String.(_charge_symbol_candidates(Symbol(name)))]
+
+# The value registered under the name `name` for the libraries `labmods` give access to, or `nothing` when none is.
+# Libraries that define the name differently are ambiguous and throw [`AmbiguousEntryError`](@ref).
+function _registry_value(labmods,name::AbstractString,check::Function)
+    E = _entry_type(check)
+    E === nothing && return nothing
+    reg = registry(E)
+    visible = _visible_libraries(labmods)
+    for candidate in _name_candidates(name)
+        definitions = get(reg.definitions,candidate,nothing)
+        definitions === nothing && continue
+        libraries = sort!([l for l in keys(definitions) if l in visible])
+        isempty(libraries) && continue
+        firsts = String[]
+        seen = Set{String}()
+        for l in libraries
+            d = _definition(definitions[l])
+            d in seen || (push!(seen,d); push!(firsts,l))
+        end
+        length(firsts) > 1 && throw(AmbiguousEntryError(reg.name,candidate,[_qualified(l,candidate) for l in firsts]))
+        return _entry_value(definitions[firsts[1]],firsts[1])
+    end
+    nothing
+end
+
+# The value of the entry `name` defined by the library `library`, when the lookup can see that library.
+function _registry_qualified(labmods,library::AbstractString,name::AbstractString,check::Function)
+    E = _entry_type(check)
+    E === nothing && return nothing
+    library in _visible_libraries(labmods) || return nothing
+    reg = registry(E)
+    for candidate in _name_candidates(name)
+        definitions = get(reg.definitions,candidate,nothing)
+        (definitions === nothing || !haskey(definitions,library)) && continue
+        return _entry_value(definitions[library],library)
+    end
+    nothing
+end
+
+# The value registered as `name` among every loaded library, or among the lab module constants when no entry has
+# that name. `name` is a short name, or `library/name`.
+function _runtime_value(E::Type{<:RegistryEntry},check::Function,name::AbstractString)
+    name = String(name)
+    q = _split_qualified(name)
+    short = q === nothing ? name : q[2]
+    for candidate in _name_candidates(short)
+        full = q === nothing ? candidate : _qualified(q[1],candidate)
+        has_entry(E,full) || continue
+        entry = lookup_entry(E,full)
+        library = q === nothing ? first(entry_origins(E,full)) : q[1]
+        return _entry_value(entry,library)
+    end
+    q === nothing || throw(UnknownEntryError(registry_name(E),name,sort!(collect(keys(registry(E).entries)))))
+    lookup_named_value(vcat([CHESSCore],labmodules),Symbol(name),check)
+end
+
+"""
+    species(name)
+
+The [`Species`](@ref) registered as `name`, looked up when the call runs. `name` is a short name such as `"Na⁺"` (the
+ASCII spelling `"Na+"` also works), or `library/name` for the definition of one library. A name that libraries
+define differently throws [`AmbiguousEntryError`](@ref). Species bound to a constant of a lab module without a
+registry entry are found as well.
+
+[`@spc_str`](@ref) finds the same species when the code is expanded, which is before code in the same block or
+function has run; use `species` for a species that [`register!`](@ref) adds in the same block.
+"""
+species(name::AbstractString) = _runtime_value(SpeciesEntry,spcstr_check_bool,name)
+
+"""
+    reagent(name)
+
+The [`Reagent`](@ref) registered as `name`, looked up when the call runs; see [`species`](@ref) for the forms of
+`name`. [`@rgt_str`](@ref) finds the same reagent when the code is expanded.
+"""
+reagent(name::AbstractString) = _runtime_value(ReagentEntry,rgtstr_check_bool,name)
 
 # `names(m; all=true)` also lists compiler-generated bindings (e.g. Julia 1.13 adds `#139#val`
 # globals holding documented constants such as `H⁺`). Their names start with `#`, so they can never
