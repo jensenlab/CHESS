@@ -151,6 +151,7 @@ export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipe
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
+export add_species!, add_reagent!, add_product!
 export @define_chemistry, SpeciesEntry, ReagentEntry, ReagentProductsEntry, register_acid_base_systems! # data-file species and reagents
 export RecipeEntry, RecipeIngredient, FinalVolume, TemplateStep, recipe_stock, recipe_amounts, recipe_problems, recipe_volume # data-file recipes
 export @species, @reagent, @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants

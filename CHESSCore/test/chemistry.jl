@@ -188,3 +188,41 @@ register!(fx_reagent("lk_salt","display_name = \"Lk salt\"\nphase = \"solid\"\n\
     @test rgt"water" == TestChemOrg.water
     @test CHESSCore.reagent("water") == TestChemOrg.water
 end
+
+@testset "Registering from code" begin
+    na = add_species!("fn_Na⁺";display_name = "fnNa+",charge = 1,formula = "Na",pubchemid = 923)
+    cl = add_species!("fn_Cl⁻";display_name = "fnCl-",charge = -1,formula = "Cl")
+    @test na isa Species && charge(na) == 1 && pubchemid(na) == 923
+    @test CHESSCore.species("fn_Na⁺") == na
+    @test add_species!("fn_Na⁺";display_name = "fnNa+",charge = 1,formula = "Na",pubchemid = 923) == na # same definition
+    @test_throws CHESSCore.DuplicateEntryError add_species!("fn_Na⁺";display_name = "fnNa+",charge = 1,formula = "K")
+    @test_throws ArgumentError add_species!("fn_bad";formula = "Na",molar_mass = 22.99u"g/mol") # validated like a file
+    @test_throws ArgumentError add_species!("fn_bad2";formula = "Notanelement99")
+
+    salt = add_reagent!("fn_salt";phase = :solid,display_name = "fn salt",density = 2.16u"g/mL",species = ["fn_Na⁺" => 1,"fn_Cl⁻" => 1])
+    @test salt isa Solid && salt == CHESSCore.reagent("fn_salt")
+    @test dissolution(salt).products == Dict(na => 1.0,cl => 1.0)
+    @test isapprox(ustrip(u"g/mol",molecular_weight(salt)),22.99+35.45;atol = 0.05)
+    @test CHESSCore.chemprops[:fn_salt][2] == 2.16u"g/mL"
+    glucose = add_reagent!("fn_glucose";phase = :solid,display_name = "fn D-glucose",formula = "C6H12O6",pubchemid = 5793)
+    @test pubchemid(glucose) == 5793
+    @test dissolution(glucose).products |> length == 1
+    @test_throws ArgumentError add_reagent!("fn_r1";phase = :powder)
+    @test_throws ArgumentError add_reagent!("fn_r2";phase = :solid,formula = "H2O",species = ["fn_Na⁺" => 1])
+    @test_throws ArgumentError add_reagent!("fn_r3";phase = :solid,species = ["fn_Na⁺" => 1],pubchemid = 1)
+    @test_throws ArgumentError add_reagent!("fn_r4";phase = :solid,species = ["no_such_species" => 1])
+    @test_throws ArgumentError add_reagent!("fn_r5";phase = :solid,species = ["fn_Na⁺" => 1]) # charged: net charge is not zero
+
+    # products add up across calls, with the reagent's own list
+    p1 = add_product!("fn_glucose","Sigma-Aldrich";catalog_number = "G8270")
+    p2 = add_product!("fn_glucose","Fisher";catalog_number = "D16")
+    add_product!("fn_glucose","Fisher";catalog_number = "D16")
+    @test Set(reagent_products(glucose)) == Set([p1,p2])
+    @test_throws Exception add_product!("fn_unregistered","Sigma")
+
+    # acid/base systems
+    add_species!("fn_ac⁻";display_name = "fn acetate",charge = -1,formula = "C2H3O2")
+    ac = add_reagent!("fn_acetic";phase = :liquid,display_name = "fn acetic acid",formula = "C2H4O2",
+        acid_base = (species = ["@identity","fn_ac⁻"],pka = [4.76]))
+    @test acid_base_system(ac) !== nothing
+end
