@@ -217,7 +217,7 @@ end
 end
 
 @testset "a registered product's details and reagent are kept with the lot's product" begin
-    @reagent_product rgt"water" "Lot Test Supplier" catalog_number="LT-1" product_name="Test water" grade="HPLC"
+    add_product!("water","Lot Test Supplier";catalog_number="LT-1",product_name="Test water",grade="HPLC")
     bottle = generate_location(Bottle1L,"ob registered product bottle")
     observe(bottle,Lot(only(filter(p->p.supplier=="Lot Test Supplier",reagent_products(rgt"water"))),"LOT1"))
     row = query_db("SELECT * FROM Products WHERE Supplier = 'Lot Test Supplier'")

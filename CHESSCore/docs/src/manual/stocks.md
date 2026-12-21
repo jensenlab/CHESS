@@ -178,8 +178,7 @@ julia> solids["Sodium Chloride"]["Amount"]
 
 ## Named stocks
 
-[`@stock`](@ref) registers a named stock, like [`@reagent`](@ref)
-and [`@species`](@ref). [`@stock_str`](@ref) recalls it. Of the stocks written
+[`@stock`](@ref) registers a named stock. [`@stock_str`](@ref) recalls it. Of the stocks written
 in Julia code, only those registered this way can be recalled, so an intermediate stock, such as a concentrated solution
 combined into a larger stock, is never recalled by accident:
 

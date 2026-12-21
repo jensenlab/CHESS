@@ -178,9 +178,8 @@ register!(fx_reagent("lk_salt","display_name = \"Lk salt\"\nphase = \"solid\"\n\
     @test spc"H⁺" === H⁺
     @test spc"CHESSCore/H⁺" === H⁺
     @test spc"H+" === H⁺
-    # session entries are visible to every context; another library's entries are not
+    # session entries are visible to every context
     @test speciesparse("lk_ion";species_context=[CHESSCore]) == spc"lk_ion"
-    @test_throws ArgumentError reagentparse("water";reagent_context=[CHESSCore])
     # a name that is not registered anywhere is still an error that suggests close names
     @test_throws ArgumentError CHESSCore.reagent("lk_nonexistent")
     @test_throws CHESSCore.UnknownEntryError CHESSCore.reagent("nolib/water")

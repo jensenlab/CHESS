@@ -8,14 +8,14 @@ DocTestFilters = [r"and by [^.]*?\.? Registered" => s"and by Main. Registered"]
 Lab constants are defined as data files, one TOML file per entry, in the `library/` directory of a Julia
 package. `CHESSLibrary` is the public library, and its species, reagents, stock recipes, taxa, labware and
 instruments are all data files. Attributes and reads are the exception: a library registers them with
-[`@attribute`](@ref) and `@read` in its source. [`@species`](@ref), [`@reagent`](@ref),
-[`@reagent_product`](@ref) and [`@stock`](@ref) define the same kinds of constant in Julia code, for scripts
+[`@attribute`](@ref) and `@read` in its source. [`add_species!`](@ref), [`add_reagent!`](@ref),
+[`add_product!`](@ref) and [`@stock`](@ref) define the same kinds of constant in Julia code, for scripts
 and tests.
 
 | Constant | In a library | In a script or test | Recalled with |
 |---|---|---|---|
-| Species | `library/species/` | [`@species`](@ref) | `spc"..."` |
-| Reagent | `library/reagents/` | [`@reagent`](@ref) | `rgt"..."` |
+| Species | `library/species/` | [`add_species!`](@ref) | `spc"..."` |
+| Reagent | `library/reagents/` | [`add_reagent!`](@ref) | `rgt"..."` |
 | Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`@stock`](@ref) | `stock"..."` |
 | Organism | `library/taxa/`, `library/strains/`, `library/constructs/` | data files only | `org"..."` |
 | Labware and instruments | product files (see [Products](core-concepts.md#Products)) | data files only | `loc"..."` |
@@ -23,7 +23,7 @@ and tests.
 
 DNA needs no entry in a library (see [DNA](reagents-species.md#DNA)).
 
-Definitions made with the macros exist only in the session that runs them, and CHESSCore needs nothing else to
+Definitions made in code exist only in the session that runs them, and CHESSCore needs nothing else to
 define and use a reagent, species or stock (see [Reagents & Species](reagents-species.md)). A library package exists
 for definitions that a lab shares and reuses: each lab member and script loads the same entries, a change is made
 once and kept in version control, and several libraries can be loaded together. The authoring tools of the
@@ -231,8 +231,10 @@ each entry type are described under `StrainEntry`, `Taxon` and `Construct`.
 
 ## Constants defined in code
 
-The macros define a constant in the calling module and record it in a registry so that it can be found by
-name. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
+`@attribute`, `@read` and `@stock` define a constant in the calling module and record it in a registry so that it
+can be found by name. [`add_species!`](@ref), [`add_reagent!`](@ref) and [`add_product!`](@ref) are functions: they
+register an entry in the species and reagent registries and return the value, which a script assigns to a name of its
+own. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
 and dimensions with `@unit` and `@dimension` and recalls them with `u"..."`. The examples below use a small lab
 module:
 
@@ -240,7 +242,7 @@ module:
 julia> module MyLab
        using CHESS
        @attribute Turbidity u"percent"
-       @reagent ethanol "ethanol" Liquid 46.07u"g/mol" 0.789u"g/mL" 702
+       const ethanol = add_reagent!("ethanol"; phase = :liquid, molar_mass = 46.07u"g/mol", density = 0.789u"g/mL", pubchemid = 702)
        end;
 
 julia> CHESSCore.register_lab(MyLab);
@@ -265,8 +267,8 @@ module can therefore be developed and tested alone, because its own dictionary w
 ### Duplicate registration
 
 A name may be defined more than once only with the same definition. A differing definition is an error that
-names both origins, whether the two come from data files or from [`@attribute`](@ref), [`@read`](@ref) and
-[`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
+names both origins, whether the two come from data files, from [`add_species!`](@ref) and [`add_reagent!`](@ref), or
+from [`@attribute`](@ref), [`@read`](@ref) and [`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
 unit fails:
 
 ```jldoctest registering
@@ -274,20 +276,25 @@ julia> @attribute Turbidity u"OD"
 ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. Registered entries are never edited in place; give the changed entry a new name.
 ```
 
-Within one session, [`@reagent`](@ref) and [`@species`](@ref) have no such check when a name is registered
-again. A conflict between two lab modules is still found by `register_lab`.
+Within one session, [`add_species!`](@ref) and [`add_reagent!`](@ref) throw a `DuplicateEntryError` when a name is
+registered again with another definition, and do nothing when the definition is the same. A conflict between two lab
+modules is still found by `register_lab`.
 
 ### Namespaces
 
 A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the five macros exports the names it defines. The constant
+namespace of the loading code. None of the macros exports the names it defines. The constant
 exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
 paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
 `@rgt_str`, `@org_str`, and `@stock_str`.
 
 ### How the string macros resolve a name
 
-All string macros use the same lookup:
+`spc"..."` and `rgt"..."` look a name up in the species and reagent registries first, among the entries of the
+libraries whose lab modules the caller has loaded, of CHESSCore, and of the session. A name that those libraries
+define differently throws an `AmbiguousEntryError` that lists the `library/name` forms, and `spc"library/name"` picks one.
+The functions [`species`](@ref) and [`reagent`](@ref) do the same lookup when the code runs, which finds an entry
+registered earlier in the same block. All string macros then use the same lookup of constants:
 
 1. Search the lab modules visible to the caller. When the code runs, this list is built from
    `CHESSCore.labmodules`, keeping only modules that the calling module has itself loaded.

@@ -9,18 +9,19 @@
 #### set up a test lab
 module TestChemOrg
 using CHESSCore, Unitful
-@reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@reagent glycerol "glycerol" Liquid missing missing missing
-@reagent paba "4-aminobenzoic acid" Solid 137.14u"g/mol" 1.35u"g/mL" 978
-@reagent iron_nitrate "Iron Nitrate" Solid 179.86u"g/mol" missing  9815404
-@reagent lb "LB Broth" Solid missing missing missing
+const water = add_reagent!("water"; phase = :liquid, molar_mass = 18.015u"g/mol", density = 1.00u"g/mL", pubchemid = 962)
+const glycerol = add_reagent!("glycerol"; phase = :liquid)
+const paba = add_reagent!("paba"; phase = :solid, display_name = "4-aminobenzoic acid", molar_mass = 137.14u"g/mol", density = 1.35u"g/mL", pubchemid = 978)
+const iron_nitrate = add_reagent!("iron_nitrate"; phase = :solid, display_name = "Iron Nitrate", molar_mass = 179.86u"g/mol", pubchemid = 9815404)
+const hint_only = CHESSCore.Solid("hint only",missing,missing) # a constant without a registry entry
+const lb = add_reagent!("lb"; phase = :solid, display_name = "LB Broth")
 
 @attribute TestHumidity u"percent"
 @read TestpH nothing
-@species TestNa⁺ "TestNa+" 1 22.99u"g/mol"
-@species TestCa²⁺ "TestCa2+" 2 40.08u"g/mol"
-@species TestH2PO4⁻ "TestH2PO4-" -1 96.99u"g/mol"
-@species TestSO4²⁻ "TestSO4 2-" -2 96.06u"g/mol"
+const TestNa⁺ = add_species!("TestNa⁺"; display_name = "TestNa+", charge = 1, molar_mass = 22.99u"g/mol")
+const TestCa²⁺ = add_species!("TestCa²⁺"; display_name = "TestCa2+", charge = 2, molar_mass = 40.08u"g/mol")
+const TestH2PO4⁻ = add_species!("TestH2PO4⁻"; display_name = "TestH2PO4-", charge = -1, molar_mass = 96.99u"g/mol")
+const TestSO4²⁻ = add_species!("TestSO4²⁻"; display_name = "TestSO4 2-", charge = -2, molar_mass = 96.06u"g/mol")
 @stock test_stock_recipe 1u"mL" * water
 end
 

@@ -16,7 +16,7 @@ own fields, and its density is `missing`):
 A reagent has no PubChem ID of its own: PubChem identifies compounds, so the ID belongs to the [`Species`](@ref)
 a reagent is made of (see [`pubchemid`](@ref)).
 
-See also: [`Species`](@ref) for what a reagent breaks into once dissolved, [`@reagent`](@ref) for defining
+See also: [`Species`](@ref) for what a reagent breaks into once dissolved, [`add_reagent!`](@ref) for defining
 one, and [`StockComponent`](@ref) for the common dispatch/gathering ancestor `Reagent` shares
 with [`Strain`](@ref).
 """
@@ -281,7 +281,7 @@ acid/base's hydroxide contribution via [`OH⁻`](@ref), not a negative [`H⁺`](
 registered products directly.
 
 `+` and `*` build a `Dissolution` from [`Species`](@ref) values: `spc"Na+" + spc"Cl-"`, or
-`spc"Mg2+" + 2*spc"Cl-"`, or `spc"H2O"*0.5` for half a water. A reagent is defined from one by [`@reagent`](@ref) or registered
+`spc"Mg2+" + 2*spc"Cl-"`, or `spc"H2O"*0.5` for half a water. A reagent is defined from one by [`add_reagent!`](@ref) or registered
 with [`set_dissolution!`](@ref).
 """
 struct Dissolution
@@ -301,7 +301,7 @@ Base.hash(a::Dissolution,h::UInt) = hash(a.products,hash(:Dissolution,h))
 """
     const dissolutions
 
-Registry mapping a specific [`Reagent`](@ref) *value* (e.g. the `NaCl` returned by `@reagent`) to its
+Registry mapping a specific [`Reagent`](@ref) *value* (e.g. the `NaCl` returned by `add_reagent!`) to its
 [`Dissolution`](@ref). A per-value registry, not per-type dispatch, because individual reagents
 are themselves named *values* of a small set of types (`Solid`/`Liquid`/`Gas`) — dispatch on
 `typeof(reagent)` cannot distinguish e.g. `HCl` from `NaOH` (both `Solid`). Prefer
@@ -334,17 +334,6 @@ function _dissolutions(m::Module)
         getproperty(m,name)
     else
         Core.eval(m,:(const $name = Dict{$Reagent,$Dissolution}()))
-    end
-end
-
-function dissolutions_expr(m::Module,reagent_symbol,dissolution_expr)
-    if m === CHESSCore
-        :($CHESSCore.set_dissolution!($reagent_symbol,$dissolution_expr))
-    else
-        quote
-            $CHESSCore.set_dissolution!($reagent_symbol,$dissolution_expr)
-            $(_dissolutions(m))[$reagent_symbol] = $CHESSCore.dissolutions[$reagent_symbol]
-        end
     end
 end
 
@@ -390,129 +379,6 @@ function by_mass(parts::Pair{Species,<:Real}...)
     moles[1] > 0 || throw(ArgumentError("the first species of by_mass needs a positive mass fraction"))
     return Dissolution(Dict{Species,Float64}(spc=>m/moles[1] for ((spc,_),m) in zip(parts,moles)))
 end
-
-
-"""
-    @species labname name charge formula [pubchemid]
-
-Define a new [`Species`](@ref) value (e.g. an ion like Na⁺, or a standalone neutral species) and
-import it into the workspace under `labname`. `charge` is `0` for neutral species. `formula` is an
-elemental formula string such as `"C6H12O6"`; the molecular weight is derived from it. A molar
-mass (or `missing`) may be given instead of a formula for a species whose formula is not registered
-yet, and `opaque` (or `opaque(mass)` with an average molar mass) for a species whose atomic content
-is intentionally not described. The optional `pubchemid` is the integer PubChem ID of the species'
-compound, recorded as metadata. A protonation state that PubChem has no entry for takes the ID of its
-parent compound.
-
-Example:
-```julia
-julia> @species Na⁺ "Na+" 1 "Na" 923
-Na+
-
-julia> @species glucose_species "D-glucose" 0 "C6H12O6"
-D-glucose
-```
-
-See also: [`@reagent`](@ref) for defining physical-form `Reagent`s instead, [`@spc_str`](@ref),
-[`Dissolution`](@ref).
-"""
-macro species(labsymb,name,charge,formula,pubchemid=:(missing))
-    ls = Symbol(labsymb)
-    formula = _opaque_marker(formula)
-    docstr = """
-            $labsymb
-
-        The species $name (charge $charge)
-
-        Formula: $formula\
-        PubChem ID: $pubchemid
-        """
-    esc(quote
-        const global $ls = CHESSCore.Species($name,$charge,$formula;pubchemid=$pubchemid)
-        @doc $docstr $ls
-    end)
-end
-
-
-"""
-    @reagent labname name type chemistry density pubchemid
-
-Define a new reagent (a physical `Solid`/`Liquid`/`Gas`) and import it into the workspace under
-`labname`. The `name` argument is the display name for the reagent, which can include a larger set
-of characters and formatting than the `labname`. For a given reagent, its `type` parameter should be
-the phase in which it exists at STP: [`Solid`](@ref), [`Liquid`](@ref), or [`Gas`](@ref).
-
-The `chemistry` argument says what the reagent is made of, and is one of:
-
-- an elemental formula string such as `"C6H12O6"`: the reagent dissolves to a single neutral species
-  of the same name with that formula, and its molecular weight is derived from the formula;
-- a [`Dissolution`](@ref) built from species, such as `spc"Fe3+" + 3*spc"Cl-"`: the reagent breaks
-  into those species, and its molecular weight is derived from them;
-- a molar mass such as `180.16u"g/mol"`, for a reagent whose formula is not registered yet: its
-  identity species has no formula and keeps this stored molecular weight;
-- `missing`, when nothing is known about its chemistry; or
-- `opaque`, for an undefined mixture such as yeast extract whose atomic content is intentionally not
-  described, or `opaque(1415.6u"g/mol")` for one with a known average molar mass.
-
-The `pubchemid` argument is the [PubChem ID](https://pubchem.ncbi.nlm.nih.gov) of the species the
-reagent is made of, or `missing`. It applies when the chemistry is a formula, a molar mass, `missing`, or
-`opaque`, which make one species. A reagent defined by a [`Dissolution`](@ref) takes `missing` here and
-gets its IDs from the species it breaks into, so passing an ID with a dissolution is an error.
-
-The reagent's [`dissolution`](@ref) is registered with [`set_dissolution!`](@ref) (discoverable in
-[`dissolutions`](@ref)), and is kept with the defining module so it survives precompilation.
-
-Examples:
-```julia
-julia> using Unitful
-
-julia> @reagent glucose "D-glucose" Solid "C6H12O6" 1.2u"g/mL" 5793
-D-glucose
-
-julia> @reagent iron_chloride "iron chloride" Solid (spc"Fe3+" + 3*spc"Cl-") 2.8u"g/mL" 24380
-iron chloride
-
-julia> @reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-water
-
-julia> @reagent yeast_extract "yeast extract" Solid opaque 1.0u"g/mL" missing
-yeast extract
-
-julia> @reagent bleomycin "bleomycin" Solid opaque(1415.6u"g/mol") missing 5360373
-bleomycin
-
-julia> molecular_weight(water)
-18.015 g mol⁻¹
-```
-
-Reagents can also be defined manually with type constructors.
-
-Example:
-```julia
-julia> water=Liquid("water",18.015u"g/mol",1.00u"g/mL")
-water
-```
-
-See also: [`Solid`](@ref), [`Liquid`](@ref), [`Gas`](@ref), [`Dissolution`](@ref), [`@species`](@ref)
-"""
-macro reagent(labsymb,name,type,chemistry,density,pubchemid)
-    chemistry = _opaque_marker(chemistry)
-
-    expr =Expr(:block)
-    push!(expr.args,quote
-        Base.@__doc__ $CHESSCore.@reagent_symbols $labsymb $name $type $chemistry $density $pubchemid
-        end
-    )
-
-    push!(expr.args,quote
-        $labsymb
-    end )
-
-    esc(expr)
-end
-
-
-
 
 
 # The name a `spc""`/`rgt""` string gives: a bare symbol, or `library/name` for the definition of one library.
@@ -591,32 +457,7 @@ macro rgt_str(reagent)
 end
 
 
-macro reagent_symbols(labsymb,name,type,chemistry,density,pubchemid)
-    ls= Symbol(labsymb)
-    ln = Meta.quot(ls)
-    docstr= """
-            $labsymb
-
-        The $type reagent $name
-
-        Chemistry: $chemistry\\
-        Density: $density\\
-        PubChem ID: $pubchemid
-
-        See also: [`$type`](@ref)
-        """
-    cprops = :(__rgt_mw,$density)
-    esc(quote
-        local __rgt_chemistry = $CHESSCore._reagent_chemistry($name,$chemistry,$pubchemid)
-        local __rgt_mw = __rgt_chemistry[1]
-        $(chemprops_expr(__module__,ln,cprops))
-        const global $ls = $type($name,__rgt_mw,$density)
-        $(dissolutions_expr(__module__,ls,:(__rgt_chemistry[2])))
-        @doc $docstr $ls
-    end)
-end
-
-# What a `@reagent` chemistry argument means: returns the reagent's molecular weight (stored on the
+# What the chemistry of a reagent means: returns the reagent's molecular weight (stored on the
 # `Reagent`) and its `Dissolution`. `pubchemid` is the PubChem ID of the species that a formula, molar
 # mass, `missing`, or `opaque` chemistry makes; a `Dissolution` brings its own species and takes none.
 _identity_dissolution(spc::Species) = Dissolution(Dict(spc=>1))
@@ -632,22 +473,6 @@ function _reagent_chemistry(name::AbstractString,d::Dissolution,pubchemid)
 end
 _reagent_chemistry(name::AbstractString,mw::Union{Unitful.MolarMass,Missing},pubchemid) = (mw,_identity_dissolution(Species(name,0,mw;pubchemid)))
 _reagent_chemistry(name::AbstractString,o::OpaqueFormula,pubchemid) = (o.molecular_weight,_identity_dissolution(Species(name,0,o;pubchemid)))
-
-
-
-
-
-function chemprops_expr(m::Module,n,chemprops)
-    if m === CHESSCore
-        :($(_chemprops(CHESSCore))[$n]= $chemprops)
-    else
-        # We add the chemical properties to dictionaries in both CHESSCore and the module `m` so that the factor is available in both
-        quote
-            $(_chemprops(m))[$n]=$chemprops
-            $(_chemprops(CHESSCore))[$n]=$chemprops
-        end
-    end
-end
 
 
 
@@ -842,13 +667,17 @@ end
 # The value of the entry `e`, which `library` defines. Its species are resolved as that library resolves them.
 function _entry_value(e::RegistryEntry,library::AbstractString)
     built = e isa SpeciesEntry ? species_value(e) : in_library(() -> reagent_value(CHESSCore,e),String(library))
-    # an entry bound to a constant of its library's lab module gives that constant, so a lookup returns the same
-    # object the module exports
-    mod = library == "CHESSCore" ? CHESSCore : get(Dict(string(nameof(m)) => m for m in labmodules),String(library),nothing)
+    # an entry bound to a constant of a lab module gives that constant (its own library's module first), so a lookup
+    # returns the same object the module exports
     sym = Symbol(e.name)
-    if mod !== nothing && isdefined(mod,sym)
-        bound = getfield(mod,sym)
-        typeof(bound) == typeof(built) && bound == built && return bound
+    own = library == "CHESSCore" ? CHESSCore : nothing
+    mods = Module[m for m in labmodules if string(nameof(m)) == library]
+    own === nothing || pushfirst!(mods,own)
+    for m in vcat(mods,[m for m in labmodules if !(m in mods)],[CHESSCore])
+        if isdefined(m,sym)
+            bound = getfield(m,sym)
+            typeof(bound) == typeof(built) && bound == built && return bound
+        end
     end
     built
 end

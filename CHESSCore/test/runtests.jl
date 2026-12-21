@@ -638,13 +638,13 @@ end
     @test ismissing(CHESSCore.value(ms))
 end
 
-@reagent HydrochloricAcid "hydrochloric acid" Solid 36.46u"g/mol" 1.0u"g/mL" missing
-@reagent SodiumHydroxide "sodium hydroxide" Solid 40.0u"g/mol" 1.0u"g/mL" missing
-@reagent PotassiumChloride "potassium chloride" Solid 74.55u"g/mol" 1.0u"g/mL" missing
+const HydrochloricAcid = add_reagent!("HydrochloricAcid"; phase = :solid, display_name = "hydrochloric acid", molar_mass = 36.46u"g/mol", density = 1.0u"g/mL")
+const SodiumHydroxide = add_reagent!("SodiumHydroxide"; phase = :solid, display_name = "sodium hydroxide", molar_mass = 40.0u"g/mol", density = 1.0u"g/mL")
+const PotassiumChloride = add_reagent!("PotassiumChloride"; phase = :solid, display_name = "potassium chloride", molar_mass = 74.55u"g/mol", density = 1.0u"g/mL")
 
-const Cl⁻=CHESSCore.Species("Cl-",-1,35.45u"g/mol")
-const Na⁺=CHESSCore.Species("Na+",1,22.99u"g/mol")
-const K⁺=CHESSCore.Species("K+",1,39.10u"g/mol")
+const Cl⁻ = add_species!("Cl⁻"; display_name = "Cl-", charge = -1, molar_mass = 35.45u"g/mol")
+const Na⁺ = add_species!("Na⁺"; display_name = "Na+", charge = 1, molar_mass = 22.99u"g/mol")
+const K⁺ = add_species!("K⁺"; display_name = "K+", charge = 1, molar_mass = 39.10u"g/mol")
 
 set_dissolution!(HydrochloricAcid,Dissolution(Dict(H⁺=>1,Cl⁻=>1)))
 set_dissolution!(SodiumHydroxide,Dissolution(Dict(Na⁺=>1,OH⁻=>1)))
@@ -675,7 +675,7 @@ set_dissolution!(PotassiumChloride,Dissolution(Dict(K⁺=>1,Cl⁻=>1)))
     @test_throws ArgumentError Dissolution(Dict(H⁺=>-1))
 end
 
-@reagent LiquidHCl "liquid hydrochloric acid" Liquid 36.46u"g/mol" 1.20u"g/mL" missing
+const LiquidHCl = add_reagent!("LiquidHCl"; phase = :liquid, display_name = "liquid hydrochloric acid", molar_mass = 36.46u"g/mol", density = 1.20u"g/mL")
 set_dissolution!(LiquidHCl,Dissolution(Dict(H⁺=>1,Cl⁻=>1)))
 
 @testset "composition(::Stock) includes liquids; dissolution reserved for Reagent" begin
@@ -776,8 +776,8 @@ end
     @test_logs pH(acidic)
 end
 
-@reagent TestWeakAcid "test weak acid" Solid 60.0u"g/mol" missing missing
-@reagent TestWeakAcidNa "test sodium weak-acid salt" Solid missing missing missing
+const TestWeakAcid = add_reagent!("TestWeakAcid"; phase = :solid, display_name = "test weak acid", molar_mass = 60.0u"g/mol")
+const TestWeakAcidNa = add_reagent!("TestWeakAcidNa"; phase = :solid, display_name = "test sodium weak-acid salt")
 const TestHA = CHESSCore.Species("TestHA",0,60.0u"g/mol")
 const TestAMinus = CHESSCore.Species("TestA-",-1,59.0u"g/mol")
 set_dissolution!(TestWeakAcid,Dissolution(Dict(TestHA=>1)))
@@ -804,9 +804,9 @@ set_acid_base_system!(TestWeakAcidNa,test_weak_acid_system)
     @test_logs pH(stock;ionic_strength_correction=false)
 end
 
-@reagent TestH3A "test triprotic acid" Solid 98.0u"g/mol" missing missing
-@reagent TestKH2A "test monobasic salt" Solid missing missing missing
-@reagent TestK2HA "test dibasic salt" Solid missing missing missing
+const TestH3A = add_reagent!("TestH3A"; phase = :solid, display_name = "test triprotic acid", molar_mass = 98.0u"g/mol")
+const TestKH2A = add_reagent!("TestKH2A"; phase = :solid, display_name = "test monobasic salt")
+const TestK2HA = add_reagent!("TestK2HA"; phase = :solid, display_name = "test dibasic salt")
 const TestH3A_chem = CHESSCore.Species("TestH3A",0,98.0u"g/mol")
 const TestH2AMinus = CHESSCore.Species("TestH2A-",-1,97.0u"g/mol")
 const TestHAMinus2 = CHESSCore.Species("TestHA2-",-2,96.0u"g/mol")
@@ -969,8 +969,8 @@ end
 end
 
 @testset "Dissolution with fractional coefficients" begin
-    water_spc = CHESSCore.Species("test water",0,18.015u"g/mol")
-    sugar_spc = CHESSCore.Species("test sugar",0,194.18u"g/mol")
+    water_spc = add_species!("test_water"; display_name = "test water", molar_mass = 18.015u"g/mol")
+    sugar_spc = add_species!("test_sugar"; display_name = "test sugar", molar_mass = 194.18u"g/mol")
 
     # a hemihydrate is the compound plus half a water, per mole of compound
     hemi = sugar_spc + 0.5*water_spc
@@ -981,7 +981,7 @@ end
     @test Dissolution(Dict(sugar_spc=>1,water_spc=>1//2)) == hemi
     @test hash(Dissolution(Dict(sugar_spc=>1,water_spc=>1//2))) == hash(hemi)
 
-    @reagent TestHemihydrate "test hemihydrate" Solid hemi missing missing
+    const global TestHemihydrate = add_reagent!("TestHemihydrate"; phase = :solid, display_name = "test hemihydrate", species = hemi)
     @test molecular_weight(TestHemihydrate) ≈ (194.18+0.5*18.015)u"g/mol"
     r = composition(2u"mol"*TestHemihydrate)
     @test molar_amount(r,sugar_spc) ≈ 2u"mol"
@@ -998,15 +998,15 @@ end
 end
 
 @testset "by_mass" begin
-    acid = CHESSCore.Species("test lactic acid",0,90.078u"g/mol")
-    solvent = CHESSCore.Species("test solvent water",0,18.015u"g/mol")
+    acid = add_species!("test_lactic_acid"; display_name = "test lactic acid", molar_mass = 90.078u"g/mol")
+    solvent = add_species!("test_solvent_water"; display_name = "test solvent water", molar_mass = 18.015u"g/mol")
     d = by_mass(acid=>0.88, solvent=>0.12)
     @test d.products[acid] == 1
     @test d.products[solvent] ≈ (0.12/18.015)/(0.88/90.078)
     @test by_mass(acid=>88, solvent=>12).products[solvent] ≈ d.products[solvent] # only the proportions matter
 
     # the reagent's molecular weight is the product mass per mole of the first species
-    @reagent TestAssayAcid "test 88% acid" Liquid d 1.2u"g/mL" missing
+    const global TestAssayAcid = add_reagent!("TestAssayAcid"; phase = :liquid, display_name = "test 88% acid", species = d, density = 1.2u"g/mL")
     @test molecular_weight(TestAssayAcid) ≈ 90.078u"g/mol"/0.88
     # 10 mL at 1.2 g/mL is 12 g of product, 88% of it acid and 12% of it solvent
     r = composition(10u"mL"*TestAssayAcid)
@@ -1057,10 +1057,10 @@ end
 
 module ProductLab
 using CHESSCore, Unitful
-@reagent widget "widget" Solid "C2H6O" missing missing
-@reagent_product widget "Acme Chemical" catalog_number="W-100" product_name="Widget, reagent grade" grade="reagent grade"
-@reagent_product widget "Beta Supply" catalog_number="B9" manufacturer_number="M-77" notes="second source"
-@reagent bare "bare" Solid "CH4" missing missing
+const widget = add_reagent!("widget"; phase = :solid, formula = "C2H6O")
+add_product!("widget","Acme Chemical";catalog_number="W-100",product_name="Widget, reagent grade",grade="reagent grade")
+add_product!("widget","Beta Supply";catalog_number="B9",manufacturer_number="M-77",notes="second source")
+const bare = add_reagent!("bare"; phase = :solid, formula = "CH4")
 end
 
 @testset "ReagentProduct" begin
@@ -1093,20 +1093,15 @@ end
     @test isempty(reagent_products(Solid("another reagent",missing,missing)))
 end
 
-@testset "@reagent_product" begin
-    # the macro registers the product in CHESSCore and keeps it with the calling module
+@testset "add_product!" begin
+    # add_product! registers the product with the reagent
     products = reagent_products(ProductLab.widget)
     @test length(products) == 2
     @test products[1] == ReagentProduct("Acme Chemical";catalog_number="W-100",product_name="Widget, reagent grade",grade="reagent grade")
     @test products[2] == ReagentProduct("Beta Supply";catalog_number="B9",manufacturer_number="M-77",notes="second source")
     @test isempty(reagent_products(ProductLab.bare))
-    @test length(CHESSCore._reagent_products(ProductLab)[ProductLab.widget]) == 2
-
-    # register_lab restores a module's products from the module's own copy
-    delete!(CHESSCore.product_registry,ProductLab.widget)
-    @test isempty(reagent_products(ProductLab.widget))
-    CHESSCore.register_lab(ProductLab)
-    @test reagent_products(ProductLab.widget) == products
+    @test add_product!("widget","Beta Supply";catalog_number="B9",manufacturer_number="M-77",notes="second source") in products
+    @test length(reagent_products(ProductLab.widget)) == 2 # adding a product the reagent has changes nothing
 
     # the registry summary lists them
     summary = CHESSCore.registry_summary(ProductLab)
@@ -1114,8 +1109,8 @@ end
     @test isempty(only(r.products for r in summary.reagents if r.name === :bare))
 
     # options are written name=value, and only the known options are accepted
-    expansion_error(ex) = try macroexpand(@__MODULE__,ex); nothing catch e e isa LoadError ? e.error : e end
-    @test expansion_error(:(@reagent_product widget "Acme" 5)) isa ArgumentError
+    @test_throws MethodError add_product!("widget","Acme";price=3)
+    @test_throws ArgumentError add_product!("widget","")
     @test_throws MethodError ReagentProduct("Acme";price=3)
 end
 
@@ -1140,9 +1135,9 @@ end
     @test_throws ArgumentError CHESSCore.Species("pc bad",0,"H2O";pubchemid=0)
     @test_throws ArgumentError CHESSCore.Species("pc bad",0,"H2O";pubchemid=-3)
 
-    # @species takes the ID as an optional fifth argument
-    @species PcSodium "pc Na+" 1 "Na" 923
-    @species PcNoId "pc no id" 0 "H2O"
+    # add_species! takes the ID as a keyword
+    const global PcSodium = add_species!("PcSodium"; display_name = "pc Na+", charge = 1, formula = "Na", pubchemid = 923)
+    const global PcNoId = add_species!("PcNoId"; display_name = "pc no id", formula = "H2O")
     @test pubchemid(PcSodium) == 923
     @test ismissing(pubchemid(PcNoId))
 
@@ -1150,11 +1145,11 @@ end
     @test any(c -> c.name === :PcSodium && c.pubchemid == 923, summary.species)
 end
 
-const Mg²⁺=CHESSCore.Species("Mg2+",2,24.305u"g/mol")
+const Mg²⁺ = add_species!("Mg²⁺"; display_name = "Mg2+", charge = 2, molar_mass = 24.305u"g/mol")
 
-@reagent MgCl2 "magnesium chloride" Solid (Mg²⁺+2*Cl⁻) missing missing
+const MgCl2 = add_reagent!("MgCl2"; phase = :solid, display_name = "magnesium chloride", species = (Mg²⁺+2*Cl⁻))
 
-@testset "@reagent with a Dissolution" begin
+@testset "add_reagent! with a Dissolution" begin
     @test molecular_weight(MgCl2) ≈ (24.305+2*35.45)u"g/mol"
     @test CHESSCore.dissolution(MgCl2).products == Dict(Mg²⁺=>1,Cl⁻=>2)
     @test MgCl2.molecular_weight ≈ molecular_weight(MgCl2) # the stored weight is the derived one
@@ -1182,8 +1177,8 @@ end
 
 module AsciiIonLab
 using CHESSCore, Unitful
-@species var"Na+" "Na+" 1 22.99u"g/mol"
-@species var"Cl-" "Cl-" -1 35.45u"g/mol"
+const var"Na+" = add_species!("Na+"; charge = 1, molar_mass = 22.99u"g/mol")
+const var"Cl-" = add_species!("Cl-"; charge = -1, molar_mass = 35.45u"g/mol")
 end
 CHESSCore.register_lab(AsciiIonLab)
 
@@ -1394,7 +1389,7 @@ end
 
     # hint branch 1: symbol found in a globally-registered lab module, but not in the given context
     err1 = try
-        reagentparse("water";reagent_context=[CHESSCore])
+        reagentparse("hint_only";reagent_context=[CHESSCore])
         nothing
     catch e
         e

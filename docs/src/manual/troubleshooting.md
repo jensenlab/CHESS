@@ -97,7 +97,7 @@ Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently 
 ```
 
 Use the registered definition, or pick a new name. Identical definitions load without an error.
-`@reagent` and `@species` silently replace a registration made earlier in the same module. See
+`add_species!` and `add_reagent!` also throw it when a name is registered again with a differing definition. See
 [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`).
 
 ## Databases

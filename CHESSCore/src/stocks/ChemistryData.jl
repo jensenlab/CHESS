@@ -255,6 +255,7 @@ function validate(e::ReagentEntry)
         "@identity" in a.species && length(c.species) > 1 && throw(ArgumentError(
             "reagent \"$(e.name)\": \"@identity\" needs a composition of one species, but it has $(length(c.species))"))
     end
+    reagent_chemistry(CHESSCore,e) # the composition must build, which checks its formula and masses
     nothing
 end
 
@@ -306,8 +307,8 @@ end
 """
     define_reagent!(m::Module, label)
 
-Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m` as
-[`@reagent`](@ref) and [`@reagent_product`](@ref) do. [`@define_chemistry`](@ref) binds it to `label` in `m`.
+Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m`, which
+[`register_lab`](@ref) merges into the global tables. [`@define_chemistry`](@ref) binds it to `label` in `m`.
 """
 define_reagent!(m::Module,label::AbstractString) = in_library(() -> _define_reagent!(m,label),string(nameof(m)))
 
@@ -474,7 +475,8 @@ Register a reagent from code and return its [`Reagent`](@ref). The entry is a [`
 
 `phase` is `:solid`, `:liquid` or `:gas`. What the reagent is made of is one of `formula`, `molar_mass`,
 `opaque = true` (optionally with a `molar_mass`), or `species`, a vector of `label => coefficient` pairs naming
-registered species (with `by_mass = true` the coefficients are mass fractions); with none, nothing is known about it.
+registered species (a registered [`Species`](@ref) value may stand for its label, and a [`Dissolution`](@ref) of
+registered species may be given whole, as in `species = Na⁺ + Cl⁻`) (with `by_mass = true` the coefficients are mass fractions); with none, nothing is known about it.
 `pubchemid` goes with the first three and is an error with `species`. `products` is a vector of
 [`ReagentProduct`](@ref)s. `acid_base = (species = [...], pka = [...])` names the species of an
 [`AcidBaseSystem`](@ref) by label, with `"@identity"` for the reagent's own species.
@@ -507,10 +509,11 @@ function add_reagent!(name::AbstractString;phase::Symbol,display_name::AbstractS
         !ismissing(molar_mass) ? :molar_mass : :unknown
     terms = Tuple{String,Float64}[]
     if species !== nothing
-        isempty(species) && throw(ArgumentError("a list of species needs at least one"))
-        for (label,coefficient) in species
+        pairs_ = species isa Dissolution ? collect(species.products) : collect(species)
+        isempty(pairs_) && throw(ArgumentError("a list of species needs at least one"))
+        for (label,coefficient) in pairs_
             coefficient isa Real && !(coefficient isa Bool) || throw(ArgumentError("the coefficient of $label must be a number"))
-            push!(terms,(String(label),Float64(coefficient)))
+            push!(terms,(label isa Species ? _species_label(label) : String(label),Float64(coefficient)))
         end
     end
     composition = ReagentComposition(kind,ismissing(formula) ? missing : String(formula),molar_mass,pubchemid,terms,by_mass,store_molar_mass)
@@ -520,6 +523,13 @@ function add_reagent!(name::AbstractString;phase::Symbol,display_name::AbstractS
     in_library(String("session")) do
         _record_session_reagent!(registered,name)
     end
+end
+
+# The label under which a registered species entry describes `spc`.
+function _species_label(spc::Species)
+    labels = sort!([e.name for e in entries(SpeciesEntry) if species_value(e) == spc])
+    isempty(labels) && throw(ArgumentError("the species $(name(spc)) is not registered; register it with add_species! first"))
+    first(labels)
 end
 
 function _record_session_reagent!(e::ReagentEntry,label::AbstractString)

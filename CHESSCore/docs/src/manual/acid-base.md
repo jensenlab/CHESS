@@ -45,14 +45,14 @@ either, both, or neither, because they answer different questions: complete-diss
 bookkeeping and pH-dependent equilibrium speciation.
 
 ```jldoctest acid_base
-julia> @reagent my_weak_acid "my weak acid" Solid 100.0u"g/mol" missing missing
+julia> my_weak_acid = add_reagent!("my_weak_acid"; phase = :solid, display_name = "my weak acid", molar_mass = 100.0u"g/mol")
 my weak acid
 
-julia> @species MyWeakAcid "my weak acid" 0 100.0u"g/mol"
-MyWeakAcid
+julia> MyWeakAcid = add_species!("MyWeakAcid"; display_name = "my weak acid", molar_mass = 100.0u"g/mol")
+my weak acid
 
-julia> @species MyConjugateBase "my conjugate base" -1 99.0u"g/mol"
-MyConjugateBase
+julia> MyConjugateBase = add_species!("MyConjugateBase"; display_name = "my conjugate base", charge = -1, molar_mass = 99.0u"g/mol")
+my conjugate base
 
 julia> set_acid_base_system!(my_weak_acid, AcidBaseSystem([MyWeakAcid,MyConjugateBase],[5.0]))
 

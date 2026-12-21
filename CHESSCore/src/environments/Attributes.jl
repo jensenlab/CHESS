@@ -140,7 +140,7 @@ end
     @attribute name unit
 
 Define a new [`AttributeKind`](@ref) and register it under `name`, both as a `const` binding and in
-the [`attribute_kinds`](@ref) registry — mirrors [`@species`](@ref).
+the [`attribute_kinds`](@ref) registry.
 `name` is directly callable as a constructor, e.g. `Temperature(10u"°C")`.
 
 Example:

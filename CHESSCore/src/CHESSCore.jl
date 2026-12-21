@@ -144,7 +144,7 @@ export StockComponent # common dispatch/gathering ancestor for Reagent and Strai
 export Reagent,Solid,Liquid,Gas # physical-form types
 export AbstractSolid,DNA,dna_sequence,dna_length,topology,strandedness
 export Species,H⁺,OH⁻ # chemical-identity types
-export ReagentProduct, reagent_products, add_reagent_product!, @reagent_product # where a reagent is obtained
+export ReagentProduct, reagent_products, add_reagent_product! # where a reagent is obtained
 export charge, Dissolution, dissolution, set_dissolution!, dissolutions, by_mass
 export Strain, StrainEntry, Taxon, Construct, Marker, Property, Alias, marker_kinds # organism types
 export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipes # Stock types
@@ -154,7 +154,7 @@ export is_capable, actuatable_attributes, performable_operations, readable_types
 export add_species!, add_reagent!, add_product!
 export @define_chemistry, SpeciesEntry, ReagentEntry, ReagentProductsEntry, register_acid_base_systems! # data-file species and reagents
 export RecipeEntry, RecipeIngredient, FinalVolume, TemplateStep, recipe_stock, recipe_amounts, recipe_problems, recipe_volume # data-file recipes
-export @species, @reagent, @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
+export @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents
 export molecular_weight, density, pubchemid , speciesparse, reagentparse, symbol

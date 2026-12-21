@@ -11,11 +11,11 @@ connect_SQLite(file)
 #### set up a test lab
 module TestChemOrg
 using CHESSCore, Unitful
-@reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@reagent glycerol "glycerol" Liquid missing missing missing
-@reagent paba "4-aminobenzoic acid" Solid 137.14u"g/mol" 1.35u"g/mL" 978
-@reagent iron_nitrate "Iron Nitrate" Solid 179.86u"g/mol" missing  9815404
-@reagent lb "LB Broth" Solid missing missing missing
+const water = add_reagent!("water"; phase = :liquid, molar_mass = 18.015u"g/mol", density = 1.00u"g/mL", pubchemid = 962)
+const glycerol = add_reagent!("glycerol"; phase = :liquid)
+const paba = add_reagent!("paba"; phase = :solid, display_name = "4-aminobenzoic acid", molar_mass = 137.14u"g/mol", density = 1.35u"g/mL", pubchemid = 978)
+const iron_nitrate = add_reagent!("iron_nitrate"; phase = :solid, display_name = "Iron Nitrate", molar_mass = 179.86u"g/mol", pubchemid = 9815404)
+const lb = add_reagent!("lb"; phase = :solid, display_name = "LB Broth")
 
 end
 
