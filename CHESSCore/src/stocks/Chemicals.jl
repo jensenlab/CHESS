@@ -600,9 +600,6 @@ function lookup_named_value(labmods, sym::Symbol, check::Function)
         end
     end
     if isempty(inds)
-        # A kind defined from a script has no constant in any lab module; the kind tables hold it.
-        table = _kind_table(check)
-        table !== nothing && haskey(table,sym) && return table[sym]
         # Check whether the value exists in the global list to give an improved
         # error message.
         hintidx = findfirst(has_value, labmodules)
@@ -614,6 +611,9 @@ function lookup_named_value(labmods, sym::Symbol, check::Function)
 
                    (Consider `using $hintmod` in your module?)"""))
         else
+            # A kind defined from a script has no constant in any lab module; the kind tables hold it.
+            table = _kind_table(check)
+            table !== nothing && haskey(table,sym) && return table[sym]
             all_vals = vcat(map(x->filter(y-> !_is_generated_name(y) && check(getfield(x,y)),names(x;all=true)),labmods)...)
             idxs=findall(String(sym),String.(all_vals),StringDistances.Levenshtein();min_score=0.5)
             max_return = 4
