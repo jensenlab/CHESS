@@ -3,8 +3,8 @@
     const chemical_cache_path
 
 Path to the SQLite cache of PubChem-derived properties, keyed by `LabID`: `Reagents`
-(`Name`/`Type`/`MolecularWeight`/`Density`/`CID`/`Formula`, backing [`register_reagent!`](@ref)) and
-`Species` (`Name`/`Charge`/`MolecularWeight`/`CID`/`Formula`, backing [`register_species!`](@ref),
+(`Name`/`Type`/`MolecularWeight`/`Density`/`CID`/`Formula`, backing [`draft_reagent`](@ref)) and
+`Species` (`Name`/`Charge`/`MolecularWeight`/`CID`/`Formula`, backing [`draft_species`](@ref),
 which produces [`CHESSCore.Species`](@ref) definitions). Used only by those two author-time tools -- package load
 never touches this file or the network.
 """
@@ -135,7 +135,7 @@ function _reagent_toml(lab_id,name,type,mw,density,pubchemid;formula=missing,opa
 end
 
 """
-    register_reagent!(type::DataType,lab_id::AbstractString,name::AbstractString,pubchemid::Union{Integer,Missing}=missing;opaque::Bool=false)
+    draft_reagent(type::DataType,lab_id::AbstractString,name::AbstractString,pubchemid::Union{Integer,Missing}=missing;opaque::Bool=false)
 
 Author-time tool: look up `lab_id`'s formula, molecular weight, and density in the local cache
 ([`chemical_cache_path`](@ref)); on a cache miss, fetch them from PubChem via
@@ -157,7 +157,7 @@ intentionally not described.
 
 Example:
 ```julia-repl
-julia> print(register_reagent!(CHESSCore.Solid,"boric_acid","Boric Acid",7628))
+julia> print(draft_reagent(CHESSCore.Solid,"boric_acid","Boric Acid",7628))
 display_name = "Boric Acid"
 phase = "solid"
 density = "1.435 g/mL"
@@ -167,7 +167,7 @@ formula = "BH3O3"
 pubchemid = 7628
 ```
 """
-function register_reagent!(type::DataType,lab_id::AbstractString,name::AbstractString,pubchemid::Union{Integer,Missing}=missing;opaque::Bool=false)
+function draft_reagent(type::DataType,lab_id::AbstractString,name::AbstractString,pubchemid::Union{Integer,Missing}=missing;opaque::Bool=false)
     cached = _cached_reagent(lab_id)
     if !isnothing(cached)
         mw = ismissing(cached.MolecularWeight) ? missing : cached.MolecularWeight
@@ -245,9 +245,9 @@ function _species_toml(lab_id,name,charge,mw;formula=missing,pubchemid=missing)
 end
 
 """
-    register_species!(lab_id::AbstractString,name::AbstractString,charge::Integer,pubchemid::Integer)
+    draft_species(lab_id::AbstractString,name::AbstractString,charge::Integer,pubchemid::Integer)
 
-Author-time tool, mirroring [`register_reagent!`](@ref) for [`CHESSCore.Species`](@ref) (ions and
+Author-time tool, mirroring [`draft_reagent`](@ref) for [`CHESSCore.Species`](@ref) (ions and
 neutral species) instead of [`CHESSCore.Reagent`](@ref)s: looks up `lab_id`'s formula and molecular
 weight in the local cache ([`chemical_cache_path`](@ref)); on a cache miss, fetches them from PubChem
 via [`get_molecular_formula`](@ref) and [`get_mw_density`](@ref) (density is fetched but discarded --
@@ -261,14 +261,14 @@ with the PubChem ID, which the species keeps as metadata. Save the returned text
 
 Example:
 ```julia-repl
-julia> print(register_species!("Na⁺","Na+",1,923))
+julia> print(draft_species("Na⁺","Na+",1,923))
 display_name = "Na+"
 charge = 1
 formula = "Na"
 pubchemid = 923
 ```
 """
-function register_species!(lab_id::AbstractString,name::AbstractString,charge::Integer,pubchemid::Integer)
+function draft_species(lab_id::AbstractString,name::AbstractString,charge::Integer,pubchemid::Integer)
     cached = _cached_species(lab_id)
     if !isnothing(cached)
         mw = ismissing(cached.MolecularWeight) ? missing : cached.MolecularWeight

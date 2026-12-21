@@ -103,8 +103,8 @@ its definition. The library must declare the defining library as a dependency.
 ## Generating data files
 
 `CHESSLibrary` has functions that help write the data of a lab module. They are used while the module is
-being written and are not needed to use registered constants. [`register_reagent!`](@ref) and
-[`register_species!`](@ref) return the text of the data file of a constant, ready to save as
+being written and are not needed to use registered constants. [`draft_reagent`](@ref) and
+[`draft_species`](@ref) return the text of the data file of a constant, ready to save as
 `library/reagents/<label>.toml` or `library/species/<label>.toml`. Neither registers anything or writes a file.
 
 For a reagent or a species, the function looks up the elemental formula, molecular weight, and
@@ -113,14 +113,14 @@ density in a local cache. If the cache has no entry, it fetches them from PubChe
 needs a PubChem ID and a network connection. The returned file gives the formula in place of a
 molar mass, so the weight is derived from atomic masses (see [Reagents & Species](reagents-species.md)).
 A species has no density, so the fetched density is discarded. PubChem writes the charge of an ion as a
-suffix of its formula, and `register_species!` removes it after checking that it agrees with the
+suffix of its formula, and `draft_species` removes it after checking that it agrees with the
 charge given. When PubChem's formula cannot be used, because its charge disagrees or it cannot be read
 as an elemental formula, the function warns and the file keeps the stored molar mass.
 
 ```julia
 using CHESSLibrary
 
-print(register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
+print(draft_reagent(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
 # display_name = "Boric Acid"
 # phase = "solid"
 # density = "1.435 g/mL"
@@ -129,7 +129,7 @@ print(register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
 # formula = "BH3O3"
 # pubchemid = 7628
 
-print(register_species!("Na⁺", "Na+", 1, 923))
+print(draft_species("Na⁺", "Na+", 1, 923))
 # display_name = "Na+"
 # charge = 1
 # formula = "Na"
@@ -141,7 +141,7 @@ weighed out when the reagent is a single compound. A hydrate or a salt that diss
 `species` composition in place of the single formula the function returns, and each species in it carries its
 own PubChem ID. A compound with no PubChem entry,
 such as a rich-media broth, is registered without a PubChem ID. The file then has no `[composition]`
-group, or `opaque = true` when `register_reagent!` is called with `opaque=true` for an undefined mixture.
+group, or `opaque = true` when `draft_reagent` is called with `opaque=true` for an undefined mixture.
 [`get_molecular_formula`](@ref) takes a PubChem ID and returns the formula as PubChem writes it, and
 [`get_mw_density`](@ref) returns the molecular weight in g/mol and the density in g/mL.
 
