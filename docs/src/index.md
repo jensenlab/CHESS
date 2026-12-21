@@ -14,36 +14,127 @@ states, replayed by an engine that knows the rules.
 
 ## Packages
 
-The repository holds a family of packages. Each has its own documentation site.
+The repository holds a family of packages, each with its own documentation site. The `CHESS` package
+contains all of them. The figure groups them into tiers, from the foundation at the top to the packages
+that instruct technicians and instruments at the bottom. The left column is the main line, and each tier
+builds on the ones above it.
 
-### The CHESS engine
+```@raw html
+<svg class="chess-tiers" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" role="img" aria-labelledby="t d">
+<title id="t">CHESS packages in conceptual tiers</title>
+<desc id="d">The CHESS package contains six tiers: foundation, lab knowledge, recording and processing data, designing experiments, planning and scheduling, and instructing. The left column is the main line: CHESSCore, CHESSLibrary, CHESSDatabase, CHESSExperiments, Pourfecto, CHESSProtocols.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#878787" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<style>.chess-tiers{max-width:680px;width:100%;height:auto}.chess-tiers text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#2C2C2C}.h{font-size:14px;font-weight:500}.s{font-size:12px}.chess-tiers .pk:hover rect{stroke-width:2}.chess-tiers .pk{cursor:pointer}</style>
+<rect x="8" y="8" width="664" height="570" rx="20" fill="#EFEFEF" stroke="#5E5E5E" stroke-width="0.5"/>
+<text x="28" y="34" dominant-baseline="central" style="font-size:24px;font-weight:500">CHESS</text>
+<line x1="222" y1="122" x2="222" y2="138" stroke="#878787" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="222" y1="202" x2="222" y2="218" stroke="#878787" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="222" y1="282" x2="222" y2="298" stroke="#878787" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="222" y1="362" x2="222" y2="378" stroke="#878787" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="222" y1="442" x2="222" y2="458" stroke="#878787" stroke-width="1.5" marker-end="url(#a)"/>
+<text class="h" x="28" y="90" dominant-baseline="central">Foundation</text>
+<a href="../chesscore/dev/" class="pk">
+<rect x="140" y="60" width="164" height="62" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text class="h" x="222" y="78" text-anchor="middle" dominant-baseline="central" style="fill:#3C3489">CHESSCore</text>
+<text class="s" x="222" y="97" text-anchor="middle" dominant-baseline="central" style="fill:#534AB7">Model and simulate</text>
+<text class="s" x="222" y="111" text-anchor="middle" dominant-baseline="central" style="fill:#534AB7">laboratories</text>
+</a>
+<a href="../chessrendering/dev/" class="pk">
+<rect x="318" y="60" width="164" height="62" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text class="h" x="400" y="78" text-anchor="middle" dominant-baseline="central" style="fill:#3C3489">CHESSRendering</text>
+<text class="s" x="400" y="97" text-anchor="middle" dominant-baseline="central" style="fill:#534AB7">Visualize</text>
+<text class="s" x="400" y="111" text-anchor="middle" dominant-baseline="central" style="fill:#534AB7">laboratories</text>
+</a>
+<text class="h" x="28" y="170" dominant-baseline="central">Lab knowledge</text>
+<a href="../chesslibrary/dev/" class="pk">
+<rect x="140" y="140" width="164" height="62" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="h" x="222" y="158" text-anchor="middle" dominant-baseline="central" style="fill:#085041">CHESSLibrary</text>
+<text class="s" x="222" y="177" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">Populate</text>
+<text class="s" x="222" y="191" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">laboratories</text>
+</a>
+<g>
+<rect x="318" y="140" width="164" height="62" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="h" x="400" y="158" text-anchor="middle" dominant-baseline="central" style="fill:#085041">CHESSAuthoring</text>
+<text class="s" x="400" y="177" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">Draft external</text>
+<text class="s" x="400" y="191" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">libraries</text>
+</g>
+<text class="h" x="28" y="242" dominant-baseline="central">Recording and</text><text class="h" x="28" y="261" dominant-baseline="central">processing data</text>
+<a href="../chessdatabase/dev/" class="pk">
+<rect x="140" y="220" width="164" height="62" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text class="h" x="222" y="238" text-anchor="middle" dominant-baseline="central" style="fill:#633806">CHESSDatabase</text>
+<text class="s" x="222" y="257" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">Record and replay</text>
+<text class="s" x="222" y="271" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">laboratories</text>
+</a>
+<a href="../chessparsers/dev/" class="pk">
+<rect x="318" y="220" width="164" height="62" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text class="h" x="400" y="238" text-anchor="middle" dominant-baseline="central" style="fill:#633806">CHESSParsers</text>
+<text class="s" x="400" y="257" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">Parse instrument</text>
+<text class="s" x="400" y="271" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">files</text>
+</a>
+<a href="../chessprocessing/dev/" class="pk">
+<rect x="496" y="220" width="160" height="62" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text class="h" x="576" y="238" text-anchor="middle" dominant-baseline="central" style="fill:#633806">CHESSProcessing</text>
+<text class="s" x="576" y="257" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">Process experiment</text>
+<text class="s" x="576" y="271" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">data</text>
+</a>
+<text class="h" x="28" y="322" dominant-baseline="central">Designing</text><text class="h" x="28" y="341" dominant-baseline="central">experiments</text>
+<a href="../chessexperiments/dev/" class="pk">
+<rect x="140" y="300" width="164" height="62" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="0.5"/>
+<text class="h" x="222" y="318" text-anchor="middle" dominant-baseline="central" style="fill:#72243E">CHESSExperiments</text>
+<text class="s" x="222" y="337" text-anchor="middle" dominant-baseline="central" style="fill:#993556">Design</text>
+<text class="s" x="222" y="351" text-anchor="middle" dominant-baseline="central" style="fill:#993556">experiments</text>
+</a>
+<a href="../runmaps/dev/" class="pk">
+<rect x="318" y="300" width="164" height="62" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="0.5"/>
+<text class="h" x="400" y="318" text-anchor="middle" dominant-baseline="central" style="fill:#72243E">RunMaps</text>
+<text class="s" x="400" y="337" text-anchor="middle" dominant-baseline="central" style="fill:#993556">Link runs</text>
+<text class="s" x="400" y="351" text-anchor="middle" dominant-baseline="central" style="fill:#993556">and controls</text>
+</a>
+<text class="h" x="28" y="402" dominant-baseline="central">Planning and</text><text class="h" x="28" y="421" dominant-baseline="central">scheduling</text>
+<a href="../pourfecto/dev/" class="pk">
+<rect x="140" y="380" width="164" height="62" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text class="h" x="222" y="398" text-anchor="middle" dominant-baseline="central" style="fill:#712B13">Pourfecto</text>
+<text class="s" x="222" y="417" text-anchor="middle" dominant-baseline="central" style="fill:#993C1D">Schedule liquid</text>
+<text class="s" x="222" y="431" text-anchor="middle" dominant-baseline="central" style="fill:#993C1D">transfers</text>
+</a>
+<a href="../platemaps/dev/" class="pk">
+<rect x="318" y="380" width="164" height="62" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text class="h" x="400" y="398" text-anchor="middle" dominant-baseline="central" style="fill:#712B13">PlateMaps</text>
+<text class="s" x="400" y="417" text-anchor="middle" dominant-baseline="central" style="fill:#993C1D">Plan plate</text>
+<text class="s" x="400" y="431" text-anchor="middle" dominant-baseline="central" style="fill:#993C1D">layouts</text>
+</a>
+<text class="h" x="28" y="490" dominant-baseline="central">Instructing</text>
+<a href="../chessprotocols/dev/" class="pk">
+<rect x="140" y="460" width="164" height="62" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text class="h" x="222" y="478" text-anchor="middle" dominant-baseline="central" style="fill:#0C447C">CHESSProtocols</text>
+<text class="s" x="222" y="497" text-anchor="middle" dominant-baseline="central" style="fill:#185FA5">Instruct technicians</text>
+<text class="s" x="222" y="511" text-anchor="middle" dominant-baseline="central" style="fill:#185FA5">and instruments</text>
+</a>
+</svg>
+```
 
-| Package | Contents |
-|---|---|
-| [`CHESSCore`](@extref CHESSCore :doc:`index`) | The `Location`, `Stock`, `Attribute`, and `Read` types and the in-memory operations on them |
-| [`CHESSDatabase`](@extref CHESSDatabase :doc:`index`) | An append-only SQLite history of every operation, and the reconstruction of state from it |
-| [`CHESSLibrary`](@extref CHESSLibrary :doc:`index`) | A starter set of registered reagents, organisms, labware, instruments, and stock recipes |
-| [`CHESSParsers`](@extref CHESSParsers :doc:`index`) | Parsers for instrument export files |
+| Tier | Package | Contents |
+|---|---|---|
+| Foundation | [`CHESSCore`](@extref CHESSCore :doc:`index`) | The `Location`, `Stock`, `Attribute`, and `Read` types and the in-memory operations on them |
+| | [`CHESSRendering`](@extref CHESSRendering :doc:`index`) | Plate and grid plotting |
+| Lab knowledge | [`CHESSLibrary`](@extref CHESSLibrary :doc:`index`) | A starter set of registered reagents, organisms, labware, instruments, and stock recipes |
+| | `CHESSAuthoring` | Tools for drafting library entries |
+| Recording and processing data | [`CHESSDatabase`](@extref CHESSDatabase :doc:`index`) | An append-only SQLite history of every operation, and the reconstruction of state from it |
+| | [`CHESSParsers`](@extref CHESSParsers :doc:`index`) | Parsers for instrument export files |
+| | [`CHESSProcessing`](@extref CHESSProcessing :doc:`index`) | Composable processing operations on recorded experiment data |
+| Designing experiments | [`CHESSExperiments`](@extref CHESSExperiments :doc:`index`) | Experimental designs: factors, design matrices, and blocking |
+| | [`RunMaps`](@extref RunMaps :doc:`index`) | Linked runs, controls, and duplicates |
+| Planning and scheduling | [`Pourfecto`](@extref Pourfecto :doc:`index`) | Planning and scheduling of automated liquid-handling workflows, with `PourfectoCore` and `PourfectoLibrary` |
+| | [`PlateMaps`](@extref PlateMaps :doc:`index`) | Physical plate layouts |
+| Instructing | [`CHESSProtocols`](@extref CHESSProtocols :doc:`index`) | Protocol files, step types, and validation |
 
-The `CHESS` package re-exports `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `Unitful`, so loading `CHESS` loads
-all of them. `CHESSParsers` is loaded separately.
+The figure shows the tiers as a reading order, not the exact dependencies. Some packages add features
+only when another package is loaded alongside them. For example, `CHESSParsers` can record its reads as
+`CHESSCore` reads when both are loaded, and `Pourfecto` can hand its plans to `CHESSProtocols` when both
+are loaded. Each package works without its optional partners.
 
-### Schedulers
-
-| Package | Contents |
-|---|---|
-| [`Pourfecto`](@extref Pourfecto :doc:`index`) | Planning and scheduling of automated liquid-handling workflows, with `PourfectoCore` and `PourfectoLibrary` |
-| [`PlateMaps`](@extref PlateMaps :doc:`index`) | Physical plate layouts |
-| [`RunMaps`](@extref RunMaps :doc:`index`) | Linked runs, controls, and duplicates |
-| [`CHESSProtocols`](@extref CHESSProtocols :doc:`index`) | Protocol files, step types, and validation |
-
-### Experiments, data processing, and plotting
-
-| Package | Contents |
-|---|---|
-| [`CHESSExperiments`](@extref CHESSExperiments :doc:`index`) | Experimental designs: factors, design matrices, and blocking |
-| [`CHESSProcessing`](@extref CHESSProcessing :doc:`index`) | Composable processing operations on recorded experiment data |
-| [`CHESSRendering`](@extref CHESSRendering :doc:`index`) | Plate and grid plotting |
+Loading `CHESS` loads `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `Unitful`. The other packages
+are loaded separately.
 
 ## Installation
 
