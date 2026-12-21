@@ -52,12 +52,12 @@ builds on the ones above it.
 <text class="s" x="222" y="177" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">Populate</text>
 <text class="s" x="222" y="191" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">laboratories</text>
 </a>
-<g>
+<a href="../chessauthoring/dev/" class="pk">
 <rect x="318" y="140" width="164" height="62" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
 <text class="h" x="400" y="158" text-anchor="middle" dominant-baseline="central" style="fill:#085041">CHESSAuthoring</text>
 <text class="s" x="400" y="177" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">Draft external</text>
 <text class="s" x="400" y="191" text-anchor="middle" dominant-baseline="central" style="fill:#0F6E56">libraries</text>
-</g>
+</a>
 <text class="h" x="28" y="242" dominant-baseline="central">Recording and</text><text class="h" x="28" y="261" dominant-baseline="central">processing data</text>
 <a href="../chessdatabase/dev/" class="pk">
 <rect x="140" y="220" width="164" height="62" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
@@ -118,7 +118,7 @@ builds on the ones above it.
 | Foundation | [`CHESSCore`](@extref CHESSCore :doc:`index`) | The `Location`, `Stock`, `Attribute`, and `Read` types and the in-memory operations on them |
 | | [`CHESSRendering`](@extref CHESSRendering :doc:`index`) | Plate and grid plotting |
 | Lab knowledge | [`CHESSLibrary`](@extref CHESSLibrary :doc:`index`) | A starter set of registered reagents, organisms, labware, instruments, and stock recipes |
-| | `CHESSAuthoring` | Tools for drafting library entries |
+| | [`CHESSAuthoring`](@extref CHESSAuthoring :doc:`index`) | Tools for drafting library entries |
 | Recording and processing data | [`CHESSDatabase`](@extref CHESSDatabase :doc:`index`) | An append-only SQLite history of every operation, and the reconstruction of state from it |
 | | [`CHESSParsers`](@extref CHESSParsers :doc:`index`) | Parsers for instrument export files |
 | | [`CHESSProcessing`](@extref CHESSProcessing :doc:`index`) | Composable processing operations on recorded experiment data |

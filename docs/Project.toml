@@ -1,5 +1,6 @@
 [deps]
 CHESS = "62dec9b8-6080-46d4-b979-4cedd2cd98ca"
+CHESSAuthoring = "9d1c6d1e-6a0b-4a0e-9d57-2f1f4f6c8b21"
 CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
 CHESSDatabase = "a378c3a1-3085-4ba8-9ece-5d836f51da24"
 CHESSExperiments = "9a6e6b5e-3b8b-4f1a-9c1a-7a6a2c1d4e2f"
@@ -24,6 +25,7 @@ Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [sources]
 CHESS = {path = ".."}
+CHESSAuthoring = {path = "../CHESSAuthoring"}
 CHESSCore = {path = "../CHESSCore"}
 CHESSDatabase = {path = "../CHESSDatabase"}
 CHESSExperiments = {path = "../CHESSExperiments"}
