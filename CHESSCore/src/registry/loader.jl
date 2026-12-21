@@ -243,7 +243,7 @@ end
 # error while another package precompiles and loads the module as a dependency (the module is closed). A library of data
 # files only, one that defines no reagents or attributes of its own, would have none, so the macro creates them all.
 function _declare_lab_tables(m::Module)
-    _chemprops(m); _dissolutions(m); _reagent_products(m); _attributekinds(m); _readkinds(m); _stockrecipes(m)
+    _chemprops(m); _dissolutions(m); _reagent_products(m); _stockrecipes(m)
     nothing
 end
 

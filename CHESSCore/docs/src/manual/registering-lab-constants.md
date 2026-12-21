@@ -7,8 +7,8 @@ DocTestFilters = [r"and by [^.]*?\.? Registered" => s"and by Main. Registered"]
 
 Lab constants are defined as data files, one TOML file per entry, in the `library/` directory of a Julia
 package. `CHESSLibrary` is the public library, and its species, reagents, stock recipes, taxa, labware and
-instruments are all data files. Attributes and reads are the exception: a library registers them with
-[`@attribute`](@ref) and `@read` in its source. [`add_species!`](@ref), [`add_reagent!`](@ref),
+instruments are all data files. Attributes and reads are the exception: a library defines them in its source with
+[`add_attribute_kind!`](@ref) and [`add_read_kind!`](@ref). [`add_species!`](@ref), [`add_reagent!`](@ref),
 [`add_product!`](@ref) and [`@stock`](@ref) define the same kinds of constant in Julia code, for scripts
 and tests.
 
@@ -19,7 +19,7 @@ and tests.
 | Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`@stock`](@ref) | `stock"..."` |
 | Organism | `library/taxa/`, `library/strains/`, `library/constructs/` | data files only | `org"..."` |
 | Labware and instruments | product files (see [Products](core-concepts.md#Products)) | data files only | `loc"..."` |
-| Attribute, read | `@attribute`, `@read` in the package source | the same macros | `attr"..."`, `read"..."` |
+| Attribute, read | [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) in the package source | the same functions | `attr"..."`, `read"..."` |
 
 DNA needs no entry in a library (see [DNA](reagents-species.md#DNA)).
 
@@ -231,17 +231,17 @@ each entry type are described under `StrainEntry`, `Taxon` and `Construct`.
 
 ## Constants defined in code
 
-`@attribute`, `@read` and `@stock` define a constant in the calling module and record it in a registry so that it
-can be found by name. [`add_species!`](@ref), [`add_reagent!`](@ref) and [`add_product!`](@ref) are functions: they
-register an entry in the species and reagent registries and return the value, which a script assigns to a name of its
-own. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
+`@stock` defines a constant in the calling module and records it in a registry so that it can be found by name.
+[`add_species!`](@ref), [`add_reagent!`](@ref), [`add_product!`](@ref), [`add_attribute_kind!`](@ref) and
+[`add_read_kind!`](@ref) are functions: they register an entry in the species, reagent, attribute kind or read kind
+registry and return the value, which a script assigns to a name of its own. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
 and dimensions with `@unit` and `@dimension` and recalls them with `u"..."`. The examples below use a small lab
 module:
 
 ```jldoctest registering
 julia> module MyLab
        using CHESS
-       @attribute Turbidity u"percent"
+       const Turbidity = add_attribute_kind!(:Turbidity, u"percent")
        const ethanol = add_reagent!("ethanol"; phase = :liquid, molar_mass = 46.07u"g/mol", density = 0.789u"g/mL", pubchemid = 702)
        end;
 
@@ -250,10 +250,9 @@ julia> CHESSCore.register_lab(MyLab);
 
 ### Per-module registries and the central merge
 
-Each registration macro keeps a private dictionary scoped to the module that calls it. For
-example, `@attribute` stores every attribute kind it defines in a dictionary kept in hidden storage
-that user code cannot reference by accident. The central `attribute_kinds` registry of `CHESSCore`
-is a dictionary of the same kind, scoped to `CHESSCore`. Labware, instruments, and heads are not
+The `@stock` macro keeps a private dictionary scoped to the module that calls it, kept in hidden storage
+that user code cannot reference by accident. Attribute and read kinds need no such dictionary: a lab module
+binds each kind to a `const`, and `register_lab` collects the kinds that the module binds. Labware, instruments, and heads are not
 registered by macros; they are product entries described in [Products](core-concepts.md#Products).
 
 [`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
@@ -268,12 +267,12 @@ module can therefore be developed and tested alone, because its own dictionary w
 
 A name may be defined more than once only with the same definition. A differing definition is an error that
 names both origins, whether the two come from data files, from [`add_species!`](@ref) and [`add_reagent!`](@ref), or
-from [`@attribute`](@ref), [`@read`](@ref) and [`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
+from [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) and [`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
 unit fails:
 
 ```jldoctest registering
-julia> @attribute Turbidity u"OD"
-ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. Registered entries are never edited in place; give the changed entry a new name.
+julia> add_attribute_kind!(:Turbidity, u"OD")
+ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by the session. Registered entries are never edited in place; give the changed entry a new name.
 ```
 
 Within one session, [`add_species!`](@ref) and [`add_reagent!`](@ref) throw a `DuplicateEntryError` when a name is
@@ -283,7 +282,7 @@ modules is still found by `register_lab`.
 ### Namespaces
 
 A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the macros exports the names it defines. The constant
+namespace of the loading code. None of the registration functions or macros exports the names it defines. The constant
 exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
 paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
 `@rgt_str`, `@org_str`, and `@stock_str`.

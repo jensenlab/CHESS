@@ -7,11 +7,11 @@ DocTestSetup = :(using CHESS)
 ## Registering what an instrument can measure
 
 A [`ReadKind`](@ref) is either quantitative, with units, or qualitative, with string values that can
-be limited to a fixed set. [`@read`](@ref) registers one, as [`@attribute`](@ref)
+be limited to a fixed set. [`add_read_kind!`](@ref) defines one, as [`add_attribute_kind!`](@ref)
 does for its kinds:
 
 ```jldoctest reads
-julia> @read Conductivity u"mS/cm"
+julia> const Conductivity = add_read_kind!(:Conductivity; unit=u"mS/cm")
 ReadKind(Conductivity)
 
 julia> Conductivity(1.2u"mS/cm")
@@ -56,10 +56,10 @@ kind, sorted by [`read_time`](@ref), which gives a time series whatever the reco
 A qualitative kind is either free text or limited to a fixed set of values:
 
 ```jldoctest reads
-julia> @read Observation
+julia> const Observation = add_read_kind!(:Observation)
 ReadKind(Observation)
 
-julia> @read ColorimetricResult nothing Set(["Positive","Negative"])
+julia> const ColorimetricResult = add_read_kind!(:ColorimetricResult; allowed_values=["Positive","Negative"])
 ReadKind(ColorimetricResult)
 
 julia> Observation("looked a bit cloudy")

@@ -81,11 +81,30 @@ end
     @test any(r -> r.name === :TestpH, summary.reads)
 end
 
-@testset "@attribute/@read no longer export -- attr_str/read_str are the collision-safe lookup" begin
+@testset "Kinds are not exported -- attr_str/read_str are the collision-safe lookup" begin
     @test !(:TestHumidity in names(TestChemOrg))
     @test !(:TestpH in names(TestChemOrg))
     @test isdefined(TestChemOrg,:TestHumidity) # still a real const binding, just not exported
     @test isdefined(TestChemOrg,:TestpH)
+end
+
+const FnKindLookup = add_attribute_kind!(:FnKindLookup, u"°C")
+@testset "add_attribute_kind! and add_read_kind!" begin
+    @test attr"FnKindLookup" === FnKindLookup
+    k = add_attribute_kind!(:FnKindTemp, u"°C")
+    @test k isa AttributeKind && attribute_kinds[:FnKindTemp] === k
+    @test add_attribute_kind!("FnKindTemp", u"°C") === k
+    @test_throws DuplicateEntryError add_attribute_kind!(:FnKindTemp, u"K")
+    @test k(10u"°C") isa Attribute
+
+    r = add_read_kind!(:FnKindAbs; unit=u"percent")
+    @test is_quantitative(r) && read_kinds[:FnKindAbs] === r
+    q = add_read_kind!(:FnKindResult; allowed_values=["Positive","Negative"])
+    @test is_qualitative(q) && q("Positive") isa Read
+    @test_throws ArgumentError q("Maybe")
+    @test add_read_kind!(:FnKindResult; allowed_values=["Negative","Positive"]) === q
+    @test_throws DuplicateEntryError add_read_kind!(:FnKindResult)
+    @test_throws ArgumentError add_read_kind!(:FnKindBad; unit=u"percent", allowed_values=["a"])
 end
 
 
@@ -551,8 +570,8 @@ end
     @test environment(inc)[:Humidity] == Humidity(40u"percent")
 end
 
-@read TestAbsorbance u"percent"
-@read TestFluorescence u"percent"
+const TestAbsorbance = add_read_kind!(:TestAbsorbance; unit=u"percent")
+const TestFluorescence = add_read_kind!(:TestFluorescence; unit=u"percent")
 
 @testset "Capability gate: move_into!/transfer!/set_attribute!/record_read!" begin
     capable=CHESSCore.build_location(CapableInstrumentKind,"Capable")
@@ -613,8 +632,8 @@ end
     @test reads(loc,:TestFluorescence) == [r3]
 end
 
-@read TestColorimetric nothing Set(["Positive","Negative"])
-@read TestObservation
+const TestColorimetric = add_read_kind!(:TestColorimetric; allowed_values=["Positive","Negative"])
+const TestObservation = add_read_kind!(:TestObservation)
 
 @testset "Read/ReadKind: qualitative values (constrained and free-text)" begin
     @test is_qualitative(TestColorimetric)

@@ -16,8 +16,8 @@ const iron_nitrate = add_reagent!("iron_nitrate"; phase = :solid, display_name =
 const hint_only = CHESSCore.Solid("hint only",missing,missing) # a constant without a registry entry
 const lb = add_reagent!("lb"; phase = :solid, display_name = "LB Broth")
 
-@attribute TestHumidity u"percent"
-@read TestpH nothing
+const TestHumidity = add_attribute_kind!(:TestHumidity, u"percent")
+const TestpH = add_read_kind!(:TestpH)
 const TestNa⁺ = add_species!("TestNa⁺"; display_name = "TestNa+", charge = 1, molar_mass = 22.99u"g/mol")
 const TestCa²⁺ = add_species!("TestCa²⁺"; display_name = "TestCa2+", charge = 2, molar_mass = 40.08u"g/mol")
 const TestH2PO4⁻ = add_species!("TestH2PO4⁻"; display_name = "TestH2PO4-", charge = -1, molar_mass = 96.99u"g/mol")
@@ -63,11 +63,11 @@ display_name = "Examplococcus beta 01"
 taxon = "Examplococcus_beta"
 """)
 
-@attribute Temperature u"°C"
-@attribute Pressure u"atm"
-@attribute LinearShaking u"Hz"
-@attribute Oxygen u"percent"
-@attribute Humidity u"percent"
+const Temperature = add_attribute_kind!(:Temperature, u"°C")
+const Pressure = add_attribute_kind!(:Pressure, u"atm")
+const LinearShaking = add_attribute_kind!(:LinearShaking, u"Hz")
+const Oxygen = add_attribute_kind!(:Oxygen, u"percent")
+const Humidity = add_attribute_kind!(:Humidity, u"percent")
 
 
 const _est = "kind = \"estimate\"\norigin = \"core test fixture\"\n"

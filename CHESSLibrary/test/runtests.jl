@@ -66,7 +66,7 @@ end
     @test CHESSLibrary.Temperature(20u"°C") isa CHESSCore.Attribute
     @test CHESSLibrary.Absorbance(0.5u"OD") isa CHESSCore.Read
 
-    # @attribute/@read no longer export -- attr"..."/read"..." are the collision-safe lookup instead
+    # kinds are not exported -- attr"..."/read"..." are the collision-safe lookup instead
     @test !(:Temperature in names(CHESSLibrary))
     @test !(:Absorbance in names(CHESSLibrary))
     @test attr"Temperature" === CHESSLibrary.Temperature

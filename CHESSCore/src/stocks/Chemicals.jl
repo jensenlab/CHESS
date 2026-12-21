@@ -579,6 +579,9 @@ function _charge_symbol_candidates(sym::Symbol)
     return candidates
 end
 
+# The global table of kinds that `check` selects, or `nothing` for other kinds of value.
+_kind_table(check) = check === attrstr_check_bool ? attribute_kinds : check === readstr_check_bool ? read_kinds : nothing
+
 function lookup_named_value(labmods, sym::Symbol, check::Function)
     found = _registry_value(labmods,String(sym),check)
     found === nothing || return found
@@ -597,6 +600,9 @@ function lookup_named_value(labmods, sym::Symbol, check::Function)
         end
     end
     if isempty(inds)
+        # A kind defined from a script has no constant in any lab module; the kind tables hold it.
+        table = _kind_table(check)
+        table !== nothing && haskey(table,sym) && return table[sym]
         # Check whether the value exists in the global list to give an improved
         # error message.
         hintidx = findfirst(has_value, labmodules)

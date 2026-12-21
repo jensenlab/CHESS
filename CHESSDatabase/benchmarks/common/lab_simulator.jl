@@ -17,7 +17,7 @@ using CHESSCore, CHESSDatabase, CHESSLibrary, Unitful, Dates, Random
 # reconstruct_attributes!/reconstruct_contents! (see CHESSDatabase/test/build_test_database.jl's
 # comment on the same issue). Registering a standard-unit read kind here sidesteps it, exactly as
 # that test fixture does.
-@read BenchAbsorbance u"percent"
+const BenchAbsorbance = add_read_kind!(:BenchAbsorbance; unit=u"percent")
 
 const DEPOSIT_QTY = 2.0u"µL"   # bottle (tier 0) -> intermediate well (tier 1)
 const HOP_QTY = 0.5u"µL"       # intermediate well (tier 1) -> assay well (tier 2)

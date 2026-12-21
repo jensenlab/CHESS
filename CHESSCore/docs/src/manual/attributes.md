@@ -25,13 +25,13 @@ julia> move_into!(incubator, plate)
 
 ## Defining new attribute kinds
 
-A location's environment is made up of attribute kinds, registered with the [`@attribute`](@ref)
-macro. Each is a named constant plus a registry entry, recalled by name.
+A location's environment is made up of attribute kinds, defined with
+[`add_attribute_kind!`](@ref), which adds the kind to a registry so that it is recalled by name.
 CHESS already includes common kinds such as `Temperature` and `Humidity`, so this example defines a
 new one:
 
 ```jldoctest attributes
-julia> @attribute BarometricPressure u"atm"
+julia> const BarometricPressure = add_attribute_kind!(:BarometricPressure, u"atm")
 AttributeKind(BarometricPressure)
 ```
 

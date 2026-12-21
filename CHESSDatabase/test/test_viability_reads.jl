@@ -1,8 +1,8 @@
 # A read can name the strain it measures (a viability result), so a culture holding several strains keeps their
 # results apart. `latest_read` gives the latest read of a kind at a time with its age.
-@read TrypanBlueViability u"percent"
-@read LiveDeadViability u"percent"
-@read ColonyCount u"mL^-1"
+const TrypanBlueViability = add_read_kind!(:TrypanBlueViability; unit=u"percent")
+const LiveDeadViability = add_read_kind!(:LiveDeadViability; unit=u"percent")
+const ColonyCount = add_read_kind!(:ColonyCount; unit=u"mL^-1")
 
 @testset "reads that name a strain" begin
     w = generate_location(WP96,"vr culture")[1,1]

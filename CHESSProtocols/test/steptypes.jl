@@ -9,9 +9,9 @@ const stbuffer = add_reagent!("stbuffer"; phase = :solid, display_name = "step b
 const stacid = add_reagent!("stacid"; phase = :liquid, display_name = "step acid", molar_mass = 36.46u"g/mol", density = 1.20u"g/mL", pubchemid = 313)
 CHESSCore.register!(CHESSCore.Taxon("Escherichia_coli";scientific_name="Escherichia coli"))
 CHESSCore.register!(CHESSCore.StrainEntry("STEcoli";taxon="Escherichia_coli",display_name="Escherichia coli K12"))
-@attribute Temperature u"°C"
-@attribute Pressure u"atm"
-@attribute LinearShaking u"Hz"
+const Temperature = add_attribute_kind!(:Temperature, u"°C")
+const Pressure = add_attribute_kind!(:Pressure, u"atm")
+const LinearShaking = add_attribute_kind!(:LinearShaking, u"Hz")
 const STTube = protocol_grid_labware("STTube", 1, 1, "50000 µL")
 const STFlask = protocol_grid_labware("STFlask", 1, 1, "1000000 µL")
 const STPlate = protocol_grid_labware("STPlate", 4, 6, "2000 µL"; interface = true)

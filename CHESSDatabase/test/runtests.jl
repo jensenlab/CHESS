@@ -622,9 +622,9 @@ end
 
 # Units from CHESSCore.JensenLabUnits (OD, RFU, xg) are stored as strings and must parse back on
 # reconstruction -- Unitful.uparse doesn't search them unless told to.
-@read JensenUnitsOD u"OD"
-@read JensenUnitsRFU u"RFU"
-@attribute JensenUnitsCentrifugation u"xg"
+const JensenUnitsOD = add_read_kind!(:JensenUnitsOD; unit=u"OD")
+const JensenUnitsRFU = add_read_kind!(:JensenUnitsRFU; unit=u"RFU")
+const JensenUnitsCentrifugation = add_attribute_kind!(:JensenUnitsCentrifugation, u"xg")
 
 @testset "julia_time accepts whole-second Unix times" begin
     @test julia_time(1700000000) == DateTime(2023,11,14,22,13,20)
