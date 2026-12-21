@@ -1,0 +1,7 @@
+display_name = "Pseudomonas fluorescens ATCC13525"
+taxon = "Pseudomonas_fluorescens"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "13525"

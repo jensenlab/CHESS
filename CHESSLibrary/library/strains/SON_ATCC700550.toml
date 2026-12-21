@@ -1,0 +1,7 @@
+display_name = "Shewanella oneidensis ATCC700550"
+taxon = "Shewanella_oneidensis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "700550"

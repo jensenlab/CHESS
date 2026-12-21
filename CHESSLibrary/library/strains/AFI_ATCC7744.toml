@@ -1,0 +1,7 @@
+display_name = "Aliivibrio fischeri ATCC7744"
+taxon = "Aliivibrio_fischeri"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "7744"

@@ -1,0 +1,7 @@
+display_name = "Zymomonas mobilis ATCC29191"
+taxon = "Zymomonas_mobilis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "29191"

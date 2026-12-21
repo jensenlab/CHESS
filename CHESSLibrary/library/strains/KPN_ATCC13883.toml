@@ -1,0 +1,7 @@
+display_name = "Klebsiella pneumoniae ATCC13883"
+taxon = "Klebsiella_pneumoniae"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "13883"

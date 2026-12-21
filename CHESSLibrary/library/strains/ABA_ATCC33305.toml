@@ -1,0 +1,7 @@
+display_name = "Acinetobacter baylyi ATCC33305"
+taxon = "Acinetobacter_baylyi"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "33305"

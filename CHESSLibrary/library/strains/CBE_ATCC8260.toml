@@ -1,0 +1,7 @@
+display_name = "Clostridium beijerinckii ATCC8260"
+taxon = "Clostridium_beijerinckii"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "8260"

@@ -1,0 +1,15 @@
+display_name = "Streptococcus downei ATCC33748"
+taxon = "Streptococcus_downei"
+source = "DSMZ"
+
+[[alias]]
+kind = "ATCC"
+value = "33748"
+
+[[alias]]
+kind = "NCTC"
+value = "11391"
+
+[[alias]]
+kind = "DSM"
+value = "5635"

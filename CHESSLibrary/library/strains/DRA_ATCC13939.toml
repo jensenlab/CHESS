@@ -1,0 +1,7 @@
+display_name = "Deinococcus radiodurans ATCC13939"
+taxon = "Deinococcus_radiodurans"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "13939"

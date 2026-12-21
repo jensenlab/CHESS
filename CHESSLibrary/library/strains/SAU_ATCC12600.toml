@@ -1,0 +1,7 @@
+display_name = "Staphylococcus aureus ATCC12600"
+taxon = "Staphylococcus_aureus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "12600"

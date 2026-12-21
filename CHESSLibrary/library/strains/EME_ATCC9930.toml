@@ -1,0 +1,7 @@
+display_name = "Ensifer meliloti ATCC9930"
+taxon = "Ensifer_meliloti"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "9930"

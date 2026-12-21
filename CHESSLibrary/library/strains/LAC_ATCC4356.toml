@@ -1,0 +1,7 @@
+display_name = "Lactobacillus acidophilus ATCC4356"
+taxon = "Lactobacillus_acidophilus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "4356"

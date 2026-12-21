@@ -1,0 +1,11 @@
+display_name = "Streptococcus criceti ATCC19642"
+taxon = "Streptococcus_criceti"
+source = "DSMZ"
+
+[[alias]]
+kind = "ATCC"
+value = "19642"
+
+[[alias]]
+kind = "DSM"
+value = "20562"

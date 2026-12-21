@@ -1,0 +1,7 @@
+display_name = "Veillonella parvula ATCC10790"
+taxon = "Veillonella_parvula"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "10790"

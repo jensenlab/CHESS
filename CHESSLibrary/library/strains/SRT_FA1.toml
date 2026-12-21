@@ -1,0 +1,11 @@
+display_name = "Streptococcus ratti FA1"
+taxon = "Streptococcus_ratti"
+source = "DSMZ"
+
+[[alias]]
+kind = "DSM"
+value = "20564"
+
+[[alias]]
+kind = "ATCC"
+value = "19645"

@@ -1,0 +1,7 @@
+display_name = "Paracoccus denitrificans ATCC17741"
+taxon = "Paracoccus_denitrificans"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "17741"

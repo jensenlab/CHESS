@@ -1,0 +1,7 @@
+display_name = "Gluconobacter oxydans ATCC621"
+taxon = "Gluconobacter_oxydans"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "621"

@@ -1,0 +1,6 @@
+display_name = "Lactococcus lactis ATCC11454"
+taxon = "Lactococcus_lactis"
+
+[[alias]]
+kind = "ATCC"
+value = "11454"

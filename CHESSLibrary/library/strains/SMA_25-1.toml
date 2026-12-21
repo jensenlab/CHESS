@@ -1,0 +1,15 @@
+display_name = "Streptococcus macacae 25-1"
+taxon = "Streptococcus_macacae"
+source = "DSMZ"
+
+[[alias]]
+kind = "ATCC"
+value = "35911"
+
+[[alias]]
+kind = "NCTC"
+value = "11558"
+
+[[alias]]
+kind = "DSM"
+value = "20724"

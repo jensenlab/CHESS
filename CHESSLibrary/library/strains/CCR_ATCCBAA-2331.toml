@@ -1,0 +1,7 @@
+display_name = "Caulobacter crescentus ATCCBAA-2331"
+taxon = "Caulobacter_crescentus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "BAA-2331"

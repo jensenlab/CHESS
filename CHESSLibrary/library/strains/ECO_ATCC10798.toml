@@ -1,0 +1,7 @@
+display_name = "Escherichia coli ATCC10798"
+taxon = "Escherichia_coli"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "10798"

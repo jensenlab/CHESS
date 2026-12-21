@@ -1,0 +1,7 @@
+display_name = "Bacillus licheniformis ATCC14580"
+taxon = "Bacillus_licheniformis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "14580"

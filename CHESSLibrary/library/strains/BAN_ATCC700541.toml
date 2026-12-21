@@ -1,0 +1,7 @@
+display_name = "Bifidobacterium animalis ATCC700541"
+taxon = "Bifidobacterium_animalis"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "700541"

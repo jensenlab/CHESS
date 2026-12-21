@@ -1,0 +1,7 @@
+display_name = "Priestia megaterium ATCC14581"
+taxon = "Priestia_megaterium"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "14581"

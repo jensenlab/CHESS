@@ -1,0 +1,7 @@
+display_name = "Bacillus cereus ATCC14579"
+taxon = "Bacillus_cereus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "14579"

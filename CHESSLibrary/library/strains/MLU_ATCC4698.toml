@@ -1,0 +1,6 @@
+display_name = "Micrococcus luteus ATCC4698"
+taxon = "Micrococcus_luteus"
+
+[[alias]]
+kind = "ATCC"
+value = "4698"

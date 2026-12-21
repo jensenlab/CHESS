@@ -1,0 +1,7 @@
+display_name = "Clostridium sporogenes ATCC3584"
+taxon = "Clostridium_sporogenes"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "3584"

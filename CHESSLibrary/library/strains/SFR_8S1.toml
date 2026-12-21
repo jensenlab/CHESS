@@ -1,0 +1,15 @@
+display_name = "Streptococcus ferus 8S1"
+taxon = "Streptococcus_ferus"
+source = "DSMZ"
+
+[[alias]]
+kind = "NCTC"
+value = "12278"
+
+[[alias]]
+kind = "ATCC"
+value = "33477"
+
+[[alias]]
+kind = "DSM"
+value = "20646"

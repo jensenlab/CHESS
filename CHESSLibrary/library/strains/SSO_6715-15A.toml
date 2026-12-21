@@ -1,0 +1,10 @@
+display_name = "Streptococcus sobrinus 6715-15A"
+taxon = "Streptococcus_sobrinus"
+
+[[alias]]
+kind = "ATCC"
+value = "27352"
+
+[[alias]]
+kind = "NRRL"
+value = "B-14555"

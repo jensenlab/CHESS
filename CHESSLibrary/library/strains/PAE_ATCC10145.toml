@@ -1,0 +1,7 @@
+display_name = "Pseudomonas aeruginosa ATCC10145"
+taxon = "Pseudomonas_aeruginosa"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "10145"
