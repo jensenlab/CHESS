@@ -16,7 +16,9 @@ function is_registered_reagent(name::Symbol; reagent_context = CHESSCore)
     try
         _design_reagent(string(name); reagent_context = reagent_context)
         return true
-    catch
+    catch err
+        # a name with several meanings is a mistake of the design, not a column that is something else
+        err isa CHESSCore.AmbiguousEntryError && rethrow()
         return false
     end
 end
@@ -33,7 +35,8 @@ function is_registered_organism(name::Symbol)
     try
         CHESSCore.find_strain(string(name))
         return true
-    catch
+    catch err
+        err isa CHESSCore.AmbiguousEntryError && rethrow()
         return false
     end
 end

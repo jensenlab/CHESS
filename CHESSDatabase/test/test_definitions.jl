@@ -78,7 +78,7 @@ end
 
     t_before = Dates.now()
     sleep(0.1)
-    delete!(CHESSCore.registry(StrainEntry).entries,"snap_strain")
+    delete!(CHESSCore.registry(StrainEntry).entries,"snap_strain"); delete!(CHESSCore.registry(StrainEntry).definitions,"snap_strain")
     CHESSCore.register!(entry("second"))
     @test CHESSDatabase.get_component_id(Strain("snap_strain")) == id
     @test nrow(definition_history("Strain",id)) == 2
@@ -91,7 +91,7 @@ end
     @test get_strain_definition("snap_unregistered") == Dict("format" => 1,"kind" => "strain","name" => "snap_unregistered","registered" => false)
     @test nrow(definition_history("Strain",bare)) == 1
     @test CHESSDatabase.get_component(id) == Strain("snap_strain")
-    delete!(CHESSCore.registry(StrainEntry).entries,"snap_strain")
+    delete!(CHESSCore.registry(StrainEntry).entries,"snap_strain"); delete!(CHESSCore.registry(StrainEntry).definitions,"snap_strain")
 end
 
 @testset "library log" begin
@@ -162,4 +162,58 @@ end
     @test choose(["SharedD"],row(["SharedC","SharedD"]),"new") == (:new,nothing)
     @test choose(["SharedA"],row(["SharedA"]),"new") == (:update,7)
     @test choose(["SharedB"],row(["SharedA"],"new"),"new") == (:same,7)
+end
+
+# Libraries that shared a component stop agreeing after one of them is edited and the session is started again.
+@testset "diverging after a reload" begin
+    function write_library(name,formula;deps=String[],ion="Div ion")
+        dir = mktempdir()
+        project = "name = \"$name\"\nuuid = \"11111111-2222-3333-4444-$(lpad(string(abs(hash(name)) % 10^12),12,'0'))\"\nversion = \"1.0.0\"\nlibrary_schema = 1\n"
+        isempty(deps) || (project *= "[deps]\n"*join(("$d = \"11111111-2222-3333-4444-000000000000\"" for d in deps),"\n")*"\n")
+        write(joinpath(dir,"Project.toml"),project)
+        mkpath(joinpath(dir,"library","species"))
+        write(joinpath(dir,"library","species","div_ion.toml"),"display_name = \"$ion\"\ncharge = 1\nformula = \"$formula\"\n")
+        dir
+    end
+    # the registry as a new session finds it: nothing of the name, then the libraries as their files stand
+    function new_session(dirs...)
+        reg = CHESSCore.registry(CHESSCore.SpeciesEntry)
+        for key in collect(keys(reg.entries))
+            endswith(key,"div_ion") && delete!(reg.entries,key)
+        end
+        delete!(reg.definitions,"div_ion")
+        for dir in dirs
+            CHESSCore.load_library(joinpath(dir,"library"))
+        end
+    end
+    origin(id) = query_db("SELECT Origin FROM Species WHERE ID = ?",(id,))[1,1]
+    stored(id) = query_db("SELECT Name FROM Species WHERE ID = ?",(id,))[1,1]
+    sodium,potassium = Species("Div ion",1,"Na"),Species("Div ion",1,"K")
+
+    first_a,first_b = write_library("DivA","Na"),write_library("DivB","Na";deps=["DivA"])
+    new_session(first_a,first_b)
+    id = CHESSDatabase.get_species_id(sodium)
+    @test origin(id) == "DivA,DivB"
+
+    # DivB, which depends on DivA, is edited: DivA keeps the component, DivB gets one of its own
+    new_session(first_a,write_library("DivB","K";deps=["DivA"]))
+    @test CHESSDatabase.get_species_id(sodium) == id
+    id_b = CHESSDatabase.get_species_id(potassium)
+    @test id_b != id && stored(id_b) == "DivB/Div ion" && origin(id_b) == "DivB"
+    @test origin(id) == "DivA" && stored(id) == "Div ion"
+    # started again with the same files, each finds its own component
+    @test CHESSDatabase.get_species_id(potassium) == id_b
+    @test CHESSDatabase.get_species_id(sodium) == id
+    @test nrow(definition_history("Species",id)) == 1
+
+    # two libraries with no dependency between them: the first to write the component keeps it
+    other_na,other_k = Species("Div other",1,"Na"),Species("Div other",1,"K")
+    dir_c = write_library("DivC","Na";ion="Div other")
+    new_session(dir_c,write_library("DivD","Na";ion="Div other"))
+    id_c = CHESSDatabase.get_species_id(other_na)
+    @test origin(id_c) == "DivC,DivD"
+    new_session(dir_c,write_library("DivD","K";ion="Div other"))
+    @test CHESSDatabase.get_species_id(other_na) == id_c
+    id_d = CHESSDatabase.get_species_id(other_k)
+    @test id_d != id_c && origin(id_c) == "DivC" && origin(id_d) == "DivD"
 end

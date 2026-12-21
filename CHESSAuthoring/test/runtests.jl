@@ -267,3 +267,32 @@ end
         rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
     end
 end
+
+@testset "removal rule" begin
+    git(dir, args...) = run(pipeline(`git -C $dir -c user.name=Test -c user.email=test@example.org $args`; stdout=devnull))
+    problems(library) = try check(library); String[] catch e e isa AuthoringError ? e.problems : rethrow() end
+    mktempdir() do root
+        library = create_library(joinpath(root, "ReleasedLibrary"), "ReleasedLibrary")
+        species = joinpath(library, "library", "species")
+        write(joinpath(species, "rl_ion.toml"), "display_name = \"Released ion\"\ncharge = 1\nformula = \"Li\"\n")
+        # a copy of an entry of CHESSLibrary, which defines the same name
+        cp(joinpath(CHESSAuthoring.repository, "CHESSLibrary", "library", "species", "AlanineAnion.toml"), joinpath(species, "AlanineAnion.toml"))
+        git(library, "init", "-q", "-b", "main"); git(library, "add", "-A"); git(library, "commit", "-qm", "first release")
+        git(library, "tag", "ReleasedLibrary-v0.1.0")
+        @test isempty(problems(library))
+        # removing an entry of a released version is refused
+        git(library, "rm", "-q", "library/species/rl_ion.toml"); git(library, "commit", "-qm", "remove")
+        @test any(occursin("species/rl_ion was released in 0.1.0 and has been removed", p) for p in problems(library))
+        # an entry that a dependency defines may be removed
+        git(library, "rm", "-q", "library/species/AlanineAnion.toml"); git(library, "commit", "-qm", "remove the copy")
+        @test !any(occursin("AlanineAnion", p) for p in problems(library))
+        # a name removed in an earlier release is not used again; releasing the removal makes it a different problem
+        git(library, "tag", "ReleasedLibrary-v0.2.0")
+        write(joinpath(species, "rl_ion.toml"), "display_name = \"Released ion\"\ncharge = 1\nformula = \"Li\"\n")
+        @test any(occursin("species/rl_ion was removed in an earlier release and its name is used again", p) for p in problems(library))
+        # the name a dependency defines may be defined again
+        cp(joinpath(CHESSAuthoring.repository, "CHESSLibrary", "library", "species", "AlanineAnion.toml"), joinpath(species, "AlanineAnion.toml"))
+        @test !any(occursin("AlanineAnion", p) for p in problems(library))
+        rm(CHESSAuthoring.workspace(library); recursive=true, force=true)
+    end
+end

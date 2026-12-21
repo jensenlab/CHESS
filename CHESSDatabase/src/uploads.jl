@@ -166,7 +166,7 @@ end
     get_component_id(reagent::Reagent)
 
 Return the `Components.ID`/`Reagents.ComponentID` of `reagent`, uploading it first if it is new.
-Identical to [`upload_component`](@ref).
+Calls [`upload_component`](@ref), which shares a component between libraries that define the reagent alike and gives a differing definition a component of its own.
 """
 get_component_id(reagent::Reagent) = upload_component(reagent)
 
@@ -209,6 +209,7 @@ function upload_component(reagent::Reagent)
         id=query_db("SELECT Max(ID) FROM Components")[1,1]
         execute_db("INSERT INTO Reagents(ComponentID,Name,Type,MolecularWeight,Density,CID) Values(?,?,?,?,?,?)",
             (id,stored,typ,definition["molecular_weight"],definition["density"],pubchemid(reagent)))
+        _leave_origin!("Components","ID",rows,libraries)
     end
     upload_dissolution(id,reagent)
     record_definition!("Reagent",id,definition;origin=query_db("SELECT Origin FROM Components WHERE ID = ?",(id,))[1,1])
@@ -229,6 +230,17 @@ function _join_origin!(table::AbstractString,key::AbstractString,id::Integer,lib
     current = _origin_libraries(query_db("SELECT Origin FROM $table WHERE $key = ?",(id,))[1,1])
     joined = union(current,libraries)
     joined == current || execute_db("UPDATE $table SET Origin = ? WHERE $key = ?",(join(joined,","),id))
+    nothing
+end
+
+# A component of its own for `libraries` takes them out of the origin of the rows that they diverged from, so that a
+# row lists only the libraries whose definition it holds. A row left with no library keeps its origin.
+function _leave_origin!(table::AbstractString,key::AbstractString,rows,libraries)
+    for r in rows
+        remaining = setdiff(r.libraries,libraries)
+        (isempty(remaining) || remaining == r.libraries) && continue
+        execute_db("UPDATE $table SET Origin = ? WHERE $key = ?",(join(remaining,","),r.id))
+    end
     nothing
 end
 
@@ -316,6 +328,7 @@ function get_species_id(spc::Species)
             (stored,charge(spc),definition["formula"],definition["molecular_weight"],definition["pubchemid"],
              isempty(libraries) ? _origin(SpeciesEntry,display) : join(libraries,",")))
         id = query_db("SELECT Max(ID) FROM Species")[1,1]
+        _leave_origin!("Species","ID",rows,libraries)
     end
     record_definition!("Species",id,definition;origin=query_db("SELECT Origin FROM Species WHERE ID = ?",(id,))[1,1])
     return id
@@ -368,18 +381,19 @@ end
 """
     get_component_id(str::Strain)
 
-Return the `Components.ID`/`Strains.ComponentID` for `str`, uploading it first if it is new. Identical to
-[`upload_component`](@ref).
+Return the `Components.ID`/`Strains.ComponentID` for `str`, uploading it first if it is new, and storing a snapshot of
+its entry when the entry has changed since the last one (see [`upload_component`](@ref)).
 """
 function get_component_id(str::Strain)
-    id = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(str.name,))
-    nrow(id)==1 && return id[1,1]
-    # a strain that was stored under its plain name before another library defined the name differently
-    q = findfirst('/',str.name)
-    if q !== nothing
-        plain = query_db("SELECT s.ComponentID, c.Origin FROM Strains s JOIN Components c ON c.ID = s.ComponentID WHERE s.Name = ?",
-            (str.name[q+1:end],))
-        nrow(plain) == 1 && str.name[1:q-1] in _origin_libraries(plain[1,2]) && return plain[1,1]
+    exact = query_db("SELECT ComponentID FROM Strains WHERE Name = ?",(str.name,))
+    if nrow(exact) == 0
+        # a strain that was stored under its plain name before another library defined the name differently
+        q = findfirst('/',str.name)
+        if q !== nothing
+            plain = query_db("SELECT s.ComponentID, c.Origin FROM Strains s JOIN Components c ON c.ID = s.ComponentID WHERE s.Name = ?",
+                (str.name[q+1:end],))
+            nrow(plain) == 1 && str.name[1:q-1] in _origin_libraries(plain[1,2]) && return plain[1,1]
+        end
     end
     return upload_component(str)
 end

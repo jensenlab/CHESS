@@ -256,6 +256,41 @@ end
     @test ismissing(orgs2[:EAL_01])
 end
 
+@testset "names with several meanings in a design" begin
+    # two libraries that define one strain name differently, as library/name
+    function strain_library(name, display)
+        dir = mktempdir()
+        write(joinpath(dir, "Project.toml"), "name = \"$name\"\nlibrary_schema = 1\n")
+        mkpath(joinpath(dir, "library", "strains"))
+        write(joinpath(dir, "library", "strains", "AMB_01.toml"), "display_name = \"$display\"\ntaxon = \"Examplococcus_alpha\"\n")
+        CHESSCore.load_library(joinpath(dir, "library"))
+    end
+    strain_library("DesignLibA", "Ambiguous strain from A")
+    strain_library("DesignLibB", "Ambiguous strain from B")
+    @test_throws CHESSCore.AmbiguousEntryError CHESSCore.find_strain("AMB_01")
+    @test_throws CHESSCore.AmbiguousEntryError factor_destination(:AMB_01; reagent_context = test_reagent_context)
+    err = try factor_destination(:AMB_01; reagent_context = test_reagent_context); nothing catch e e end
+    @test occursin("DesignLibA/AMB_01", sprint(showerror, err)) && occursin("DesignLibB/AMB_01", sprint(showerror, err))
+    # library/name picks one
+    @test factor_destination(Symbol("DesignLibB/AMB_01"); reagent_context = test_reagent_context) == :organism
+    @test classify_columns([Symbol("DesignLibA/AMB_01"), :alanine]; reagent_context = test_reagent_context).organism == [Symbol("DesignLibA/AMB_01")]
+    stock, _ = resolve_stock(NamedTuple{(:alanine, Symbol("DesignLibA/AMB_01"))}((10.0, 0.5)), [:alanine], [Symbol("DesignLibA/AMB_01")];
+        units = Dict(:alanine => "g", Symbol("DesignLibA/AMB_01") => "OD*mL"), reagent_context = test_reagent_context)
+    @test only(keys(CHESSCore.organisms(stock))).name == "DesignLibA/AMB_01"
+    # a reagent two modules define differently
+    @eval module AmbiguousReagentsA
+        using CHESSCore, Unitful
+        @reagent amb_reagent "Amb reagent" Solid 100.0u"g/mol" missing missing
+    end
+    @eval module AmbiguousReagentsB
+        using CHESSCore, Unitful
+        @reagent amb_reagent "Amb reagent" Solid 200.0u"g/mol" missing missing
+    end
+    context = [CHESSCore, AmbiguousReagentsA, AmbiguousReagentsB]
+    @test_throws CHESSCore.AmbiguousEntryError factor_destination(:amb_reagent; reagent_context = context)
+    @test factor_destination(Symbol("AmbiguousReagentsB/amb_reagent"); reagent_context = context) == :reagent
+end
+
 @testset "resolve_conditions" begin
     row = (atmosphere_test = :aerobic, temperature_test = 37.0)
     conds = resolve_conditions(row, [:atmosphere_test, :temperature_test])
