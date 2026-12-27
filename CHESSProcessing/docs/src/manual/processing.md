@@ -11,7 +11,7 @@ DocTestSetup = :(using CHESSProcessing, CHESSExperiments, RunMaps, PlateMaps, CH
 
 ## Operations
 
-Processing is a chain of six small operations:
+Processing is a chain of six operations:
 
 | Operation | What it does |
 |:--|:--|
@@ -23,11 +23,9 @@ Processing is a chain of six small operations:
 | [`merge`](@ref) | Joins values and flags back onto the design, one row per design row. |
 
 Every operation takes the same arguments, `(experiment, run_map, plate_maps, values; ...)`, and
-returns `(experiment, values)`. `values` is a `Dict` from run-map node to number. Because the shape
-is shared, operations can be chained, reordered, or skipped freely. Each call also appends a
-[`ProcessingRecord`](@ref) to the experiment, with [`append_record`](@ref), so [`processing_log`](@ref)
-shows exactly what was done. The operations call `append_record` themselves, and callers do not need
-to.
+returns `(experiment, values)`. `values` is a `Dict` from run-map node to number. Operations can
+therefore be chained, reordered, or skipped. Each call appends a [`ProcessingRecord`](@ref) to the
+experiment with [`append_record`](@ref), and [`processing_log`](@ref) lists what was done.
 
 ## Example
 
@@ -82,9 +80,9 @@ julia> [r.operation for r in processing_log(experiment)]
  :flag
 ```
 
-`merge` puts it together, one row per design row. Each named `values` result becomes a column, and
-each `flag` call adds a column of its judgments, named after its position in the log and the
-relation it judged (`missing` where a run had no duplicates to judge):
+`merge` returns one row per design row. Each named `values` result becomes a column, and each
+`flag` call adds a column of its judgments, named after its position in the log and the relation it
+judged (`missing` where a run had no duplicates to judge):
 
 ```jldoctest processing
 julia> merge(experiment, rm, plates, :absorbance => averaged, :normalized => normalized)
@@ -100,9 +98,9 @@ julia> merge(experiment, rm, plates, :absorbance => averaged, :normalized => nor
 ## Missing data
 
 When a group is only partly present (one duplicate well failed to read, say), `aggregate` and
-`normalize` follow the `on_missing` keyword, shared through [`combine_group`](@ref): `:error` (the
-default) throws, `:skip` uses what is present, and `:propagate` returns `missing`. A group with
-nothing present is always `missing`, since that usually means nothing was scheduled.
+`normalize` follow the `on_missing` keyword of [`combine_group`](@ref): `:error` (the default)
+throws, `:skip` uses what is present, and `:propagate` returns `missing`. A group with nothing
+present is always `missing`.
 
 ## Corrections and plots
 
