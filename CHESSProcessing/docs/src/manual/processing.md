@@ -6,7 +6,7 @@ DocTestSetup = :(using CHESSProcessing, CHESSExperiments, RunMaps, PlateMaps, CH
 
 `CHESSProcessing` turns plate readings into one value per design row. It works on the pieces an
 [experimental design](@extref CHESSExperiments :doc:`manual/experiments`) produces when it is scheduled: the `Experiment`, its
-[run map](@extref RunMaps :doc:`manual/runmaps`), and its plate maps. It is a separate package that is loaded separately from
+[run map](@extref RunMaps :doc:`manual/runmaps`), and its [plate maps](@extref PlateMaps :doc:`index`). It is a separate package that is loaded separately from
 `CHESS`.
 
 ## Operations
