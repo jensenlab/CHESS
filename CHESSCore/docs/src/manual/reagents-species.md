@@ -12,8 +12,8 @@ solution: Na⁺, Cl⁻, glucose. Table salt is one reagent, and once dissolved i
 Each species carries an elemental formula such as `C6H12O6`. Atomic masses from the periodic table
 turn a formula into a molecular weight, and a reagent's formula follows from its species, so a
 stock's amount of any element can be counted. This page covers the formulas, the two types, and the
-dissolution that links them. [Composition & Solution Chemistry](composition.md) covers what CHESS
-computes from them: molar amounts, element amounts, and pH.
+dissolution that links them. [Composition & Solution Chemistry](composition.md) covers the molar
+amounts, element amounts, and pH computed from them.
 
 ## Elemental formulas
 
@@ -83,7 +83,7 @@ true
 
 The ASCII form `spc"Na+"` finds `Na⁺`.
 
-A library package keeps species as data files, so that they can be shared and reused. The file
+A library package keeps species as data files. The file
 `species/Na⁺.toml` of a library reads:
 
 ```toml
@@ -93,7 +93,7 @@ formula = "Na"
 pubchemid = 923
 ```
 
-A script needs none of this.
+A script needs no data files.
 
 A species can record the PubChem ID of its compound, as the `pubchemid` keyword of
 [`add_species!`](@ref). The ID is descriptive metadata, available from [`pubchemid`](@ref). It is not part of

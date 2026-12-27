@@ -12,8 +12,8 @@ is an abstract type, and the concrete subtype depends on the contents:
 - [`Mixture`](@ref): solids only.
 - [`Solution`](@ref): at least one liquid, and any solids.
 
-A stock that also holds organisms is a [`Culture`](@ref), which [Organisms & Cultures](organisms-cultures.md)
-describes. This page covers the chemical contents of a stock.
+A stock that also holds organisms is a [`Culture`](@ref), described in
+[Organisms & Cultures](organisms-cultures.md). This page covers the chemical contents of a stock.
 
 ```jldoctest stocks
 julia> Empty()
@@ -162,7 +162,7 @@ julia> reagent_df([saline, tenmL]; measure=quantity)
 ```
 
 [`reagent_display`](@ref) returns dictionaries from name to amount and concentration for the solids and
-liquids of a stock, which are the values that the printed table of a stock shows. A third dictionary, ignored
+liquids of a stock, the values that the printed table of a stock shows. A third dictionary, ignored
 here, holds the organisms of a culture:
 
 ```jldoctest stocks
