@@ -5,9 +5,9 @@ CurrentModule = CHESSAuthoring
 # CHESSAuthoring.jl
 
 `CHESSAuthoring` drafts additions to a CHESS library. A library is a Julia package of data files, one TOML file
-per entry, that a lab shares and reuses: reagents, species, strains, labware, instruments and the other definitions
+per entry, that a lab shares: reagents, species, strains, labware, instruments and the other definitions
 that [CHESSLibrary](@extref CHESSLibrary :doc:`index`) holds for the public library. `CHESSAuthoring` writes new
-entries and corrections from structured fields, so that nobody writes the files by hand, and it checks every
+entries and corrections from structured fields, so nobody writes the files by hand, and it checks every
 change by loading the library before anything is merged.
 
 The package holds no data and has no dependency on other CHESS packages. It loads the library it works on in a
@@ -29,12 +29,12 @@ on, and reports what that process finds. A library does not depend on `CHESSAuth
 An addition is described by a *spec*, a dictionary (or the equivalent JSON) whose `kind` selects what is written:
 `strain`, `reagent`, `product`, `correction`, `labware_entry`, `labware`, `instrument`, `configuration` or `head`.
 Every spec records who added it, and every looked-up value records its source. A value that is not known is left
-out and is not guessed.
+out.
 
 ## Skills
 
-The package is built to be driven by an assistant that talks to a bench scientist. The repository ships six
-[Claude Code](https://claude.com/claude-code) skills in `.claude/skills/` that hold the conversation, while the
+An assistant that talks to a bench scientist can drive the package. The repository ships six
+[Claude Code](https://claude.com/claude-code) skills in `.claude/skills/` that hold the conversation, and the
 package does every step that has to be right:
 
 | Skill | Spec `kind` | Use |

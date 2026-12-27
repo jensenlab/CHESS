@@ -284,8 +284,8 @@ renaming it or withdrawing it is done by the library maintainer.
 ## Checking a library
 
 [`check`](@ref) loads the library and runs the CHESSCore library check. It throws [`AuthoringError`](@ref) when the
-library does not pass, and returns warnings for the entries that lack what a new entry must record, such as an
-older strain without a source. Those entries are warnings and not failures:
+library does not pass, and returns warnings for entries that lack what a new entry must record, such as an
+older strain without a source:
 
 ```julia
 check(library)
@@ -301,7 +301,7 @@ foreach(println, collisions(library))
 ## Catalog
 
 [`catalog`](@ref) builds one HTML page that searches the library and the public libraries together. A page that holds
-a library from outside the repository is private data, so the package refuses to write it inside a git working tree:
+a library from outside the repository is private data, so the package refuses to write the page inside a git working tree:
 
 ```julia
 catalog(expanduser("~/library-catalog.html"), library)
