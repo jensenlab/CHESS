@@ -1,0 +1,9 @@
+description = "LB (ATCC 1364, no ampicillin)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "lb"
+amount = "25 g"

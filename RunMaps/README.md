@@ -5,7 +5,7 @@
 `RunMaps` records how the runs of an experiment relate to each other: which controls validate which
 sample and which wells are duplicates of the same treatment. A `RunMap` is a set of nodes joined by
 directed, labeled links. The package converts a run map to a table or to JSON. It does not decide
-which plate or well anything goes in; `PlateMaps` does that.
+which plate or well anything goes in.
 
 ## Installation
 
@@ -35,3 +35,8 @@ sort(linking_runs(rm, :pos))    # [:A, :B]
 The [manual page](https://jensenlab.github.io/CHESS/runmaps/dev/manual/runmaps/) describes runs and links
 and the table and JSON formats. The
 [API reference](https://jensenlab.github.io/CHESS/runmaps/dev/api/runmaps/) lists every function.
+
+## Works with
+
+`PlateMaps` takes a run map of what each run needs, decides which plate and well each run goes in, and returns a run
+map of what each run got.

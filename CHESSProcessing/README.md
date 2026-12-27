@@ -17,7 +17,7 @@ CHESSProcessing is a package of the [CHESS](https://github.com/jensenlab/CHESS) 
 julia --project=CHESSProcessing
 ```
 
-The example below also uses `CHESSExperiments`, `RunMaps`, `PlateMaps`, and `CHESSParsers`, which
+The example below also uses [`CHESSExperiments`](https://jensenlab.github.io/CHESS/chessexperiments/dev/), [`RunMaps`](https://jensenlab.github.io/CHESS/runmaps/dev/), [`PlateMaps`](https://jensenlab.github.io/CHESS/platemaps/dev/), and `CHESSParsers`, which
 are in the same repository.
 
 ## Example

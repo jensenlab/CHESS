@@ -1,16 +1,18 @@
 # Locations
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 ```
 
 ## How CHESS records a lab
 
-CHESS stores the primitive *operations* that change the lab (movements, environmental changes,
-transfers, and reads) as a permanent, ordered history called the *ledger*, described in
-[The Ledger](@extref CHESSDatabase :doc:`manual/ledger`). The state of the lab at any past or present time is reconstructed by
-replaying that history through a lab engine, which is `CHESSCore`. This page describes the most
+CHESS models the primitive *operations* that change the lab (movements, environmental changes,
+transfers, and reads). The state of the lab at any time is the result of applying those operations in order,
+and `CHESSCore` is the engine that applies them in memory. This page describes the most
 fundamental object in that engine, the **location**.
+
+The examples in this manual use `ExampleLab`, a small library of labware, instruments, reagents and species
+that is part of the manual's source. Its entries are copies of a few entries of a public library.
 
 ## What a location is
 
@@ -51,8 +53,7 @@ Locations come in three structural types.
 - **[`Labware`](@ref)**: a fixed set of slots, built once from its product and never
   restructured afterward. Adding or removing a slot throws `FixedMembershipError`. The labware as a
   whole can still be moved; only its internal slots are fixed. Examples are microwell plates,
-  bottles, tube racks, and the instruments with slots, such as the incubators and freezers of
-  `CHESSLibrary`.
+  bottles, tube racks, and the instruments with slots, such as incubators and freezers.
 - **[`Well`](@ref)**: a terminal leaf that never has children. A well is permanently fused to its
   labware and cannot be relocated on its own. A well is also the only place material is stored;
   see [Stocks & Chemistry](stocks.md). Labware and generic locations never hold reagents.
@@ -79,7 +80,7 @@ product is a named, immutable value shared by every location built from it:
   performs.
 
 Products are registered from data files, so a new plate model or instrument is added without code.
-CHESS already includes the common ones through `CHESSLibrary`. The [`@loc_str`](@ref) string
+A lab keeps its products in a library package. The [`@loc_str`](@ref) string
 macro recalls a product by name:
 
 ```jldoctest core_concepts
@@ -128,8 +129,7 @@ Children: 96 total, 0.0% of open slots occupied
 ```
 
 !!! note 
-    `id: N/A` means the location has not been committed to a database. See
-    [Committing & Uploading](@extref CHESSDatabase :doc:`manual/committing-uploading`).
+    `id: N/A` means the location has not been committed to a database.
 
 [Movement & Occupancy](movement.md) describes how a location is moved between parents and the
 rules that govern moves.

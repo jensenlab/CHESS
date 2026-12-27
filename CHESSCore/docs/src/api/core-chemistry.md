@@ -5,6 +5,6 @@ Molar composition, pH, and weak acid/base equilibria. See the
 manual chapters.
 
 ```@autodocs
-Modules = [CHESS.CHESSCore]
+Modules = [CHESSCore]
 Pages = ["stocks/Composition.jl", "stocks/AcidBase.jl", "stocks/ChemistryData.jl"]
 ```

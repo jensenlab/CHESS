@@ -1,0 +1,13 @@
+display_name = "PO4 3-"
+charge = -3
+formula = "PO4"
+pubchemid = 1061
+
+# phreeqc.dat gives a = 4.0; wateq4f.dat is used for consistency with the other ions
+[ion_parameters]
+a = 5.0
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

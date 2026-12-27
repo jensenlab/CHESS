@@ -1,0 +1,18 @@
+# the 37% w/w solution that is purchased: per mole of HCl, 36.458 g * 63/37 = 62.08 g of water, which is 3.446 mol.
+
+display_name = "Hydrochloric Acid"
+phase = "liquid"
+density = "1.18 g/mL"
+
+[composition]
+species = [
+  { name = "H⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 3.446 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "258148"
+product_name = "Hydrochloric Acid"
+notes = "37 % solution (liquid)"

@@ -1,7 +1,7 @@
 # Acid/Base Chemistry
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 ```
 
 !!! note
@@ -64,7 +64,7 @@ AcidBaseSystem(Species[my weak acid, my conjugate base], [5.0])
 
 A library package declares a system in the `[acid_base]` group of a reagent file, so that every script and lab member
 can reuse it. `species` lists the species from fully protonated to fully deprotonated, `pka` gives the pKa of each step, and `"@identity"` stands for the
-single species of the reagent itself. This is the group of `CHESSLibrary`'s acetic acid:
+single species of the reagent itself. This is the group of an acetic acid reagent:
 
 ```toml
 # library/reagents/acetic_acid.toml
@@ -149,8 +149,8 @@ autoionization constant of water that the solver uses.
 not need this. It matters for poorly buffered basic solutions, such as a solution of a pure
 conjugate-base salt, which atmospheric carbon dioxide shifts much more than a fixed dose would. The
 species is `water_correction_source` if given, and otherwise [`default_water_correction`](@ref),
-which a lab module registers with [`set_default_water_correction!`](@ref). `CHESSLibrary`
-registers an atmospheric carbon dioxide correction:
+which a lab module registers with [`set_default_water_correction!`](@ref). The example lab registers an
+atmospheric carbon dioxide correction:
 
 ```jldoctest acid_base
 julia> acetate = 0.01u"mol" * rgt"sodium_acetate_anhydrous" + 100u"mL" * rgt"water";
@@ -168,7 +168,7 @@ The Davies equation corrects for ionic strength with the charge of an ion alone.
 published parameters, [`set_ion_parameters!`](@ref) registers the ion-size parameter `å` in Ångströms
 and the empirical parameter `b` of the Truesdell-Jones equation. The parameters are held in
 [`ion_parameters`](@ref), keyed by the [`Species`](@ref). An ion without parameters uses the Davies equation.
-`CHESSLibrary` registers parameters for common inorganic ions:
+The example lab registers parameters for common inorganic ions:
 
 ```jldoctest acid_base
 julia> set_ion_parameters!(MyConjugateBase, 4.5, 0.1)

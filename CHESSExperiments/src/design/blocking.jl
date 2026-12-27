@@ -138,7 +138,7 @@ end
 
 Plan the plates of `experiment` from a `PlateMaps.PlacementStrategy`, keeping blocking groups on
 separate plates. Only available once `RunMaps` and `PlateMaps` are also loaded (implemented in the
-`CHESSExperimentsRunMapsExt` package extension), same as [`schedule_layout`](@ref).
+`CHESSExperimentsRunMapsExt` package extension), same as [`schedule_layout`](@ref). See [PlateMaps](@extref PlateMaps :doc:`index`).
 """
 function schedule_blocked_layout end
 

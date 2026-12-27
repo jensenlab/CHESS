@@ -7,7 +7,7 @@
 # template); this one is for a whole Location (or tree of them) with full fidelity: attributes, reads,
 # lock/active state, and (for GenericLocation) nested children. Always uncommitted
 # (via build_location) -- location_id/parent are omitted, mirroring df_to_labware's design boundary;
-# commit the result yourself (e.g. commit_location! in CHESSDatabase) if you want it tracked.
+# a package that records locations must commit the result for it to be tracked.
 
 """
     stock_to_dict(s::Stock; reagent_context=CHESSCore, org_context=CHESSCore, kwargs...) -> Dict{String,Any}

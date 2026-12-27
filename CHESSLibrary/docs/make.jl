@@ -18,6 +18,7 @@ build_site("CHESSLibrary";
     html=(; size_threshold_warn=150_000, size_threshold=400_000),
     pages=[
         "Home" => "index.md",
+        "Library Data Files" => "manual/library-data.md",
         "Library Catalog" => "api/catalog.md",
         "API Reference" => "api/library.md",
     ])

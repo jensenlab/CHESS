@@ -1,7 +1,7 @@
 # Organisms & Cultures
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 ```
 
 A [`Culture`](@ref) tracks living organisms as well as chemicals. The organism in a stock is a
@@ -14,8 +14,7 @@ name. Its taxon, lineage, genotype, markers and properties are registry entries 
 library of data files, and are looked up by name. A strain with no registered entry is still a valid
 component; nothing is known about it.
 
-The organisms in these examples, such as *Examplococcus alpha*, are made up. `CHESSLibrary` holds no
-strains, so the examples register theirs first:
+The organisms in these examples, such as *Examplococcus alpha*, are made up, so the examples register them first:
 
 ```jldoctest organisms
 julia> register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"));
@@ -186,8 +185,7 @@ Other functions read one facet of a strain: [`strain_entry`](@ref) for the whole
 ## Registering strains
 
 Registering a strain means adding a file to `library/strains/`, and likewise for taxa and
-constructs. [Registering lab constants](registering-lab-constants.md#Organism-data-files) describes
-the loading order and the checks. [`check_organism_registries`](@ref) verifies the references between
+constructs. [`check_organism_registries`](@ref) verifies the references between
 entries after a library is loaded.
 
 Entries can also be built in code and registered with `register!`. This is how the examples
@@ -282,12 +280,6 @@ Marker[]
 
 `BSU_168` has no markers although both descendants do, and `BSU_168_cat` does not carry the
 spectinomycin marker of its sibling: markers follow constructs and explicit entries, not the parent link.
-
-## Database
-
-The database stores a strain as its internal name only. See
-[Database architecture](@extref CHESSDatabase :doc:`manual/db-architecture`) for the `Strains` table. [Experiments](@extref CHESSExperiments :doc:`manual/experiments`)
-describes how organism columns of a design are matched to strains by name or alias.
 
 ## Biomass
 

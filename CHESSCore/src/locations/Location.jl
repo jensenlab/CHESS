@@ -181,7 +181,7 @@ is_locked(x::Location)=x.is_locked # locked locations cannot be moved from their
 Change the state of the `is_locked` property of a location to `false`.
 
 See also: [`is_locked`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function unlock!(x::Location;instrument::Union{Location,Nothing}=nothing)
     x.is_locked=false
@@ -192,7 +192,7 @@ end
 Change the state of the `is_locked` property of a location to `true`.
 
 See also: [`is_locked`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function lock!(x::Location;instrument::Union{Location,Nothing}=nothing)
     x.is_locked=true
@@ -204,7 +204,7 @@ end
 Flip the state of the `is_locked` property of a location.
 
 See also: [`is_locked`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function toggle_lock!(x::Location;instrument::Union{Location,Nothing}=nothing)
     x.is_locked=!is_locked(x)
@@ -229,7 +229,7 @@ end
 Set the `is_active` property of [`Location`](@ref) `x` to `true`
 
 See also: [`is_active`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function activate!(x::Location;instrument::Union{Location,Nothing}=nothing)
     x.is_active=true
@@ -240,7 +240,7 @@ end
 Set the `is_active` property of [`Location`](@ref) `x` to `false`
 
 See also: [`is_active`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function deactivate!(x::Location;instrument::Union{Location,Nothing}=nothing)
     x.is_active=false
@@ -252,7 +252,7 @@ end
 Switch the `is_active` property of [`Location`](@ref) `x` from its current state.
 
 See also: [`is_active`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function toggle_activity!(x::Location;instrument::Union{Location,Nothing}=nothing)
     x.is_active=!is_active(x)
@@ -265,9 +265,8 @@ Set the [`name`](@ref) of [`Location`](@ref) `x` to `new_name`. The new name may
 sibling: names need not be unique. Throws an `ArgumentError` for an empty (or all-whitespace) name and
 for a [`Well`](@ref), whose name is its position in its labware.
 
-Through CHESSDatabase's `upload(rename!, x, new_name)` the rename is a ledgered operation: a
-reconstruction as of an earlier sequence returns the earlier name. To preview this without mutating `x`,
-see [`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+To preview this without mutating `x`,
+see [`build_location`](@ref).
 """
 function rename!(x::Location,new_name::AbstractString;instrument::Union{Location,Nothing}=nothing)
     x isa Well && throw(ArgumentError("a well cannot be renamed: its name is its position in its labware"))

@@ -6,8 +6,7 @@ DocTestSetup = :(using RunMaps, DataFrames)
 
 `RunMaps` records how the runs of an experiment relate to each other: which controls validate which
 sample, and which wells are duplicates of the same treatment. It says nothing about where anything
-goes on a plate; [`PlateMaps`](@extref PlateMaps :doc:`index`) takes a run map of
-what each run needs, plans the plates, and returns a run map of what each run got.
+goes on a plate.
 [Experimental Designs](@extref CHESSExperiments :doc:`manual/experiments`) builds run maps from a design automatically.
 It is a separate package that is loaded separately from `CHESS`.
 
@@ -130,3 +129,8 @@ julia> sort(linked_runs(rm2, "A"))
 ```
 
 The [RunMaps API reference](../api/runmaps.md) lists every function.
+
+## Works with
+
+**PlateMaps** takes a run map of what each run needs, plans the plates, and returns a run map of what each run got.
+See [PlateMaps](@extref PlateMaps :doc:`index`).

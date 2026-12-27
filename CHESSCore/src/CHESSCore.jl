@@ -31,8 +31,8 @@ const labmodules = Vector{Module}()
     on_lab_registered(f)
 
 Call `f(lab_module)` each time [`register_lab`](@ref) has loaded a lab module's library. A package that builds
-objects from its own registries (as Pourfecto builds configurations) registers a function here from its
-`__init__`, so that libraries loaded after the package are taken up too.
+objects from its own registries registers a function here from its `__init__`, so that libraries loaded after
+the package are taken up too.
 """
 const lab_registered_hooks = Function[]
 on_lab_registered(f::Function) = (f in lab_registered_hooks || push!(lab_registered_hooks,f); nothing)

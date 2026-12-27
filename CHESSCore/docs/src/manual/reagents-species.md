@@ -1,7 +1,7 @@
 # Reagents & Species
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 ```
 
 The material in a `Well` is described on two levels. A [`Reagent`](@ref) is the physical material
@@ -84,8 +84,8 @@ true
 
 The ASCII form `spc"Na+"` finds `Na⁺`.
 
-A library package keeps species as data files, so that they can be shared and reused, and
-`CHESSLibrary` defines common ions such as Na⁺, Cl⁻, and Ca²⁺ this way. A library's `species/Na⁺.toml` reads:
+A library package keeps species as data files, so that they can be shared and reused. The file
+`species/Na⁺.toml` of a library reads:
 
 ```toml
 display_name = "Na+"
@@ -94,8 +94,7 @@ formula = "Na"
 pubchemid = 923
 ```
 
-The data files and the tools that write them are described in
-[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files). A script needs none of this.
+A script needs none of this.
 
 A species can record the PubChem ID of its compound, as the `pubchemid` keyword of
 [`add_species!`](@ref). The ID is descriptive metadata, available from [`pubchemid`](@ref). It is not part of
@@ -145,7 +144,7 @@ share three fields: `name`, `molecular_weight`, and `density`. [`DNA`](@ref) has
 liquid by volume. A liquid can also be dosed by mass or amount: either is converted to a volume with the
 liquid's density, and an unknown density is an error. A reagent has no PubChem ID of its own, because PubChem identifies compounds. The
 ID belongs to the species a reagent is made of, and [`pubchemid`](@ref) of a reagent made of one species
-returns that species' ID. CHESS already includes reagents from `CHESSLibrary`, which [`@rgt_str`](@ref)
+returns that species' ID. A library package defines reagents, which [`@rgt_str`](@ref)
 recalls by name:
 
 ```jldoctest reagents
@@ -166,7 +165,7 @@ julia> pubchemid(rgt"water")
 
 [`DNA`](@ref) is DNA held in a container: a plasmid preparation, a PCR product, genomic DNA or a pooled
 library. It is not defined in a library. A script or an import creates it where the DNA is made or received,
-and CHESSDatabase stores it. A DNA is identified by its name. Its `sequence`, `length`, `topology`
+A DNA is identified by its name. Its `sequence`, `length`, `topology`
 (`:linear` or `:circular`), `strandedness` (`:single` or `:double`), `molecular_weight` and `notes` are
 optional. Without an entered molecular weight, the weight is calculated from the sequence, topology and
 strandedness, or from the length and strandedness.
@@ -294,9 +293,7 @@ species = [
 ]
 ```
 
-[Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files) describes every key and the
-authoring tools that create, correct, and check a library's files. CHESSCore needs none of them to define or use a
-reagent.
+CHESSCore needs no data file to define or use a reagent.
 
 ## Products
 
@@ -331,9 +328,7 @@ julia> reagent_products(carbamide)[1].grade
 ```
 
 A library package lists the products of its reagents as `[[product]]` tables in the reagent file, as in
-[In a library](#In-a-library), so that every script and lab member shares one record of where a reagent is bought. A
-library can also add products to a reagent that another library defines (see
-[Products added by a library](registering-lab-constants.md#Products-added-by-a-library)).
+[In a library](#In-a-library), so that every script and lab member shares one record of where a reagent is bought.
 
 A product that is already registered for the reagent is not added twice. Products are kept with the module
 that registers them, as dissolutions are, so a lab module's products are available once it is registered.

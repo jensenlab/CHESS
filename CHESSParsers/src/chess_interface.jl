@@ -12,7 +12,7 @@ e.g. `CHESSLibrary`).
 e.g. pass a function if the instrument's well-naming convention differs from `labware`'s).
 `instrument` is forwarded to `record_read!` for capability checking.
 
-`layout`, if given, is a `CHESSExperiments.Experiment`'s `:layout` metadata DataFrame (one row per
+`layout`, if given, is an experiment's `:layout` metadata DataFrame (one row per
 well, with a `well` column and a per-well `metadata::Dict{Symbol,Any}` column). The rest of
 `lr.metadata` (everything but `"read_kind"`, which is already consumed structurally as a `ReadKind`)
 is merged into the matching row's `metadata`, namespaced under `"chessparsers."` -- otherwise this

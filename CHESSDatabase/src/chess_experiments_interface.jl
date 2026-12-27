@@ -23,7 +23,8 @@ _json_to_metadata_dict(str::AbstractString) = Dict{Symbol,Any}(Symbol(k) => v fo
 
 Persist `experiment` (design matrix, layout if scheduled, metadata) under the given `Experiments` row
 and return the new `Designs.ID`. If `CHESSExperiments.layout(experiment)` is set, one `RunAssignments`
-row is uploaded per well.
+row is uploaded per well. The `Experiment` type is described in
+[Experimental Designs](@extref CHESSExperiments :doc:`manual/experiments`).
 """
 function upload_design(experiment::CHESSExperiments.Experiment, exp_id::Integer)
     matrix_json = _rowdicts_to_json(experiment.design)
@@ -81,7 +82,8 @@ end
     get_design(design_id::Integer) -> CHESSExperiments.Experiment
 
 Reconstruct the `Experiment` persisted under `design_id`, including its `:layout` metadata (built from
-`RunAssignments`) if it was scheduled.
+`RunAssignments`) if it was scheduled. See
+[Experimental Designs](@extref CHESSExperiments :doc:`manual/experiments`).
 """
 function get_design(design_id::Integer)
     info = query_db("SELECT * FROM Designs WHERE ID = ?", (design_id,))

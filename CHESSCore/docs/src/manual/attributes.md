@@ -1,14 +1,14 @@
 # Environmental Attributes & Inheritance
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 A location has an environment (temperature, humidity, and so on) as well as a place in the
 hierarchy. The environment flows down the hierarchy the way physical containment does.
 
-The examples on this page use a room holding CHESS's example `Incubator`, which has three shelves, with
+The examples on this page use a room holding the example lab's `Incubator`, which has three shelves, with
 a plate on its first free shelf:
 
 ```jldoctest attributes
@@ -27,7 +27,7 @@ julia> move_into!(incubator, plate)
 
 A location's environment is made up of attribute kinds, defined with
 [`add_attribute_kind!`](@ref), which adds the kind to a registry so that it is recalled by name.
-CHESS already includes common kinds such as `Temperature` and `Humidity`, so this example defines a
+A lab module defines common kinds such as `Temperature` and `Humidity`, so this example defines a
 new one:
 
 ```jldoctest attributes

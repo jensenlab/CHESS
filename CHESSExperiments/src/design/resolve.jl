@@ -228,8 +228,8 @@ each placed row's `:organism`-destination values (reusing [`resolve_stock`](@ref
 resolution, without building a `Stock`) and every **non-blocking** `:condition`-destination value
 (a blocking `:condition` factor is guaranteed uniform per plate and belongs in `:plate_conditions`
 instead -- see [`schedule_blocked_layout`](@ref)). Works on any scheduled `Experiment` regardless of
-how it was scheduled, since it only reads `:layout` and `experiment.design`, never `RunMaps`/
-`PlateMaps` directly.
+how it was scheduled, since it only reads `:layout` and `experiment.design`, never a run map or
+plate map directly.
 """
 function populate_well_conditions(experiment::Experiment; reagent_context = CHESSCore)
     lay = layout(experiment)

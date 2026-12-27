@@ -7,10 +7,9 @@ CurrentModule = CHESSRendering
 `CHESSRendering` is the shared drawing layer of CHESS. It draws plates, decks and benches as SVG, in pure Julia
 with no plotting dependency. The packages that draw labware, plate maps and processed plate data share it.
 
-`CHESSRendering` is a leaf package with no dependencies on other CHESS packages and no knowledge of
-`CHESSCore.Labware`, `PlateMaps.PlateMap` or any other domain type. Each package with its own type builds a
-[`Scene`](@ref) for it, in a package extension or a source file, and every package can depend on `CHESSRendering`
-without a circular dependency.
+`CHESSRendering` is a leaf package with no dependencies on other CHESS packages and no knowledge of any domain
+type. Each package with its own type builds a [`Scene`](@ref) for it, in a package extension or a source file, and
+every package can depend on `CHESSRendering` without a circular dependency.
 
 ## Layers
 
@@ -41,3 +40,11 @@ and load the package:
 ```julia
 using CHESSRendering
 ```
+
+## Works with
+
+- **CHESSCore** draws a plate with `labware_scene` when CHESSRendering is loaded. See
+  [Wells](@extref CHESSCore :doc:`manual/wells`).
+- **PlateMaps** and **Pourfecto** build a `Scene` for a plate map and for a deck, and **CHESSProcessing** for processed
+  plate data, when CHESSRendering is loaded. See [PlateMaps](@extref PlateMaps :doc:`index`),
+  [Pourfecto](@extref Pourfecto :doc:`index`) and [CHESSProcessing](@extref CHESSProcessing :doc:`index`).

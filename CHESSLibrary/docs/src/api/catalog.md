@@ -1,6 +1,6 @@
 # Library Catalog
 
-Every entry of the public libraries, `CHESSLibrary` and `PourfectoLibrary`. The search box matches all kinds on
+Every entry of `CHESSLibrary` and of the other public libraries that the catalog tool loads. The search box matches all kinds on
 name, display name, alias, catalog number and PubChem ID. Each table has its own filter, and a column header sorts
 by that column.
 

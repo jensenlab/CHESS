@@ -10,4 +10,10 @@ CHESSLibrary is a package of the CHESS repository and is installed with it, as t
 - [Library Catalog](api/catalog.md) lists every registered entry.
 - [API Reference](api/library.md) lists the functions of the package.
 - [CHESSAuthoring](@extref CHESSAuthoring :doc:`index`) drafts additions and corrections to a library from structured fields and checks them.
-- [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`) describes how to define them.
+- [Library Data Files](manual/library-data.md) describes the data files.
+- [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`) describes how to define constants in code.
+
+## Works with
+
+- **PourfectoLibrary** holds the liquid-handler instruments, heads and configurations in the same data file format.
+  Its entries appear in the [Library Catalog](api/catalog.md). See [Pourfecto](@extref Pourfecto :doc:`index`).

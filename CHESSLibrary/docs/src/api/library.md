@@ -2,7 +2,7 @@
 
 `CHESSLibrary` is mostly data: species, reagents, organism taxa, labware, instruments, heads, and stock
 recipes, defined as data files (see
-[Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`)). The
+[Library Data Files](../manual/library-data.md)). The
 [Library Catalog](catalog.md) lists every registered entry.
 
 ## Hand-written functions

@@ -9,10 +9,10 @@ resolving rows into stocks and conditions, and control expansion and blocking. S
 Modules = [CHESSExperiments]
 ```
 
-## Scheduling (with RunMaps and PlateMaps)
+## Works with
 
-These methods are defined in the `CHESSExperimentsRunMapsExt` extension, which loads when
-`RunMaps` and `PlateMaps` are loaded alongside `CHESSExperiments`.
+These methods schedule a design onto plates. They are defined in the `CHESSExperimentsRunMapsExt` extension, which
+loads when `RunMaps` and `PlateMaps` are loaded alongside `CHESSExperiments`.
 
 ```@autodocs
 Modules = [Base.get_extension(CHESSExperiments, :CHESSExperimentsRunMapsExt)]

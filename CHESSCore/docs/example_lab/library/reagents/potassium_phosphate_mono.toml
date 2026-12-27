@@ -1,0 +1,22 @@
+display_name = "potassium phosphate monobasic"
+phase = "solid"
+density = "2.34 g/mL"
+
+[composition]
+species = [
+  { name = "K⁺", coefficient = 1 },
+  { name = "H2PO4⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "P285-500"
+product_name = "Potassium Phosphate Monobasic (Crystalline/Certified ACS), Fisher Chemical™"
+
+# Phosphoric acid family: H3PO4 ⇌ H2PO4⁻ ⇌ HPO4²⁻ ⇌ PO4³⁻ -- pKa1/pKa2/pKa3 = 2.148/7.198/12.375
+# (CRC Handbook, 25°C). Shared across all four phosphate salts -- same conjugate family regardless
+# of counter-ion (K⁺ vs Na⁺, already handled by each reagent's own Dissolution).
+
+[acid_base]
+species = ["H3PO4", "H2PO4⁻", "HPO4²⁻", "PO4³⁻"]
+pka = [2.148, 7.198, 12.375]

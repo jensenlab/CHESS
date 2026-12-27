@@ -3,9 +3,8 @@
 
 Build a [`Labware`](@ref) object graph for `product`, with a [`Well`](@ref) in each fused slot named after the
 slot, column by column, obtaining each node's `location_id` from `next_id(name,what)`, where `what` is the capacity of the well
-for a well and the product for the labware (see [`location_type_name`](@ref)). This is the shared, pure (no database calls) graph-construction logic behind both
-`generate_location` (real, DB-backed, in CHESSDatabase) and [`build_location`](@ref) (no `location_id`,
-in-memory only).
+for a well and the product for the labware (see [`location_type_name`](@ref)). This is the shared, pure (no database calls) graph-construction logic behind
+[`build_location`](@ref) (no `location_id`, in-memory only) and behind a database package's own builder.
 """
 function _build_location(product::_Product,name::String,next_id::Function;configuration=nothing)
     lw = Labware(next_id(name,product),name,product;configuration)
@@ -75,20 +74,13 @@ and records the configuration, so the instrument has the capabilities of the hea
 installs; the fixtures the configuration installs are not built. With only a name it builds a
 [`GenericLocation`](@ref).
 
-A location built this way cannot be passed to `upload`/`cache` (CHESSDatabase) until it's committed -- see
-[`UncommittedLocationError`](@ref). To commit a subtree to a database, see `commit_location!`
-(CHESSDatabase); to strip a committed location back down to an uncommitted one (e.g. to merge subtrees from
-separate databases), see `release_location` (CHESSDatabase).
+A location built this way cannot be recorded in a database until it is committed -- see
+[`UncommittedLocationError`](@ref).
 
 **Previewing hypothetical arrangements**: since nothing here is ever committed unless you choose to,
 this is already the preview mechanism for anything that doesn't exist yet -- build it, mutate it
-freely (`move_into!`, `drain!`, `lock!`, ...), inspect it, and simply never call `upload`/`cache` if
-you decide not to keep it. There's no "restore" step, because nothing was ever committed. For
-previewing a change to an already-committed location instead, see `reconstruct_location`
-(CHESSDatabase).
-
-See also: `generate_location`, `reconstruct_location`, `commit_location!`, `release_location` (all
-CHESSDatabase).
+freely (`move_into!`, `drain!`, `lock!`, ...), inspect it, and discard it if you decide not to keep it.
+There's no "restore" step, because nothing was ever committed.
 """
 function build_location(product::_Product,name::AbstractString=string(UUIDs.uuid4()))
     return _build_location(product,String(name),_next_ephemeral_id)

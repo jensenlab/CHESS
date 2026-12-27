@@ -1,7 +1,7 @@
 # Composition & Solution Chemistry
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 ```
 
 !!! note

@@ -90,8 +90,7 @@ nominally reliable for monovalent ions (a well-documented limitation of Davies s
 implementation quirk here). [`pH(::Stock)`](@ref) surfaces this via a warning (see
 [`_check_davies_reliability`](@ref)) rather than silently returning a number that may be off by a full
 pH unit or more for polyvalent systems at moderate-to-high concentration -- confirmed empirically
-against real measurements (bicarbonate/succinate-heavy stocks in CHESSLibrary's empirical
-measurement library, `CHESSLibrary/test/empirical_measurements.jl`).
+against real measurements (bicarbonate/succinate-heavy stocks measured in the lab).
 """
 function activity_coefficient(z::Integer,ionic_strength::Real)
     z==0 && return 1.0
@@ -271,7 +270,7 @@ end
 
 Holds the [`OpenSystemSpecies`](@ref) used by [`pH(::Stock)`](@ref)'s `water_correction=true` when no
 `water_correction_source` is given -- `nothing` until a lab module registers one via
-[`set_default_water_correction!`](@ref) (e.g. CHESSLibrary's atmospheric-CO2 correction). Mirrors
+[`set_default_water_correction!`](@ref) (such as an atmospheric-CO2 correction). Mirrors
 [`acid_base_systems`](@ref) in spirit, but there's exactly one relevant default here rather than a
 per-reagent registry.
 """
