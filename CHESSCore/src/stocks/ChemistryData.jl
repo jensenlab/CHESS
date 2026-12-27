@@ -255,6 +255,7 @@ function validate(e::ReagentEntry)
         "@identity" in a.species && length(c.species) > 1 && throw(ArgumentError(
             "reagent \"$(e.name)\": \"@identity\" needs a composition of one species, but it has $(length(c.species))"))
     end
+    reagent_chemistry(CHESSCore,e) # the composition must build, which checks its formula and masses
     nothing
 end
 
@@ -306,33 +307,41 @@ end
 """
     define_reagent!(m::Module, label)
 
-Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m` as
-[`@reagent`](@ref) and [`@reagent_product`](@ref) do. [`@define_chemistry`](@ref) binds it to `label` in `m`.
+Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` of the library of the lab module `m`.
+It records nothing: [`register_lab`](@ref) records the chemical properties, [`dissolution`](@ref) and
+[`ReagentProduct`](@ref)s of every reagent of the library from its registry entry. [`@define_chemistry`](@ref)
+binds the value to `label` in `m`.
 """
-define_reagent!(m::Module,label::AbstractString) = in_library(() -> _define_reagent!(m,label),string(nameof(m)))
+define_reagent!(m::Module,label::AbstractString) =
+    in_library(() -> reagent_value(m,lookup_entry(ReagentEntry,label)),string(nameof(m)))
 
-function _define_reagent!(m::Module,label::AbstractString)
-    e = lookup_entry(ReagentEntry,label)
+# Record the chemical properties, dissolution and products of the reagent entry `e` of the library of `m` in
+# the global tables, and return the reagent. Entries come back from the registry whenever a library loads, so
+# these tables need no copy kept in the lab module.
+function _record_reagent!(m::Module,e::ReagentEntry,label::AbstractString)
     mw,d = reagent_chemistry(m,e)
     r = _reagent_phases[e.phase](e.display_name,mw,e.density)
-    sym = Symbol(label)
-    _chemprops(m)[sym] = (mw,e.density)
-    _chemprops(CHESSCore)[sym] = (mw,e.density)
+    chemprops[Symbol(label)] = (mw,e.density)
     set_dissolution!(r,d)
-    _dissolutions(m)[r] = dissolutions[r]
-    for p in e.products
-        add_reagent_product!(r,p)
-        products = get!(_reagent_products(m),r,ReagentProduct[])
-        p in products || push!(products,p)
-    end
+    foreach(p -> add_reagent_product!(r,p),e.products)
     r
+end
+
+# Record every reagent of the library of the lab module `m`, as `register_lab` does after loading its data.
+function _record_library_reagents!(m::Module)
+    library = string(nameof(m))
+    for (label,libraries) in registry(ReagentEntry).definitions
+        e = get(libraries,library,nothing)
+        e === nothing && continue
+        in_library(() -> _record_reagent!(m,e,label),library)
+    end
+    nothing
 end
 
 """
     reagent_value(m::Module, entry::ReagentEntry)
 
-The [`Reagent`](@ref) that `entry` describes. Unlike [`define_reagent!`](@ref)
-it records nothing.
+The [`Reagent`](@ref) that `entry` describes. It records nothing.
 """
 function reagent_value(m::Module,e::ReagentEntry)
     mw,_ = reagent_chemistry(m,e)
@@ -415,6 +424,14 @@ function register!(entry::ReagentProductsEntry)
     definitions = get!(() -> Dict{String,ReagentProductsEntry}(),reg.definitions,entry.name)
     own = get(definitions,library,nothing)
     if own !== nothing
+        if library == "session"
+            # code adds products one call at a time; the session's definition grows
+            merged = ReagentProductsEntry(entry.name,union(own.products,entry.products))
+            definitions[library] = merged
+            reg.entries[entry.name] = ReagentProductsEntry(entry.name,union(get(reg.entries,entry.name,merged).products,entry.products))
+            on_register(entry)
+            return reg.entries[entry.name]
+        end
         content_hash(own) == content_hash(entry) || _duplicate(reg,library,file,own,library,file,entry)
         return reg.entries[entry.name]
     end
@@ -425,6 +442,128 @@ function register!(entry::ReagentProductsEntry)
     reg.entries[entry.name] = ReagentProductsEntry(entry.name,products)
     on_register(entry)
     reg.entries[entry.name]
+end
+
+# --- registering from code ----------------------------------------------------------------------------------------
+
+"""
+    add_species!(name; display_name=name, charge=0, formula, molar_mass, opaque=false, pubchemid, ion_parameters)
+
+Register a species from code and return its [`Species`](@ref). The entry is a [`SpeciesEntry`](@ref) registered to the
+`session` library by [`register!`](@ref), so it is validated as a data file is, and a second call with another
+definition of `name` throws [`DuplicateEntryError`](@ref). Give at most one of `formula` (an elemental formula
+string), `molar_mass` (a quantity in g/mol) and `opaque = true` (optionally with a `molar_mass`); with none, the
+species has no known mass. `ion_parameters = (a = 4.0, b = 0.075)` sets the Truesdell-Jones parameters.
+
+`name` is the label that `spc"name"` and [`species`](@ref) find the species by. The species is not bound to a
+constant of any module; a lab library does that with [`@define_chemistry`](@ref).
+
+```julia
+julia> add_species!("Na⁺"; display_name = "Na+", charge = 1, formula = "Na", pubchemid = 923)
+Na+
+```
+"""
+function add_species!(name::AbstractString;display_name::AbstractString=name,charge::Integer=0,formula=missing,
+        molar_mass=missing,opaque::Bool=false,pubchemid=missing,ion_parameters=missing)
+    ip = ismissing(ion_parameters) ? missing : (a = Float64(ion_parameters.a),b = Float64(ion_parameters.b))
+    e = SpeciesEntry(String(name),String(display_name),Int(charge),
+        ismissing(formula) ? missing : String(formula),molar_mass,opaque,pubchemid,ip,(;))
+    register!(e)
+    species_value(e)
+end
+
+"""
+    add_reagent!(name; phase, display_name=name, density, formula, molar_mass, opaque=false, pubchemid,
+        species, by_mass=false, store_molar_mass=true, products=[], acid_base)
+
+Register a reagent from code and return its [`Reagent`](@ref). The entry is a [`ReagentEntry`](@ref) registered to the
+`session` library by [`register!`](@ref), with the validation of a data file, and the reagent's
+[`dissolution`](@ref), chemical properties, [`ReagentProduct`](@ref)s and acid/base system are recorded as
+[`@define_chemistry`](@ref) records them.
+
+`phase` is `:solid`, `:liquid` or `:gas`. What the reagent is made of is one of `formula`, `molar_mass`,
+`opaque = true` (optionally with a `molar_mass`), or `species`, a vector of `label => coefficient` pairs naming
+registered species (a registered [`Species`](@ref) value may stand for its label, and a [`Dissolution`](@ref) of
+registered species may be given whole, as in `species = Na⁺ + Cl⁻`) (with `by_mass = true` the coefficients are mass fractions); with none, nothing is known about it.
+`pubchemid` goes with the first three and is an error with `species`. `products` is a vector of
+[`ReagentProduct`](@ref)s. `acid_base = (species = [...], pka = [...])` names the species of an
+[`AcidBaseSystem`](@ref) by label, with `"@identity"` for the reagent's own species.
+
+`name` is the label that `rgt"name"` and [`reagent`](@ref) find the reagent by. The reagent is not bound to a constant
+of any module.
+
+```julia
+julia> add_reagent!("glucose"; phase = :solid, display_name = "D-glucose", formula = "C6H12O6",
+           density = 1.2u"g/mL", pubchemid = 5793)
+D-glucose
+
+julia> add_reagent!("saline"; phase = :liquid, species = ["Na⁺" => 1, "Cl⁻" => 1])
+saline
+```
+"""
+function add_reagent!(name::AbstractString;phase::Symbol,display_name::AbstractString=name,density=missing,
+        formula=missing,molar_mass=missing,opaque::Bool=false,pubchemid=missing,species=nothing,by_mass::Bool=false,
+        store_molar_mass::Bool=true,products=ReagentProduct[],acid_base=missing)
+    haskey(_reagent_phases,phase) || throw(ArgumentError("phase must be one of $(join(keys(_reagent_phases),", ")), got :$phase"))
+    given = (!ismissing(formula),opaque,species !== nothing)
+    count(given) > 1 && throw(ArgumentError("give at most one of formula, opaque and species"))
+    !ismissing(formula) && !ismissing(molar_mass) && throw(ArgumentError("a composition with a formula takes no molar_mass"))
+    species !== nothing && !ismissing(pubchemid) && throw(ArgumentError(
+        "a composition of species takes no PubChem ID; give it to the species"))
+    !store_molar_mass && !ismissing(molar_mass) && throw(ArgumentError("a composition with a molar_mass stores it"))
+    by_mass && species === nothing && throw(ArgumentError("by_mass applies to a list of species"))
+    !store_molar_mass && species === nothing && throw(ArgumentError("store_molar_mass applies to a list of species"))
+    kind = !ismissing(formula) ? :formula : opaque ? :opaque : species !== nothing ? :species :
+        !ismissing(molar_mass) ? :molar_mass : :unknown
+    terms = Tuple{String,Float64}[]
+    if species !== nothing
+        pairs_ = species isa Dissolution ? collect(species.products) : collect(species)
+        isempty(pairs_) && throw(ArgumentError("a list of species needs at least one"))
+        for (label,coefficient) in pairs_
+            coefficient isa Real && !(coefficient isa Bool) || throw(ArgumentError("the coefficient of $label must be a number"))
+            push!(terms,(label isa Species ? _species_label(label) : String(label),Float64(coefficient)))
+        end
+    end
+    composition = ReagentComposition(kind,ismissing(formula) ? missing : String(formula),molar_mass,pubchemid,terms,by_mass,store_molar_mass)
+    ab = ismissing(acid_base) ? missing : AcidBaseSpec(String.(collect(acid_base.species)),Float64.(collect(acid_base.pka)))
+    e = ReagentEntry(String(name),String(display_name),phase,density,composition,ReagentProduct[products...],ab)
+    registered = register!(e)
+    in_library(String("session")) do
+        _record_session_reagent!(registered,name)
+    end
+end
+
+# The label under which a registered species entry describes `spc`.
+function _species_label(spc::Species)
+    labels = sort!([e.name for e in entries(SpeciesEntry) if species_value(e) == spc])
+    isempty(labels) && throw(ArgumentError("the species $(name(spc)) is not registered; register it with add_species! first"))
+    first(labels)
+end
+
+function _record_session_reagent!(e::ReagentEntry,label::AbstractString)
+    r = _record_reagent!(CHESSCore,e,label)
+    if !ismissing(e.acid_base)
+        species = Species[_acid_base_species(CHESSCore,l,r) for l in e.acid_base.species]
+        set_acid_base_system!(r,AcidBaseSystem(species,e.acid_base.pka))
+    end
+    r
+end
+
+"""
+    add_product!(reagent, supplier; catalog_number, product_name, manufacturer_number, grade, notes)
+
+Register a [`ReagentProduct`](@ref), a source the registered reagent `reagent` (a name) can be bought as, and return it.
+The reagent must be registered. The product adds to those the reagent already has, so a reagent takes any number
+of calls. Registering a product the reagent already has changes nothing.
+
+```julia
+julia> add_product!("urea", "Sigma-Aldrich"; catalog_number = "U5128", product_name = "Urea ACS reagent")
+```
+"""
+function add_product!(reagent::AbstractString,supplier::AbstractString;kwargs...)
+    p = ReagentProduct(supplier;kwargs...)
+    register!(ReagentProductsEntry(String(reagent),[p]))
+    p
 end
 
 # --- documentation ------------------------------------------------------------------------------------------------

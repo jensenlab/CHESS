@@ -3,9 +3,9 @@ using Test, CHESSExperiments, PlateMaps, RunMaps, DataFrames, Random, CHESSCore,
 #### minimal test lab for factor-parsing tests (mirrors CHESSCore/test/core_fixtures.jl's TestChemOrg)
 module TestFactorLab
 using CHESSCore, Unitful
-@reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@reagent dmso "DMSO" Liquid 78.13u"g/mol" 1.1u"g/mL" 679
-@reagent alanine "alanine" Solid 89.09u"g/mol" missing 5950
+const water = add_reagent!("water"; phase = :liquid, molar_mass = 18.015u"g/mol", density = 1.00u"g/mL", pubchemid = 962)
+const dmso = add_reagent!("dmso"; phase = :liquid, display_name = "DMSO", molar_mass = 78.13u"g/mol", density = 1.1u"g/mL", pubchemid = 679)
+const alanine = add_reagent!("alanine"; phase = :solid, molar_mass = 89.09u"g/mol", pubchemid = 5950)
 end
 CHESSCore.register_lab(TestFactorLab)
 const test_reagent_context = [CHESSCore, TestFactorLab]
@@ -277,14 +277,14 @@ end
     stock, _ = resolve_stock(NamedTuple{(:alanine, Symbol("DesignLibA/AMB_01"))}((10.0, 0.5)), [:alanine], [Symbol("DesignLibA/AMB_01")];
         units = Dict(:alanine => "g", Symbol("DesignLibA/AMB_01") => "OD*mL"), reagent_context = test_reagent_context)
     @test only(keys(CHESSCore.organisms(stock))).name == "DesignLibA/AMB_01"
-    # a reagent two modules define differently
+    # a reagent two modules define differently (constants without registry entries)
     @eval module AmbiguousReagentsA
         using CHESSCore, Unitful
-        @reagent amb_reagent "Amb reagent" Solid 100.0u"g/mol" missing missing
+        const global amb_reagent = CHESSCore.Solid("Amb reagent",100.0u"g/mol",missing)
     end
     @eval module AmbiguousReagentsB
         using CHESSCore, Unitful
-        @reagent amb_reagent "Amb reagent" Solid 200.0u"g/mol" missing missing
+        const global amb_reagent = CHESSCore.Solid("Amb reagent",200.0u"g/mol",missing)
     end
     context = [CHESSCore, AmbiguousReagentsA, AmbiguousReagentsB]
     @test_throws CHESSCore.AmbiguousEntryError factor_destination(:amb_reagent; reagent_context = context)

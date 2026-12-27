@@ -7,12 +7,12 @@ recipes, defined as data files (see
 
 ## Hand-written functions
 
-These functions help write and check the data files. `register_reagent!` and `register_species!` return the
+These functions help write and check the data files. `draft_reagent` and `draft_species` return the
 text of a data file, to be saved in the library. They register nothing and write no file.
 
 ```@docs
-register_reagent!
-register_species!
+draft_reagent
+draft_species
 get_mw_density
 get_molecular_formula
 audit_pubchem

@@ -66,7 +66,7 @@ end
     @test CHESSLibrary.Temperature(20u"°C") isa CHESSCore.Attribute
     @test CHESSLibrary.Absorbance(0.5u"OD") isa CHESSCore.Read
 
-    # @attribute/@read no longer export -- attr"..."/read"..." are the collision-safe lookup instead
+    # kinds are not exported -- attr"..."/read"..." are the collision-safe lookup instead
     @test !(:Temperature in names(CHESSLibrary))
     @test !(:Absorbance in names(CHESSLibrary))
     @test attr"Temperature" === CHESSLibrary.Temperature
@@ -127,12 +127,12 @@ end
     @test any(r -> r.name === :Absorbance, summary.reads)
 end
 
-@testset "register_reagent! author-time tools (cache hits, no network)" begin
+@testset "draft_reagent author-time tools (cache hits, no network)" begin
     # a cached formula is used in place of the molecular weight (rows from an earlier run are cleared
     # first, so the test does not depend on the state of the local cache)
     CHESSLibrary.DBInterface.execute(CHESSLibrary._reagent_cache_db(),"DELETE FROM Reagents WHERE LabID IN ('boric_acid','unknown_broth')")
     CHESSLibrary._cache_reagent!("boric_acid","Boric Acid",CHESSCore.Solid,61.84,1.435,7628,"BH3O3")
-    line = CHESSLibrary.register_reagent!(CHESSCore.Solid,"boric_acid","Boric Acid",7628)
+    line = CHESSLibrary.draft_reagent(CHESSCore.Solid,"boric_acid","Boric Acid",7628)
     @test line == "display_name = \"Boric Acid\"\nphase = \"solid\"\ndensity = \"1.435 g/mL\"\n\n[composition]\nformula = \"BH3O3\"\npubchemid = 7628\n"
     # the text is a reagent file: it loads as an entry with that composition
     dir = mktempdir()
@@ -141,21 +141,21 @@ end
     @test entry.composition.formula == "BH3O3" && entry.composition.pubchemid == 7628 && entry.phase === :solid
 
     # no PubChem ID: unknown chemistry, or opaque on request
-    @test CHESSLibrary.register_reagent!(CHESSCore.Solid,"unknown_broth","Unknown Broth") ==
+    @test CHESSLibrary.draft_reagent(CHESSCore.Solid,"unknown_broth","Unknown Broth") ==
         "display_name = \"Unknown Broth\"\nphase = \"solid\"\n"
-    @test CHESSLibrary.register_reagent!(CHESSCore.Solid,"unknown_broth","Unknown Broth";opaque=true) ==
+    @test CHESSLibrary.draft_reagent(CHESSCore.Solid,"unknown_broth","Unknown Broth";opaque=true) ==
         "display_name = \"Unknown Broth\"\nphase = \"solid\"\n\n[composition]\nopaque = true\n"
 end
 
-@testset "register_species! author-time tool (cache hit, no network)" begin
+@testset "draft_species author-time tool (cache hit, no network)" begin
     CHESSLibrary.DBInterface.execute(CHESSLibrary._species_cache_db(),"DELETE FROM Species WHERE LabID = 'Na⁺'")
     CHESSLibrary._cache_species!("Na⁺","Na+",1,22.9897693,923,"Na")
-    line = CHESSLibrary.register_species!("Na⁺","Na+",1,923)
+    line = CHESSLibrary.draft_species("Na⁺","Na+",1,923)
     @test line == "display_name = \"Na+\"\ncharge = 1\nformula = \"Na\"\npubchemid = 923\n"
     # a cache written when the table was called Chemicals keeps its rows
     db = CHESSLibrary._species_cache_db()
     CHESSLibrary.DBInterface.execute(db,"ALTER TABLE Species RENAME TO Chemicals")
-    @test CHESSLibrary.register_species!("Na⁺","Na+",1,923) == line
+    @test CHESSLibrary.draft_species("Na⁺","Na+",1,923) == line
     tables = CHESSLibrary.DBInterface.execute(CHESSLibrary._species_cache_db(),"SELECT name FROM sqlite_master WHERE type='table'") |> CHESSLibrary.DataFrame
     @test "Species" in tables.name && !("Chemicals" in tables.name)
 
@@ -646,8 +646,8 @@ end
         @test !ismissing(product.catalog_number)
         @test !occursin(r"-\d+(G|KG|MG|ML|MU)$",product.catalog_number)
     end
-    # the module keeps its own copy, which register_lab merges
-    @test haskey(CHESSCore._reagent_products(L),L.urea)
+    # register_lab recorded the products of the library's reagents
+    @test !isempty(CHESSCore.reagent_products(L.urea))
 
     # a reagent with no registered product has none
     @test isempty(CHESSCore.reagent_products(L.water))

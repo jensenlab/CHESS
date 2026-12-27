@@ -11,11 +11,11 @@ connect_SQLite(file)
 #### set up a test lab
 module TestChemOrg
 using CHESSCore, Unitful
-@reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@reagent glycerol "glycerol" Liquid missing missing missing
-@reagent paba "4-aminobenzoic acid" Solid 137.14u"g/mol" 1.35u"g/mL" 978
-@reagent iron_nitrate "Iron Nitrate" Solid 179.86u"g/mol" missing  9815404
-@reagent lb "LB Broth" Solid missing missing missing
+const water = add_reagent!("water"; phase = :liquid, molar_mass = 18.015u"g/mol", density = 1.00u"g/mL", pubchemid = 962)
+const glycerol = add_reagent!("glycerol"; phase = :liquid)
+const paba = add_reagent!("paba"; phase = :solid, display_name = "4-aminobenzoic acid", molar_mass = 137.14u"g/mol", density = 1.35u"g/mL", pubchemid = 978)
+const iron_nitrate = add_reagent!("iron_nitrate"; phase = :solid, display_name = "Iron Nitrate", molar_mass = 179.86u"g/mol", pubchemid = 9815404)
+const lb = add_reagent!("lb"; phase = :solid, display_name = "LB Broth")
 
 end
 
@@ -27,11 +27,11 @@ CHESSCore.register!(StrainEntry("EBE_01";taxon="Examplococcus_beta",display_name
 
 CHESSCore.register_lab(TestChemOrg)
 
-@attribute Temperature u"°C"
-@attribute Pressure u"atm"
-@attribute LinearShaking u"Hz"
-@attribute Oxygen u"percent"
-@attribute Humidity u"percent"
+const Temperature = add_attribute_kind!(:Temperature, u"°C")
+const Pressure = add_attribute_kind!(:Pressure, u"atm")
+const LinearShaking = add_attribute_kind!(:LinearShaking, u"Hz")
+const Oxygen = add_attribute_kind!(:Oxygen, u"percent")
+const Humidity = add_attribute_kind!(:Humidity, u"percent")
 
 
 # Products are test fixtures; places with no modeled structure are plain locations.
@@ -136,7 +136,7 @@ upload(transfer!,w2,w1,5u"g")
 upload(transfer!,w1,plate1[1,1],100u"µL")
 
 
-@read Observation
+const Observation = add_read_kind!(:Observation)
 
 upload(record_read!,main_room,Observation("test_comment")) # replaces the old Tags system -- a location-scoped, qualitative, free-text observation (no instrument -- a human note)
 
@@ -183,13 +183,13 @@ enc_transfer2 = encumber( p_id , transfer!,w1,plate1[4,8],100u"µL")
 enc_move6 = encumber( p_id , move_into!,culture_room,plate1)
 CHESSDatabase.upload_encumbrance_completion(1,get_last_ledger_id())
 
-@read Absorbance u"percent" # NOTE: u"OD" would be the natural unit here, but Unitful.uparse (used by
+const Absorbance = add_read_kind!(:Absorbance; unit=u"percent") # NOTE: u"OD" would be the natural unit here, but Unitful.uparse (used by
 # reconstruct_reads!, mirroring reconstruct_attributes!'s existing pattern) can't resolve custom
 # lab-registered units like OD without an explicit unit_context -- a pre-existing gap shared with
 # reconstruct_attributes.jl/reconstruct_contents.jl, not something introduced by this feature. Using a
 # standard unit here sidesteps it rather than fixing that pre-existing, unrelated bug in this pass.
-@read Fluorescence u"percent"
-@read ColorimetricResult nothing Set(["Positive","Negative"]) # qualitative, constrained
+const Fluorescence = add_read_kind!(:Fluorescence; unit=u"percent")
+const ColorimetricResult = add_read_kind!(:ColorimetricResult; allowed_values=["Positive","Negative"]) # qualitative, constrained
 
 # A plate reader whose head performs the operations the tests attribute to an instrument and reads Absorbance.
 PlateReaderModelX = test_instrument("PlateReaderModelX","PlateReaderHeadX";operations=["move_into!","transfer!","set_attribute!","record_read!"],reads=["Absorbance"])

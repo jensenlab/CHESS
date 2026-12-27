@@ -174,7 +174,7 @@ end
         write(script,"""
             using CHESSCore, CHESSDatabase, Unitful
             path, room_id, n, tag = ARGS[1], parse(Int,ARGS[2]), parse(Int,ARGS[3]), ARGS[4]
-            @attribute Temperature u"°C"
+            const global Temperature = add_attribute_kind!(:Temperature, u"°C")
             connect_SQLite(path)
             room = reconstruct_location(room_id)
             for i in 1:n

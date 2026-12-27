@@ -37,17 +37,8 @@ objects from its own registries (as Pourfecto builds configurations) registers a
 const lab_registered_hooks = Function[]
 on_lab_registered(f::Function) = (f in lab_registered_hooks || push!(lab_registered_hooks,f); nothing)
 
-function _chemprops(m::Module)
-    #A hidden symbol which will be automatically attached to any module defining chemicals, allowing CHESSCore.register() to merge in the units from that module
-    chemprops_name = Symbol("#JLIMS_chemmprops")
-    if isdefined(m,chemprops_name)
-        getproperty(m,chemprops_name)
-    else
-        Core.eval(m,:(const $chemprops_name = Dict{Symbol,Tuple{Union{$(Unitful.MolarMass),Missing},Union{$(Unitful.Density),Missing}}}()))
-    end
-end
-
-const chemprops = _chemprops(CHESSCore)
+# Chemical properties of every reagent label, filled by `register_lab` and by `add_reagent!`.
+const chemprops = Dict{Symbol,Tuple{Union{Unitful.MolarMass,Missing},Union{Unitful.Density,Missing}}}()
 
 
 include("./exceptions.jl")
@@ -135,8 +126,8 @@ export WellCapacityError, MixingError, LockedLocationError, AlreadyLocatedInErro
 export FixedMembershipError, ChildNotFoundError, AmbiguousChildNameError, UncommittedLocationError
 export JensenLabUnits # custom units
 export Attribute, AttributeDict,set_attribute! ,attribute_unit, attribute_kind
-export AttributeKind, attribute_kinds, Unknown, UnknownValue, isunknown
-export Read, ReadKind, read_kinds, @read, @read_str, read_kind, read_unit, read_time, read_strain, reads, record_read!
+export AttributeKind, attribute_kinds, add_attribute_kind!, Unknown, UnknownValue, isunknown
+export Read, ReadKind, read_kinds, add_read_kind!, @read_str, read_kind, read_unit, read_time, read_strain, reads, record_read!
 export observe!, set_component
 export is_quantitative, is_qualitative
 export @loc_str, product, lookup_product
@@ -144,16 +135,17 @@ export StockComponent # common dispatch/gathering ancestor for Reagent and Strai
 export Reagent,Solid,Liquid,Gas # physical-form types
 export AbstractSolid,DNA,dna_sequence,dna_length,topology,strandedness
 export Species,H⁺,OH⁻ # chemical-identity types
-export ReagentProduct, reagent_products, add_reagent_product!, @reagent_product # where a reagent is obtained
+export ReagentProduct, reagent_products, add_reagent_product! # where a reagent is obtained
 export charge, Dissolution, dissolution, set_dissolution!, dissolutions, by_mass
 export Strain, StrainEntry, Taxon, Construct, Marker, Property, Alias, marker_kinds # organism types
-export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipes # Stock types
+export Stock,Empty, Mixture, Solution, Culture, add_stock!, @stock_str, stock_recipes # Stock types
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types
+export add_species!, add_reagent!, add_product!
 export @define_chemistry, SpeciesEntry, ReagentEntry, ReagentProductsEntry, register_acid_base_systems! # data-file species and reagents
 export RecipeEntry, RecipeIngredient, FinalVolume, TemplateStep, recipe_stock, recipe_amounts, recipe_problems, recipe_volume # data-file recipes
-export @species, @reagent, @attribute, @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
+export @spc_str, @rgt_str, @org_str, @attr_str # macros for constants
 export is_committed, build_location, location_type_name, location_from_type_name, plate_namer, slot, placement, slots, configuration
 # chemicals/reagents
 export molecular_weight, density, pubchemid , speciesparse, reagentparse, symbol

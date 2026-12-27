@@ -178,13 +178,12 @@ julia> solids["Sodium Chloride"]["Amount"]
 
 ## Named stocks
 
-[`@stock`](@ref) registers a named stock, like [`@reagent`](@ref)
-and [`@species`](@ref). [`@stock_str`](@ref) recalls it. Of the stocks written
-in Julia code, only those registered this way can be recalled, so an intermediate stock, such as a concentrated solution
-combined into a larger stock, is never recalled by accident:
+[`add_stock!`](@ref) registers a named stock. [`@stock_str`](@ref) recalls it. A lab module needs no call: every
+`Stock` constant that a registered lab module binds is registered under the name of the constant, so
+a lab module should bind a stock to a name only if it is meant to be recalled:
 
 ```jldoctest stocks
-julia> @stock saline_recipe 1u"mL" * rgt"water" + 5u"g" * rgt"sodium_chloride"
+julia> const saline_recipe = add_stock!(:saline_recipe, 1u"mL" * rgt"water" + 5u"g" * rgt"sodium_chloride")
 1.00 mL Solution (2 reagent(s))
  Solids           Name             Amount  Concentration
 ─────────────────────────────────────────────────────────

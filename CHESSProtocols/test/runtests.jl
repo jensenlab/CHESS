@@ -5,9 +5,9 @@ include("product_fixtures.jl")
 module ProtocolTestLab
 using CHESSCore, Unitful
 import ..protocol_grid_labware, ..protocol_reader_instrument
-@reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@attribute PHumidity u"percent"
-@read PAbsorbance u"percent"
+const water = add_reagent!("water"; phase = :liquid, molar_mass = 18.015u"g/mol", density = 1.00u"g/mL", pubchemid = 962)
+const PHumidity = add_attribute_kind!(:PHumidity, u"percent")
+const PAbsorbance = add_read_kind!(:PAbsorbance; unit=u"percent")
 const PPlate96 = protocol_grid_labware("PPlate96", 8, 12, "2000 µL"; interface = true)
 const PReader = protocol_reader_instrument("PReader", "PReaderHead"; operations = ["record_read!", "transfer!"], reads = ["PAbsorbance"])
 end

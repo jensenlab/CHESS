@@ -134,6 +134,8 @@ end
     @test e.acid_base.species == ["@identity","FxBase"] && e.acid_base.pka == [4.76]
     r = define_reagent!(FxChem,"fx_acid")
     Core.eval(FxChem,:(const fx_acid = $r))
+    @test isempty(reagent_products(r)) # building the value records nothing
+    CHESSCore.in_library(() -> CHESSCore._record_reagent!(FxChem,e,"fx_acid"),"FxChem")
     @test reagent_products(r) == e.products
     @test dissolution(r) == Dissolution(Dict(FxChem.FxAcid => 1.0))
     register_acid_base_systems!(FxChem)
@@ -143,6 +145,7 @@ end
     # a sibling that shares the system through the identity of another reagent
     fx_reagent("fx_acid_salt","display_name = \"Fx Acid Salt\"\nphase = \"solid\"\n\n[composition]\nspecies = [{ name = \"FxBase\", coefficient = 1 }, { name = \"FxNa⁺\", coefficient = 1 }]\n\n[acid_base]\nspecies = [\"@identity:fx_acid\", \"FxBase\"]\npka = [4.76]\n")
     s = define_reagent!(FxChem,"fx_acid_salt")
+    CHESSCore.in_library(() -> CHESSCore._record_reagent!(FxChem,lookup_entry(ReagentEntry,"fx_acid_salt"),"fx_acid_salt"),"FxChem")
     Core.eval(FxChem,:(const fx_acid_salt = $s))
     register_acid_base_systems!(FxChem)
     @test acid_base_system(s) == acid_base_system(r)
@@ -158,4 +161,70 @@ end
     @test_throws Exception register!(fx_reagent("fx_same_a","display_name = \"Fx Same\"\nphase = \"liquid\"\n"))
 end
 
+end
+
+# A macro expands when its top-level statement is evaluated, so entries registered earlier in the same block are
+# only visible to `species`/`reagent`; these are registered before the testset.
+register!(SpeciesEntry("lk_ion","lk+",1,"Na",missing,false,missing))
+register!(fx_reagent("lk_salt","display_name = \"Lk salt\"\nphase = \"solid\"\n\n[composition]\nspecies = [{ name = \"lk_ion\", coefficient = 1 }]\n"))
+
+@testset "ChemistryLookup" begin
+    # spc"" and rgt"" resolve through the registries, so a session entry is found
+    @test spc"lk_ion" == species_value(lookup_entry(SpeciesEntry,"lk_ion"))
+    @test spc"session/lk_ion" == spc"lk_ion"
+    @test CHESSCore.species("lk_ion") == spc"lk_ion"
+    @test rgt"lk_salt" == CHESSCore.reagent("lk_salt")
+    @test rgt"lk_salt" isa Solid
+    # inside one block, an entry registered in the block is found by the runtime forms only
+    @test (register!(SpeciesEntry("lk_inner","lk2+",1,"K",missing,false,missing)); CHESSCore.species("lk_inner").charge == 1)
+    # a data-file entry bound in a lab module gives that module's constant, by short name or library/name
+    @test spc"H⁺" === H⁺
+    @test spc"CHESSCore/H⁺" === H⁺
+    @test spc"H+" === H⁺
+    # session entries are visible to every context
+    @test speciesparse("lk_ion";species_context=[CHESSCore]) == spc"lk_ion"
+    # a name that is not registered anywhere is still an error that suggests close names
+    @test_throws ArgumentError CHESSCore.reagent("lk_nonexistent")
+    @test_throws CHESSCore.UnknownEntryError CHESSCore.reagent("nolib/water")
+    # lab module constants defined without an entry are found as well
+    @test rgt"water" == TestChemOrg.water
+    @test CHESSCore.reagent("water") == TestChemOrg.water
+end
+
+@testset "Registering from code" begin
+    na = add_species!("fn_Na⁺";display_name = "fnNa+",charge = 1,formula = "Na",pubchemid = 923)
+    cl = add_species!("fn_Cl⁻";display_name = "fnCl-",charge = -1,formula = "Cl")
+    @test na isa Species && charge(na) == 1 && pubchemid(na) == 923
+    @test CHESSCore.species("fn_Na⁺") == na
+    @test add_species!("fn_Na⁺";display_name = "fnNa+",charge = 1,formula = "Na",pubchemid = 923) == na # same definition
+    @test_throws CHESSCore.DuplicateEntryError add_species!("fn_Na⁺";display_name = "fnNa+",charge = 1,formula = "K")
+    @test_throws ArgumentError add_species!("fn_bad";formula = "Na",molar_mass = 22.99u"g/mol") # validated like a file
+    @test_throws ArgumentError add_species!("fn_bad2";formula = "Notanelement99")
+
+    salt = add_reagent!("fn_salt";phase = :solid,display_name = "fn salt",density = 2.16u"g/mL",species = ["fn_Na⁺" => 1,"fn_Cl⁻" => 1])
+    @test salt isa Solid && salt == CHESSCore.reagent("fn_salt")
+    @test dissolution(salt).products == Dict(na => 1.0,cl => 1.0)
+    @test isapprox(ustrip(u"g/mol",molecular_weight(salt)),22.99+35.45;atol = 0.05)
+    @test CHESSCore.chemprops[:fn_salt][2] == 2.16u"g/mL"
+    glucose = add_reagent!("fn_glucose";phase = :solid,display_name = "fn D-glucose",formula = "C6H12O6",pubchemid = 5793)
+    @test pubchemid(glucose) == 5793
+    @test dissolution(glucose).products |> length == 1
+    @test_throws ArgumentError add_reagent!("fn_r1";phase = :powder)
+    @test_throws ArgumentError add_reagent!("fn_r2";phase = :solid,formula = "H2O",species = ["fn_Na⁺" => 1])
+    @test_throws ArgumentError add_reagent!("fn_r3";phase = :solid,species = ["fn_Na⁺" => 1],pubchemid = 1)
+    @test_throws ArgumentError add_reagent!("fn_r4";phase = :solid,species = ["no_such_species" => 1])
+    @test_throws ArgumentError add_reagent!("fn_r5";phase = :solid,species = ["fn_Na⁺" => 1]) # charged: net charge is not zero
+
+    # products add up across calls, with the reagent's own list
+    p1 = add_product!("fn_glucose","Sigma-Aldrich";catalog_number = "G8270")
+    p2 = add_product!("fn_glucose","Fisher";catalog_number = "D16")
+    add_product!("fn_glucose","Fisher";catalog_number = "D16")
+    @test Set(reagent_products(glucose)) == Set([p1,p2])
+    @test_throws Exception add_product!("fn_unregistered","Sigma")
+
+    # acid/base systems
+    add_species!("fn_ac⁻";display_name = "fn acetate",charge = -1,formula = "C2H3O2")
+    ac = add_reagent!("fn_acetic";phase = :liquid,display_name = "fn acetic acid",formula = "C2H4O2",
+        acid_base = (species = ["@identity","fn_ac⁻"],pka = [4.76]))
+    @test acid_base_system(ac) !== nothing
 end

@@ -67,7 +67,7 @@ record a free-text note:
 julia> upload(record_read!, well, read"Fluorescence"(50u"RFU"); instrument=reader)
 2
 
-julia> @read ReaderNote
+julia> const ReaderNote = add_read_kind!(:ReaderNote)
 ReadKind(ReaderNote)
 
 julia> upload(record_read!, well, ReaderNote("condensation on lid"); instrument=reader)

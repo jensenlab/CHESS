@@ -435,69 +435,47 @@ function isapprox(a::Stock,b::Stock;kwargs...)
     return true
 end
 
-function _stockrecipes(m::Module)
-    sn = Symbol("#JLIMS_stockrecipes")
-    if isdefined(m,sn)
-        getproperty(m,sn)
-    else
-        Core.eval(m,:(const $sn = Dict{Symbol,Stock}()))
-    end
-end
+"""
+    const stock_recipes::Dict{Symbol,Stock}
+
+Registry mapping a name to a [`Stock`](@ref), filled by [`add_stock!`](@ref) and by [`register_lab`](@ref), which adds
+every `Stock` constant that a lab module binds, including the recipes of its data files. [`@stock_str`](@ref)
+recalls a stock by name.
+"""
+const stock_recipes = Dict{Symbol,Stock}()
 
 """
-    const stock_recipes
+    add_stock!(name, stock) -> Stock
 
-Registry mapping a name to a [`Stock`](@ref) recipe registered via [`@stock`](@ref). Unlike a bare
-`const` binding of a `Stock` value, only recipes registered this way are reachable via
-[`@stock_str`](@ref) -- an intermediate `Stock` (e.g. a concentrated stock solution used only as an
-ingredient in a larger recipe) never accidentally becomes discoverable.
-"""
-const stock_recipes = _stockrecipes(CHESSCore)
+Register `stock` under `name` in [`stock_recipes`](@ref), so that `stock"name"` recalls it, and return it. A script
+binds the result to a name of its own:
 
-function stockrecipe_expr(m::Module,n,st)
-    if m === CHESSCore
-        :($(_stockrecipes(CHESSCore))[$n] = $st)
-    else
-        quote
-            $(_stockrecipes(m))[$n] = $st
-            $(_stockrecipes(CHESSCore))[$n] = $st
-        end
-    end
-end
-
-"""
-    @stock name expr
-
-Register `expr` (a [`Stock`](@ref)-producing expression) under `name`, both as a `const` binding
-and in the [`stock_recipes`](@ref) registry. This is what makes
-a recipe reachable via [`@stock_str`](@ref); a plain `const` binding of a `Stock` is not.
-
-Example:
 ```julia-repl
-julia> @stock saline_recipe 1u"mL" * water + 5u"g" * NaCl
-saline_recipe
+julia> const saline_recipe = add_stock!(:saline_recipe, 1u"mL" * water + 5u"g" * NaCl);
 
 julia> stock"saline_recipe"
 ```
+
+Registering a name again with the same stock returns the stock already registered. Another stock under the name
+throws `DuplicateEntryError`. A lab module needs no call: [`register_lab`](@ref) registers every `Stock` constant of
+the module under the name of the constant.
 """
-macro stock(name,expr)
+function add_stock!(name::Union{Symbol,AbstractString},stock::Stock)
     n = Symbol(name)
-    ln = Meta.quot(n)
-    esc(quote
-        const $n = $expr
-        CHESSCore._check_redefinition(:stock_recipes,CHESSCore.stock_recipes,CHESSCore._stockrecipes,$ln,$n,$(__module__))
-        $(stockrecipe_expr(__module__,ln,n))
-        $n
-    end)
+    old = get(stock_recipes,n,nothing)
+    if old !== nothing
+        _same_definition(old,stock) || throw(DuplicateEntryError(:stock_recipes,string(n),"","",
+            _definers(_stock_constants,n,Main),"the session"))
+        return old
+    end
+    stock_recipes[n] = stock
 end
 
 """
     @stock_str(kind)
 
-String macro to recall a `Stock` recipe registered with [`@stock`](@ref), by name -- mirrors
-[`@loc_str`](@ref)/[`@attr_str`](@ref)/[`@rgt_str`](@ref)/[`@spc_str`](@ref)/[`@org_str`](@ref), but
-looks up [`stock_recipes`](@ref) directly rather than scanning for any correctly-typed `const`
-binding: only recipes registered via [`@stock`](@ref) are reachable this way.
+String macro to recall a [`Stock`](@ref) registered with [`add_stock!`](@ref) or bound as a constant in a registered
+lab module, by name. It looks up [`stock_recipes`](@ref) when the code runs.
 
 Example:
 ```julia-repl

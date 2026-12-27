@@ -17,7 +17,7 @@ include("./reads/reads.jl")
 CHESSCore.@define_chemistry "../library"
 include("./chemicals/lab_parameters.jl")
 
-export get_mw_density, get_molecular_formula, register_reagent!, register_species!, fetch_pubchem_records, audit_pubchem
+export get_mw_density, get_molecular_formula, draft_reagent, draft_species, fetch_pubchem_records, audit_pubchem
 
 function __init__()
     CHESSCore.register_lab(CHESSLibrary)

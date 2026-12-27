@@ -68,18 +68,21 @@ atoms. The description is one of three kinds:
 - the marker `opaque`, for a species whose atoms are intentionally not described (see
   [Opaque reagents](#Opaque-reagents)).
 
-[`@species`](@ref) registers a species from a label, a name, a charge, and a formula. With CHESSCore alone, this is
-how a species is defined:
+[`add_species!`](@ref) registers a species under a label, with a display name, a charge, and a formula, and returns
+it. The label is the name that [`@spc_str`](@ref) and [`species`](@ref) recall it by:
 
 ```jldoctest reagents
-julia> @species Li⁺ "Li+" 1 "Li"
-Li⁺
+julia> Li⁺ = add_species!("Li⁺"; display_name = "Li+", charge = 1, formula = "Li")
+Li+
 
 julia> round(u"g/mol", molecular_weight(Li⁺); digits=3)
 6.94 g mol⁻¹
+
+julia> spc"Li+" == Li⁺
+true
 ```
 
-[`@spc_str`](@ref) recalls a registered species by name. The ASCII form `spc"Na+"` finds `Na⁺`.
+The ASCII form `spc"Na+"` finds `Na⁺`.
 
 A library package keeps species as data files, so that they can be shared and reused, and
 `CHESSLibrary` defines common ions such as Na⁺, Cl⁻, and Ca²⁺ this way. A library's `species/Na⁺.toml` reads:
@@ -94,14 +97,14 @@ pubchemid = 923
 The data files and the tools that write them are described in
 [Registering Lab Constants](registering-lab-constants.md#Reagent-and-species-data-files). A script needs none of this.
 
-A species can record the PubChem ID of its compound, as an optional last argument of
-[`@species`](@ref). The ID is descriptive metadata, available from [`pubchemid`](@ref). It is not part of
+A species can record the PubChem ID of its compound, as the `pubchemid` keyword of
+[`add_species!`](@ref). The ID is descriptive metadata, available from [`pubchemid`](@ref). It is not part of
 the species' identity, so a species is equal to one with the same name, charge, and formula whatever IDs
 they carry:
 
 ```jldoctest reagents
-julia> @species Rb⁺ "Rb+" 1 "Rb" 105153
-Rb⁺
+julia> Rb⁺ = add_species!("Rb⁺"; display_name = "Rb+", charge = 1, formula = "Rb", pubchemid = 105153)
+Rb+
 
 julia> pubchemid(Rb⁺)
 105153
@@ -223,13 +226,13 @@ a [`Strain`](@ref) carries.
 
 ## Defining a reagent
 
-[`@reagent`](@ref) registers a reagent from a label, a name, a type, a description of its chemistry, a density,
-and the PubChem ID of the species it is made of. The chemistry argument says what the reagent is made of. An
-elemental formula string registers the reagent as a single neutral species with that formula, and
-the molecular weight is derived from the formula:
+[`add_reagent!`](@ref) registers a reagent under a label, with a phase (`:solid`, `:liquid` or `:gas`), a display
+name, a description of its chemistry, a density, and the PubChem ID of the species it is made of. The chemistry
+keywords say what the reagent is made of. A `formula` registers the reagent as a single neutral species with that
+formula, and the molecular weight is derived from the formula:
 
 ```jldoctest reagents
-julia> @reagent mysugar "my sugar" Solid "C6H12O6" 1.2u"g/mL" missing
+julia> mysugar = add_reagent!("mysugar"; phase = :solid, display_name = "my sugar", formula = "C6H12O6", density = 1.2u"g/mL")
 my sugar
 
 julia> molecular_weight(mysugar)
@@ -242,14 +245,14 @@ julia> sort(collect(CHESSCore.formula(only(keys(dissolution(mysugar).products)))
  :O => 6
 ```
 
-A [`Dissolution`](@ref) in the chemistry argument registers a reagent that breaks into several
-species (see [Dissolution](#Dissolution)). A molar mass, such as `180.16u"g/mol"`, may be given in
+A [`Dissolution`](@ref) of registered species, passed as `species`, registers a reagent that breaks into several
+species (see [Dissolution](#Dissolution)). A `molar_mass`, such as `180.16u"g/mol"`, may be given in
 place of a formula for a reagent whose formula has not been registered. The reagent then keeps that
 stored molecular weight and has no formula. Any of the properties can be left unknown, so a reagent
 can be registered and used with incomplete data:
 
 ```jldoctest reagents
-julia> @reagent myreagent "my made-up reagent" Solid missing missing missing
+julia> myreagent = add_reagent!("myreagent"; phase = :solid, display_name = "my made-up reagent")
 my made-up reagent
 
 julia> molecular_weight(myreagent)
@@ -305,16 +308,18 @@ only what stays true across purchases. Price, quantity, received date, lot, and 
 purchase or a bottle and are not recorded. A stated purity is information only: the reagent is the pure
 composition, and nothing reads the grade.
 
-[`@reagent_product`](@ref) registers a product of a reagent, and [`reagent_products`](@ref) returns the
-products registered for it:
+[`add_product!`](@ref) registers a product of a registered reagent, given by its label, and [`reagent_products`](@ref)
+returns the products registered for it:
 
 ```jldoctest reagents
-julia> @reagent carbamide "carbamide" Solid "CH4N2O" 1.34u"g/mL" missing
+julia> carbamide = add_reagent!("carbamide"; phase = :solid, formula = "CH4N2O", density = 1.34u"g/mL")
 carbamide
 
-julia> @reagent_product carbamide "Sigma-Aldrich" catalog_number="U5128" product_name="Urea ACS reagent" grade="ACS reagent"
+julia> add_product!("carbamide", "Sigma-Aldrich"; catalog_number = "U5128", product_name = "Urea ACS reagent", grade = "ACS reagent")
+Sigma-Aldrich U5128
 
-julia> @reagent_product carbamide "in-house"
+julia> add_product!("carbamide", "in-house")
+in-house
 
 julia> reagent_products(carbamide)
 2-element Vector{ReagentProduct}:
@@ -344,13 +349,13 @@ unless one is given by calling `opaque` with a molar mass. That form suits a mix
 or a solution whose stated purity makes its effective molecular weight differ from the compound's:
 
 ```jldoctest reagents
-julia> @reagent mymixture "my undefined mixture" Solid opaque 1.0u"g/mL" missing
+julia> mymixture = add_reagent!("mymixture"; phase = :solid, display_name = "my undefined mixture", opaque = true, density = 1.0u"g/mL")
 my undefined mixture
 
 julia> molecular_weight(mymixture)
 missing
 
-julia> @reagent mysolution "my 88% solution" Solid opaque(102.4u"g/mol") 1.2u"g/mL" missing
+julia> mysolution = add_reagent!("mysolution"; phase = :solid, display_name = "my 88% solution", opaque = true, molar_mass = 102.4u"g/mol", density = 1.2u"g/mL")
 my 88% solution
 
 julia> molecular_weight(mysolution)
@@ -381,12 +386,12 @@ julia> salt.products[spc"Cl-"], salt.products[spc"Ca2+"]
 (2.0, 1.0)
 ```
 
-A dissolution in the chemistry argument of [`@reagent`](@ref) registers the reagent and its
+A dissolution passed as `species` to [`add_reagent!`](@ref) registers the reagent and its
 dissolution in one step. The molecular weight is derived from the species and their coefficients, so
 the two cannot disagree. A hydrate lists its water of hydration as a species:
 
 ```jldoctest reagents
-julia> @reagent LiCl "lithium chloride" Solid (Li⁺ + spc"Cl-") missing missing
+julia> LiCl = add_reagent!("LiCl"; phase = :solid, display_name = "lithium chloride", species = Li⁺ + spc"Cl-")
 lithium chloride
 
 julia> round(u"g/mol", molecular_weight(LiCl); digits=2)
@@ -399,10 +404,10 @@ Coefficients are amounts per mole of reagent and do not have to be whole numbers
 mole of the compound with half a mole of water:
 
 ```jldoctest reagents
-julia> @species Glucoside "my glucoside" 0 "C7H14O6"
-Glucoside
+julia> Glucoside = add_species!("Glucoside"; display_name = "my glucoside", formula = "C7H14O6")
+my glucoside
 
-julia> @reagent hemihydrate "my hemihydrate" Solid (Glucoside + 0.5*spc"H2O") missing missing
+julia> hemihydrate = add_reagent!("hemihydrate"; phase = :solid, display_name = "my hemihydrate", species = Glucoside + 0.5*spc"H2O")
 my hemihydrate
 
 julia> round(u"g/mol", molecular_weight(hemihydrate); digits=2)
@@ -415,10 +420,10 @@ which is the species that a molar amount of the reagent counts. An 88% w/w solut
 molar mass of the whole product per mole of acid:
 
 ```jldoctest reagents
-julia> @species MyAcid "my acid" 0 "C3H6O3"
-MyAcid
+julia> MyAcid = add_species!("MyAcid"; display_name = "my acid", formula = "C3H6O3")
+my acid
 
-julia> @reagent solution "my 88% acid" Liquid by_mass(MyAcid => 0.88, spc"H2O" => 0.12) 1.2u"g/mL" missing
+julia> solution = add_reagent!("solution"; phase = :liquid, display_name = "my 88% acid", species = [MyAcid => 0.88, spc"H2O" => 0.12], by_mass = true, density = 1.2u"g/mL")
 my 88% acid
 
 julia> round(u"g/mol", molecular_weight(solution); digits=1)
@@ -438,11 +443,11 @@ A reagent is neutral, so the charges of its products, weighted by their coeffici
 zero:
 
 ```jldoctest reagents
-julia> @reagent DemoSalt "demo salt" Solid missing missing missing;
+julia> DemoSalt = add_reagent!("DemoSalt"; phase = :solid, display_name = "demo salt");
 
-julia> @species DemoCation "DemoCation" 1 "K";
+julia> DemoCation = add_species!("DemoCation"; charge = 1, formula = "K");
 
-julia> @species DemoAnion "DemoAnion" -1 "Br";
+julia> DemoAnion = add_species!("DemoAnion"; charge = -1, formula = "Br");
 
 julia> set_dissolution!(DemoSalt, DemoCation + DemoAnion);
 

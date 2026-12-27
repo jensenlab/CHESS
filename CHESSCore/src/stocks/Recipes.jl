@@ -292,14 +292,13 @@ function _recipe_doc(e::RecipeEntry)
     """
 end
 
-# The expressions that bind each recipe of `entries` to a constant of `m`, as `@stock` does, and register its
-# stock under that name for `stock"..."`.
+# The expressions that bind each recipe of `entries` to a constant of `m`, ; `register_lab` registers each stock under
+# that name for `stock"..."`.
 function _recipe_bindings(m::Module,entries)
     body = Expr[]
     for e in entries
         sym = Symbol(e.name)
         push!(body,:(const global $sym = $CHESSCore.recipe_stock($CHESSCore.lookup_entry($CHESSCore.RecipeEntry,$(e.name)))))
-        push!(body,:($CHESSCore._stockrecipes($m)[$(QuoteNode(sym))] = $sym))
         push!(body,:(@doc $(_recipe_doc(e)) $sym))
     end
     body

@@ -295,16 +295,16 @@ end
     @test opaque_mw2 == opaque_mw_rt && molecular_weight(opaque_mw2) == 1415.6u"g/mol"
 
     # a reagent defined by a formula string, and an opaque reagent, round-trip with their dissolutions
-    @reagent DBFormulaReagent "db formula reagent" Solid "C6H12O6" 1.2u"g/mL" missing
+    const global DBFormulaReagent = add_reagent!("DBFormulaReagent"; phase = :solid, display_name = "db formula reagent", formula = "C6H12O6", density = 1.2u"g/mL")
     rid = CHESSDatabase.get_component_id(DBFormulaReagent)
     reagent2 = CHESSDatabase.get_component(rid)
     @test reagent2 == DBFormulaReagent
     @test CHESSCore.dissolution(reagent2) == CHESSCore.dissolution(DBFormulaReagent)
     @test CHESSCore.formula(only(keys(CHESSCore.dissolution(reagent2).products))) == Dict(:C=>6,:H=>12,:O=>6)
-    @reagent DBOpaqueReagent "db opaque reagent" Solid opaque 1.0u"g/mL" missing
+    const global DBOpaqueReagent = add_reagent!("DBOpaqueReagent"; phase = :solid, display_name = "db opaque reagent", opaque = true, density = 1.0u"g/mL")
     oid = CHESSDatabase.get_component_id(DBOpaqueReagent)
     @test CHESSCore.is_opaque(only(keys(CHESSCore.dissolution(CHESSDatabase.get_component(oid)).products)))
-    @reagent DBOpaqueMassReagent "db opaque mass reagent" Solid opaque(250.0u"g/mol") 1.0u"g/mL" missing
+    const global DBOpaqueMassReagent = add_reagent!("DBOpaqueMassReagent"; phase = :solid, display_name = "db opaque mass reagent", opaque = true, molar_mass = 250.0u"g/mol", density = 1.0u"g/mL")
     omid = CHESSDatabase.get_component_id(DBOpaqueMassReagent)
     omreagent = CHESSDatabase.get_component(omid)
     @test omreagent == DBOpaqueMassReagent
@@ -622,9 +622,9 @@ end
 
 # Units from CHESSCore.JensenLabUnits (OD, RFU, xg) are stored as strings and must parse back on
 # reconstruction -- Unitful.uparse doesn't search them unless told to.
-@read JensenUnitsOD u"OD"
-@read JensenUnitsRFU u"RFU"
-@attribute JensenUnitsCentrifugation u"xg"
+const JensenUnitsOD = add_read_kind!(:JensenUnitsOD; unit=u"OD")
+const JensenUnitsRFU = add_read_kind!(:JensenUnitsRFU; unit=u"RFU")
+const JensenUnitsCentrifugation = add_attribute_kind!(:JensenUnitsCentrifugation, u"xg")
 
 @testset "julia_time accepts whole-second Unix times" begin
     @test julia_time(1700000000) == DateTime(2023,11,14,22,13,20)

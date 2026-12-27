@@ -11,8 +11,8 @@ category: `reagents`, `species`, `organisms`, `locations`, `attributes`, `reads`
 already hold everything needed. `reagents`/`species` have no such registry, so like
 [`symbol`](@ref)'s own reverse lookup, they are found by scanning `names(m; all=true)` of each module
 in `context` and filtering by type. `stocks` are found the same way. This includes recipes from data
-files, stocks registered with [`@stock`](@ref) and any other `Stock` constant, unlike
-[`@stock_str`](@ref), which looks only in [`stock_recipes`](@ref).
+files, stocks registered with [`add_stock!`](@ref) and any other `Stock` constant. [`@stock_str`](@ref) looks in
+[`stock_recipes`](@ref).
 
 This is a pure data-assembly step, intended as the groundwork for documentation generation (e.g. a
 script that renders the result to Markdown/HTML) -- it does not itself produce any rendered output.

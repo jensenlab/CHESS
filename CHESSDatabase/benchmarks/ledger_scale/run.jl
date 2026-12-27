@@ -40,8 +40,8 @@ const BENCH_MODE = Symbol(get(ENV,"BENCH_MODE","local"))                 # local
 
 # The generated database records its locations as rows: rooms and incubators as "GenericLocation",
 # plates as the registered product "WP96", wells and reservoirs as "Well:<capacity in µL>".
-@attribute Temperature u"°C"
-@attribute Humidity u"percent"
+const Temperature = add_attribute_kind!(:Temperature, u"°C")
+const Humidity = add_attribute_kind!(:Humidity, u"percent")
 
 # record the SQL the package runs, to explain it afterwards
 const CAPTURE = Ref{Union{Nothing,Vector{Tuple{String,Any}}}}(nothing)

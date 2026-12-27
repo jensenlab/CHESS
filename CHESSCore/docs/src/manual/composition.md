@@ -52,10 +52,10 @@ species in its composition. The reagents here are defined with a formula and wit
 (see [Reagents & Species](reagents-species.md)):
 
 ```jldoctest composition
-julia> @reagent formulawater "water with a formula" Liquid "H2O" 1.0u"g/mL" missing
+julia> formulawater = add_reagent!("formulawater"; phase = :liquid, display_name = "water with a formula", formula = "H2O", density = 1.0u"g/mL")
 water with a formula
 
-julia> @reagent formulasalt "salt with a formula" Solid (spc"Na+" + spc"Cl-") 2.16u"g/mL" missing
+julia> formulasalt = add_reagent!("formulasalt"; phase = :solid, display_name = "salt with a formula", species = spc"Na+" + spc"Cl-", density = 2.16u"g/mL")
 salt with a formula
 
 julia> s = 18.015u"mL" * formulawater + 0.1u"mol" * formulasalt;

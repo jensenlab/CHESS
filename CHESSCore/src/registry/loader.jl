@@ -228,7 +228,7 @@ function load_registered_libraries(::Type{E}) where {E<:RegistryEntry}
     nothing
 end
 
-# Each lab module keeps the library directories it declares in its own constant, like `_chemprops`;
+# Each lab module keeps the library directories it declares in its own constant;
 # `register_lab` reads them.
 function _library_dirs(m::Module)
     name = Symbol("#JLIMS_library_dirs")
@@ -237,14 +237,6 @@ function _library_dirs(m::Module)
     else
         Core.eval(m,:(const $name = String[]))
     end
-end
-
-# `register_lab` reads the tables a lab module keeps in hidden constants and creates one that is missing, which is an
-# error while another package precompiles and loads the module as a dependency (the module is closed). A library of data
-# files only, one that defines no reagents or attributes of its own, would have none, so the macro creates them all.
-function _declare_lab_tables(m::Module)
-    _chemprops(m); _dissolutions(m); _reagent_products(m); _attributekinds(m); _readkinds(m); _stockrecipes(m)
-    nothing
 end
 
 """
@@ -280,7 +272,6 @@ macro library_data(relative_path)
     quote
         $(map(d -> :(Base.include_dependency($d)),deps)...)
         push!($(_library_dirs)($mod),$dir)
-        $(_declare_lab_tables)($mod)
         nothing
     end |> esc
 end

@@ -20,7 +20,7 @@ julia> ReagentProduct("in-house";product_name="deionized water")
 in-house
 ```
 
-Register products with [`@reagent_product`](@ref) or [`add_reagent_product!`](@ref), and read them with
+Register products with [`add_product!`](@ref) or [`add_reagent_product!`](@ref), and read them with
 [`reagent_products`](@ref).
 """
 struct ReagentProduct
@@ -74,8 +74,7 @@ const product_registry = Dict{Reagent,Vector{ReagentProduct}}()
     add_reagent_product!(reagent::Reagent,product::ReagentProduct)
 
 Register `product` as a product of `reagent`. Registering a product that is already registered for the
-reagent does nothing. Inside a lab module, use [`@reagent_product`](@ref), which also keeps the product with
-the module so that it survives precompilation.
+reagent does nothing. Registering a product of a registered reagent by name is [`add_product!`](@ref).
 """
 function add_reagent_product!(reagent::Reagent,product::ReagentProduct)
     products = get!(product_registry,reagent,ReagentProduct[])
@@ -91,52 +90,3 @@ reagent with no registered product.
 """
 reagent_products(reagent::Reagent) = copy(get(product_registry,reagent,ReagentProduct[]))
 
-# Each lab module keeps its own dictionary of the products it registers, merged into `product_registry`
-# by `register_lab`, for the same reason as `_dissolutions`: state written into CHESSCore's registry while a
-# dependent package precompiles is not saved with that package, but the module's own dictionary is.
-function _reagent_products(m::Module)
-    name = Symbol("#JLIMS_reagent_products")
-    if isdefined(m,name)
-        getproperty(m,name)
-    else
-        Core.eval(m,:(const $name = Dict{$Reagent,Vector{$ReagentProduct}}()))
-    end
-end
-
-"""
-    @reagent_product reagent supplier [option=value ...]
-
-Register a [`ReagentProduct`](@ref) of the reagent bound to `reagent`. The options are `catalog_number`,
-`product_name`, `manufacturer_number`, `grade`, and `notes`. Like [`@reagent`](@ref), it keeps the product
-with the calling module, so it survives precompilation.
-
-```julia
-julia> @reagent urea "Urea" Solid "CH4N2O" 1.34u"g/mL" 1176
-Urea
-
-julia> @reagent_product urea "Sigma-Aldrich" catalog_number="U5128" product_name="Urea ACS reagent"
-
-julia> reagent_products(urea)
-1-element Vector{ReagentProduct}:
- Sigma-Aldrich U5128
-```
-"""
-macro reagent_product(reagent,supplier,options...)
-    keywords = map(options) do option
-        (option isa Expr && option.head === :(=) && option.args[1] isa Symbol) || throw(ArgumentError(
-            "@reagent_product options are written name=value, as in catalog_number=\"U5128\""))
-        Expr(:kw,option.args[1],option.args[2])
-    end
-    keep_with_module = __module__ === CHESSCore ? nothing : quote
-        let products = get!($(_reagent_products(__module__)),rgt,$ReagentProduct[])
-            src in products || push!(products,src)
-        end
-    end
-    esc(quote
-        let rgt = $reagent, src = $CHESSCore.ReagentProduct($supplier;$(keywords...))
-            $CHESSCore.add_reagent_product!(rgt,src)
-            $keep_with_module
-            nothing
-        end
-    end)
-end

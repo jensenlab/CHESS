@@ -7,23 +7,23 @@ DocTestFilters = [r"and by [^.]*?\.? Registered" => s"and by Main. Registered"]
 
 Lab constants are defined as data files, one TOML file per entry, in the `library/` directory of a Julia
 package. `CHESSLibrary` is the public library, and its species, reagents, stock recipes, taxa, labware and
-instruments are all data files. Attributes and reads are the exception: a library registers them with
-[`@attribute`](@ref) and `@read` in its source. [`@species`](@ref), [`@reagent`](@ref),
-[`@reagent_product`](@ref) and [`@stock`](@ref) define the same kinds of constant in Julia code, for scripts
+instruments are all data files. Attributes and reads are the exception: a library defines them in its source with
+[`add_attribute_kind!`](@ref) and [`add_read_kind!`](@ref). [`add_species!`](@ref), [`add_reagent!`](@ref),
+[`add_product!`](@ref), [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) and [`add_stock!`](@ref) define the same kinds of constant in Julia code, for scripts
 and tests.
 
 | Constant | In a library | In a script or test | Recalled with |
 |---|---|---|---|
-| Species | `library/species/` | [`@species`](@ref) | `spc"..."` |
-| Reagent | `library/reagents/` | [`@reagent`](@ref) | `rgt"..."` |
-| Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`@stock`](@ref) | `stock"..."` |
+| Species | `library/species/` | [`add_species!`](@ref) | `spc"..."` |
+| Reagent | `library/reagents/` | [`add_reagent!`](@ref) | `rgt"..."` |
+| Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`add_stock!`](@ref) | `stock"..."` |
 | Organism | `library/taxa/`, `library/strains/`, `library/constructs/` | data files only | `org"..."` |
 | Labware and instruments | product files (see [Products](core-concepts.md#Products)) | data files only | `loc"..."` |
-| Attribute, read | `@attribute`, `@read` in the package source | the same macros | `attr"..."`, `read"..."` |
+| Attribute, read | [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) in the package source | the same functions | `attr"..."`, `read"..."` |
 
 DNA needs no entry in a library (see [DNA](reagents-species.md#DNA)).
 
-Definitions made with the macros exist only in the session that runs them, and CHESSCore needs nothing else to
+Definitions made in code exist only in the session that runs them, and CHESSCore needs nothing else to
 define and use a reagent, species or stock (see [Reagents & Species](reagents-species.md)). A library package exists
 for definitions that a lab shares and reuses: each lab member and script loads the same entries, a change is made
 once and kept in version control, and several libraries can be loaded together. The authoring tools of the
@@ -103,8 +103,8 @@ its definition. The library must declare the defining library as a dependency.
 ## Generating data files
 
 `CHESSLibrary` has functions that help write the data of a lab module. They are used while the module is
-being written and are not needed to use registered constants. [`register_reagent!`](@ref) and
-[`register_species!`](@ref) return the text of the data file of a constant, ready to save as
+being written and are not needed to use registered constants. [`draft_reagent`](@ref) and
+[`draft_species`](@ref) return the text of the data file of a constant, ready to save as
 `library/reagents/<label>.toml` or `library/species/<label>.toml`. Neither registers anything or writes a file.
 
 For a reagent or a species, the function looks up the elemental formula, molecular weight, and
@@ -113,14 +113,14 @@ density in a local cache. If the cache has no entry, it fetches them from PubChe
 needs a PubChem ID and a network connection. The returned file gives the formula in place of a
 molar mass, so the weight is derived from atomic masses (see [Reagents & Species](reagents-species.md)).
 A species has no density, so the fetched density is discarded. PubChem writes the charge of an ion as a
-suffix of its formula, and `register_species!` removes it after checking that it agrees with the
+suffix of its formula, and `draft_species` removes it after checking that it agrees with the
 charge given. When PubChem's formula cannot be used, because its charge disagrees or it cannot be read
 as an elemental formula, the function warns and the file keeps the stored molar mass.
 
 ```julia
 using CHESSLibrary
 
-print(register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
+print(draft_reagent(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
 # display_name = "Boric Acid"
 # phase = "solid"
 # density = "1.435 g/mL"
@@ -129,7 +129,7 @@ print(register_reagent!(CHESSCore.Solid, "boric_acid", "Boric Acid", 7628))
 # formula = "BH3O3"
 # pubchemid = 7628
 
-print(register_species!("Na⁺", "Na+", 1, 923))
+print(draft_species("Na⁺", "Na+", 1, 923))
 # display_name = "Na+"
 # charge = 1
 # formula = "Na"
@@ -141,7 +141,7 @@ weighed out when the reagent is a single compound. A hydrate or a salt that diss
 `species` composition in place of the single formula the function returns, and each species in it carries its
 own PubChem ID. A compound with no PubChem entry,
 such as a rich-media broth, is registered without a PubChem ID. The file then has no `[composition]`
-group, or `opaque = true` when `register_reagent!` is called with `opaque=true` for an undefined mixture.
+group, or `opaque = true` when `draft_reagent` is called with `opaque=true` for an undefined mixture.
 [`get_molecular_formula`](@ref) takes a PubChem ID and returns the formula as PubChem writes it, and
 [`get_mw_density`](@ref) returns the molecular weight in g/mol and the density in g/mL.
 
@@ -231,63 +231,64 @@ each entry type are described under `StrainEntry`, `Taxon` and `Construct`.
 
 ## Constants defined in code
 
-The macros define a constant in the calling module and record it in a registry so that it can be found by
-name. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
+[`add_species!`](@ref), [`add_reagent!`](@ref), [`add_product!`](@ref), [`add_attribute_kind!`](@ref),
+[`add_read_kind!`](@ref) and [`add_stock!`](@ref) are functions: they register an entry in the species, reagent,
+attribute kind, read kind or stock registry and return the value, which a script assigns to a name of its own. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
 and dimensions with `@unit` and `@dimension` and recalls them with `u"..."`. The examples below use a small lab
 module:
 
 ```jldoctest registering
 julia> module MyLab
        using CHESS
-       @attribute Turbidity u"percent"
-       @reagent ethanol "ethanol" Liquid 46.07u"g/mol" 0.789u"g/mL" 702
+       const Turbidity = add_attribute_kind!(:Turbidity, u"percent")
+       const ethanol = add_reagent!("ethanol"; phase = :liquid, molar_mass = 46.07u"g/mol", density = 0.789u"g/mL", pubchemid = 702)
        end;
 
 julia> CHESSCore.register_lab(MyLab);
 ```
 
-### Per-module registries and the central merge
+### What `register_lab` records
 
-Each registration macro keeps a private dictionary scoped to the module that calls it. For
-example, `@attribute` stores every attribute kind it defines in a dictionary kept in hidden storage
-that user code cannot reference by accident. The central `attribute_kinds` registry of `CHESSCore`
-is a dictionary of the same kind, scoped to `CHESSCore`. Labware, instruments, and heads are not
-registered by macros; they are product entries described in [Products](core-concepts.md#Products).
+Species and reagents need no storage in the lab module: their entries come back from the library's data files
+whenever the library loads. Attribute and read kinds and stocks are bound by the module to a `const`. Labware, instruments, and heads are product entries described in [Products](core-concepts.md#Products).
 
-[`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
-`CHESSCore.labmodules` and, unless `lab_module` is `CHESSCore`, merges the module's registries into
-the central ones: `chemprops`, `dissolutions`, reagent products, `attribute_kinds`,
-`read_kinds`, and `stock_recipes`. It then loads the module's data files. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
-module can therefore be developed and tested alone, because its own dictionary works before
-`register_lab` is called, and is merged into the shared namespace once, typically from the module's
-`__init__`.
+[`CHESSCore.register_lab(lab_module)`](@ref) adds `lab_module` to `CHESSCore.labmodules` and, unless `lab_module` is
+`CHESSCore`, records the module's constants in the central tables. It loads the module's data files, then records the
+chemical properties, dissolution and products of every reagent of the library, and collects the attribute and read kinds
+and the stocks that the module binds. Reagents have no central registry (see [`registry_summary`](@ref)
+below). It is typically called once from the module's `__init__`.
 
 ### Duplicate registration
 
 A name may be defined more than once only with the same definition. A differing definition is an error that
-names both origins, whether the two come from data files or from [`@attribute`](@ref), [`@read`](@ref) and
-[`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
+names both origins, whether the two come from data files, from [`add_species!`](@ref) and [`add_reagent!`](@ref), or
+from [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) and [`add_stock!`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
 unit fails:
 
 ```jldoctest registering
-julia> @attribute Turbidity u"OD"
-ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by Main. Registered entries are never edited in place; give the changed entry a new name.
+julia> add_attribute_kind!(:Turbidity, u"OD")
+ERROR: Duplicate Entry Error: attribute_kinds entry "Turbidity" is defined differently by MyLab and by the session. Registered entries are never edited in place; give the changed entry a new name.
 ```
 
-Within one session, [`@reagent`](@ref) and [`@species`](@ref) have no such check when a name is registered
-again. A conflict between two lab modules is still found by `register_lab`.
+Within one session, [`add_species!`](@ref) and [`add_reagent!`](@ref) throw a `DuplicateEntryError` when a name is
+registered again with another definition, and do nothing when the definition is the same. A conflict between two lab
+modules is still found by `register_lab`.
 
 ### Namespaces
 
 A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the five macros exports the names it defines. The constant
+namespace of the loading code. None of the registration functions exports the names it defines. The constant
 exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
 paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
 `@rgt_str`, `@org_str`, and `@stock_str`.
 
 ### How the string macros resolve a name
 
-All string macros use the same lookup:
+`spc"..."` and `rgt"..."` look a name up in the species and reagent registries first, among the entries of the
+libraries whose lab modules the caller has loaded, of CHESSCore, and of the session. A name that those libraries
+define differently throws an `AmbiguousEntryError` that lists the `library/name` forms, and `spc"library/name"` picks one.
+The functions [`species`](@ref) and [`reagent`](@ref) do the same lookup when the code runs, which finds an entry
+registered earlier in the same block. All string macros then use the same lookup of constants:
 
 1. Search the lab modules visible to the caller. When the code runs, this list is built from
    `CHESSCore.labmodules`, keeping only modules that the calling module has itself loaded.
@@ -330,4 +331,4 @@ string macros, it is not limited to modules visible to the caller. The `organism
 display name, taxon, scientific name, parent and aliases of a registered strain. The `reagents`, `species`,
 and `stocks` entries are found by scanning each module's names and filtering by type, because
 reagents and species have no central registry. The `stocks` entries therefore include recipes from data
-files, stocks from `@stock`, and any other `Stock` constant of a module.
+files, stocks from `add_stock!`, and any other `Stock` constant of a module.
