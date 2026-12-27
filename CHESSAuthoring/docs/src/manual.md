@@ -4,7 +4,7 @@ CurrentModule = CHESSAuthoring
 
 # Manual
 
-This page follows one addition from a search to a merged entry, then describes the other kinds of spec, the
+This page follows one addition from a search to a merged entry, then covers the other kinds of spec,
 corrections, and the library-level commands. The examples use invented entries.
 
 ## The flow
@@ -128,7 +128,7 @@ publish(library, spec, shown.token)
 
 `publish` requires a clean clone on `main`. It updates the clone, runs the preview again and compares the token. If
 the spec or the library changed since the confirmation, it stops and a new preview is needed, so a person never
-confirms one set of files and merges another. It then commits the files with a message such as "Add strain EAL_01" that ends with "Added by A Scientist." and
+confirms one set of files and merges another. It then commits the files with a message such as "Add strain EAL_01 ... Added by A Scientist." and
 merges them through a pull request made with `gh`. With `via="push"` the commit is merged locally and pushed. An
 addition that passed the check merges by itself, with no second reviewer. Other computers see the entry after they
 update their clones.
