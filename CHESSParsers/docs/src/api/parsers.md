@@ -6,7 +6,7 @@ load it with `using CHESSParsers`. See [Parsing Instrument Files](../manual/pars
 for worked examples.
 
 The functions most code uses are [`parse_instrument_file`](@ref), which auto-detects the file's
-format, and `record_reads!`, which records a parsed read onto a `CHESSCore` labware (it lives in a
+format, and `record_reads!`, which records a parsed read onto a `CHESSCore` labware (it is in a
 package extension that loads with `CHESSCore`). New formats implement the
 [`InstrumentFormat`](@ref) interface and are added with [`register_format!`](@ref).
 

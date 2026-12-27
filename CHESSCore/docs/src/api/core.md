@@ -1,6 +1,6 @@
 # CHESSCore API Reference
 
-`CHESSCore` is the in-memory "lab engine": the `Location`, `Stock`, `Attribute`, and `Read` types and
+`CHESSCore` is the in-memory lab engine: the `Location`, `Stock`, `Attribute`, and `Read` types and
 the operations that act on them. It has no database dependency. The reference is split by topic:
 
 - [Locations & Operations](core-locations.md): building locations, moving them, occupancy,

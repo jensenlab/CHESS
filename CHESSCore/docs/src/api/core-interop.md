@@ -1,7 +1,6 @@
 # Interop
 
-Conversion between CHESSCore objects and tables or JSON. See the [Interop](../manual/interop.md)
-manual chapter.
+Conversion between CHESSCore objects and tables or JSON. See [Interop](../manual/interop.md).
 
 ```@autodocs
 Modules = [CHESSCore]
