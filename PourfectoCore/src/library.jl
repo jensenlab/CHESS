@@ -178,8 +178,8 @@ function CHESSCore.parse_facet(::Type{LiquidHandling},r::CHESSCore.Fields)
 end
 
 function CHESSCore.validate(lh::LiquidHandling)
-    haskey(INSTRUMENT_TYPES,lh.model) ||
-        throw(ArgumentError("liquid_handling model \"$(lh.model)\" is not an instrument model; models: $(join(sort!(collect(keys(INSTRUMENT_TYPES))),", "))"))
+    is_instrument_model(lh.model) ||
+        throw(ArgumentError("liquid_handling model \"$(lh.model)\" is not an instrument model; models: $(instrument_model_names())"))
     isempty(lh.pistons) && throw(ArgumentError("liquid_handling needs at least one piston group"))
     all(g -> g.count >= 1,lh.pistons) || throw(ArgumentError("every piston group needs a count of at least 1"))
     np = sum(g.count for g in lh.pistons)
@@ -208,7 +208,7 @@ rotation of `rotation` degrees. Throws `ArgumentError` if the product has no suc
 function Head(product::CHESSCore.HeadProduct,rotation::Integer=0)
     lh = CHESSCore.facet(product,:liquid_handling)
     lh isa LiquidHandling || throw(ArgumentError("head product \"$(product.name)\" has no liquid_handling facet"))
-    I = INSTRUMENT_TYPES[lh.model]
+    I = instrument_type(lh.model)
     pistons = Piston[]
     for g in lh.pistons
         A, R = actuator_choices[g.actuator], repeater_choices[g.repeater]
@@ -533,8 +533,8 @@ end
 function CHESSCore.parse_entry(::Type{LabwareEntry},name::String,r::CHESSCore.Fields)
     description = CHESSCore.read_string(r,"description")
     model = CHESSCore.read_string(r,"model")
-    haskey(INSTRUMENT_TYPES,model) ||
-        CHESSCore.fail(r,"model","\"$model\" is not an instrument model; models: $(join(sort!(collect(keys(INSTRUMENT_TYPES))),", "))")
+    is_instrument_model(model) ||
+        CHESSCore.fail(r,"model","\"$model\" is not an instrument model; models: $(instrument_model_names())")
     labware = CHESSCore.read_reference(r,"labware",CHESSCore.LabwareProduct)
     aspirate = _read_direction_use(r,"aspirate")
     dispense = _read_direction_use(r,"dispense")

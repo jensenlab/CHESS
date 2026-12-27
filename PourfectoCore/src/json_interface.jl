@@ -36,6 +36,21 @@ function instrument_type(tag::AbstractString)
         "several instrument models are named \"$tag\": $(join(matches,", "))"))
 end
 
+# Whether `tag` names an instrument model that is defined now, including models defined by packages loaded
+# after PourfectoCore. Library data files name their instrument model, and are checked against this.
+function is_instrument_model(tag::AbstractString)
+    try
+        instrument_type(tag)
+        true
+    catch e
+        e isa ArgumentError || rethrow()
+        false
+    end
+end
+
+# The names of the instrument models defined now, for error messages.
+instrument_model_names() = join(sort!(unique!([string(nameof(T)) for T in subtypes(InstrumentModel)])),", ")
+
 const ACTUATOR_TYPES = Dict{String,DataType}(
     "ContinuousActuator" => ContinuousActuator,
     "DiscreteActuator"   => DiscreteActuator,
@@ -115,8 +130,18 @@ function reagent_record(r::CHESSCore.Reagent)
         return Dict("symbol" => string(CHESSCore.symbol(r;context=component_context())))
     catch e
         e isa ArgumentError || rethrow()
-        return Dict("type" => string(nameof(typeof(r))))
+        # not registered: the record carries what is known of the reagent, as numbers in g/mol and g/mL
+        mw, rho = CHESSCore.molecular_weight(r), CHESSCore.density(r)
+        return Dict{String,Any}("type" => string(nameof(typeof(r))),
+            "molecular_weight" => ismissing(mw) ? nothing : Float64(ustrip(u"g/mol",mw)),
+            "density" => ismissing(rho) ? nothing : Float64(ustrip(u"g/mL",rho)))
     end
+end
+
+# `nothing` (JSON null) and an absent key, as in files saved before the values were recorded, are missing.
+function record_quantity(record,key,unit)
+    v = get(record,key,nothing)
+    isnothing(v) ? missing : v*unit
 end
 
 # The reagents of the columns, by column name. A registered reagent whose library is not loaded is left
@@ -126,7 +151,8 @@ function raise_reagents(records)
     isnothing(records) && return components
     for (column,record) in records
         if haskey(record,"type")
-            components[column] = getfield(CHESSCore,Symbol(record["type"]))(column,missing,missing)
+            components[column] = getfield(CHESSCore,Symbol(record["type"]))(column,
+                record_quantity(record,"molecular_weight",u"g/mol"),record_quantity(record,"density",u"g/mL"))
         else
             try
                 components[column] = reagentparse(record["symbol"];reagent_context=component_context())
@@ -141,6 +167,28 @@ end
 # A labware without a filled well has no row in the labware table, so each labware is also listed by
 # product and name.
 labware_list(lws) = [(CHESSCore.product(l).name,CHESSCore.name(l)) for l in lws]
+
+# The lot and the attributes of each labware, in the order of `labware_list`. Neither is a part of the
+# stock tables. A labware with neither has an empty record.
+function labware_details(lws)
+    map(lws) do l
+        d = Dict{String,Any}()
+        isnothing(CHESSCore.lot(l)) || (d["lot"] = CHESSCore.lot_to_dict(CHESSCore.lot(l)))
+        atts = CHESSCore.attributes(l)
+        isempty(atts) || (d["attributes"] = Dict{String,Any}(string(k) => CHESSCore.attribute_to_dict(v) for (k,v) in atts))
+        d
+    end
+end
+
+function apply_labware_details!(lws,details)
+    for (l,d) in zip(lws,details)
+        haskey(d,"lot") && (l.lot = CHESSCore.dict_to_lot(Dict{String,Any}(d["lot"])))
+        for (_,a) in get(d,"attributes",Dict{String,Any}())
+            CHESSCore.set_attribute!(l,CHESSCore.dict_to_attribute(Dict{String,Any}(a)))
+        end
+    end
+    return lws
+end
 
 # A DataFrame from one of the tables written by `pourcast_to_json`.
 raise_table(j::AbstractString) = mapcols!(raise_value, DataFrame(JSON.parse(j)))
@@ -396,6 +444,8 @@ function pourcast_to_json(p::Pourcast)
     "target_labware" => (objecttable(tl),objecttable(tlu)),
     "source_labware_list" => labware_list(source_labware(p)),
     "target_labware_list" => labware_list(target_labware(p)),
+    "source_labware_details" => labware_details(source_labware(p)),
+    "target_labware_details" => labware_details(target_labware(p)),
     "reagents" => reagent_records(p),
     "configurations" => config_to_json.(configs(p)),
     "params" => params(p),
@@ -413,11 +463,14 @@ raise_array(x) = x
 raise_array(v::AbstractVector) = all(x -> x isa Real, v) ? Float64.(v) : stack(raise_array.(v))
 
 
-# Rebuild the labware of one side of a Pourcast. `list` is `nothing` in files saved without it.
-function raise_labware(table,list,components)
+# Rebuild the labware of one side of a Pourcast. `list` is `nothing` in files saved without it, and `details`
+# in files saved without lots and attributes.
+function raise_labware(table,list,components,details=nothing)
     filled = df_to_labware(raise_table(table[1]),raise_table(table[2]);components=components)
     isnothing(list) && return filled
-    return Labware[_listed_labware(filled,product_name,name) for (product_name,name) in list]
+    lws = Labware[_listed_labware(filled,product_name,name) for (product_name,name) in list]
+    isnothing(details) || apply_labware_details!(lws,details)
+    return lws
 end
 
 function _listed_labware(filled,product_name,name)
@@ -434,7 +487,7 @@ Deserialize a JSON string produced by [`pourcast_to_json`](@ref) back into a
 
 Registered reagents are looked up in CHESSCore and the lab libraries loaded at the time of the call, so
 load the libraries the run used first. An unregistered reagent, or one whose library is not loaded,
-comes back with its name and no properties.
+comes back with its name, molar mass and density, which are saved with it. A file saved before they were recorded gives them as missing.
 """
 function json_to_pourcast(j::String)
 
@@ -450,8 +503,8 @@ function json_to_pourcast(j::String)
     stocks_from(t) = df_to_stock(raise_table(t[1]),raise_table(t[2]);components=components)
     ss = stocks_from(src_stocks)
     ts = stocks_from(tgt_stocks)
-    sl = raise_labware(src_labware,get(json_dict,"source_labware_list",nothing),components)
-    tl = raise_labware(tgt_labware,get(json_dict,"target_labware_list",nothing),components)
+    sl = raise_labware(src_labware,get(json_dict,"source_labware_list",nothing),components,get(json_dict,"source_labware_details",nothing))
+    tl = raise_labware(tgt_labware,get(json_dict,"target_labware_list",nothing),components,get(json_dict,"target_labware_details",nothing))
     # a planning-only Pourcast has no configurations, so the element type has to be given
     c = Configuration[json_to_config(x) for x in json_dict["configurations"]]
     p = json_dict["params"]

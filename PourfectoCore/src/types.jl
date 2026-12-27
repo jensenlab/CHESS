@@ -587,6 +587,32 @@ struct Pourcast
 end
 
 
+# One line: counts of what the pourcast holds and the objective value. The default display printed every
+# stock, labware and model variable, tens of thousands of characters for a real schedule.
+function Base.show(io::IO,p::Pourcast)
+    print(io,"Pourcast(",length(p.source_stocks)," source stocks, ",length(p.target_stocks)," target stocks, ",
+          length(p.source_labware)," source labware, ",length(p.target_labware)," target labware, ",
+          length(p.configs)," configurations, objective ",p.scheduling_objective_value,")")
+end
+
+function Base.show(io::IO,::MIME"text/plain",p::Pourcast)
+    show(io,p)
+    get(io,:compact,false) && return
+    print(io,"\n  model variables: ",join(sort!(string.(keys(p.model_solution))),", "),
+          "\n  parameters: ",length(p.params),"  (see `pourcast_details`)")
+end
+
+"""
+    pourcast_details(p::Pourcast)
+    pourcast_details(io::IO,p::Pourcast)
+
+Print everything a [`Pourcast`](@ref) holds, as the stocks, labware, configurations, parameters and model
+variables each print themselves. The display of a pourcast is a short summary; a real schedule prints tens of
+thousands of characters in full.
+"""
+pourcast_details(io::IO,p::Pourcast) = Base.show_default(io,p)
+pourcast_details(p::Pourcast) = pourcast_details(stdout,p)
+
 """
     source_stocks(p::Pourcast) -> Vector{<:CHESSCore.Stock}
 

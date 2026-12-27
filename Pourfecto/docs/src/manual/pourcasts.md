@@ -319,9 +319,13 @@ json = read("pourcast.json", String)
 pc2 = json_to_pourcast(json)
 ```
 
+The file records the reagents of the stocks (an unregistered reagent keeps its molar mass and density) and the lot and attributes of each labware. Libraries that define the reagents and instrument models the run used must be loaded before the file is read.
+
 This archives results, helps debug failed runs, and passes a `Pourcast` to downstream compilation tools. [Compiling Protocols](@ref pourfecto_compiling) describes turning a solved `Pourcast` into protocol files for an instrument.
 
 ## Common inspection workflow
+
+A `Pourcast` displays as a short summary: the number of stocks, labware and configurations, and the objective value. `pourcast_details(pc)` prints everything it holds, which for a real schedule is tens of thousands of characters.
 
 A typical inspection workflow after a run:
 

@@ -21,6 +21,9 @@ capacity = "1000 µL"
 connects = "identity"
 """
 
+# an instrument model defined after PourfectoCore loaded, as an external library or script defines one
+struct LibraryExternalInstrument <: PourfectoCore.InstrumentModel end
+
 @testset "Library: liquid handling facet" begin
     lh = CHESSCore.parse_facet(LiquidHandling,lh_fields(lh_text))
     @test lh.model == "Cobra"
@@ -59,6 +62,17 @@ connects = "identity"
         @test_throws ArgumentError CHESSCore.validate(LiquidHandling("Cobra",ok.pistons,ChannelBank([3],1000u"µL",:identity),missing,:identity))
         # identity routing needs equal aspirate and dispense channel counts
         @test_throws ArgumentError CHESSCore.validate(LiquidHandling("Cobra",ok.pistons,ok.aspirate,ChannelBank([2],1000u"µL",:all),:identity))
+    end
+
+    @testset "instrument models defined by other packages" begin
+        @test PourfectoCore.is_instrument_model("Cobra")
+        @test PourfectoCore.is_instrument_model("LibraryExternalInstrument")
+        @test !PourfectoCore.is_instrument_model("NoSuchModel")
+        ok = CHESSCore.parse_facet(LiquidHandling,lh_fields(lh_text))
+        external = LiquidHandling("LibraryExternalInstrument",ok.pistons,ok.aspirate,missing,:identity)
+        @test_nowarn CHESSCore.validate(external)
+        err = try CHESSCore.validate(LiquidHandling("NoSuchModel",ok.pistons,ok.aspirate,missing,:identity)); nothing catch e; e end
+        @test err isa ArgumentError && occursin("LibraryExternalInstrument",err.msg)
     end
 
     @testset "rotated shapes" begin
