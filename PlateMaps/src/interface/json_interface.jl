@@ -12,8 +12,10 @@ rebuild" problem. Extend it (`NODE_TYPE_REGISTRY["MyType"] = MyType`) for custom
 const NODE_TYPE_REGISTRY = Dict{String,Type}(
     "String" => String,
     "Symbol" => Symbol,
-    "Int64" => Int64,
-    "Int32" => Int32,
+    "Bool" => Bool,
+    "Float64" => Float64,
+    "Float32" => Float32,
+    (string(T) => T for T in (Int8,Int16,Int32,Int64,UInt8,UInt16,UInt32,UInt64))...,
 )
 
 function lower_bitmatrix(M::BitMatrix)
