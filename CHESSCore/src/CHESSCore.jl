@@ -37,17 +37,8 @@ objects from its own registries (as Pourfecto builds configurations) registers a
 const lab_registered_hooks = Function[]
 on_lab_registered(f::Function) = (f in lab_registered_hooks || push!(lab_registered_hooks,f); nothing)
 
-function _chemprops(m::Module)
-    #A hidden symbol which will be automatically attached to any module defining chemicals, allowing CHESSCore.register() to merge in the units from that module
-    chemprops_name = Symbol("#JLIMS_chemmprops")
-    if isdefined(m,chemprops_name)
-        getproperty(m,chemprops_name)
-    else
-        Core.eval(m,:(const $chemprops_name = Dict{Symbol,Tuple{Union{$(Unitful.MolarMass),Missing},Union{$(Unitful.Density),Missing}}}()))
-    end
-end
-
-const chemprops = _chemprops(CHESSCore)
+# Chemical properties of every reagent label, filled by `register_lab` and by `add_reagent!`.
+const chemprops = Dict{Symbol,Tuple{Union{Unitful.MolarMass,Missing},Union{Unitful.Density,Missing}}}()
 
 
 include("./exceptions.jl")

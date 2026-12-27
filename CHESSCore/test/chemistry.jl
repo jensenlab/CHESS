@@ -134,6 +134,8 @@ end
     @test e.acid_base.species == ["@identity","FxBase"] && e.acid_base.pka == [4.76]
     r = define_reagent!(FxChem,"fx_acid")
     Core.eval(FxChem,:(const fx_acid = $r))
+    @test isempty(reagent_products(r)) # building the value records nothing
+    CHESSCore.in_library(() -> CHESSCore._record_reagent!(FxChem,e,"fx_acid"),"FxChem")
     @test reagent_products(r) == e.products
     @test dissolution(r) == Dissolution(Dict(FxChem.FxAcid => 1.0))
     register_acid_base_systems!(FxChem)
@@ -143,6 +145,7 @@ end
     # a sibling that shares the system through the identity of another reagent
     fx_reagent("fx_acid_salt","display_name = \"Fx Acid Salt\"\nphase = \"solid\"\n\n[composition]\nspecies = [{ name = \"FxBase\", coefficient = 1 }, { name = \"FxNa⁺\", coefficient = 1 }]\n\n[acid_base]\nspecies = [\"@identity:fx_acid\", \"FxBase\"]\npka = [4.76]\n")
     s = define_reagent!(FxChem,"fx_acid_salt")
+    CHESSCore.in_library(() -> CHESSCore._record_reagent!(FxChem,lookup_entry(ReagentEntry,"fx_acid_salt"),"fx_acid_salt"),"FxChem")
     Core.eval(FxChem,:(const fx_acid_salt = $s))
     register_acid_base_systems!(FxChem)
     @test acid_base_system(s) == acid_base_system(r)

@@ -228,7 +228,7 @@ function load_registered_libraries(::Type{E}) where {E<:RegistryEntry}
     nothing
 end
 
-# Each lab module keeps the library directories it declares in its own constant, like `_chemprops`;
+# Each lab module keeps the library directories it declares in its own constant;
 # `register_lab` reads them.
 function _library_dirs(m::Module)
     name = Symbol("#JLIMS_library_dirs")
@@ -243,7 +243,7 @@ end
 # error while another package precompiles and loads the module as a dependency (the module is closed). A library of data
 # files only, one that defines no reagents or attributes of its own, would have none, so the macro creates them all.
 function _declare_lab_tables(m::Module)
-    _chemprops(m); _dissolutions(m); _reagent_products(m); _stockrecipes(m)
+    _stockrecipes(m)
     nothing
 end
 

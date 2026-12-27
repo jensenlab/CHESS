@@ -248,20 +248,18 @@ julia> module MyLab
 julia> CHESSCore.register_lab(MyLab);
 ```
 
-### Per-module registries and the central merge
+### What `register_lab` records
 
-The `@stock` macro keeps a private dictionary scoped to the module that calls it, kept in hidden storage
-that user code cannot reference by accident. Attribute and read kinds need no such dictionary: a lab module
-binds each kind to a `const`, and `register_lab` collects the kinds that the module binds. Labware, instruments, and heads are not
-registered by macros; they are product entries described in [Products](core-concepts.md#Products).
+Species and reagents need no storage in the lab module: their entries come back from the library's data files
+whenever the library loads. Attribute and read kinds are bound by the module to a `const`, and `@stock` keeps a
+private dictionary scoped to the module that calls it, kept in hidden storage that user code cannot reference by
+accident. Labware, instruments, and heads are product entries described in [Products](core-concepts.md#Products).
 
-[`CHESSCore.register_lab(lab_module)`](@ref) connects the two. It adds `lab_module` to
-`CHESSCore.labmodules` and, unless `lab_module` is `CHESSCore`, merges the module's registries into
-the central ones: `chemprops`, `dissolutions`, reagent products, `attribute_kinds`,
-`read_kinds`, and `stock_recipes`. It then loads the module's data files. Reagents have no central registry (see [`registry_summary`](@ref) below). A lab
-module can therefore be developed and tested alone, because its own dictionary works before
-`register_lab` is called, and is merged into the shared namespace once, typically from the module's
-`__init__`.
+[`CHESSCore.register_lab(lab_module)`](@ref) adds `lab_module` to `CHESSCore.labmodules` and, unless `lab_module` is
+`CHESSCore`, records the module's constants in the central tables. It loads the module's data files, then records the
+chemical properties, dissolution and products of every reagent of the library, collects the attribute and read kinds
+that the module binds, and merges its `stock_recipes`. Reagents have no central registry (see [`registry_summary`](@ref)
+below). It is typically called once from the module's `__init__`.
 
 ### Duplicate registration
 

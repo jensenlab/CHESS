@@ -646,8 +646,8 @@ end
         @test !ismissing(product.catalog_number)
         @test !occursin(r"-\d+(G|KG|MG|ML|MU)$",product.catalog_number)
     end
-    # the module keeps its own copy, which register_lab merges
-    @test haskey(CHESSCore._reagent_products(L),L.urea)
+    # register_lab recorded the products of the library's reagents
+    @test !isempty(CHESSCore.reagent_products(L.urea))
 
     # a reagent with no registered product has none
     @test isempty(CHESSCore.reagent_products(L.water))

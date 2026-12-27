@@ -90,15 +90,3 @@ reagent with no registered product.
 """
 reagent_products(reagent::Reagent) = copy(get(product_registry,reagent,ReagentProduct[]))
 
-# Each lab module keeps its own dictionary of the products it registers, merged into `product_registry`
-# by `register_lab`, for the same reason as `_dissolutions`: state written into CHESSCore's registry while a
-# dependent package precompiles is not saved with that package, but the module's own dictionary is.
-function _reagent_products(m::Module)
-    name = Symbol("#JLIMS_reagent_products")
-    if isdefined(m,name)
-        getproperty(m,name)
-    else
-        Core.eval(m,:(const $name = Dict{$Reagent,Vector{$ReagentProduct}}()))
-    end
-end
-

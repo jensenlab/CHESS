@@ -30,17 +30,13 @@ Two libraries may define the same name only with the same definition; otherwise 
 function register_lab(lab_module::Module)
     push!(CHESSCore.labmodules,lab_module)
     if lab_module !== CHESSCore
-        _merge_table!(:chemical_properties,CHESSCore.chemprops,_chemprops,lab_module)
-        _merge_table!(:dissolutions,CHESSCore.dissolutions,_dissolutions,lab_module)
-        for (reagent,products) in _reagent_products(lab_module), product in products
-            add_reagent_product!(reagent,product)
-        end
         _merge_table!(:attribute_kinds,CHESSCore.attribute_kinds,m -> _kind_constants(m,AttributeKind),lab_module)
         _merge_table!(:read_kinds,CHESSCore.read_kinds,m -> _kind_constants(m,ReadKind),lab_module)
         _merge_table!(:stock_recipes,CHESSCore.stock_recipes,_stockrecipes,lab_module)
         for dir in _library_dirs(lab_module)
             load_library(dir;library=string(nameof(lab_module)))
         end
+        _record_library_reagents!(lab_module)
         check_organism_registries()
         foreach(f -> f(lab_module),lab_registered_hooks)
     end

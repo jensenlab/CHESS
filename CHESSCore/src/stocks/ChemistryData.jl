@@ -307,33 +307,41 @@ end
 """
     define_reagent!(m::Module, label)
 
-Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` and record its chemical properties, [`dissolution`](@ref) and [`ReagentProduct`](@ref)s with `m`, which
-[`register_lab`](@ref) merges into the global tables. [`@define_chemistry`](@ref) binds it to `label` in `m`.
+Build the [`Reagent`](@ref) of the registered [`ReagentEntry`](@ref) `label` of the library of the lab module `m`.
+It records nothing: [`register_lab`](@ref) records the chemical properties, [`dissolution`](@ref) and
+[`ReagentProduct`](@ref)s of every reagent of the library from its registry entry. [`@define_chemistry`](@ref)
+binds the value to `label` in `m`.
 """
-define_reagent!(m::Module,label::AbstractString) = in_library(() -> _define_reagent!(m,label),string(nameof(m)))
+define_reagent!(m::Module,label::AbstractString) =
+    in_library(() -> reagent_value(m,lookup_entry(ReagentEntry,label)),string(nameof(m)))
 
-function _define_reagent!(m::Module,label::AbstractString)
-    e = lookup_entry(ReagentEntry,label)
+# Record the chemical properties, dissolution and products of the reagent entry `e` of the library of `m` in
+# the global tables, and return the reagent. Entries come back from the registry whenever a library loads, so
+# these tables need no copy kept in the lab module.
+function _record_reagent!(m::Module,e::ReagentEntry,label::AbstractString)
     mw,d = reagent_chemistry(m,e)
     r = _reagent_phases[e.phase](e.display_name,mw,e.density)
-    sym = Symbol(label)
-    _chemprops(m)[sym] = (mw,e.density)
-    _chemprops(CHESSCore)[sym] = (mw,e.density)
+    chemprops[Symbol(label)] = (mw,e.density)
     set_dissolution!(r,d)
-    _dissolutions(m)[r] = dissolutions[r]
-    for p in e.products
-        add_reagent_product!(r,p)
-        products = get!(_reagent_products(m),r,ReagentProduct[])
-        p in products || push!(products,p)
-    end
+    foreach(p -> add_reagent_product!(r,p),e.products)
     r
+end
+
+# Record every reagent of the library of the lab module `m`, as `register_lab` does after loading its data.
+function _record_library_reagents!(m::Module)
+    library = string(nameof(m))
+    for (label,libraries) in registry(ReagentEntry).definitions
+        e = get(libraries,library,nothing)
+        e === nothing && continue
+        in_library(() -> _record_reagent!(m,e,label),library)
+    end
+    nothing
 end
 
 """
     reagent_value(m::Module, entry::ReagentEntry)
 
-The [`Reagent`](@ref) that `entry` describes. Unlike [`define_reagent!`](@ref)
-it records nothing.
+The [`Reagent`](@ref) that `entry` describes. It records nothing.
 """
 function reagent_value(m::Module,e::ReagentEntry)
     mw,_ = reagent_chemistry(m,e)
@@ -533,11 +541,7 @@ function _species_label(spc::Species)
 end
 
 function _record_session_reagent!(e::ReagentEntry,label::AbstractString)
-    mw,d = reagent_chemistry(CHESSCore,e)
-    r = _reagent_phases[e.phase](e.display_name,mw,e.density)
-    chemprops[Symbol(label)] = (mw,e.density)
-    set_dissolution!(r,d)
-    foreach(p -> add_reagent_product!(r,p),e.products)
+    r = _record_reagent!(CHESSCore,e,label)
     if !ismissing(e.acid_base)
         species = Species[_acid_base_species(CHESSCore,l,r) for l in e.acid_base.species]
         set_acid_base_system!(r,AcidBaseSystem(species,e.acid_base.pka))

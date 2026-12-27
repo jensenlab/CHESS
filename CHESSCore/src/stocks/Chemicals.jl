@@ -324,19 +324,6 @@ function set_dissolution!(r::Reagent,rule::Dissolution)
     return nothing
 end
 
-# Each lab module keeps its own dictionary of the dissolutions it defines, merged into `dissolutions`
-# by `register_lab` -- the same arrangement as `_chemprops`. State written into CHESSCore's registry
-# while a dependent package precompiles is not saved with that package, but the module's own
-# dictionary is.
-function _dissolutions(m::Module)
-    name = Symbol("#JLIMS_dissolutions")
-    if isdefined(m,name)
-        getproperty(m,name)
-    else
-        Core.eval(m,:(const $name = Dict{$Reagent,$Dissolution}()))
-    end
-end
-
 """
     dissolution(x::Reagent)
 
