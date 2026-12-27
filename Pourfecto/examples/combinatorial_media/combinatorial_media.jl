@@ -1,30 +1,27 @@
 # # Combinatorial Media Preparation
 #
 # This example reproduces a high-throughput microbial growth experiment:
-# preparing 480 unique 200 µL media wells — five 96-well target plates —
-# each containing a random subset of up to 48 candidate reagents dissolved
-# in water.
+# preparing 480 unique 200 µL media wells (five 96-well target plates), each
+# containing a random subset of up to 48 candidate reagents dissolved in water.
 #
-# The source stocks are spread across three different labware types:
+# The source stocks are in three labware types:
 #
 # 1. A deep 96-well plate holding the 48 reagent stocks (plus a few spare
 #    wells of water).
 # 2. An SLAS-format reservoir of water.
 # 3. A 1000 mL bottle of water.
 #
-# Pourfecto is allowed to use any combination of six liquid-handler
-# configurations, but not every source labware is compatible with every
-# instrument: multiwell-plate instruments can't hold a 1000 mL bottle on
-# their deck, and plate-filling instruments like the Tempest can't accept
-# multiwell plates as sources. Pourfecto has to satisfy these compatibility
-# constraints while it searches for a schedule, which makes this a good test
-# of how the choice of available source labware and scheduling objective
-# affects the resulting plan.
+# Pourfecto may use any combination of seven liquid-handler configurations, but
+# not every source labware is compatible with every instrument: multiwell-plate
+# instruments cannot hold a 1000 mL bottle on their deck, and plate-filling
+# instruments like the Tempest cannot accept multiwell plates as sources.
+# Pourfecto satisfies these constraints while it searches for a schedule. The
+# example shows how the available source labware and the scheduling objective
+# affect the plan.
 
 using Pourfecto, CHESSCore, Unitful, Random, DataFrames, CSV
 
-# The media compositions are randomly generated, so this example sets a seed
-# for reproducibility.
+# The media compositions are random, so this example sets a seed.
 Random.seed!(48207531) 
 
 # ## Reagents and source labware
@@ -33,8 +30,7 @@ reagents = [string_to_component("R$i", Solid) for i in 1:48]
 water = string_to_component("water", Liquid)
 
 # The deep 96-well source plate holds each reagent stock twice, in different
-# wells, so the scheduler has more flexibility in which physical well it
-# draws from.
+# wells, so the scheduler can choose which well to draw from.
 
 source_deep_well = build_location(loc"DeepWP96")
 
@@ -75,10 +71,8 @@ end
 # ## Priority and configurations
 #
 # Water is deprioritized relative to the 48 named reagents, so Pourfecto
-# favors hitting the exact reagent composition over exactly matching the
-# water volume — small deviations in total water volume are an acceptable
-# tradeoff for getting the reagent doses right. This is a design decision
-# that can change from experiment to experiment.
+# favors the exact reagent composition over the water volume. Small deviations
+# in total water volume are acceptable for getting the reagent doses right.
 
 priority = PriorityDict("water" => typemax(UInt64))
 
@@ -89,14 +83,13 @@ configs = ["single_channel_default", "eight_channel_vertical_default", "eight_ch
 
 # ## Comparing scheduling scenarios
 #
-# This example runs four scenarios that vary either the available source
-# labware or the scheduling objective:
+# The four scenarios vary the available source labware or the scheduling
+# objective:
 #
 # 1. **All Sources** — every source labware available, default
 #    `"min_cost_flow"` objective.
-# 2. **No Reservoir** — the SLAS reservoir removed, forcing the scheduler to
-#    route more water through the 1000 mL bottle (or fall back on
-#    incompatible-instrument tradeoffs).
+# 2. **No Reservoir** — the SLAS reservoir removed, so the scheduler routes more
+#    water through the 1000 mL bottle.
 # 3. **Minimize Active Flows** — all sources available, but scheduling
 #    minimizes the number of discrete dispense operations instead of cost.
 # 4. **Minimize Configurations** — all sources available, scheduling
@@ -112,7 +105,7 @@ pc4, time4 = @timed pourfecto(source_labware_all, target_plates, configs; priori
 
 # ## Reporting results
 #
-# For each scenario, the table below tallies the transfers performed by each
+# For each scenario, the table tallies the transfers performed by each
 # instrument configuration, the total scheduled flow volume, the number of
 # active (nonzero) flows, and the solve time.
 
@@ -145,17 +138,17 @@ end
 
 df
 
-# A few things stand out in this table:
+# In the table:
 #
-# - **No Reservoir** relies more heavily on the 1000 mL bottle and the
-#   instruments that can reach it, since the SLAS reservoir is unavailable.
-# - **Minimize Active Flows** tends to reduce the `active_flows` column
-#   relative to the default objective, consolidating water dispenses into
-#   fewer, larger operations where possible.
+# - **No Reservoir** relies more on the 1000 mL bottle and the instruments that
+#   can reach it, since the SLAS reservoir is unavailable.
+# - **Minimize Active Flows** tends to reduce the `active_flows` column relative
+#   to the default objective, consolidating water dispenses into fewer, larger
+#   operations.
 # - **Minimize Configurations** tends to concentrate transfers onto fewer
-#   distinct instrument types, at the cost of solve time or total flow.
+#   instrument types, at the cost of solve time or total flow.
 #
-# Finally, the comparison table is saved alongside the example for reference.
+# The comparison table is saved alongside the example.
 
 CSV.write(joinpath(@__DIR__, "combinatorial_media_results.csv"), df)
 
