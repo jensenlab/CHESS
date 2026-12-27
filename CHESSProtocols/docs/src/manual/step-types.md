@@ -8,7 +8,7 @@ CurrentModule = CHESSProtocols
 [`register_step_types_v1!`](@ref) registers them, skipping any that are already present. Ten are written
 as operations or timing marks; eighteen are composites that expand to other steps. Each compiled
 protocol records the `name@version` of every type it used, so a later version of a type never changes an
-earlier compile. See [Protocols](protocols.md) for the compiler passes and the file format.
+earlier compile. [Protocols](protocols.md) describes the compiler passes and the file format.
 
 ## Parameters
 
@@ -135,5 +135,5 @@ A step type is added by registering a [`FunctionStepType`](@ref) with a new name
 existing name and version cannot be replaced. The helpers used by the types above, such as
 [`parse_quantity`](@ref), are exported.
 
-A new type should also supply a document template (see [Protocols](protocols.md), "Rendering documents"); without
-one, `render_protocol` writes its parameters generically.
+A new type should also supply a document template (see [Protocols](protocols.md), "Rendering documents").
+Without one, `render_protocol` writes its parameters generically.
