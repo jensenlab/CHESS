@@ -285,14 +285,14 @@ spectinomycin marker of its sibling: markers follow constructs and explicit entr
 
 Organisms cannot be counted directly. The available measurement is optical density (OD), which is
 a concentration. [`Biomass`](@ref CHESSCore.Biomass) is the quantity CHESS tracks for an organism:
-an absolute, conserved amount with dimensions of optical density times volume, so dividing biomass by volume gives an OD
-reading with no calibration factor. Like a solid's `Mass` or a liquid's `Volume`, `Biomass` is not
-tied to the stock's liquid volume, so a `Culture` can have organisms and no liquid (see
-[Stocks](stocks.md)).
+an absolute amount with dimensions of optical density times volume, so dividing biomass by volume
+gives an OD reading with no calibration factor. Like a solid's `Mass` or a liquid's `Volume`,
+`Biomass` is not tied to the stock's liquid volume, so a `Culture` can have organisms and no liquid
+(see [Stocks](stocks.md)).
 
-The unit `OD` is one of the units that CHESS adds to Unitful. [`JensenLabUnits`](@ref) defines `OD`,
-the relative fluorescence unit `RFU`, `X` for an unspecified concentration such as 2X media, and
-`xg` for relative centrifugal force. It is loaded with `CHESSCore`.
+The unit `OD` is one of the units that CHESS adds to Unitful. [`JensenLabUnits`](@ref), loaded with
+`CHESSCore`, defines `OD`, the relative fluorescence unit `RFU`, `X` for an unspecified
+concentration such as 2X media, and `xg` for relative centrifugal force.
 
 Multiplying a `Biomass` quantity by a [`Strain`](@ref) writes an inoculum, as multiplying a quantity by
 a `Reagent` builds a `Mixture` or `Solution`:
@@ -305,14 +305,14 @@ julia> inoculum = 1u"OD*mL" * org"EAL_01"
  EAL_01     Examplococcus alpha 01  1.00 mL OD  Inf OD
 ```
 
-The inoculum has no liquid, so its total quantity is 0 mL and its OD, biomass divided by liquid
-volume, shows as infinite until it is mixed into a liquid.
+The inoculum has no liquid, so its total quantity is 0 mL and its OD (biomass divided by liquid
+volume) is infinite until it is mixed into a liquid.
 
 ## Promoting a Stock to a Culture
 
 Adding a quantified `Strain` to any `Stock` promotes it to a `Culture`. The example uses the
 saline from [Stocks](stocks.md). `Biomass` is conserved under mixing, subtraction, and scaling, like
-solids and liquids, so diluting or mixing a culture dilutes or combines its organisms:
+solids and liquids:
 
 ```jldoctest organisms
 julia> saline = 1u"mL" * rgt"water" + 5u"g" * rgt"sodium_chloride";
@@ -372,8 +372,8 @@ julia> all_components(culture)
 ### Removing organisms
 
 Subtraction removes organism biomass as it does solids and liquids (see
-[The non-negativity constraint](stocks.md)). Centrifuging off a supernatant or autoclaving a stock
-is subtraction of an explicitly constructed `Stock`:
+[The non-negativity constraint](stocks.md)). Autoclaving a stock is the subtraction of a
+constructed `Stock`:
 
 ```jldoctest organisms
 julia> sterilized = culture - inoculum # remove exactly this much biomass; no organisms left

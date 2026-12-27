@@ -62,7 +62,7 @@ Moving the plate onto the shelf:
 julia> move_into!(shelf, plate)
 ```
 
-The tree changes accordingly.
+The tree changes:
 
 ```mermaid
 graph TD

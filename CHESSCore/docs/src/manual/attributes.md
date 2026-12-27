@@ -6,7 +6,7 @@ DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 A location has an environment (temperature, humidity, and so on) as well as a place in the
-hierarchy. The environment flows down the hierarchy the way physical containment does.
+hierarchy. The environment flows down the hierarchy, from parent to child.
 
 The examples on this page use a room holding the example lab's `Incubator`, which has three shelves, with
 a plate on its first free shelf:
@@ -35,7 +35,7 @@ julia> const BarometricPressure = add_attribute_kind!(:BarometricPressure, u"atm
 AttributeKind(BarometricPressure)
 ```
 
-Registered kinds are recalled with [`@attr_str`](@ref):
+[`@attr_str`](@ref) looks up a registered kind:
 
 ```jldoctest attributes
 julia> attr"Temperature"
@@ -60,7 +60,7 @@ Dict{Symbol, Attribute} with 1 entry:
 ## Inherited environment
 
 [`environment(x)`](@ref) is the inherited view: `x`'s own attributes override its parent's
-environment, recursively. A location with no attributes of its own just inherits its parent's.
+environment, recursively. A location with no attributes of its own inherits its parent's.
 
 Here the room also sets `Humidity` and `BarometricPressure`. The incubator overrides `Temperature`
 with a value and `Humidity` with [`Unknown`](@ref), an indeterminate reading such as a broken
@@ -97,14 +97,12 @@ graph TD
     Room --> Incubator --> Plate
 ```
 
-Each attribute takes a different path down the chain:
+The attributes reach the plate as follows:
 
 - `BarometricPressure` is set at the room and inherited unchanged by the plate.
 - `Temperature` is set at the room, overridden at the incubator, and inherited from there.
 - `Humidity` is set at the room and overridden with `Unknown` at the incubator. `Unknown`
   propagates to the plate like any other value.
-
-The plate has no attributes of its own, so all of its values are inherited.
 
 Setting an attribute to `missing` clears the location's own value, so the location falls back to
 what it inherits. Here the incubator's `Temperature` falls back to the room's:

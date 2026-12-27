@@ -16,15 +16,13 @@ that is part of the manual's source. Its entries are copies of a few entries of 
 
 ## What a location is
 
-Every physical thing in a lab is modeled as a *location*: a room, a bench, an incubator, a
-microwell plate, a single well inside that plate, a liquid-handling robot. Anything that occupies
-space in the lab is a location.
+Every physical thing in a lab is a *location*: a room, a bench, an incubator, a microwell plate, a
+single well inside that plate, a liquid-handling robot.
 
 ## Location hierarchy
 
 Locations are nested. A well is inside a plate, a plate inside an incubator, and an incubator
-inside a room. This nesting forms a hierarchy: every location has at most one parent, and most can
-have multiple children.
+inside a room. Every location has at most one parent, and most can have multiple children.
 
 ```mermaid
 graph TD
@@ -37,11 +35,11 @@ graph TD
     Plate --> WellDots[...]
 ```
 
-A location's stored relationships are one level deep. Nothing records that a well is in a room,
-only that the well is in its plate, the plate is in its incubator, and the incubator is in the
-room. Finding the room from the well means following that chain one step at a time. As a result, a
-location moves whenever its parent moves: if the incubator is wheeled into a different room, every
-plate and well inside it moves with it, with nothing extra to record.
+Each location records only its parent. Nothing records that a well is in a room, only that the well
+is in its plate, the plate is in its incubator, and the incubator is in the room. Finding the room
+from the well means following that chain. A location moves whenever its parent moves: if the
+incubator is wheeled into a different room, every plate and well inside it moves with it, and
+nothing extra is recorded.
 
 ## The three location types
 

@@ -40,8 +40,8 @@ julia> salt = 5u"g" * rgt"sodium_chloride"
 
 ## Mixing stocks
 
-Adding two stocks produces the subtype that the combined contents call for. Water plus
-salt is a `Solution`:
+Adding two stocks produces the subtype that the combined contents call for. Water plus salt is a
+`Solution`:
 
 ```jldoctest stocks
 julia> saline = water_solution + salt

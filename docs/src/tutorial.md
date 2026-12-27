@@ -5,12 +5,10 @@ DocTestSetup = :(using CHESS)
 DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
-This tutorial follows one small experiment from start to finish: setting up a lab, preparing
-media, inoculating a plate, incubating and reading it, correcting a recording mistake, and then
-looking back at the state of the plate at earlier points in its history. Each step links to the
-manual pages that describe it in depth.
-
-Every example on this page runs as written, in order, in one Julia session.
+This tutorial follows one small experiment: setting up a lab, preparing media, inoculating a
+plate, incubating and reading it, correcting a recording mistake, and looking at the state of the
+plate at earlier points in its history. Each step links to the manual pages that describe it. The
+examples run in order in one Julia session.
 
 ## Set up a database
 
@@ -48,8 +46,8 @@ julia> reader = generate_location(loc"Epoch2", "Plate reader");
 ```
 
 Once a location is committed, every change to it goes through [`upload`](@ref), which applies the
-change in memory and records it in the database together. `upload` returns the ledger ID of the
-new record:
+change in memory and records it in the database. `upload` returns the ledger ID of the new
+record:
 
 ```jldoctest tutorial
 julia> for x in (bench, incubator, reader); upload(move_into!, room, x); end
@@ -173,9 +171,9 @@ See [Reads & Instrument Measurements](@extref CHESSCore :doc:`manual/reads`) and
 
 ## Correct a mistake
 
-Suppose the A2 inoculation was actually 4 µL, not 2 µL. [`update`](@ref) with `replace` records a
-new revision of that entry, at the same point in the history. The time just before the
-correction is kept so the next section can look back at what was recorded then:
+Suppose the A2 inoculation was 4 µL, not 2 µL. [`update`](@ref) with `replace` records a new
+revision of that entry at the same point in the history. The time just before the correction is
+saved so the next section can look back at what was recorded then:
 
 ```jldoctest tutorial
 julia> recorded_before_fix = now();
@@ -211,8 +209,8 @@ See [The Ledger](@extref CHESSDatabase :doc:`manual/ledger`) and [Caching & Repa
 
 ## Look back in time
 
-CHESS stores operations, so any earlier state can be rebuilt. `reconstruct_location` takes a
-sequence ID, which is a position in the history. Just before the inoculation, A2 held only LB:
+`reconstruct_location` takes a sequence ID, a position in the history, and rebuilds the location
+as of that position. Just before the inoculation, A2 held only LB:
 
 ```jldoctest tutorial
 julia> stock(reconstruct_location(a2, get_sequence_id(inoculations[2]) - 1))
