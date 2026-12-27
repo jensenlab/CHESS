@@ -9,4 +9,5 @@ CHESSLibrary is a package of the CHESS repository and is installed with it, as t
 
 - [Library Catalog](api/catalog.md) lists every registered entry.
 - [API Reference](api/library.md) lists the functions of the package.
+- [CHESSAuthoring](@extref CHESSAuthoring :doc:`index`) drafts additions and corrections to a library from structured fields and checks them.
 - [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`) describes how to define them.

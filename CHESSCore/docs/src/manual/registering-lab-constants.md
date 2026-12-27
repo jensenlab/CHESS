@@ -27,7 +27,7 @@ Definitions made in code exist only in the session that runs them, and CHESSCore
 define and use a reagent, species or stock (see [Reagents & Species](reagents-species.md)). A library package exists
 for definitions that a lab shares and reuses: each lab member and script loads the same entries, a change is made
 once and kept in version control, and several libraries can be loaded together. The authoring tools of the
-`CHESSAuthoring` package write, correct, and check a library's data files, and
+[`CHESSAuthoring`](@extref CHESSAuthoring :doc:`index`) package write, correct, and check a library's data files, and
 [Generating data files](#Generating-data-files) describes the helpers that draft them from PubChem.
 
 ## Libraries

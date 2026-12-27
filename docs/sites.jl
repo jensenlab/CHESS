@@ -12,6 +12,7 @@ const SITES = [
     "CHESSCore" => ("CHESSCore/docs", "chesscore"),
     "CHESSDatabase" => ("CHESSDatabase/docs", "chessdatabase"),
     "CHESSLibrary" => ("CHESSLibrary/docs", "chesslibrary"),
+    "CHESSAuthoring" => ("CHESSAuthoring/docs", "chessauthoring"),
     "CHESSParsers" => ("CHESSParsers/docs", "chessparsers"),
     "CHESSExperiments" => ("CHESSExperiments/docs", "chessexperiments"),
     "CHESSProcessing" => ("CHESSProcessing/docs", "chessprocessing"),
