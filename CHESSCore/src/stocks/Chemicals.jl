@@ -329,8 +329,8 @@ end
 
 Return the [`Dissolution`](@ref) describing how `x` breaks down into [`Species`](@ref)s when
 dissolved. Every `Reagent` has a dissolution — a non-electrolyte's default (for anything not
-registered via [`set_dissolution!`](@ref)) is simply its own identity `Species`
-(`Dissolution(Dict(Species(name(x),0,molecular_weight(x))=>1))`), not "no dissolution."
+registered via [`set_dissolution!`](@ref)) is its own identity `Species`
+(`Dissolution(Dict(Species(name(x),0,molecular_weight(x))=>1))`).
 """
 function dissolution(x::Reagent)
     haskey(dissolutions,x) && return dissolutions[x]
