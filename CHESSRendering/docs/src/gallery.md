@@ -4,8 +4,8 @@ CurrentModule = CHESSRendering
 
 # Gallery
 
-Every image on this page is drawn by the code above it when the documentation is built. A [`Scene`](@ref) displays
-as SVG in a notebook, in Documenter and in any other environment that renders `image/svg+xml`, and
+Each image on this page is drawn by the code above it when the documentation is built. A [`Scene`](@ref) displays
+as SVG in a notebook, in Documenter and in any other environment that renders `image/svg+xml`.
 [`write_svg`](@ref) writes the same picture to a file.
 
 ```@example gallery
@@ -16,7 +16,7 @@ nothing # hide
 
 ## Plates
 
-A [`WellGrid`](@ref) describes the geometry of a plate and [`grid_scene`](@ref) draws it. Without further
+A [`WellGrid`](@ref) describes the geometry of a plate and [`grid_scene`](@ref) draws it. Without other
 arguments the plate is an empty SBS plate with row letters and column numbers.
 
 ```@example gallery
@@ -150,7 +150,7 @@ arrange([scene(rack_layout; entries = [Entry("A1", "Tube 1"), Entry("B3", "Tube 
     columns = 2, title = "Slot builders")
 ```
 
-`auto_slots` places items of known sizes left to right and wraps them onto new rows, which suits a bench that has no
+`auto_slots` places items of known sizes left to right and wraps them onto new rows. It suits a bench with no
 fixed positions.
 
 ```@example gallery
@@ -220,4 +220,4 @@ grid_scene(WellGrid(4, 12; name = "Role colors and a ramp"); fills = fills,
 
 ## Used by
 
-The packages that draw labware, plate maps and processed plate data build their pictures with `CHESSRendering`.
+Labware, plate maps and processed plate data are drawn with `CHESSRendering`.
