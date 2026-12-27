@@ -21,8 +21,8 @@ from `CHESS`.
 
 An [`Experiment`](@ref) has two fields. `design` is a `DataFrame` with one row per planned trial and
 one column per factor; a treatment run three times is the same row three times. `metadata` holds
-everything that describes, schedules, or processes the design without being part of it: the name,
-the plate layout once scheduled, per-plate conditions, and so on.
+what describes, schedules, or processes the design: the name, the plate layout once scheduled, and
+per-plate conditions.
 
 ```jldoctest experiments
 julia> using CHESSExperiments
@@ -35,14 +35,13 @@ julia> get_parameter(expt, :name)
 
 Metadata keys can be registered as a [`ParameterKind`](@ref) with [`register_parameter!`](@ref),
 giving them a type, a default, and an optional validator that [`get_parameter`](@ref) enforces.
-[`parameter_registry`](@ref) holds the registered kinds, keyed by name.
-Unregistered keys remain ordinary `Dict` entries. [`with_parameter`](@ref) returns a copy of the
-experiment with one key set, leaving the original unchanged.
+[`parameter_registry`](@ref) holds the registered kinds, keyed by name. Unregistered keys are
+ordinary `Dict` entries. [`with_parameter`](@ref) returns a copy of the experiment with one key
+set.
 
 ## How design columns are read
 
-Every column in a design must mean something CHESS understands. [`factor_destination`](@ref) checks
-a column name in this order:
+[`factor_destination`](@ref) checks a design column name in this order:
 
 1. One of the [`RESERVED_DESIGN_COLUMNS`](@ref) (`:control_role`, `:duplicates`), used by
    scheduling.
@@ -51,18 +50,18 @@ a column name in this order:
    (destination `:organism`).
 4. A registered [`Factor`](@ref), which names its own destination, usually `:condition`.
 
-Anything else is an error. Reagent and organism columns need no registration of their own, since
-CHESS already knows those names. Other factors do. A [`CategoricalFactor`](@ref) takes values from
-a set of levels; a [`ContinuousFactor`](@ref) is numeric. Either can be *blocking*: two rows that
-differ in a blocking factor must never share a plate, as with an incubation atmosphere:
+Any other name is an error. Reagent and organism columns need no registration of their own. Other
+factors do. A [`CategoricalFactor`](@ref) takes values from a set of levels; a
+[`ContinuousFactor`](@ref) is numeric. Either can be *blocking*: two rows that differ in a
+blocking factor never share a plate, as with an incubation atmosphere:
 
 ```jldoctest experiments
 julia> register_factor!(CategoricalFactor(:atmosphere;
            levels = () -> (:aerobic, :anaerobic), blocking = true, destination = :condition));
 ```
 
-[`factor_registry`](@ref) holds the registered factors, keyed by name, and [`get_factor`](@ref) looks one
-up and raises a `KeyError` for an unregistered name. [`factor_levels`](@ref) returns the currently
+[`factor_registry`](@ref) holds the registered factors, keyed by name, and [`get_factor`](@ref) looks
+one up, raising a `KeyError` for an unregistered name. [`factor_levels`](@ref) returns the currently
 valid levels of a categorical factor, and [`is_blocking`](@ref) tests whether a factor is blocking:
 
 ```jldoctest experiments
@@ -79,8 +78,8 @@ Registering a name that is already taken raises a [`DuplicateRegistrationError`]
 
 ## Parsing a spreadsheet
 
-[`parse_design`](@ref) reads a design from a CSV file. Spreadsheet headers and values rarely match
-CHESS's names, so a [`DesignColumnMap`](@ref) translates them for this one file: `columns` maps each
+[`parse_design`](@ref) reads a design from a CSV file. A [`DesignColumnMap`](@ref) translates
+spreadsheet headers and values to CHESS names for that file: `columns` maps each
 header to a factor name, `values` maps free-text cell values, and `units` gives one unit per reagent
 or organism column. Here glucose is a concentration, the *E. alpha* inoculum is a biomass, and the
 last two rows are control templates (see [Controls and replicates](#Controls-and-replicates)):
@@ -133,13 +132,12 @@ julia> is_registered_reagent(:glucose; reagent_context = ctx), is_registered_rea
 (true, false)
 ```
 
- The column map is stored in the experiment's metadata, so the translation stays on
-record.
+The column map is stored in the experiment's metadata.
 
 ## Resolving a row
 
 [`resolve_stock`](@ref) turns one row's reagent and organism columns into a single `CHESSCore`
-[`Stock`](@ref). Concentrations need a total volume, and `solvent` fills whatever volume the other
+[`Stock`](@ref). Concentrations need a total volume, and `solvent` fills the volume the other
 reagents leave. It also returns each organism's biomass value, for per-well records:
 
 ```jldoctest experiments
@@ -167,7 +165,7 @@ Dict{Symbol, Any} with 1 entry:
 ```
 
 [`resolve_conditions`](@ref) returns a row's `:condition` values as a plain `Dict`, checking
-categorical values against their levels. Conditions are only recorded. A plate cannot be set to
+categorical values against their levels. Conditions are recorded only; a plate cannot be set to
 "anaerobic" the way a well can be filled.
 
 ```jldoctest experiments
@@ -178,10 +176,9 @@ Dict{Symbol, Any} with 1 entry:
 
 ## Controls and replicates
 
-Controls are not ordinary design rows. A row with a `:control_role` is a *template*: a blank cell
-in a blocking column means "one copy for every block". [`expand_control_templates`](@ref) makes those
-copies, one per blocking combination that the sample rows actually use, and tags each with the
-block it belongs to. The positive and negative templates above each become two controls, one per
+A row with a `:control_role` is a *template*: a blank cell in a blocking column means "one copy for
+every block". [`expand_control_templates`](@ref) makes those copies, one per blocking combination
+that the sample rows use, and tags each with its block. The positive and negative templates above each become two controls, one per
 atmosphere:
 
 ```jldoctest experiments
@@ -202,8 +199,7 @@ julia> expand_control_templates(expt).design
 
 [`partition_by_blocking`](@ref) groups the rows of an expanded design by the values of its blocking
 factors. It returns the names of the blocking columns and a list of groups, each with the shared
-values of the blocking factors and the indices of its rows. Rows in different groups never share a
-plate:
+blocking values and the indices of its rows. Rows in different groups never share a plate:
 
 ```jldoctest experiments
 julia> blocking_cols, groups = partition_by_blocking(expand_control_templates(expt));
@@ -218,8 +214,8 @@ julia> [(g.key, length(g.rows)) for g in groups]
  ((:anaerobic,), 4)
 ```
 
-A `:duplicates` column (not used here) gives a row more than one physical well; the extra wells are
-linked to the original so `CHESSProcessing` can average them later.
+A `:duplicates` column (not used here) gives a row more than one well. The extra wells are linked to
+the original so `CHESSProcessing` can average them.
 
 ## Saving designs and runs
 
@@ -335,8 +331,7 @@ fill_plates!(plates, scheduled, row -> stocks[row.medium])
 ```
 
 The layout has the columns in [`LAYOUT_COLUMNS`](@ref). [`populate_well_conditions`](@ref) fills
-`:well_conditions` for any scheduled experiment, however it was scheduled, because it reads only the
-layout and the design:
+`:well_conditions` for any scheduled experiment, because it reads only the layout and the design:
 
 ```jldoctest experiments
 julia> LAYOUT_COLUMNS
@@ -374,15 +369,14 @@ Dict{Symbol, Any} with 1 entry:
   :EAL_01 => missing
 ```
 
-[`schedule_layout`](@ref) is the lower-level form for a `RunMap` and plates you have already built
-yourself.
+[`schedule_layout`](@ref) is the lower-level form for a `RunMap` and plates that are already built.
 
 ### Committing locations of scheduled wells
 
-A scheduled well is only a name until a real location is made for it. [`commit_run_location!`](@ref)
+A scheduled well is a name until a location is made for it. [`commit_run_location!`](@ref)
 attaches a committed location to a well of the layout. It takes the design ID, the name of the
-labware, the well, and the ID of the location. The name of the labware is needed because the same
-well name occurs on every plate:
+labware, the well, and the ID of the location. The labware name is needed because every plate has
+the same well names:
 
 ```jldoctest experiments
 julia> scheduled_id = upload_design(scheduled, exp_id)

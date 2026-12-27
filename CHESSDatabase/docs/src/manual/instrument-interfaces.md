@@ -10,16 +10,15 @@ instrument performed a persisted operation.
 
 ## Package responsibilities
 
-`CHESSCore` owns instrument capability, meaning `performable_operations` and the check that uses it.
-It has no concept of a database, an `InstrumentID` column, or a ledger. `CHESSDatabase` has no
-capability logic. It never checks `performable_operations`. It records which instrument performed
-an operation, in the `InstrumentID` and `InstrumentTime` columns of `Transfers`, `Movements`,
-`EnvironmentAttributes`, and `Reads`.
+`CHESSCore` owns instrument capability: `performable_operations` and the check that uses it. It has
+no concept of a database or a ledger. `CHESSDatabase` does not check `performable_operations`. It
+records which instrument performed an operation, in the `InstrumentID` and `InstrumentTime` columns
+of `Transfers`, `Movements`, `EnvironmentAttributes`, and `Reads`.
 
 ## The instrument argument
 
-[`upload`](@ref) takes `fun, args...; instrument=...` and is where the two packages meet. The same
-`instrument` value is used twice in one call, for two unrelated purposes:
+[`upload`](@ref) takes `fun, args...; instrument=...` and is where the two packages meet. It uses
+the `instrument` value twice, once to check capability and once to record attribution:
 
 ```julia
 function upload(fun::Function, args...; instrument=nothing, kwargs...)
@@ -38,8 +37,8 @@ database write are one step (see [Committing & Uploading](committing-uploading.m
 written and no `InstrumentID` is recorded. Separately, `upload` computes `location_id(instrument)`
 and passes it to the matching `upload_*` function, which writes the row.
 
-The examples use a new database with a plate, CHESS's `Epoch2` plate reader, and an `Autoclave`,
-which cannot record reads:
+The examples use a new database with a plate, an `Epoch2` plate reader, and an `Autoclave`, which
+cannot record reads:
 
 ```jldoctest instruments
 julia> path = joinpath(mktempdir(), "lab.db");
@@ -76,10 +75,10 @@ julia> upload(record_read!, well, ReaderNote("condensation on lid"); instrument=
 
 ## Instrument settings
 
-[`get_instrument_settings`](@ref) takes `instrument_id, sequence_id=..., time=...`. It is unrelated
-to capability. It returns the configuration of one instrument, which changes over time, as
-free-text `Setting` and `Value` pairs such as `"Gain"` and `"2.0"`. Each setting holds its latest
-value, like an `Attribute` and unlike the accumulating history of `Read`s:
+[`get_instrument_settings`](@ref) takes `instrument_id, sequence_id=..., time=...` and returns the
+configuration of one instrument as free-text `Setting` and `Value` pairs such as `"Gain"` and
+`"2.0"`. Each setting holds its latest value, like an `Attribute` and unlike the accumulating
+history of `Read`s:
 
 ```jldoctest instruments
 julia> upload_instrument_setting(reader, "Gain", 1.5);

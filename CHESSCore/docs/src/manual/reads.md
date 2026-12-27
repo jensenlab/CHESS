@@ -46,14 +46,14 @@ julia> reads(a1, read"Absorbance")
  0.47 OD
 ```
 
-A location holds one [`Attribute`](@ref) per kind, which a new value overwrites. Reads are never
+A location holds one [`Attribute`](@ref) per kind, which a new value overwrites. Reads are not
 overwritten, so many reads of the same kind coexist. [`reads(x)`](@ref) returns them in the order
 they were recorded. Passing a kind or its name, as in `reads(x, kind_or_name)`, returns only that
-kind, sorted by [`read_time`](@ref), which gives a time series whatever the recording order.
+kind, sorted by [`read_time`](@ref).
 
 ## Qualitative reads
 
-A qualitative kind is either free text or limited to a fixed set of values:
+A qualitative kind is free text or limited to a fixed set of values:
 
 ```jldoctest reads
 julia> const Observation = add_read_kind!(:Observation)
@@ -131,6 +131,5 @@ julia> is_capable(reader), is_capable(a1)
 (true, false)
 ```
 
-The check asks only whether the instrument may perform `record_read!`. The `readable_types` field
-is descriptive and is not enforced, so a plate reader can record any registered `ReadKind`, not
-only the ones in its own `readable_types`.
+The check covers only `record_read!`. The `readable_types` field is descriptive and is not
+enforced, so a plate reader can record any registered `ReadKind`.
