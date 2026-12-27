@@ -1,7 +1,7 @@
 # Troubleshooting
 
-The errors CHESS raises most often, what triggers each one, and where the concept behind it is
-covered in detail.
+The errors CHESS raises most often, what triggers each one, and where to read about the concept
+behind it.
 
 ## Locations and movement
 
@@ -38,7 +38,8 @@ finds more than one:
 Child Not Found Error: no child of Plate 1 named Z9
 ```
 
-Check the names with [`children`](@ref). Give siblings distinct names to avoid the ambiguous case.
+Check the names with [`children`](@ref). Give siblings distinct names to avoid the ambiguous
+case.
 
 ## Stocks and wells
 
@@ -66,7 +67,7 @@ Unfilled Draw Error: the planned transfer (encumbrance 16) draws 100.0 mL from w
 
 The error carries `ledger_id`, `encumbrance_id` (`0` for a recorded transfer), `source`, `destination`
 (`missing` for a discard), `quantity` and `available`. Enforce the protocol that fills the well
-again, or lift the protocol that draws from it. What the database accepts when writing is unchanged.
+again, or lift the protocol that draws from it.
 
 ### `MixingError`
 
@@ -77,7 +78,7 @@ See [Stocks](@extref CHESSCore :doc:`manual/stocks`) for `Stock` arithmetic.
 
 ### "could not be found in lab modules"
 
-A string-macro lookup such as `loc"..."`, `rgt"..."`, or `org"..."` found no constant by that name:
+A string-macro lookup such as `loc"..."`, `rgt"..."`, or `org"..."` found no constant with that name:
 
 ```
 ArgumentError: Symbol Nonexistent could not be found in lab modules Module[CHESSCore, CHESSLibrary]
@@ -129,8 +130,8 @@ one in the middle. See [The Ledger](@extref CHESSDatabase :doc:`manual/ledger`).
 ### "the new operation is not the same type of operation as the previous one"
 
 [`update`](@ref) with `replace` must replace an operation with the same kind of operation, such as a
-transfer with a transfer. To record a different kind of operation at that point, use `insert`
-instead. The database is left unchanged.
+transfer with a transfer. To record a different kind of operation at that point, use `insert`. The
+database is unchanged.
 
 ### Errors from `update` that name a well or stock
 
@@ -142,8 +143,8 @@ own (for example `WellCapacityError` or `MixingError`), and the database is left
 
 !!! warning "Allocating the ledger row yourself"
     `update` also accepts `ledger_id=replace_ledger(s)` or `ledger_id=insert_ledger(s)`. Those
-    functions write their ledger row as soon as they are called, before `update` starts, so that
-    row is not rolled back if `update` fails. The slot is left with a newer, empty revision, and
+    functions write their ledger row when they are called, before `update` starts, so that row is
+    not rolled back if `update` fails. The slot is left with a newer, empty revision, and
     reconstructions no longer see the operation that was there. Use `replace=s` or `insert=s`
     instead.
 
@@ -151,8 +152,8 @@ own (for example `WellCapacityError` or `MixingError`), and the database is left
 
 ### Julia version
 
-CHESS needs Julia 1.12 or later: its packages are tied together as a Pkg workspace, which older
-versions do not support. Check with `versioninfo()`.
+CHESS needs Julia 1.12 or later, because its packages form a Pkg workspace, which older versions do
+not support. Check with `versioninfo()`.
 
 ### `Pkg.add(url=...)` doesn't work
 

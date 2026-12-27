@@ -5,7 +5,7 @@ DocTestSetup = :(using CHESS)
 ```
 
 An encumbrance is a non-binding reservation of a future operation. It records that a transfer,
-movement, or attribute change is planned without writing it to the history tables described in
+movement, or attribute change is planned, without writing it to the history tables described in
 [Database Architecture](db-architecture.md).
 
 ## Protocols
@@ -37,9 +37,8 @@ julia> p_id = upload_protocol(exp_id, "move plates to bench")
 1
 ```
 
-The pair `(ExperimentID, Name)` is unique, so a protocol has a stable identity within its
-experiment. Each protocol also has an enforcement flag that is stamped with a ledger entry, so
-enforcement can be switched on and off over time.
+The pair `(ExperimentID, Name)` is unique within an experiment. Each protocol also has an
+enforcement flag stamped with a ledger entry, so enforcement can be switched on and off over time.
 
 ## Encumbering an operation
 
@@ -48,8 +47,7 @@ to one row in an operation-specific table: `EncumberedTransfers`, `EncumberedDis
 `EncumberedEnvironments`, `EncumberedLocks`, `EncumberedActivity`, `EncumberedObservations`, or `EncumberedReads`.
 
 `encumber` takes `protocol_id, fun, args...`. It runs the `CHESSCore` operation immediately in
-memory and then records the reservation in the matching table. The operation is not deferred or
-simulated:
+memory and then records the reservation in the matching table:
 
 ```jldoctest encumbrances
 julia> enc_move1 = encumber(p_id, move_into!, bench, plate1)
@@ -62,10 +60,10 @@ julia> print(parent(reconstruct_location(CHESSCore.location_id(plate1))))  # not
 Lab
 ```
 
-Non-binding refers to the database only: nothing is written to `Movements`, `Transfers`,
+Non-binding applies to the database only: nothing is written to `Movements`, `Transfers`,
 `EnvironmentAttributes`, or the other history tables. The in-memory objects change immediately, and
-nothing reverses that change automatically. A movement encumbrance that passes a trailing `true`
-to lock the location does lock it in memory:
+nothing reverses that change. A movement encumbrance that passes a trailing `true` to lock the
+location locks it in memory:
 
 ```jldoctest encumbrances
 julia> enc_move2 = encumber(p_id, move_into!, bench, plate2, true)
@@ -80,13 +78,13 @@ julia> unlock!(plate2);  # reversing the in-memory lock is manual
 ## Encumbering an observation
 
 `encumber(protocol_id, observe!, well, component, amount)` plans that `well` holds `component` at
-exactly `amount`, the way `encumber(protocol_id, transfer!, ...)` plans a transfer. The observation is
-applied to `well` in memory, an encumbrance is recorded, and the row goes to `EncumberedObservations`
+`amount`, as `encumber(protocol_id, transfer!, ...)` plans a transfer. The observation is applied to
+`well` in memory, an encumbrance is recorded, and the row goes to `EncumberedObservations`
 (`EncumbranceID`, `LocationID`, `ComponentID`, `Quantity`, `Unit`). A database made before the table
-existed gains it when it is connected to. Two uses are a planned addition that no transfer accounts
-for (water added to a well) and a container that is ordered but not received, which is a location
-created now with a planned observation that it holds the reagent. The lot is not part of an
-observation.
+existed gains it when it is connected to. Uses include a planned addition that no transfer
+accounts for (water added to a well) and a container that is ordered but not received, which is a
+location created now with a planned observation that it holds the reagent. The lot is not part of
+an observation.
 
 Reconstruction with `encumbrances=true` applies the observation in encumbrance order together with
 the planned transfers, after every recorded ledger entry (see
@@ -99,12 +97,11 @@ the planned transfers, after every recorded ledger entry (see
 - `ProtocolEnforcement` turns the observation on and off like any other encumbrance, as of the
   sequence point being reconstructed.
 
-A planned observation of a component the well already holds sets the amount, so it can raise or lower
-it. Reading the well back gives the amount only. Lineage is not part of the read-back:
-`trace_contents` follows the ledger and does not see planned observations. When the observation is
-later recorded with `observe`, an increase over a component that came from lots is a real observed
-increase and is credited to the existing lots in proportion (CHESS request 16), not to untraced
-material.
+A planned observation of a component the well already holds sets the amount, so it can raise or
+lower it. Reading the well back gives the amount only. `trace_contents` follows the ledger and does
+not see planned observations. When the observation is later recorded with `observe`, an increase
+over a component that came from lots is credited to the existing lots in proportion, not to
+untraced material.
 
 ### Planned facets
 
@@ -128,7 +125,7 @@ A database made before facets existed gains the nullable `Facet` and `Value` col
 are component rows (`Facet` null) and need no rewrite.
 
 `encumber` changes the object it is given in memory. Caching that object afterwards (`cache(well)`)
-stores the planned state as if it were recorded; cache a freshly reconstructed copy instead.
+stores the planned state as if it were recorded, so cache a freshly reconstructed copy instead.
 
 ## Encumbering a read
 
@@ -158,9 +155,9 @@ and the next real read completes it.
 
 ## Completing an encumbrance
 
-Performing the real operation later does not mark the encumbrance complete. A separate call links
-the two. Here the real move is uploaded from a reconstruction, because `plate1` in memory has
-already been moved:
+Performing the real operation does not mark the encumbrance complete. A separate call links the
+two. Here the real move is uploaded from a reconstruction, because `plate1` in memory has already
+been moved:
 
 ```jldoctest encumbrances
 julia> move_id = upload(move_into!, bench, reconstruct_location(CHESSCore.location_id(plate1)));
@@ -168,9 +165,9 @@ julia> move_id = upload(move_into!, bench, reconstruct_location(CHESSCore.locati
 julia> CHESSDatabase.upload_encumbrance_completion(enc_move1, move_id)
 ```
 
-Nothing ties the real operation to the encumbrance automatically. An encumbrance can be marked
-complete without the operation having been performed, and the operation can be performed without
-completing the encumbrance. Encumbrances record intent, and the caller links them to the ledger.
+An encumbrance can be marked complete without the operation having been performed, and the
+operation can be performed without completing the encumbrance. Encumbrances record intent, and the
+caller links them to the ledger.
 
 A completed encumbrance is not replayed. Reconstruction with `encumbrances=true` takes the operation
 from the ledger instead of from the plan:
@@ -222,7 +219,7 @@ julia> get_last_encumbrance_id(p_id)
 ## Caching encumbered state
 
 [`encumber_cache`](@ref) stores a snapshot of the state of a location under an encumbrance. It is the
-encumbrance counterpart of `cache` (see [Caching & Repair](caching-repair.md)) and is used by
+encumbrance counterpart of `cache` (see [Caching & Repair](caching-repair.md)), used by
 reconstructions that include planned operations. It takes the encumbrance ID and the location:
 
 ```jldoctest encumbrances
