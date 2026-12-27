@@ -94,7 +94,9 @@ end
     @test [row_letters(i) for i in (1,8,26,27,52,53)] == ["A","H","Z","AA","AZ","BA"]
     plate = grid((14.38u"mm",11.24u"mm"),9u"mm",(8,12);fused=true,envelope=Cylinder(6.5u"mm",10u"mm"))
     @test length(plate) == 96
-    @test plate[1].name == "A1" && plate[2].name == "A2" && plate[13].name == "B1" && plate[end].name == "H12"
+    @test plate[1].name == "A1" && plate[2].name == "B1" && plate[9].name == "A2" && plate[end].name == "H12"
+    # slots are listed column by column, so a rack fills like a plate
+    @test [s.name for s in grid((0u"mm",0u"mm"),9u"mm",(2,3))] == ["A1","B1","A2","B2","A3","B3"]
     @test slot_centre(plate[1]) == (14.38u"mm",11.24u"mm")
     @test slot_centre(plate[end]) == (14.38u"mm"+11*9u"mm",11.24u"mm"+7*9u"mm")
     @test all(s -> s.fused && s.rotations == [0],plate)

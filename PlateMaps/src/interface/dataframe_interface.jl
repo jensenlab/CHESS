@@ -15,11 +15,18 @@ function PlateMap(df::DataFrame)
     extra = setdiff(names(df),required)
     isempty(extra) || @warn("DataFrame includes extra columns. Parsing $(required) columns to build PlateMap")
 
+    # a well goes where its `row` and `col` say, whatever the order of the table
     R = maximum(df.row)
     C = maximum(df.col)
-    wells = BitMatrix(reshape(collect(df.active),R,C))
+    nrow(df) == R*C && length(unique(zip(df.row,df.col))) == R*C ||
+        error("DataFrame must have one row for each of the $(R*C) wells of a $(R) x $(C) plate")
     T = nonmissingtype(eltype(df.occupant))
-    occupant = Matrix{Union{Missing,T}}(reshape(collect(df.occupant),R,C))
+    wells = falses(R,C)
+    occupant = Matrix{Union{Missing,T}}(missing,R,C)
+    for (r,c,active,occ) in zip(df.row,df.col,df.active,df.occupant)
+        wells[r,c] = active
+        occupant[r,c] = occ
+    end
     return PlateMap{T}(wells,occupant)
 end
 

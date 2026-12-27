@@ -199,6 +199,7 @@ export InfeasibleSolveError # diagnosable solver-infeasibility exception
 
 export Pourcast, flows, transfers , slacks , planned_stocks , target_stocks, source_stocks, target_labware, source_labware, model_solution,scheduling_objective_value,configs ,transfers_by_config , params # pourcast functions 
 
+export pourcast_details
 export json_to_pourcast, pourcast_to_json, json_to_config, config_to_json # json interface 
 
 export flow_scene , flow_scenes , deck_layout , slotting_scene # visualization

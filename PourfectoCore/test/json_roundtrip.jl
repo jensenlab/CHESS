@@ -1,6 +1,7 @@
 # `pourcast_to_json` followed by `json_to_pourcast` returns the Pourcast it started from.
 
 using JSON
+import Dates: Date
 
 # Field-by-field comparison. `==` on a Pourcast, a Configuration or a Labware compares identity or arrays.
 same_value(a::Union{Number,AbstractString,Symbol,Nothing,Missing,Type,Function},b) = isequal(a,b)
@@ -63,6 +64,41 @@ abstract type ExternalRoundtripInstrument <: InstrumentModel end
         test_roundtrip(planned)
     end
 
+    @testset "an unregistered reagent keeps its molar mass and density" begin
+        own_solid = Solid("unregistered_salt_for_roundtrip",58.44u"g/mol",2.16u"g/mL")
+        own_liquid = Liquid("unregistered_liquid_for_roundtrip",missing,0.9u"g/mL")
+        planned = PourfectoCore.planner(CHESSCore.Stock[5u"g"*own_solid,10u"mL"*own_liquid],
+            CHESSCore.Stock[100u"µL"*(1u"g"*own_solid+100u"mL"*own_liquid)])
+        back = json_to_pourcast(pourcast_to_json(planned))
+        reagents = Dict(CHESSCore.name(r) => r for r in CHESSCore.all_components(PourfectoCore.source_stocks(back)) if r isa CHESSCore.Reagent)
+        @test CHESSCore.molecular_weight(reagents["unregistered_salt_for_roundtrip"]) ≈ 58.44u"g/mol"
+        @test CHESSCore.density(reagents["unregistered_salt_for_roundtrip"]) ≈ 2.16u"g/mL"
+        @test ismissing(CHESSCore.molecular_weight(reagents["unregistered_liquid_for_roundtrip"]))
+        @test CHESSCore.density(reagents["unregistered_liquid_for_roundtrip"]) ≈ 0.9u"g/mL"
+        # a file saved before the values were recorded still loads, without them
+        d = JSON.parse(pourcast_to_json(planned))
+        for r in values(d["reagents"]); delete!(r,"molecular_weight"); delete!(r,"density"); end
+        old = json_to_pourcast(JSON.json(d))
+        @test any(r -> r isa CHESSCore.Reagent && ismissing(CHESSCore.density(r)),CHESSCore.all_components(PourfectoCore.source_stocks(old)))
+    end
+
+    @testset "labware lots and attributes" begin
+        lw = PourfectoCore.source_labware(pc)[1]
+        lw.lot = CHESSCore.Lot("Acme Supply","C-100","LOT42";quantity=50u"mL",received=Date(2026,10,14))
+        CHESSCore.set_attribute!(lw,CHESSCore.attribute_kinds[:Temperature](4u"°C"))
+        pc2 = json_to_pourcast(pourcast_to_json(pc))
+        back = PourfectoCore.source_labware(pc2)[1]
+        @test CHESSCore.lot(back) == CHESSCore.lot(lw)
+        @test CHESSCore.lot(back).received == Date(2026,10,14)
+        @test CHESSCore.quantity(only(values(CHESSCore.attributes(back)))) ≈ 4u"°C"
+        @test isnothing(CHESSCore.lot(PourfectoCore.source_labware(pc2)[2]))
+        # a file saved before lots and attributes were recorded still loads
+        d = JSON.parse(pourcast_to_json(pc))
+        delete!(d,"source_labware_details"); delete!(d,"target_labware_details")
+        old = json_to_pourcast(JSON.json(d))
+        @test isnothing(CHESSCore.lot(PourfectoCore.source_labware(old)[1]))
+    end
+
     @testset "a file without labware lists and reagent records" begin
         d = JSON.parse(pourcast_to_json(pc))
         foreach(k->delete!(d,k),["source_labware_list","target_labware_list","reagents"])
@@ -91,5 +127,10 @@ abstract type ExternalRoundtripInstrument <: InstrumentModel end
     @testset "display of a Pourcast with configurations" begin
         @test occursin("Pourcast(",repr(pc))
         @test occursin("Pourcast(",repr(MIME("text/plain"),pc;context=:limit=>true))
+        # compact: a summary line, not the stocks, labware and model variables
+        @test length(repr(pc)) < 300
+        @test length(repr(MIME("text/plain"),pc)) < 2000
+        @test occursin("configurations",repr(pc))
+        @test length(sprint(PourfectoCore.pourcast_details,pc)) > length(repr(pc))
     end
 end

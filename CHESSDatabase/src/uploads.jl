@@ -60,7 +60,7 @@ _placement_kwargs(slot,placement)=merge(isnothing(slot) ? NamedTuple() : (slot=s
 """
     upload(fun::Function,args...;ledger_id=nothing,time=Dates.now(),instrument=nothing,instrument_time=nothing,aseptic=nothing,class=nothing,slot=nothing,placement=nothing)
 
-Execute and upload a CHESS operation to a CHESS Database. If an error occurs in either execution or uploading, [`upload`](@ref) will return an error and rollback any changes to the database
+Execute and upload a CHESS operation to a CHESS Database. If an error occurs in either execution or uploading, [`upload`](@ref) rolls back any changes to the database and rethrows the error.
 
 `aseptic` (`transfer!` and `discard!` only) is passed to the operation and recorded with it; left out, the operation's own default (`true`) applies.
 
@@ -69,11 +69,11 @@ Execute and upload a CHESS operation to a CHESS Database. If an error occurs in 
 `slot` and `placement` (`move_into!` and the parent form of `observe!` only) are passed to the operation as in [`move_into!`](@ref). The slot and [`CHESSCore.Placement`](@ref) the child then holds (the anchor cell, rotation and stack end) are recorded with the movement.
 
 See [`upload_operation`](@ref) for the list of supported operations. If `instrument` is given, it's
-passed to `fun` itself (which gates capability, e.g. via `CHESSCore._check_capability`, for the four
-operations that support it) and used to compute `instrument_id` for attribution when persisting --
+passed to `fun` itself (which gates capability, e.g. via `CHESSCore._check_capability`, for the operations that
+support it: `move_into!`, `transfer!`, `discard!`, `remove_from_parent!`, `set_attribute!`, `record_read!` and `observe!`) and used to compute `instrument_id` for attribution when persisting --
 `upload`/`update` don't re-check capability themselves, since it already happened inside `fun`.
 
-#Examples
+# Examples
 
 ```julia
 julia> connect_SQLite("test_db.db")
@@ -110,11 +110,11 @@ end
 
 
 """
-   upload_activity(location::Location)
+    upload_activity(location::Location)
 
-Add an entry to the Activity table a [`Location`](@ref)
-    
-Locations can be toggled between an active and inactive state. Activity can be used to show or hide locations in user interfaces.  
+Add an entry to the `Activity` table for a [`Location`](@ref), recording whether it is active at the ledger entry.
+
+Locations can be toggled between an active and inactive state. Activity can be used to show or hide locations in user interfaces.
 """
 function upload_activity(location::Location;ledger_id::Integer=append_ledger(),time::DateTime=Dates.now(),
         instrument_id::Union{Integer,Nothing}=nothing,instrument_time::Union{DateTime,Nothing}=nothing)
@@ -178,6 +178,10 @@ weight, density or [`dissolution`](@ref) keeps the ID. A new reagent gets a `Com
 origin library. When the definition differs from the latest snapshot, the `Reagents` and `Dissolutions` rows
 take the new definition and a snapshot of it is stored (see [`record_definition!`](@ref)); the snapshot
 includes the species the reagent dissolves into.
+
+A reagent that no loaded library defines as it stands, such as a library reagent edited in the session, corrects
+the component of its plain name. A library that defines the reagent differently from another library that stored it
+gets a component of its own, named `library/name`.
 """
 function upload_component(reagent::Reagent)
     log_libraries!()
@@ -364,9 +368,9 @@ upload_species(spc::Species) = get_species_id(spc)
     upload_dissolution(reagent_component_id::Integer, reagent::Reagent)
 
 Persist `reagent`'s currently-resolved [`dissolution`](@ref) (`dissolution(reagent).products`) as
-`Dissolutions` rows -- the DB counterpart of the in-memory `dissolutions` registry. Called
+`Dissolutions` rows -- the DB counterpart of the in-memory `CHESSCore.dissolutions` registry. Called
 whenever a `Reagent` component is uploaded, so a reagent reconstructed from the database (see
-`get_component`, `reconstruct_contents.jl`) can restore its dissociation rule without depending on the
+`get_component` in `reconstruction/reconstruct_contents.jl`) can restore its dissociation rule without depending on the
 defining lab module being loaded in that session.
 """
 function upload_dissolution(reagent_component_id::Integer,reagent::Reagent)

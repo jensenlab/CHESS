@@ -348,4 +348,22 @@ end
     map4b = json_to_runmap(runmap_to_json(map4))
     @test all(r -> r isa NamedTuple, runs(map4b))
     @test linked_runs(map4b, (row=1, copy=1); type=:duplicate) == [(row=1, copy=2)]
+
+    # the file does not record node types: symbols come back as strings unless `node_type` says otherwise
+    sym = RunMap{Symbol}()
+    add_run!(sym, :lonely)
+    link!(sym, :s1, :pos, :positive; metadata=Dict(:note => "x"))
+    plain = json_to_runmap(runmap_to_json(sym))
+    @test Set(runs(plain)) == Set(["s1", "pos", "lonely"])
+    typed = json_to_runmap(runmap_to_json(sym); node_type=Symbol)
+    @test typed isa RunMap{Symbol}
+    @test Set(runs(typed)) == Set(runs(sym))
+    @test edge_metadata(typed, :s1, :pos, :positive) == Dict(:note => "x")
+    ints = RunMap{Int}(); link!(ints, 1, 2, :positive)
+    @test json_to_runmap(runmap_to_json(ints); node_type=Int) isa RunMap{Int}
+    mktempdir() do dir
+        path = joinpath(dir, "sym.json")
+        write_json(path, sym)
+        @test Set(runs(read_runmap_json(path; node_type=Symbol))) == Set(runs(sym))
+    end
 end

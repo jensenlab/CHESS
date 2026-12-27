@@ -326,6 +326,18 @@ end
 
     @test_throws ErrorException PlateMap(DataFrame(a=[1,2],b=[3,4]))
 
+    # a well goes where its row and column say, whatever the order of the table
+    occ_big = Matrix{Union{Missing,Int}}(missing,8,12)
+    occ_big[2,12] = 1; occ_big[1,1] = 2; occ_big[8,5] = 3
+    big = PlateMap(trues(8,12),occ_big)
+    big_df = DataFrame(big)
+    @test PlateMap(sort(big_df,[:row,:col])) == big
+    @test PlateMap(big_df[end:-1:1,:]) == big
+    inactive = trues(8,12); inactive[3,3] = false
+    @test PlateMap(DataFrame(PlateMap(inactive,occ_big))[end:-1:1,:]) == PlateMap(inactive,occ_big)
+    @test_throws ErrorException PlateMap(big_df[1:end-1,:])
+    @test_throws ErrorException PlateMap(vcat(big_df[1:end-1,:],big_df[1:1,:]))
+
     # multi-plate compile-to-one-file round trip
     occ2 = reshape(Union{Missing,Int}[3,4,missing,missing],2,2)
     pm2 = PlateMap(wells,occ2)
@@ -363,6 +375,13 @@ end
 end
 
 @testset "JSON interface" begin
+    # run names of the plain number types come back as the types they were saved with
+    for (T,a,b) in ((Float64,1.5,2.5),(Bool,true,false),(UInt8,UInt8(2),UInt8(3)),(Int8,Int8(1),Int8(2)))
+        occ_t = Matrix{Union{Missing,T}}(missing,2,2); occ_t[1,1] = a; occ_t[2,2] = b
+        pm_t = PlateMap(trues(2,2),occ_t)
+        @test json_to_platemap(platemap_to_json(pm_t)) == pm_t
+        @test json_to_platemap(platemap_to_json(pm_t)) isa PlateMap{T}
+    end
     wells = trues(2,2)
     occ = reshape(Union{Missing,Int}[1,2,missing,missing],2,2)
     pm = PlateMap(wells,occ)

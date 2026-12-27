@@ -217,3 +217,60 @@ end
     id_d = CHESSDatabase.get_species_id(other_k)
     @test id_d != id_c && origin(id_c) == "DivC" && origin(id_d) == "DivD"
 end
+
+# A reagent, like a species, is shared by the libraries that define it alike and split when they stop agreeing. A
+# reagent edited in the session, which no library defines, corrects the component of its name.
+@testset "reagent divergence" begin
+    function write_library(name,density;deps=String[])
+        dir = mktempdir()
+        project = "name = \"$name\"\nuuid = \"11111111-2222-3333-4444-$(lpad(string(abs(hash(name)) % 10^12),12,'0'))\"\nversion = \"1.0.0\"\nlibrary_schema = 1\n"
+        isempty(deps) || (project *= "[deps]\n"*join(("$d = \"11111111-2222-3333-4444-000000000000\"" for d in deps),"\n")*"\n")
+        write(joinpath(dir,"Project.toml"),project)
+        mkpath(joinpath(dir,"library","reagents"))
+        write(joinpath(dir,"library","reagents","rd_salt.toml"),"display_name = \"Rd salt\"\nphase = \"solid\"\ndensity = \"$density g/mL\"\n")
+        dir
+    end
+    function new_session(dirs...)
+        reg = CHESSCore.registry(CHESSCore.ReagentEntry)
+        for key in collect(keys(reg.entries))
+            endswith(key,"rd_salt") && delete!(reg.entries,key)
+        end
+        delete!(reg.definitions,"rd_salt")
+        for dir in dirs
+            CHESSCore.load_library(joinpath(dir,"library"))
+        end
+    end
+    origin(id) = query_db("SELECT Origin FROM Components WHERE ID = ?",(id,))[1,1]
+    stored(id) = query_db("SELECT Name FROM Reagents WHERE ComponentID = ?",(id,))[1,1]
+    stored_density(id) = query_db("SELECT Density FROM Reagents WHERE ComponentID = ?",(id,))[1,1]
+    salt(density) = Solid("Rd salt",missing,density*u"g/mL")
+
+    # two libraries that define the reagent alike share its component
+    a,b = write_library("RdA",2.0),write_library("RdB",2.0;deps=["RdA"])
+    new_session(a,b)
+    id = CHESSDatabase.get_component_id(salt(2.0))
+    @test origin(id) == "RdA,RdB"
+
+    # RdB, which depends on RdA, is edited: RdA keeps the component and its history, RdB gets one of its own
+    new_session(a,write_library("RdB",2.5;deps=["RdA"]))
+    @test CHESSDatabase.get_component_id(salt(2.0)) == id
+    id_b = CHESSDatabase.get_component_id(salt(2.5))
+    @test id_b != id && stored(id_b) == "RdB/Rd salt" && origin(id_b) == "RdB"
+    @test origin(id) == "RdA" && stored(id) == "Rd salt"
+    @test stored_density(id) == 2.0 && stored_density(id_b) == 2.5
+    # started again with the same files, each finds its own component
+    @test CHESSDatabase.get_component_id(salt(2.5)) == id_b
+    @test CHESSDatabase.get_component_id(salt(2.0)) == id
+    @test nrow(definition_history("Reagent",id)) == 1
+
+    # a reagent edited in the session matches no library: it corrects the component of its plain name ...
+    @test CHESSDatabase.get_component_id(salt(3.0)) == id
+    @test stored_density(id) == 3.0 && origin(id) == "RdA"
+    @test nrow(definition_history("Reagent",id)) == 2
+    @test stored_density(id_b) == 2.5
+    # ... and the library's own definition takes the component back, as a correction of its own
+    @test CHESSDatabase.get_component_id(salt(2.0)) == id
+    @test stored_density(id) == 2.0
+    @test nrow(definition_history("Reagent",id)) == 3
+    @test origin(id) == "RdA" && origin(id_b) == "RdB"
+end
