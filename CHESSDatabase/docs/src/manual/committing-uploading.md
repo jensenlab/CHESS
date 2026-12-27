@@ -12,7 +12,7 @@ the database and functions that persist operations performed on it.
 
 [`generate_location`](@ref) takes `kind, name=..., child_namer=...`. It is the database counterpart
 of `build_location`: every location it builds gets an ID from the database, and the tree it returns
-is committed in one step. The examples on this page use a new, empty database:
+is committed in one step. The examples on this page use a new database:
 
 ```jldoctest committing
 julia> path = joinpath(mktempdir(), "lab.db");
@@ -49,9 +49,9 @@ false
 ```
 
 [`release_location(loc)`](@ref) is the inverse. It builds an uncommitted copy of the tree with every
-`location_id` removed, without touching the database. It is used to merge subtrees reconstructed
-from different databases: release each piece to remove its source IDs, combine the pieces in memory
-with `build_location` and `move_into!`, and commit the merged result to the target database.
+`location_id` removed, without touching the database. To merge subtrees reconstructed from
+different databases, release each piece to remove its source IDs, combine the pieces in memory
+with `build_location` and `move_into!`, and commit the result to the target database.
 
 ## Uploading an operation
 
@@ -64,9 +64,9 @@ julia> upload(set_attribute!, room, attr"Temperature"(21u"°C"))
 3
 ```
 
-`upload` first checks that every argument is committed with `CHESSCore.assert_all_committed`.
+`upload` first checks with `CHESSCore.assert_all_committed` that every argument is committed.
 Uploading a change to an uncommitted location fails before anything is written, including the
-`Ledger` row, so a failure leaves no incomplete entry.
+`Ledger` row.
 
 [`upload_operation`](@ref CHESSDatabase.upload_operation) takes `fun` and returns the function that
 writes that operation to the database:
@@ -88,12 +88,12 @@ writes that operation to the database:
 
 ## Amending history
 
-[`update`](@ref) takes `fun, args...; replace=s` or `insert=s`. It amends a point in the history
-instead of appending a new entry. With `replace=s`, it records a new revision of the entry at
+[`update`](@ref) takes `fun, args...; replace=s` or `insert=s` and amends a point in the history
+instead of appending an entry. With `replace=s`, it records a new revision of the entry at
 sequence ID `s`. With `insert=s`, it adds an entry there and moves later entries back (see
 [The Ledger](ledger.md)). After running `fun` and writing it to the database, `update` validates the
 edit and repairs the caches that the edit invalidates (see [Caching & Repair](caching-repair.md)).
-All of this happens in one SQL transaction, so a failed `update` leaves the database unchanged.
+This runs in one SQL transaction, so a failed `update` leaves the database unchanged.
 
 For example, recording a 50 µL transfer and then correcting it to 20 µL:
 
@@ -116,8 +116,8 @@ julia> stock(reconstruct_location(CHESSCore.location_id(plate["A2"])))
 ```
 
 Like `upload`, `update` runs `fun` on the objects passed to it, so after the amendment those
-in-memory objects hold both transfers, 70 µL in A2. The database holds the corrected history.
-Reconstructing from it, as above, gives the amended state.
+in-memory objects hold both transfers, 70 µL in A2. The database holds the corrected history, and
+reconstructing from it gives the amended state.
 
 ## Barcodes
 
