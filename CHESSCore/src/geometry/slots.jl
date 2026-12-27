@@ -151,7 +151,7 @@ end
 
 The explicit slots of a regular layout: `shape = (rows, cols)` single-position slots whose A1 centre is
 `origin = (x, y)` and whose centres are `pitch` apart (one length, or `(pitch_x, pitch_y)`). Slots are
-named `A1`, `A2`, ... by row letter and column number. The keywords are those of [`Slot`](@ref) and apply
+named by row letter and column number and listed column by column (`A1`, `B1`, ..., as the wells of a plate are). The keywords are those of [`Slot`](@ref) and apply
 to every slot. An `origin` or `pitch` that is `missing` leaves the centres that depend on it unknown (the
 origin slot `A1` is at the origin whatever the pitch).
 """
@@ -159,7 +159,7 @@ function grid(origin,pitch,shape::Tuple{Integer,Integer};kwargs...)
     rows, cols = shape
     px, py = pitch isa Tuple ? pitch : (pitch,pitch)
     slots = Slot[]
-    for r in 1:rows, c in 1:cols
+    for c in 1:cols, r in 1:rows # column by column, like the wells of a plate
         known = !ismissing(origin) && (c == 1 || !ismissing(px)) && (r == 1 || !ismissing(py))
         centre = known ? ((c == 1 ? origin[1] : origin[1]+(c-1)*px),(r == 1 ? origin[2] : origin[2]+(r-1)*py)) : missing
         push!(slots,Slot(row_letters(r)*string(c),centre,Single();kwargs...))
