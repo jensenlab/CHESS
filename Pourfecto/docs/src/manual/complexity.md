@@ -5,9 +5,9 @@ CurrentModule = PourfectoCore
 ```
 
 This page analyzes the asymptotic cost of the **planning** and **scheduling** phases of
-[`pourfecto`](@ref). [The `pourfecto` method](@ref pourfecto_method) describes the phases. The
-analysis does not predict how long a specific problem takes. It identifies the structural factors
-that determine how the time grows.
+[`pourfecto`](@ref), which [The `pourfecto` method](@ref pourfecto_method) describes. It does not
+predict how long a specific problem takes. It identifies the structural factors that determine how
+the time grows.
 
 ## Symbols
 
@@ -52,10 +52,9 @@ solves, plus a few fixed-cost solves at the end, each over the model above with
 `O(N_s·N_t + N_c·N_t)` variables. `K` multiplies the planning cost directly, so a priority scheme
 with many levels costs more than one with few.
 
-The planning problem is a quadratic program and not a linear program, so the choice of QP algorithm
-matters as much as the problem size. Active-set methods scale poorly as the number of variables
-grows, and interior-point (barrier) methods handle the growth much better. The difference is one of
-algorithm class and not only of implementation. [Choosing a solver](@ref pourfecto_choosing_a_solver)
+The planning problem is a quadratic program, so the choice of QP algorithm matters as much as the
+problem size. Active-set methods scale poorly as the number of variables grows, and interior-point
+(barrier) methods handle the growth much better. [Choosing a solver](@ref pourfecto_choosing_a_solver)
 lists which bundled solvers use which method.
 
 ## [Scheduling phase](@id pourfecto_complexity_scheduling)
@@ -72,17 +71,16 @@ geometry compares with the well grid of the labware:
 | `eight_channel_*` | roughly one node per 8 wells (the width of the head divides out along one axis) |
 | `tempest` | aspirate: 8 nodes per source bottle, independent of well count (piston-bound); dispense: roughly one node per well |
 
-Additional configurations add to `A` and `D` and do not multiply them, with one contribution for
-each configuration and labware pair. Twice as many configurations roughly double the node count and
-do not square it.
+Each configuration and labware pair adds to `A` and `D`. Twice as many configurations roughly double
+the node count.
 
 Building the connectivity between flow nodes and wells takes close to linear time for instruments
 with well-localized masks: single-channel, eight-channel, and the dispense side of the Tempest. For
 blanket-style masks, such as reservoirs, that connect densely to every well, the cost can grow
 toward `O(N_s·N_t·A·D)`. The nested loop that checks flow validity and computes padding factors for
 every `(a, d)` pair is `O(A·D)`, and each check is `O(1)`. A check compares a few precomputed scalar
-fields and makes a small, fixed-size deck-slot check. It never re-evaluates mask geometry, because
-masks are built once for each configuration and labware pair and reused.
+fields and makes a small, fixed-size deck-slot check. It does not re-evaluate mask geometry,
+because masks are built once for each configuration and labware pair.
 
 Setting `enforce_minimum_shot = true` adds a block of `A·D` **binary** variables and `2·A·D` linear
 constraints. This turns the model into a mixed-integer program whichever `objective` is chosen.
@@ -119,9 +117,9 @@ more than once.
 Post-processing a solved [`Pourcast`](@ref) into instrument files with `compile` (see
 [Compiling Pourcasts](@ref pourfecto_compiling)) takes polynomial time in the dimensions of the
 solved matrices. Aggregating transfers and flows by configuration is roughly `O(N_s·N_t)` and
-`O(A·D)`, and slotting labware onto deck positions is `O(C·N_s·N_t)`. The flow-node connectivity
-computed during scheduling is computed again during compilation and is not reused. This is a
-redundancy of roughly a factor of 2 and does not change the complexity class.
+`O(A·D)`, and slotting labware onto deck positions is `O(C·N_s·N_t)`. Compilation recomputes the
+flow-node connectivity from scheduling, a factor of roughly 2 that does not change the complexity
+class.
 
 ## Practical guidance
 
@@ -130,8 +128,8 @@ and a well-localized instrument configuration, the cost is dominated by `N_t`, t
 appears in `N_s·N_t` and `N_c·N_t`, and for single-channel, eight-channel, and Tempest-style
 configurations in `A` and `D` as well.
 
-The number of priority levels `K` multiplies the planning cost directly, so a scheme with fewer
-levels needs fewer QP solves. The largest effect comes from the objective. With `min_cost_flow` or
-`regularize_flows`, the whole problem remains an LP or QP. Any other objective, or
+The number of priority levels `K` multiplies the planning cost, so a scheme with fewer levels needs
+fewer QP solves. The objective has the largest effect. With `min_cost_flow` or `regularize_flows`,
+the whole problem remains an LP or QP. Any other objective, or
 `enforce_minimum_shot = true`, adds blocks of integer variables of size `O(A·D)` or larger and
 makes the problem a MILP.
