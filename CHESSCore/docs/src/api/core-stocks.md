@@ -5,7 +5,7 @@ Reagents, species, organisms (strains, taxa and constructs), and the [`Stock`](@
 Composition and acid/base chemistry are on the [Solution Chemistry](core-chemistry.md) page.
 
 ```@autodocs
-Modules = [CHESS.CHESSCore]
+Modules = [CHESSCore]
 Pages = ["stocks/StockComponent.jl", "stocks/ElementalFormula.jl", "stocks/Chemicals.jl", "stocks/ReagentProducts.jl", "stocks/Strains.jl",
          "stocks/DNA.jl",
          "stocks/Stocks.jl", "stocks/Recipes.jl", "stocks/StockDisplay.jl"]

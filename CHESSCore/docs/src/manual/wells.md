@@ -2,7 +2,8 @@
 
 ```@meta
 DocTestSetup = quote
-    using CHESS
+    using CHESSCore, Unitful
+    import Main.ExampleLab
     register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
     register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
         aliases = [Alias("XCC", "XCC-0001")]))
@@ -62,7 +63,7 @@ julia> stock(a1)
 ```
 
 A well holds no cost. The cost of what a well contains is found by tracing the material back to the lots
-it came from. See [Observations](@extref CHESSDatabase `Tracing-contents-to-lots`).
+it came from, which a package that records observations does.
 
 ## Transferring between wells
 

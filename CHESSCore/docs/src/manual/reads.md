@@ -1,7 +1,7 @@
 # Reads & Instrument Measurements
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 ```
 
 ## Registering what an instrument can measure
@@ -18,7 +18,7 @@ julia> Conductivity(1.2u"mS/cm")
 1.2 mS cm⁻¹
 ```
 
-CHESS already includes the read kinds that its supported instruments produce, such as
+A lab module defines the read kinds that its instruments produce, such as
 `Absorbance`. [`@read_str`](@ref) recalls a registered kind by name:
 
 ```jldoctest reads
@@ -109,7 +109,7 @@ and [`readable_types`](@ref).
 
 The optional `instrument` keyword of `record_read!` checks capability. With no instrument, nothing
 is checked. With an instrument, its `performable_operations` must include `record_read!`, or the
-call throws `ArgumentError`. CHESS's `Epoch2` plate reader lists `record_read!`, and its
+call throws `ArgumentError`. The example lab's `Epoch2` plate reader lists `record_read!`, and its
 `Autoclave` does not:
 
 ```jldoctest reads

@@ -1,0 +1,20 @@
+# fixed 2026-08-14: stored CID was 5324 (Sulfaguanidine), a transposed-digit typo -- corrected to
+
+display_name = "Sodium Chloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "S671-500"
+product_name = "Sodium Chloride (Crystalline/Biological, Certified), Fisher Chemical™"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S9625"
+product_name = "SODIUM CHLORIDE, REAGENTPLUS®,>=99%"

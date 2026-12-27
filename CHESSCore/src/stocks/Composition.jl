@@ -234,7 +234,7 @@ should leave it `false` (the default). Modeled as an [`OpenSystemSpecies`](@ref)
 concentration, not a fixed total dose) so its contribution grows correctly with pH -- important for
 poorly-buffered basic solutions (e.g. a pure conjugate-base salt), which real atmospheric CO2 shifts
 much more than a fixed dose would. With no `water_correction_source` given, this uses
-[`default_water_correction`](@ref) (registered by a lab module, e.g. CHESSLibrary's atmospheric-CO2
+[`default_water_correction`](@ref) (registered by a lab module, such as an atmospheric-CO2
 correction, via [`set_default_water_correction!`](@ref)); pass `water_correction_source` explicitly to
 use a different [`OpenSystemSpecies`](@ref) instead.
 

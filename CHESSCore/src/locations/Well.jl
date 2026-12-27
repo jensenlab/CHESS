@@ -96,7 +96,7 @@ end
 Remove the stock contained in a well by setting it to `Empty()`
 
 See also: [`Empty`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function empty!(x::Well)
     s=Empty()
@@ -109,7 +109,7 @@ end
     sterilize!(x::Well)
 
 Remove any organisms from the [`Stock`](@ref) object contained in well `x`. To preview this without
-mutating `x`, see [`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+mutating `x`, see [`build_location`](@ref).
 """
 function sterilize!(x::Well)
     st=stock(x);
@@ -127,7 +127,7 @@ Remove all [`Species`](@ref) components from the [`Stock`](@ref) object containe
 * `drain!` leaves behind any [`Strain`](@ref)s *
 
 See also: [`sterilize!`](@ref),[`empty!`](@ref). To preview this without mutating `x`, see
-[`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`).
+[`build_location`](@ref).
 """
 function drain!(x::Well)
     st=stock(x);

@@ -5,7 +5,7 @@ and what state they are in. See the [Locations](../manual/core-concepts.md) and
 [Movement & Occupancy](../manual/movement.md) manual chapters.
 
 ```@autodocs
-Modules = [CHESS.CHESSCore]
+Modules = [CHESSCore]
 Pages = ["locations/Location.jl", "locations/Occupancy.jl", "locations/placement.jl",
          "locations/Lot.jl", "locations/Labware.jl", "locations/Well.jl", "locations/LocationDisplay.jl",
          "locations/build_location.jl", "locations/plotting.jl",

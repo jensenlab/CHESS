@@ -1,0 +1,26 @@
+display_name = "L-aspartic acid"
+phase = "solid"
+density = "1.6603 g/mL"
+
+[composition]
+formula = "C4H7NO4"
+pubchemid = 5960
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A9256"
+product_name = "L-ASPARTIC ACID, REAGENT GRADE, >=98%"
+notes = "Product name is cut off in the stocklist"
+
+# Zwitterions: aspartic_acid/glutamic_acid (amino acids -- carboxylic + carboxylic + amine pKa's)
+# and paba (carboxylic + weakly basic aromatic amine pKa). Each chain runs
+# cation -> [reagent's own neutral identity, wherever it falls] -> ... -> most-deprotonated anion;
+# AcidBaseSystem's linear-chain shape needs no special-casing for this (see its docstring) -- only
+# the extra pKa data was needed, per the earlier scoping discussion. folic_acid/fusidic_acid remain
+# deliberately unregistered: their literature pKa's are more complex/uncertain (multiple
+# overlapping functional groups without a clean consensus value) -- a documented scope boundary,
+# not an oversight.
+
+[acid_base]
+species = ["AspartateCation", "@identity", "AspartateAnion", "AspartateDianion"]
+pka = [1.99, 3.9, 9.9]

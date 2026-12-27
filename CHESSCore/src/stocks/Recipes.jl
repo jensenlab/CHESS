@@ -25,7 +25,7 @@ end
 """
     TemplateStep(step, ingredients, note, params)
 
-One step of a recipe's template: the name of a `CHESSProtocols` step type, the names of the ingredients the
+One step of a recipe's template: the name of a protocol step type, the names of the ingredients the
 step adds, an optional `note` for the technician and the step type's other parameters (`params`), which are
 copied into the protocol as written. A template step never carries an amount of an ingredient.
 """
@@ -58,7 +58,7 @@ recipe = "iron_1000x_50mL"      # another recipe: the amount is a volume of its 
 amount = "0.5 mL"
 
 [[template]]                    # optional: the steps that make the stock, in order
-step = "weigh_in"               # the name of a CHESSProtocols step type
+step = "weigh_in"               # the name of a protocol step type
 ingredients = ["thb"]           # the ingredients the step adds
 note = "Add slowly while stirring."
 [template.params]               # the step type's other parameters, copied as written
@@ -66,7 +66,7 @@ note = "Add slowly while stirring."
 
 An ingredient is a reagent or another recipe. Without `[final_volume]` the batch is the amounts added. With it,
 the diluent is added to reach the volume, and the amount of diluent is not written. A batch is scaled to any
-other volume with [`recipe_stock`](@ref) and, in `CHESSProtocols`, by `recipe_protocol`. Amounts are written only
+other volume with [`recipe_stock`](@ref) and, by a package that turns recipes into protocols, to a protocol. Amounts are written only
 in the recipe.
 
 A recipe that needs special handling lists its `[[template]]` steps. A step names ingredients and no amounts, and
@@ -254,7 +254,7 @@ sound):
 - a step that weighs names an ingredient whose amount is not a mass;
 - a step that brings the stock to volume is used by a recipe with no `[final_volume]`.
 
-The names of the step types are checked against `CHESSProtocols` when a protocol is generated. A recipe without a
+The names of the step types are checked when a protocol is generated. A recipe without a
 template has no problems.
 """
 function recipe_problems(e::RecipeEntry)

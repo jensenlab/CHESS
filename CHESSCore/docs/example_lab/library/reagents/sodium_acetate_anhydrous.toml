@@ -1,0 +1,15 @@
+# note 2026-08-14: a purchase logged as "acetate" (catalog "S28625-500 G") was originally assumed
+
+display_name = "sodium acetate"
+phase = "solid"
+density = "1.528 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "OAc⁻", coefficient = 1 },
+]
+
+[acid_base]
+species = ["@identity:acetic_acid", "OAc⁻"]
+pka = [4.76]

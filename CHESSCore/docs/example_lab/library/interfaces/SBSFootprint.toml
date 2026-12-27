@@ -1,0 +1,11 @@
+description = "Outer footprint of a microplate, per the SLAS/ANSI standard"
+
+[predicate]
+kind = "footprint"
+length = "127.76 mm"
+width = "85.48 mm"
+tolerance = "0.5 mm"
+[predicate.source]
+kind = "document"
+document = "ANSI/SLAS 1-2004 Microplates: Footprint Dimensions"
+revision = "2004"

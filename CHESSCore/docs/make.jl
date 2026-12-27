@@ -1,8 +1,10 @@
 include(joinpath(@__DIR__, "..", "..", "docs", "shared.jl"))
 
 using DocumenterMermaid
-using CHESS
-using CHESS.CHESSCore
+using CHESSCore
+
+# A small library of labware, instruments, reagents and species that the examples of the manual use.
+include("example_lab/ExampleLab.jl")
 
 build_site("CHESSCore";
     modules=[CHESSCore],

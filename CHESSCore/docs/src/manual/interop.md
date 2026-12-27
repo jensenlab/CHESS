@@ -2,7 +2,8 @@
 
 ```@meta
 DocTestSetup = quote
-    using CHESS
+    using CHESSCore, Unitful
+    import Main.ExampleLab
     register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
     register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01",
         aliases = [Alias("XCC", "XCC-0001")]))
@@ -26,11 +27,11 @@ format.
 
 In the **"q" (quantity)** variant, each reagent column is an absolute quantity: a mass, a volume, or
 a molar amount. It is exact and does not depend on the stock having a total. The examples pass
-`reagent_context` so that reagent names resolve against the registered reagents of CHESS (see
+`reagent_context` so that reagent names resolve against the registered reagents (see
 [Reagent columns](#Reagent-columns-must-match-a-registered-name)):
 
 ```jldoctest interop
-julia> ctx = [CHESSCore, CHESSLibrary];
+julia> ctx = [CHESSCore, ExampleLab];
 
 julia> bottle = build_location(loc"Bottle500mL", "Bottle 1");
 
@@ -230,5 +231,4 @@ survived the conversion unchanged.
 
 Neither format has a field for a `location_id`. Every reconstruction passes `nothing` as the ID,
 whether through `build_location` or a direct call of the `Well` or `Labware` constructor. The
-result is an uncommitted location. [Committing & Uploading](@extref CHESSDatabase :doc:`manual/committing-uploading`) describes
-`commit_location!`, which commits a location from either format.
+result is an uncommitted location.

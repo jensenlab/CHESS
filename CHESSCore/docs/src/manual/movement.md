@@ -1,14 +1,14 @@
 # Movement & Occupancy
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
 This page describes how [locations](core-concepts.md) move within a hierarchy.
 
 A room or bench is a [`GenericLocation`](@ref): it takes any location and has no capacity
-limit. A plate, rack or instrument, including an incubator or a freezer of `CHESSLibrary`, is a
+limit. A plate, rack or instrument, including an incubator or a freezer, is a
 [`Labware`](@ref) built from a product, and it takes only what its open slots hold (see [Placement into open slots](#Placement-into-open-slots)).
 
 ## `move_into!`

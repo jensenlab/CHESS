@@ -1,7 +1,7 @@
 # Stocks
 
 ```@meta
-DocTestSetup = :(using CHESS)
+DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
@@ -57,7 +57,7 @@ julia> saline = water_solution + salt
 
 [`quantity(::Stock)`](@ref) reports the total liquid volume only (1.00 mL here, excluding the
 dissolved solid). Solids contribute to [`volume_estimate`](@ref), which estimates from density and
-warns when a solid's density is unknown. CHESS's `sodium_chloride` is registered without a
+warns when a solid's density is unknown. The example lab's `sodium_chloride` is registered without a
 density:
 
 ```jldoctest stocks
@@ -195,7 +195,7 @@ julia> const saline_recipe = add_stock!(:saline_recipe, 1u"mL" * rgt"water" + 5u
 ```
 
 `saline_recipe` is also bound as a constant where it was registered. `stock"..."` recalls stocks
-registered by CHESS or a lab module, such as CHESS's LB broth:
+registered by a lab module, such as the example lab's LB broth:
 
 ```jldoctest stocks
 julia> stock"lb_1000mL"

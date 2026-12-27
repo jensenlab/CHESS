@@ -6,8 +6,7 @@
 `Experiment` holds a design matrix with one row for each planned trial and one column for each
 factor, together with the metadata that describes, schedules, or processes the design. The package
 reads a design from a spreadsheet, resolves each row into a `CHESSCore` stock and per-plate
-conditions, expands control templates for each blocking combination, and, with `RunMaps` and
-`PlateMaps` loaded, schedules the design onto plates.
+conditions, and expands control templates for each blocking combination.
 
 ## Installation
 
@@ -33,3 +32,8 @@ expt.design                  # the design matrix
 The [manual page](https://jensenlab.github.io/CHESS/chessexperiments/dev/manual/experiments/) describes design
 columns, factors, parsing a spreadsheet, controls and replicates, and scheduling onto plates. The
 [API reference](https://jensenlab.github.io/CHESS/chessexperiments/dev/api/experiments/) lists every function.
+
+## Works with
+
+`PlateMaps` and `RunMaps` plan the plates of a design. With both loaded, `CHESSExperiments` schedules a design onto
+plates.

@@ -5,7 +5,7 @@ the operations that act on them. It has no database dependency. The reference is
 
 - [Locations & Operations](core-locations.md): building locations, moving them, occupancy,
   locking and activity, transfers between wells, and instrument capability.
-- [Stocks](core-stocks.md): reagents, species, organisms (strains, taxa and constructs), stocks, and CHESS's extra units.
+- [Stocks](core-stocks.md): reagents, species, organisms (strains, taxa and constructs), stocks, and the extra units.
 - [Solution Chemistry](core-chemistry.md): molar composition, pH, and acid/base equilibria.
 - [Attributes & Reads](core-environment.md): environmental attributes, inheritance, and instrument
   reads.
@@ -18,6 +18,6 @@ This page lists the error types CHESSCore throws and [`register_lab`](@ref CHESS
 [Troubleshooting](@extref CHESS :doc:`manual/troubleshooting`) page explains the most common errors.
 
 ```@autodocs
-Modules = [CHESS.CHESSCore]
+Modules = [CHESSCore]
 Pages = ["CHESSCore.jl", "user.jl", "exceptions.jl", "registry/check.jl"]
 ```

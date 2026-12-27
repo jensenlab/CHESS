@@ -327,5 +327,5 @@ CHESS clone are expected side by side. From the command line:
 julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl create ~/MyLabLibrary MyLabLibrary CHESSLibrary
 ```
 
-See [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`) for the data files
+See [Library Data Files](@extref CHESSLibrary :doc:`manual/library-data`) for the data files
 that a library holds.

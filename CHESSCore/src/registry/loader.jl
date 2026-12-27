@@ -92,7 +92,7 @@ const _loaded_libraries = Dict{String,LoadedLibrary}()
 """
     loaded_libraries()
 
-The libraries loaded in this session, sorted by name. `CHESSDatabase` logs them when it writes.
+The libraries loaded in this session, sorted by name.
 """
 loaded_libraries() = sort!(collect(values(_loaded_libraries));by = l -> l.name)
 

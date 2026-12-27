@@ -123,8 +123,7 @@ rounded A260 yet report different concentrations).
 Instrument exports vary slightly across protocols and software versions, and there will inevitably
 be shapes this parser hasn't seen yet. When one turns up:
 
-1. **Drop the file into `data/`.** This directory is gitignored (`CHESSParsers/.gitignore`, mirroring
-   `Pourfecto/.gitignore`'s own `data/` entry) -- it's your local, private working area for real lab
+1. **Drop the file into `data/`.** This directory is gitignored (`CHESSParsers/.gitignore`) -- it's your local, private working area for real lab
    exports, which often contain unpublished experiment/protocol names and real results. Nothing in
    it is ever committed; never explicitly `git add` a file in there.
 2. **Run the triage script**: `julia --project=CHESSParsers CHESSParsers/dev/triage_fixtures.jl`. It

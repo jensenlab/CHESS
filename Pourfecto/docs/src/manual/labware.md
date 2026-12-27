@@ -40,7 +40,7 @@ The input dataframe must include:
 
 | Column | Description |
 |---|---|
-| `labware` | Name of a labware product registered in the CHESSCore registry, such as `WP96`. The plate kinds used on this page come from `CHESSLibrary`, which is loaded with CHESS. See [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`). |
+| `labware` | Name of a labware product registered in the CHESSCore registry, such as `WP96`. The plate kinds used on this page come from `CHESSLibrary`, which is loaded with CHESS. See [Library Data Files](@extref CHESSLibrary :doc:`manual/library-data`). |
 | `name` | Name of the labware instance |
 | `well` | Well identifier, such as `"A1"`, `"B12"`, or `"H2"` |
 

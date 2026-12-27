@@ -269,8 +269,8 @@ All remaining columns are treated as stock data and are passed to [`df_to_stock`
 ## Behavior
 - Creates one labware instance per unique `(labware, name)` pair, via
   `build_location(lookup_product(labware), name)` -- these are uncommitted (no database
-  connection needed, `location_id` is `nothing`); commit the result yourself (e.g. via
-  `commit_location!` in CHESSDatabase) if you want it tracked.
+  connection needed, `location_id` is `nothing`); a package that records locations
+  must commit the result for it to be tracked.
 - Parses a `Stock` per row from the stock columns using `df_to_stock`.
 - Looks up each row's well by name (`lw[well]`), not by position.
 

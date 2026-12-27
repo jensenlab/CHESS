@@ -1,0 +1,11 @@
+# Zwitterion endpoints (amino acids: aspartic_acid, glutamic_acid; and PABA, a weakly basic aromatic
+# amine + carboxylic acid). The reagent's own stored/derived molecular_weight is the *neutral* form in
+# every case (the species actually weighed out) -- consistent with the trick above, that neutral state
+# is one of AcidBaseSystem's own `species` entries (not necessarily `species[1]`, since the
+# fully-protonated *cation* carries a real net charge here), so again no Dissolution registration
+# is needed.
+# L-aspartic acid + H+
+
+display_name = "Aspartate(cation)"
+charge = 1
+formula = "C4H8NO4"

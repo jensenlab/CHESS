@@ -161,7 +161,7 @@ end
 """
     catalog(output, libraries...)
 
-Build the searchable catalog of `CHESSLibrary`, `PourfectoLibrary` and the library packages `libraries` as one HTML
+Build the searchable catalog of the public libraries and the library packages `libraries` as one HTML
 file at `output` (a path ending in `.js` gets only the data). The first run takes a few minutes. A page that holds a
 library from outside this repository is private data, so it is not written inside a git working tree: choose an
 `output` outside any clone. Throws [`AuthoringError`](@ref) with the reason when no page is written.

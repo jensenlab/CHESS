@@ -1,0 +1,18 @@
+# the 10 N solution that is purchased, 30% w/w: per mole of NaOH, 39.997 g * 70/30 = 93.33 g of water, which is 5.180 mol.
+
+display_name = "Sodium Hydroxide"
+phase = "liquid"
+density = "1.32 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "OH⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 5.18 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "SS255"
+product_name = "Sodium Hydroxide Solution (10N)"
+notes = "30% w/w"

@@ -1,0 +1,6 @@
+# 4-aminobenzoic acid - H+ (deprotonated COOH)
+
+display_name = "PABA(anion)"
+charge = -1
+formula = "C7H6NO2"
+pubchemid = 4876

@@ -4,7 +4,7 @@
 
 DNA held in a container, such as a plasmid preparation, a PCR product, genomic DNA or a pooled library.
 A [`Stock`](@ref) tracks it by mass, as it does a [`Solid`](@ref). DNA needs no library file: it is defined
-where it is made or received, and CHESSDatabase stores it (see `get_dna`). A [`Construct`](@ref) is a
+where it is made or received. A [`Construct`](@ref) is a
 separate thing, which describes what a [`Strain`](@ref) carries.
 
 A DNA is identified by its name: two values with the same name are equal whatever else is filled in.

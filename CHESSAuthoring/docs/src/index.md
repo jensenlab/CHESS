@@ -92,3 +92,9 @@ julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl search LIBRARY
 Pages = ["manual.md", "api-reference.md"]
 Depth = 2
 ```
+
+## Works with
+
+- **PourfectoCore** and **PourfectoLibrary** read the labware entries of an instrument model. When a library
+  depends on them, `CHESSAuthoring` loads them to check those entries, and [`catalog`](@ref) lists the entries of
+  `PourfectoLibrary` among the public libraries. See [Pourfecto](@extref Pourfecto :doc:`index`).

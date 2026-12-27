@@ -13,7 +13,7 @@ sterile ([`is_sterile`](@ref)) before; `donor` is unchanged. With `aseptic=false
 afterwards.
 
 `transfer!` mutates the donor and recipient in place. To preview this without mutating either well,
-see [`build_location`](@ref) (or CHESSDatabase's `reconstruct_location`). See [`_check_capability`](@ref) for
+see [`build_location`](@ref). See [`_check_capability`](@ref) for
 `instrument`.
 """
 function transfer!(donor::Well,recipient::Well,quantity::Union{Unitful.Volume,Unitful.Mass,Biomass},configuration::String="";instrument::Union{Location,Nothing}=nothing,aseptic::Bool=true,class=nothing)

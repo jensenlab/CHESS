@@ -68,7 +68,7 @@ Don't worry about CHESS kinds, vendors or anything technical; leave a cell blank
 ## Decisions
 
 - The first column is the registry kind name where one exists.
-- `Scale` is renamed `Balance`. `Gilson` is renamed `PlateMaster`, after the lab's name and Pourfecto's `plate_master`.
+- `Scale` is renamed `Balance`. `Gilson` is renamed `PlateMaster`, after the lab's name.
 - `BioSpa`, `Cobra` and `Nimbus` keep their names. `Mantis` keeps its name and gains vendor Formulatrix, a shape and a socket; the `LC3` socket folds into it.
 - The Carousel is one unit: a rotating platform holding 10 stacks of 15 plates. It is modeled like labware whose sockets are plates (10 x 15 positions). The Stack is the same with 2 x 15. `CarouselBase` and `StackBase` are reworked as `PlateCarousel` and `PlateStack`.
 - The old `Panopticon` kind is removed. The enclosure is an `AnaerobicChamber` named Panopticon, holding the Plate Crane, Carousel, Stack and the two Synergy H1 readers.

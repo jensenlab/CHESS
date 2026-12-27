@@ -40,7 +40,7 @@ end
     LAYOUT_COLUMNS
 
 The required `layout` DataFrame columns. `well,row,col,run,positive,negative,run_index` are derived from
-a scheduled `PlateMaps.PlateMap`/`RunMaps.RunMap` pair (see the `CHESSExperimentsRunMapsExt` extension);
+a scheduled plate map and run map pair (see the `CHESSExperimentsRunMapsExt` extension);
 `labware,location_id,metadata` are `CHESSExperiments`' own additions.
 """
 const LAYOUT_COLUMNS = [:well, :row, :col, :run, :positive, :negative, :run_index, :labware, :location_id, :metadata]
