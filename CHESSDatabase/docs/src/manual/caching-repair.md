@@ -9,9 +9,9 @@ cache limits how much of the history must be replayed.
 
 ## Taking a cache
 
-`cache` takes `loc, sequence_id=nothing, time=now()` and stores a snapshot. It is called explicitly.
-It does not run on every write or on a schedule. It first checks that `loc` and everything nested in
-it are committed. The examples use a new database with one plate and two transfers, then cache well
+`cache` takes `loc, sequence_id=nothing, time=now()` and stores a snapshot. It runs only when
+called, not on every write or on a schedule. It first checks that `loc` and everything nested in it
+are committed. The examples use a new database with one plate and two transfers, then cache well
 A2:
 
 ```jldoctest caching
@@ -36,17 +36,16 @@ julia> a2 = CHESSCore.location_id(committed["A2"]);
 julia> cache(committed["A2"])
 ```
 
-A call to `cache` writes one row for each applicable sub-state table: parent, children,
-environment, lock and activity, and, for a `Well` only, contents. Each row is stamped with the
-`Ledger` revision current at `sequence_id`. `cache` does not recurse into children, so the caller
-chooses what to snapshot and when.
+`cache` writes one row per applicable sub-state table: parent, children, environment, lock and
+activity, and, for a `Well` only, contents. Each row is stamped with the `Ledger` revision current
+at `sequence_id`. `cache` does not recurse into children, so the caller chooses what to snapshot.
 
 ## Shared storage
 
-The sub-objects that are most expensive to store repeatedly are a location's child set, its
-attribute set, and a well's stock. `CachedChildSets`, `CachedAttributeSets`, and `CachedStocks` each
-store one copy of an identical child set, attribute set, or stock, and every cached location that
-has it refers to that copy. Committing the plate cached all 96 wells, but most are empty and share
+A location's child set, its attribute set, and a well's stock are the most expensive to store
+repeatedly. `CachedChildSets`, `CachedAttributeSets`, and `CachedStocks` each store one copy of an
+identical child set, attribute set, or stock, and every cached location that has it refers to that
+copy. Committing the plate cached all 96 wells, but most are empty and share
 one stored stock:
 
 ```jldoctest caching
@@ -65,9 +64,8 @@ Amending history with `update` and `replace` or `insert` (see
 point. `process_update` runs two steps in order.
 
 `validate(ledger_id)` replays everything downstream of the edit, up to `get_last_sequence_id()`,
-with the relevant cache masked out by setting `max_cache` to just before it. Any physically
-impossible state that the edit created, such as a negative stock or an overfilled well, then
-surfaces as an error instead of persisting.
+with the relevant cache masked out by setting `max_cache` to just before it. Any impossible state
+that the edit created, such as a negative stock or an overfilled well, surfaces as an error.
 
 `cache_repair(ledger_id)` determines the classes of operation in the edited entry (transfer, discard,
 movement, attribute, lock, activity, or observation) and repairs the matching caches. A void repairs the
@@ -75,8 +73,7 @@ caches of the operation that it voids. Renames, reads, and instrument settings h
 and recomputes each value with that cache masked out (`max_cache = cache_seq_id - 1`). If the
 recomputed value differs from the stale cache, or the history behind the cache has since been
 amended, it writes a new cache row that supersedes the old one from that point forward. The old row
-is never deleted, so a reconstruction as of an earlier time still sees what it saw before the
-repair.
+is kept, so a reconstruction as of an earlier time sees what it saw before the repair.
 
 ## Example of a repair
 
@@ -112,7 +109,7 @@ julia> stock(reconstruct_location(a2))
  water    water  20.0 μL          100 %
 ```
 
-The old row stays, so a reconstruction as of a time before the correction still uses it.
+A reconstruction as of a time before the correction still uses the old row.
 
 [Encumbrances](encumbrances.md) describes reservations of future operations, which are recorded
-alongside the ledger without being written to the history tables.
+alongside the ledger and not in the history tables.
