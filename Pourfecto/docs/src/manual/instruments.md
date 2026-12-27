@@ -4,12 +4,12 @@
 CurrentModule = PourfectoCore
 ```
 
-This page is for building support for a liquid handler that Pourfecto does not already include,
-typically in an instrument definition kept in a separate package. Forking Pourfecto is not
-necessary. A new [`InstrumentModel`](@ref) subtype defined in the new package, together with methods
-added to the exported generic functions of Pourfecto (`Mask`, `write_instrument_files`,
-`packing_greedy`, and others), is enough. Julia's multiple dispatch allows a package to add a method
-to a function from another package when one of the argument types belongs to the new package.
+This page describes how to add support for a liquid handler that Pourfecto does not include, in an
+instrument definition kept in a separate package. Forking Pourfecto is not necessary. A new
+[`InstrumentModel`](@ref) subtype defined in the new package, with methods added to the exported
+generic functions of Pourfecto (`Mask`, `write_instrument_files`, `packing_greedy`, and others),
+is enough, because Julia's multiple dispatch lets a package add a method to a function from another
+package when one of the argument types belongs to the new package.
 
 A complete instrument definition has four parts:
 
@@ -29,8 +29,8 @@ another lab without changes. The caveats are documented on the `Cobra` type.
 
 A [`Mask`](@ref) records, for a `(Head, Labware)` pair, which combinations of well, head position,
 and channel are physically valid for aspirating and dispensing. If an instrument has no `Mask`
-method, the default always returns `false`. This is not an error. It means the instrument cannot
-aspirate or dispense from anything yet.
+method, the default always returns `false`, which means the instrument cannot aspirate or dispense
+from anything.
 
 The [`Mask`](@ref) entry in the [API Reference](@ref) gives its fields.
 
@@ -98,10 +98,10 @@ effective_head_size
 
 ### Asymmetric aspirate and dispense topology
 
-Most instruments aspirate and dispense with the same channel topology, but some do not. The 8 pistons
-of the Tempest share one intake channel while aspirating and fan out to 8 independent nozzles while
-dispensing. For these instruments, build the `Head` with the `channel_routing` keyword instead of
-the three-argument constructor:
+Most instruments aspirate and dispense with the same channel topology. The 8 pistons of the Tempest
+share one intake channel while aspirating and fan out to 8 independent nozzles while dispensing.
+For such an instrument, build the `Head` with the `channel_routing` keyword instead of the
+three-argument constructor:
 
 ```julia
 Head{Tempest}(pistons, aspirate_channels, aspirate_mask, dispense_channels, dispense_mask; channel_routing)
@@ -114,7 +114,7 @@ The [`Head`](@ref) docstring describes `channel_routing`. The Tempest and Nimbus
 
 [`compile`](@ref) turns a solved `Pourcast` into protocol files on disk for each instrument
 configuration. [Compiling Protocols](@ref pourfecto_compiling) describes running `compile` and
-reading its output. This section describes the same pipeline for someone extending it.
+reading its output. This section describes the pipeline for extending it.
 
 ```
 pourfecto(...) solves a Pourcast
@@ -147,22 +147,16 @@ write_instrument_files(directory::AbstractString, design::DataFrame,
 ```
 
 Without an override, a generic fallback writes a plain `transfer_table.csv`. An instrument with a
-`Configuration` and a `Mask` and no custom compiler code therefore already produces valid, generic
-output. Instrument-specific formats, such as the SoftLinx XML of the Cobra, the `.dl.txt` file of the
-Mantis, and the `.mdl.txt` file of the Tempest, are optional and are dispatched on
-`Configuration{YourInstrument}`.
-
-Existing instruments often move work into a private helper such as `convert_design` inside their
-`write_instrument_files` method. The name is a local convention, and Pourfecto does not dispatch on
-it.
+`Configuration` and a `Mask` and no custom compiler code produces this output. Instrument-specific
+formats, such as the SoftLinx XML of the Cobra, the `.dl.txt` file of the Mantis, and the
+`.mdl.txt` file of the Tempest, are optional and are dispatched on `Configuration{YourInstrument}`.
 
 ### packing_greedy
 
-Most instruments do not need to override [`packing_greedy`](@ref). It works with
-[`slotting_greedy`](@ref) to handle typical bin-packing slotting. Cobra overrides it because it has
-two deck slots and needs exactly one protocol for each source and target pairing, so that every
-change of labware pairing starts a new protocol. Override `packing_greedy` only for similarly
-unusual slotting constraints.
+Most instruments do not need to override [`packing_greedy`](@ref), which works with
+[`slotting_greedy`](@ref) to handle bin-packing slotting. Cobra overrides it because it has two
+deck slots and needs one protocol for each source and target pairing, so every change of labware
+pairing starts a new protocol. Override `packing_greedy` only for similar slotting constraints.
 
 ### place_labware
 
@@ -254,8 +248,8 @@ register_instrument!
 ```
 
 Call `register_instrument!` once for each `Configuration`, usually at the top level of the package
-module right after the `Configuration` is built. If the settings read `Preferences.jl` or other
-state at load time, such as the lab-specific file path that `cobra_path` supplies (see
+module after the `Configuration` is built. If the settings read `Preferences.jl` or other state at
+load time, such as the lab-specific file path that `cobra_path` supplies (see
 [`set_cobra_path!`](@ref)), do so in the `__init__()` function of the package, which runs on every
 load.
 
@@ -265,7 +259,7 @@ load.
 the same checks on built-in instruments. `using PourfectoCore.TestUtils` loads them in another
 test suite.
 
-**Tier 1** needs no solver and is safe for any CI:
+**Tier 1** needs no solver:
 
 ```julia
 using Pourfecto, PourfectoCore.TestUtils

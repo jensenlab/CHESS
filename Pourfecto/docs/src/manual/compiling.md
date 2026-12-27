@@ -5,8 +5,7 @@ CurrentModule = PourfectoCore
 ```
 
 [`compile`](@ref) turns a solved [`Pourcast`](@ref pourfecto_pourcasts) into one or more protocol
-folders on disk, containing files that a liquid handler can run. This page describes what `compile`
-does, why labware must be assigned to deck slots, and what the output directory contains.
+folders on disk, containing files that a liquid handler can run.
 
 ## Running `compile`
 
@@ -20,8 +19,8 @@ compile(directory, pc)
 pc = pourfecto(directory, source_labware, target_labware, configs)
 ```
 
-Calling `compile` directly is useful to compile a solved `Pourcast` again, for example with a
-different `packing_method`, or to inspect the output layout.
+Call `compile` directly to compile a solved `Pourcast` again, for example with a different
+`packing_method`, or to inspect the output layout.
 
 ```@docs
 compile
@@ -32,8 +31,8 @@ compile
 The [`Deck`](@ref) of a [`Configuration`](@ref) has a fixed number of slots, and not every piece of
 labware fits in every slot. [Configurations](@ref pourfecto_configurations) describes how deck
 positions and their admissible labware are defined. Before a solved design is written as a protocol,
-every piece of labware needs a `(DeckPosition, slot)` assignment that respects those constraints.
-The slotting functions on this page find that assignment.
+every piece of labware needs a `(DeckPosition, slot)` assignment that respects those constraints,
+which the slotting functions find.
 
 ## The compile pipeline
 
@@ -43,8 +42,8 @@ The slotting functions on this page find that assignment.
 read the results.
 
 For each `Configuration` in the `Pourcast`, `compile` first determines which source and target
-labware pairs must be on the deck at the same time. A pair matters only if the solved plan transfers
-a nonzero volume between them on that configuration. A deck has a limited number of slots, so not
+labware pairs must be on the deck at the same time: the pairs between which the solved plan
+transfers a nonzero volume on that configuration. A deck has a limited number of slots, so not
 every pair can share one layout. `compile` calls a `packing_method`, which is
 [`packing_greedy`](@ref) by default, to split the pairs across one or more layouts. Each layout
 becomes its own protocol folder.
@@ -56,8 +55,8 @@ Each layout is a [`SlottingDict`](@ref), a mapping from each piece of labware to
 slots, and [`packing_greedy`](@ref) calls `slotting_greedy` repeatedly until every required pair is
 covered.
 
-`slotting_greedy` assigns labware to slots in the order the labware is given, taking the first open
-slot that admits each piece:
+`slotting_greedy` assigns labware to slots in the order given, taking the first open slot that
+admits each piece:
 
 1. It collects every open `(position, slot)` pair on the deck.
 2. It removes duplicate labware by name, so a plate used as both a source and a target needs one
@@ -92,7 +91,7 @@ slottingdict_to_df
 
 ## Output files
 
-Each call to `compile` writes these files once:
+Each call to `compile` writes these files:
 
 | File | Contents |
 |---|---|
@@ -126,16 +125,14 @@ protocol CSV has one row per action:
 
 An aspirate row is followed by the rows it feeds: its dispenses and, when one applies, a trailing
 blowout. The volumes of those rows sum to the aspirate volume minus a small fixed
-**`aspirate_buffer`**, `0.01` µL by default. The sum is exact at the rounded precision. The last
-value in each cycle absorbs the rounding remainder, so no value is rounded independently. This
-avoids a residual such as `-1.42e-14`, which a strict `available >= requested` check on the
-instrument would reject.
+**`aspirate_buffer`**, `0.01` µL by default. The sum is exact at the rounded precision, because the
+last value in each cycle absorbs the rounding remainder. This avoids a residual such as `-1.42e-14`,
+which a strict `available >= requested` check on the instrument would reject.
 
-`aspirate_buffer` is a deliberate margin and not a rounding artifact. It is a physical safety
-allowance against pipetting inaccuracy that could leave a tip short for the last action in a cycle,
-and it applies whether or not `insert_blowouts` is used. It is added to the rounded sum without
-being rounded again, because a buffer finer than `volume_precision`, like the default `0.01` with
-`volume_precision=1`, would round away.
+`aspirate_buffer` is a safety allowance against pipetting inaccuracy that could leave a tip short
+for the last action in a cycle, and it applies whether or not `insert_blowouts` is used. It is added
+to the rounded sum without being rounded again, because a buffer finer than `volume_precision`,
+like the default `0.01` with `volume_precision=1`, would round away.
 
 A distance-aware greedy bin-packing pass decides which destinations share an aspirate. It prefers
 destinations that are close together on the target plate, within the channel capacity minus
@@ -157,8 +154,8 @@ and in the deck diagram drawn by `slotting_scene`, so whoever loads the deck can
 ### Dead-volume blowout
 
 Tips are often reused across several re-aspirate cycles without a tip change, and draining a tip to
-exactly zero is fragile against real pipetting tolerances. **`insert_blowouts` defaults to `true`
-and `dead_volume_buffer` defaults to `20.0` µL.** A `Blowout` row drains `dead_volume_buffer` to
+exactly zero is fragile against pipetting tolerances. **`insert_blowouts` defaults to `true` and
+`dead_volume_buffer` defaults to `20.0` µL.** A `Blowout` row drains `dead_volume_buffer` to
 `waste_target` after any batch that is followed by a re-aspirate under the same tip. A batch
 followed by a tip change gets no blowout, and neither does the last batch. The aspirate volume of
 such a batch covers its dispenses plus the buffer, and the blowout, as the last value in its cycle,
@@ -195,25 +192,25 @@ pourfecto(directory, source_labware, target_labware, ["nimbus_default"]; batch_o
 ```
 
 tries the exact ordering. `compile(directory, pourcast; batch_ordering=:exact)` does the same for a
-solved `Pourcast`, which allows `:greedy` and `:exact` to be compared on one design.
+solved `Pourcast`, so `:greedy` and `:exact` can be compared on one design.
 
 !!! note
     The `"max_tip_use"` setting in the settings of the Nimbus `Configuration` counts aspirate
     **batches**, not individual dispense shots. Because one aspirate typically feeds several
     dispenses, a given value forces a tip refresh less often, measured in shots or wall-clock time.
-    A change of source always forces a tip change, whatever this setting is.
+    A change of source always forces a tip change.
 
 ## Troubleshooting
 
 ### `labware type ... cannot be placed on a ... deck`
 
-A piece of labware in the `Pourcast` cannot be placed on the deck of the configuration, because no
-position accepts it, however many slots are open. Compare the labware kind with the admissible
-labware of the deck positions in [Configurations](@ref pourfecto_configurations).
+No position on the deck of the configuration accepts a piece of labware in the `Pourcast`. Compare the
+labware kind with the admissible labware of the deck positions in
+[Configurations](@ref pourfecto_configurations).
 
 ### `unsolvable packing arrangement`
 
-`packing_greedy` raises this error when it cannot cover the remaining required pairs. Some set of
-labware that must be co-slotted does not fit on the deck in any arrangement. Compare the total slot
-count of the configuration with the number of pieces of labware that are required together at once.
-A deck with too few slots for a mandatory group cannot be resolved by any `packing_method`.
+`packing_greedy` raises this error when it cannot cover the remaining required pairs: some set of
+labware that must be co-slotted does not fit on the deck in any arrangement. Compare the slot count
+of the configuration with the number of pieces of labware required together. No `packing_method`
+can resolve a deck with too few slots for a mandatory group.
