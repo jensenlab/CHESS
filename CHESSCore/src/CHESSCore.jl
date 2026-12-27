@@ -138,7 +138,7 @@ export Species,H⁺,OH⁻ # chemical-identity types
 export ReagentProduct, reagent_products, add_reagent_product! # where a reagent is obtained
 export charge, Dissolution, dissolution, set_dissolution!, dissolutions, by_mass
 export Strain, StrainEntry, Taxon, Construct, Marker, Property, Alias, marker_kinds # organism types
-export Stock,Empty, Mixture, Solution, Culture, @stock, @stock_str, stock_recipes # Stock types
+export Stock,Empty, Mixture, Solution, Culture, add_stock!, @stock_str, stock_recipes # Stock types
 export Location, GenericLocation, Labware, Well #location types
 export Lot, lot, untraced_lot, is_untraced # where a received piece of labware came from
 export is_capable, actuatable_attributes, performable_operations, readable_types

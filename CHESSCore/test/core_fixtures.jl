@@ -22,7 +22,7 @@ const TestNa⁺ = add_species!("TestNa⁺"; display_name = "TestNa+", charge = 1
 const TestCa²⁺ = add_species!("TestCa²⁺"; display_name = "TestCa2+", charge = 2, molar_mass = 40.08u"g/mol")
 const TestH2PO4⁻ = add_species!("TestH2PO4⁻"; display_name = "TestH2PO4-", charge = -1, molar_mass = 96.99u"g/mol")
 const TestSO4²⁻ = add_species!("TestSO4²⁻"; display_name = "TestSO4 2-", charge = -2, molar_mass = 96.06u"g/mol")
-@stock test_stock_recipe 1u"mL" * water
+const test_stock_recipe = add_stock!(:test_stock_recipe, 1u"mL" * water)
 end
 
 CHESSCore.register_lab(TestChemOrg)

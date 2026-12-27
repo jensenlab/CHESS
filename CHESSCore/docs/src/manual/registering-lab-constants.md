@@ -9,14 +9,14 @@ Lab constants are defined as data files, one TOML file per entry, in the `librar
 package. `CHESSLibrary` is the public library, and its species, reagents, stock recipes, taxa, labware and
 instruments are all data files. Attributes and reads are the exception: a library defines them in its source with
 [`add_attribute_kind!`](@ref) and [`add_read_kind!`](@ref). [`add_species!`](@ref), [`add_reagent!`](@ref),
-[`add_product!`](@ref) and [`@stock`](@ref) define the same kinds of constant in Julia code, for scripts
+[`add_product!`](@ref), [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) and [`add_stock!`](@ref) define the same kinds of constant in Julia code, for scripts
 and tests.
 
 | Constant | In a library | In a script or test | Recalled with |
 |---|---|---|---|
 | Species | `library/species/` | [`add_species!`](@ref) | `spc"..."` |
 | Reagent | `library/reagents/` | [`add_reagent!`](@ref) | `rgt"..."` |
-| Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`@stock`](@ref) | `stock"..."` |
+| Stock recipe | `library/recipes/` (see [Protocols from recipes](@extref CHESSProtocols :doc:`manual/protocols`)) | [`add_stock!`](@ref) | `stock"..."` |
 | Organism | `library/taxa/`, `library/strains/`, `library/constructs/` | data files only | `org"..."` |
 | Labware and instruments | product files (see [Products](core-concepts.md#Products)) | data files only | `loc"..."` |
 | Attribute, read | [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) in the package source | the same functions | `attr"..."`, `read"..."` |
@@ -231,10 +231,9 @@ each entry type are described under `StrainEntry`, `Taxon` and `Construct`.
 
 ## Constants defined in code
 
-`@stock` defines a constant in the calling module and records it in a registry so that it can be found by name.
-[`add_species!`](@ref), [`add_reagent!`](@ref), [`add_product!`](@ref), [`add_attribute_kind!`](@ref) and
-[`add_read_kind!`](@ref) are functions: they register an entry in the species, reagent, attribute kind or read kind
-registry and return the value, which a script assigns to a name of its own. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
+[`add_species!`](@ref), [`add_reagent!`](@ref), [`add_product!`](@ref), [`add_attribute_kind!`](@ref),
+[`add_read_kind!`](@ref) and [`add_stock!`](@ref) are functions: they register an entry in the species, reagent,
+attribute kind, read kind or stock registry and return the value, which a script assigns to a name of its own. The pattern follows [Unitful.jl](https://github.com/PainterQubits/Unitful.jl), which registers units
 and dimensions with `@unit` and `@dimension` and recalls them with `u"..."`. The examples below use a small lab
 module:
 
@@ -251,21 +250,19 @@ julia> CHESSCore.register_lab(MyLab);
 ### What `register_lab` records
 
 Species and reagents need no storage in the lab module: their entries come back from the library's data files
-whenever the library loads. Attribute and read kinds are bound by the module to a `const`, and `@stock` keeps a
-private dictionary scoped to the module that calls it, kept in hidden storage that user code cannot reference by
-accident. Labware, instruments, and heads are product entries described in [Products](core-concepts.md#Products).
+whenever the library loads. Attribute and read kinds and stocks are bound by the module to a `const`. Labware, instruments, and heads are product entries described in [Products](core-concepts.md#Products).
 
 [`CHESSCore.register_lab(lab_module)`](@ref) adds `lab_module` to `CHESSCore.labmodules` and, unless `lab_module` is
 `CHESSCore`, records the module's constants in the central tables. It loads the module's data files, then records the
-chemical properties, dissolution and products of every reagent of the library, collects the attribute and read kinds
-that the module binds, and merges its `stock_recipes`. Reagents have no central registry (see [`registry_summary`](@ref)
+chemical properties, dissolution and products of every reagent of the library, and collects the attribute and read kinds
+and the stocks that the module binds. Reagents have no central registry (see [`registry_summary`](@ref)
 below). It is typically called once from the module's `__init__`.
 
 ### Duplicate registration
 
 A name may be defined more than once only with the same definition. A differing definition is an error that
 names both origins, whether the two come from data files, from [`add_species!`](@ref) and [`add_reagent!`](@ref), or
-from [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) and [`@stock`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
+from [`add_attribute_kind!`](@ref), [`add_read_kind!`](@ref) and [`add_stock!`](@ref). No library takes priority over another. `MyLab` already registered `Turbidity`, so a different
 unit fails:
 
 ```jldoctest registering
@@ -280,7 +277,7 @@ modules is still found by `register_lab`.
 ### Namespaces
 
 A lab module can register hundreds of constants, and loading it should not add all of them to the
-namespace of the loading code. None of the registration functions or macros exports the names it defines. The constant
+namespace of the loading code. None of the registration functions exports the names it defines. The constant
 exists in the module, and `names` lists it only when called with `all=true`. Each macro has a
 paired string macro that looks a name up safely: `@attr_str`, `@read_str`, `@spc_str`,
 `@rgt_str`, `@org_str`, and `@stock_str`.
@@ -334,4 +331,4 @@ string macros, it is not limited to modules visible to the caller. The `organism
 display name, taxon, scientific name, parent and aliases of a registered strain. The `reagents`, `species`,
 and `stocks` entries are found by scanning each module's names and filtering by type, because
 reagents and species have no central registry. The `stocks` entries therefore include recipes from data
-files, stocks from `@stock`, and any other `Stock` constant of a module.
+files, stocks from `add_stock!`, and any other `Stock` constant of a module.

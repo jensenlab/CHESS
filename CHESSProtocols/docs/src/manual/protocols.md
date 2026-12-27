@@ -427,7 +427,7 @@ the parts. All 28 version 1 types have a template. A type without one is rendere
 A stock recipe describes how the lab prepares a stock in batches: the amounts of one batch, a final volume reached
 with a diluent, other recipes as ingredients, and the steps that make it. A recipe is a physical procedure that the
 lab carries out, so it belongs with protocols and with a lab's library. CHESSCore needs only the stock itself, which
-[`@stock`](@extref CHESSCore :doc:`manual/stocks`) names.
+[`add_stock!`](@extref CHESSCore :doc:`manual/stocks`) names.
 
 Recipes are data files in a library package, one file in its `recipes/` directory for each recipe, so that the lab keeps
 one shared definition that every script and protocol scales to the volume it needs. The file name is the recipe

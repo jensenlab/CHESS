@@ -34,29 +34,27 @@ end
 module StockRegistryTest
 using CHESSCore, Unitful
 using Main: TestChemOrg
-const unregistered_intermediate = 1u"mL" * TestChemOrg.water # a bare const, never registered via @stock
-@stock registered_recipe 2u"mL" * TestChemOrg.water
+const bound_stock = 1u"mL" * TestChemOrg.water # a bare const, which register_lab registers under its name
+const registered_recipe = add_stock!(:registered_recipe, 2u"mL" * TestChemOrg.water)
 end
 CHESSCore.register_lab(StockRegistryTest)
 
-# @stock's `const` declaration is only valid at top-level scope, so the duplicate-registration
-# attempt has to happen here (not inside a @testset body) -- the haskey check is against the
-# already-merged central registry, so re-using the same name from anywhere throws.
 stock_duplicate_error = try
-    @eval @stock registered_recipe 1u"mL" * TestChemOrg.water
+    add_stock!(:registered_recipe, 1u"mL" * TestChemOrg.water)
     nothing
 catch e
     e
 end
 
-@testset "@stock registers a recipe; a bare const Stock does not" begin
+@testset "add_stock! registers a recipe; a Stock constant of a lab module is registered too" begin
     @test haskey(stock_recipes, :registered_recipe)
     @test stock_recipes[:registered_recipe] === StockRegistryTest.registered_recipe
     @test stock"registered_recipe" === StockRegistryTest.registered_recipe
 
-    # a plain `const` Stock binding, never passed through @stock, is NOT reachable via stock"..."
-    @test !haskey(stock_recipes, :unregistered_intermediate)
-    @test_throws ArgumentError stock"unregistered_intermediate"
+    # a plain `const` Stock of a registered lab module is registered under the name of the constant
+    @test stock_recipes[:bound_stock] === StockRegistryTest.bound_stock
+    @test stock"bound_stock" === StockRegistryTest.bound_stock
+    @test add_stock!(:registered_recipe, StockRegistryTest.registered_recipe) === StockRegistryTest.registered_recipe
 
     # duplicate registration under the same name throws
     @test stock_duplicate_error isa DuplicateEntryError
