@@ -89,7 +89,7 @@ struct NoRulesInstrument <: PourfectoCore.InstrumentModel end
         # an instrument model without a rule table reports none
         @test PourfectoCore.mask_rules(NoRulesInstrument) === nothing
         piston = PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((1u"µL",2u"µL"),(1u"µL",2u"µL"),1)
-        bare = PourfectoCore.Configuration{NoRulesInstrument}(PourfectoCore.Head{NoRulesInstrument}([piston],[PourfectoCore.Channel(2u"µL")],trues(1,1)),[UnconstrainedPosition("d",true,true,"square")])
+        bare = PourfectoCore.Configuration{NoRulesInstrument}(PourfectoCore.Head{NoRulesInstrument}([piston],[PourfectoCore.PipetteChannel(2u"µL")],trues(1,1)),[UnconstrainedPosition("d",true,true,"square")])
         @test PourfectoCore.mask_rules_for(bare) === nothing
         # test_mask_coverage skips such a configuration with a warning and reports success
         @test (@test_logs (:warn,r"no mask_rules_for method defined") test_mask_coverage(bare))

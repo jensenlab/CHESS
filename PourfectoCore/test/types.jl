@@ -54,7 +54,7 @@ struct BareInstrument <: PourfectoCore.InstrumentModel end
 
         # without a mask function the mask admits nothing and has no positions
         # (every instrument of the library defines its own Mask method, so this one uses an instrument model without)
-        bare = PourfectoCore.Head{BareInstrument}([PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((1u"µL",2u"µL"),(1u"µL",2u"µL"),1)],[PourfectoCore.Channel(2u"µL")],trues(1,1))
+        bare = PourfectoCore.Head{BareInstrument}([PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((1u"µL",2u"µL"),(1u"µL",2u"µL"),1)],[PourfectoCore.PipetteChannel(2u"µL")],trues(1,1))
         trivial = PourfectoCore.Mask(bare,wp)
         @test !PourfectoCore.can_operate(bare,wp)
         @test PourfectoCore.asp_positions(trivial) == (0,0) && PourfectoCore.disp_positions(trivial) == (0,0)
@@ -63,7 +63,7 @@ struct BareInstrument <: PourfectoCore.InstrumentModel end
 
     @testset "head construction" begin
         piston = PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((10u"µL",200u"µL"),(10u"µL",200u"µL"),1)
-        ch = PourfectoCore.Channel(220u"µL")
+        ch = PourfectoCore.PipetteChannel(220u"µL")
         # mask and routing sizes must match the pistons and channels
         @test_throws ErrorException PourfectoCore.Head{PourfectoCore.Human}([piston],[ch],trues(2,1))
         @test_throws ErrorException PourfectoCore.Head{PourfectoCore.Human}([piston],[ch],trues(1,1),[ch,ch],trues(1,2),trues(1,1))

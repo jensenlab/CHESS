@@ -2,7 +2,7 @@ abstract type PlannerExample <: InstrumentModel end
 
 @testset "Cost summary, planners and the compile total" begin
     piston = Piston{ContinuousActuator,MultiRepeater}((20u"µL",200u"µL"),(10u"µL",200u"µL"),1)
-    example_head = Head{PlannerExample}([piston],[PourfectoCore.Channel(220u"µL")],trues(1,1))
+    example_head = Head{PlannerExample}([piston],[PourfectoCore.PipetteChannel(220u"µL")],trues(1,1))
     deck_ = [UnconstrainedPosition("Deck",true,true,"square")]
     cfg = Configuration{PlannerExample}(example_head,deck_,InstrumentSettings("tip_change_time"=>10,"wash_time"=>30,"aspirate_time"=>2,"dispense_time"=>1,"tip_price"=>0.5))
     bare = Configuration{PlannerExample}(example_head,deck_)
@@ -78,7 +78,7 @@ abstract type PlannerExample <: InstrumentModel end
 
         # an instrument without a planner still writes its own files
         abstract type NoPlanner <: InstrumentModel end
-        np = Configuration{NoPlanner}(Head{NoPlanner}([piston],[PourfectoCore.Channel(220u"µL")],trues(1,1)),deck_)
+        np = Configuration{NoPlanner}(Head{NoPlanner}([piston],[PourfectoCore.PipetteChannel(220u"µL")],trues(1,1)),deck_)
         @test isnothing(plan_actions(design,[source],[target],np,slotting))
         mktempdir() do dir
             @test isnothing(PourfectoCore.write_protocol(dir,design,[source],[target],np,slotting))

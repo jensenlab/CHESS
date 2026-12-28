@@ -224,13 +224,13 @@ function JSON.lower(p::Piston{A,R}) where {A<:Actuator, R<:RepeaterStyle}
     )
 end
 
-JSON.lower(c::Channel) = Dict(
+JSON.lower(c::PipetteChannel) = Dict(
     TYPEKEY => "Channel",
     "capacity" => lower_volume(c.capacity),
 )
 
 
-function lower_channels(ch::AbstractArray{<:Channel})
+function lower_channels(ch::AbstractArray{<:PipetteChannel})
   Dict(
   TYPEKEY => "ChannelSet",
   "size" => collect(size(ch)),
@@ -324,12 +324,12 @@ end
 
 function raise_channel(d::JSON.Object{String,Any}) 
   d[TYPEKEY] == "Channel" || error("Not a Channel dict")
-  return Channel(raise_volume(d["capacity"]))
+  return PipetteChannel(raise_volume(d["capacity"]))
 end
 
 function raise_channels(d::JSON.Object{String,Any})
   d[TYPEKEY] == "ChannelSet" || error("Not a ChannelSet dict")
-  data = Channel[raise_channel(c) for c in d["data"]]
+  data = PipetteChannel[raise_channel(c) for c in d["data"]]
   return reshape(data,Int.(d["size"])...)
 end 
 

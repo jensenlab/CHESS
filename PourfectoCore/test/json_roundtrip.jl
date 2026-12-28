@@ -117,7 +117,7 @@ abstract type ExternalRoundtripInstrument <: InstrumentModel end
 
     @testset "an instrument model defined outside PourfectoCore" begin
         piston = Piston{ContinuousActuator,SingleRepeater}((20u"µL",200u"µL"),(20u"µL",200u"µL"),1)
-        h = Head{ExternalRoundtripInstrument}([piston],[PourfectoCore.Channel(220u"µL")],trues(1,1))
+        h = Head{ExternalRoundtripInstrument}([piston],[PourfectoCore.PipetteChannel(220u"µL")],trues(1,1))
         c = Configuration{ExternalRoundtripInstrument}(h,[UnconstrainedPosition("Deck",true,true,"square")])
         json = PourfectoCore.config_to_json(c)
         @test same_value(c,PourfectoCore.json_to_config(json))

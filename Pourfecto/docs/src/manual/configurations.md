@@ -167,24 +167,24 @@ A `SingleRepeater` must dispense its aspirated volume in a single shot. A `Multi
 
 ### Channels
 
-A [`Channel`](@ref) describes how much liquid an instrument channel can carry.
+A [`PipetteChannel`](@ref) describes how much liquid an instrument channel can carry.
 
 ```julia
-channel = Channel(220u"µL")
+channel = PipetteChannel(220u"µL")
 ```
 
 The capacity must be positive:
 
 ```julia
-Channel(0u"µL")      # errors
-Channel(-10u"µL")    # errors
+PipetteChannel(0u"µL")      # errors
+PipetteChannel(-10u"µL")    # errors
 ```
 
 Channels are independent of pistons. This allows an instrument to have a piston with one volume range and a channel with a separate carrying capacity.
 
 ### Head Masks 
 
-The `Head` definition contains arrays of `Piston` and `Channel` definitions along with a binary mask, `H`, that indicates how the pistons and channels are connected. The mask should be of size `P × C`, where `P` is the number of pistons, and `C` is the number of channels. The mask is true for element [`p`,`c`] if piston `p` is connected to channel `c`, and false otherwise. 
+The `Head` definition contains arrays of `Piston` and `PipetteChannel` definitions along with a binary mask, `H`, that indicates how the pistons and channels are connected. The mask should be of size `P × C`, where `P` is the number of pistons, and `C` is the number of channels. The mask is true for element [`p`,`c`] if piston `p` is connected to channel `c`, and false otherwise. 
 
 For example, a single-piston, single-channel head uses a `1 × 1` mask to indicate that the single piston is connected to the single channel: 
 
@@ -383,7 +383,7 @@ piston = Piston{ContinuousActuator, SingleRepeater}(
     1.0,
 )
 
-channel = Channel(220u"µL")
+channel = PipetteChannel(220u"µL")
 
 head = Head{ExamplePipette}(
     [piston],
@@ -436,7 +436,7 @@ When defining configurations:
 
 - Use an `InstrumentModel` subtype for each distinct instrument class.
 - Set realistic aspiration and dispense limits on each `Piston`.
-- Keep `Channel` capacity consistent with physical hardware.
+- Keep `PipetteChannel` capacity consistent with physical hardware.
 - Use the head mask to represent real piston-channel connectivity.
 - Use `ConstrainedPosition`s when only certain labware types are valid.
 - Use `can_aspirate` and `can_dispense` behavior to separate source and target positions.

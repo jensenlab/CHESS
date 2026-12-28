@@ -56,7 +56,7 @@ julia> abstract type ExInstrument <: InstrumentModel end
 
 julia> piston = Piston{ContinuousActuator,SingleRepeater}((20u"µL",200u"µL"),(20u"µL",200u"µL"),1);
 
-julia> h = Head{ExInstrument}([piston],[Channel(220u"µL")],trues(1,1));
+julia> h = Head{ExInstrument}([piston],[PipetteChannel(220u"µL")],trues(1,1));
 
 julia> deck = [UnconstrainedPosition("Deck",true,true,"square")];
 
@@ -154,7 +154,7 @@ export PriorityDict
 export Configuration, Head, Deck
 
 export InstrumentModel # dispatch tag every new instrument subtypes
-export Piston, Channel # head-building blocks
+export Piston, PipetteChannel # head-building blocks
 export Precision, precision_cv, precision_report # reported dispense precision of a piston, and its effect on a plan
 export Actuator, ContinuousActuator, DiscreteActuator # actuator hierarchy
 export RepeaterStyle, SingleRepeater, MultiRepeater # repeater hierarchy

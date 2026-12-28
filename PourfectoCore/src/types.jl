@@ -157,16 +157,16 @@ end
 
 
 """
-struct Channel
+struct PipetteChannel
     capacity::Unitful.Volume 
 end 
 
-A `Channel` defines the liquid handler's capacity for carrying liquid. This can be set independent of the piston. 
+A `PipetteChannel` defines the liquid handler's capacity for carrying liquid. This can be set independent of the piston. 
 
 """
-struct Channel
+struct PipetteChannel
     capacity::Unitful.Volume 
-    function Channel(cap) 
+    function PipetteChannel(cap) 
         cap > 0u"µL" ? new(cap) : error("channel capacity must be non-negative")
     end 
 end 
@@ -203,9 +203,9 @@ See Also [`Configuration`](@ref)
 """
   struct Head{I<:InstrumentModel} <: CHESSCore.Head
     pistons::AbstractArray{<:Piston}
-    aspirate_channels::AbstractArray{Channel}
+    aspirate_channels::AbstractArray{PipetteChannel}
     aspirate_mask::BitMatrix
-    dispense_channels::AbstractArray{Channel}
+    dispense_channels::AbstractArray{PipetteChannel}
     dispense_mask::BitMatrix
     channel_routing::BitMatrix
   end
@@ -225,20 +225,20 @@ julia> abstract type ExSingleChannel <: InstrumentModel end
 
 julia> piston = Piston{ContinuousActuator,SingleRepeater}((20u"µL",200u"µL"),(20u"µL",200u"µL"),1);
 
-julia> h = Head{ExSingleChannel}([piston],[Channel(220u"µL")],trues(1,1));
+julia> h = Head{ExSingleChannel}([piston],[PipetteChannel(220u"µL")],trues(1,1));
 
 julia> h isa Head{ExSingleChannel}
 true
 ```
 
-See Also [`Piston`](@ref), [`Channel`](@ref)
+See Also [`Piston`](@ref), [`PipetteChannel`](@ref)
 
 """
 struct Head{I<:InstrumentModel} <: CHESSCore.Head
     pistons::AbstractArray{<:Piston}
-    aspirate_channels::AbstractArray{Channel}
+    aspirate_channels::AbstractArray{PipetteChannel}
     aspirate_mask::BitMatrix
-    dispense_channels::AbstractArray{Channel}
+    dispense_channels::AbstractArray{PipetteChannel}
     dispense_mask::BitMatrix
     # channel_routing[i,j] -- whether liquid entering aspirate channel i physically reaches dispense
     # channel j. The channel (not the piston) is what actually carries the liquid, so this is the

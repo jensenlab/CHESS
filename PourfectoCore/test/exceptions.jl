@@ -35,7 +35,7 @@ using PourfectoCore, CHESSCore, Unitful, Test
         @test PourfectoCore.check_source_compatibility([20u"g"*nacl],[src],[PourfectoCore.configurations["human"]]) === nothing
         # and a liquid needs a volume piston: a head with only a mass piston cannot
         mass_piston = PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((1u"mg",1u"kg"),(1u"mg",1u"kg"),1)
-        mass_head = PourfectoCore.Head{PourfectoCore.Human}([mass_piston],[PourfectoCore.Channel(1u"mL")],trues(1,1))
+        mass_head = PourfectoCore.Head{PourfectoCore.Human}([mass_piston],[PourfectoCore.PipetteChannel(1u"mL")],trues(1,1))
         mass_config = PourfectoCore.Configuration{PourfectoCore.Human}(mass_head,PourfectoCore.human_deck,PourfectoCore.InstrumentSettings())
         liq = build_location(loc"Conical50","liquid_source")
         err = @test_throws PourfectoCore.StockCompatibilityError PourfectoCore.check_source_compatibility([20u"mL"*water],[liq],[mass_config])

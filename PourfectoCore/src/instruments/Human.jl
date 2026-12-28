@@ -39,7 +39,7 @@ function human_configuration(;min_volume::Unitful.Volume=1u"mL",max_volume::Unit
     volume_piston = Piston{ContinuousActuator,SingleRepeater}((min_volume,max_volume),(min_volume,max_volume),1)
     mass_piston = Piston{ContinuousActuator,SingleRepeater}((min_mass,max_mass),(min_mass,max_mass),1)
     # both pistons feed the one channel, the person's hands, so they are the two rows of a 2x1 mask
-    human_head = Head{Human}([volume_piston,mass_piston],[Channel(max_volume)],trues(2,1))
+    human_head = Head{Human}([volume_piston,mass_piston],[PipetteChannel(max_volume)],trues(2,1))
     return Configuration{Human}(human_head,human_deck,InstrumentSettings())
 end
 

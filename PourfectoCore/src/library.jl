@@ -215,7 +215,7 @@ function Head(product::CHESSCore.HeadProduct,rotation::Integer=0)
         append!(pistons,fill(Piston{A,R}(g.aspirate,g.dispense,g.dead_pad,g.precision),g.count))
     end
     np = length(pistons)
-    channels(b) = fill(Channel(b.capacity),rotated_shape(b.shape,rotation)...)
+    channels(b) = fill(PipetteChannel(b.capacity),rotated_shape(b.shape,rotation)...)
     d = dispense_bank(lh)
     na, nd = length(lh.aspirate), length(d)
     routing = lh.routing == :all ? trues(na,nd) : connection_mask(:identity,na,nd)

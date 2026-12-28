@@ -88,7 +88,7 @@ struct RegisteredInstrument <: PourfectoCore.InstrumentModel end
     end
 
     @testset "register_instrument!" begin
-        head = PourfectoCore.Head{RegisteredInstrument}([PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((1u"µL",2u"µL"),(1u"µL",2u"µL"),1)],[PourfectoCore.Channel(2u"µL")],trues(1,1))
+        head = PourfectoCore.Head{RegisteredInstrument}([PourfectoCore.Piston{PourfectoCore.ContinuousActuator,PourfectoCore.SingleRepeater}((1u"µL",2u"µL"),(1u"µL",2u"µL"),1)],[PourfectoCore.PipetteChannel(2u"µL")],trues(1,1))
         deck = [UnconstrainedPosition("Deck",true,true,"square")]
         config = PourfectoCore.Configuration{RegisteredInstrument}(head,deck)
         name = "test_registered_instrument"
