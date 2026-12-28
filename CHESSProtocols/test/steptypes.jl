@@ -101,7 +101,7 @@ vol(w) = volume_estimate(stock(w))
     @test length(STEP_TYPES_V1) == 28
     register_step_types_v1!() # registering again changes nothing
     @test length(STEP_TYPES_V1) == length(unique(step_type_name.(STEP_TYPES_V1)))
-    @test_throws DuplicateRegistrationError register_step_type!(STEP_TYPES_V1[1])
+    @test_throws DuplicateStepTypeError register_step_type!(STEP_TYPES_V1[1])
 end
 
 @testset "quantity parameters" begin

@@ -29,7 +29,7 @@ function __init__()
     _register_database_target_hint()
 end
 
-export DuplicateRegistrationError, ProtocolFormatError, StepError, RoleError
+export DuplicateStepTypeError, ProtocolFormatError, StepError, RoleError
 export Role, Step, Protocol, protocol_dict, protocol_from_dict, canonical_json, protocol_hash
 export read_protocol, write_protocol, protocol_filename
 export Diagnostic, Diagnostics, report!

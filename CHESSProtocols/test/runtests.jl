@@ -75,8 +75,8 @@ end
 end
 
 @testset "step type registry" begin
-    @test_throws DuplicateRegistrationError register_step_type!(PlaceholderTransfer())
-    @test_throws DuplicateRegistrationError register_step_type!(FunctionStepType("placeholder_split", 1))
+    @test_throws DuplicateStepTypeError register_step_type!(PlaceholderTransfer())
+    @test_throws DuplicateStepTypeError register_step_type!(FunctionStepType("placeholder_split", 1))
     # a new version of the same name registers separately
     register_step_type!(FunctionStepType("placeholder_split", 2))
     @test step_type_versions("placeholder_split") == [1, 2]
