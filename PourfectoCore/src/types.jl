@@ -365,9 +365,9 @@ struct ConstrainedPosition <: DeckPosition
 end
 
 
-slots(x::ConstrainedPosition)= x.slots
-slots(::UnconstrainedPosition) = (4,6) # 24 at a time seemed like I reasonable cap when I wrote this.
-slots(::EmptyPosition) = (0,0)
+slot_grid(x::ConstrainedPosition)= x.slots
+slot_grid(::UnconstrainedPosition) = (4,6) # 24 at a time seemed like I reasonable cap when I wrote this.
+slot_grid(::EmptyPosition) = (0,0)
 labware(x::ConstrainedPosition) = x.labware
 labware(::UnconstrainedPosition) = nothing # matches any labware kind -- see can_place(l::Labware,d::UnconstrainedPosition) (instruments/utils.jl), which doesn't consult this at all
 labware(::EmptyPosition) = Set{Symbol}()

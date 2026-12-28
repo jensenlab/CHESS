@@ -436,7 +436,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
 
             @test all(placed[f] == base[f] for f in fillers)
             @test allunique(placed[s] for s in sources)
-            column_of(s) = (placed[s][1], Tuple(CartesianIndices(PourfectoCore.slots(placed[s][1]))[placed[s][2]])[2])
+            column_of(s) = (placed[s][1], Tuple(CartesianIndices(PourfectoCore.slot_grid(placed[s][1]))[placed[s][2]])[2])
             @test length(unique(column_of(s) for s in sources)) == 2 # two whole columns, 2 tubes each
 
             df = convert_design_four_channel(design,sources,targets,placed,config)
@@ -519,7 +519,7 @@ reagent_order(df) = collect(unique(zip(df[!,"Source Labware ID"],df[!,"Source Po
             end
 
             slots_in_order = sort([slotting[s] for s in sources],by=slot_position_order)
-            column(s) = (s[1].name, Tuple(CartesianIndices(PourfectoCore.slots(s[1]))[s[2]])[2])
+            column(s) = (s[1].name, Tuple(CartesianIndices(PourfectoCore.slot_grid(s[1]))[s[2]])[2])
             # every group, the short last one included, owns whole columns in one rack: no column is
             # shared with another group, and a group of k tubes uses exactly cld(k,2) columns
             group_columns = [unique(column.(slots_in_order[4k-3:min(4k,n)])) for k in 1:n_groups]

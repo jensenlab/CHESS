@@ -80,7 +80,7 @@ _cell_size(pos::UnconstrainedPosition) = (_TUBE_CELL,_TUBE_CELL)
 # The slot for one position, centred on (x, y), and its size.
 function _position_slot(pos::DeckPosition,x,y)
     pos isa EmptyPosition && return CHESSRendering.Slot(pos.name,x,y,_RACK_FOOTPRINT...;fixture="not available",label=CHESSRendering.display_name(pos.name)),_RACK_FOOTPRINT
-    r,c = slots(pos)
+    r,c = slot_grid(pos)
     w,h = _cell_size(pos)
     shape = pos isa ConstrainedPosition && pos.plotting_shape == "circle" ? :circle : :rect
     if r*c == 1
@@ -120,7 +120,7 @@ end
 
 # The path of the slot a labware occupies: the position, then the slot within it when the position has several.
 function _slot_path(pos::DeckPosition,idx)
-    r,c = slots(pos)
+    r,c = slot_grid(pos)
     r*c == 1 && return [pos.name]
     i,j = idx isa Integer ? Tuple(CartesianIndices((r,c))[idx]) : Tuple(idx)
     return [pos.name,CHESSRendering.well_name(i,j)]
@@ -342,7 +342,7 @@ end
 
 function _slotting_scene(layout,deck,slotting,theme,title)
     flat = vec(collect(deck))
-    order(lw) = (findfirst(p->p.name==slotting[lw][1].name,flat),slotting[lw][2] isa Integer ? slotting[lw][2] : LinearIndices(slots(slotting[lw][1]))[slotting[lw][2]])
+    order(lw) = (findfirst(p->p.name==slotting[lw][1].name,flat),slotting[lw][2] isa Integer ? slotting[lw][2] : LinearIndices(slot_grid(slotting[lw][1]))[slotting[lw][2]])
     for lw in keys(slotting)
         isnothing(order(lw)[1]) && throw(ArgumentError("deck position \"$(slotting[lw][1].name)\" of \"$(CHESSCore.name(lw))\" is not on the deck"))
     end

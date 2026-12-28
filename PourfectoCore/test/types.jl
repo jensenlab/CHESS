@@ -20,9 +20,9 @@ struct BareInstrument <: PourfectoCore.InstrumentModel end
         free = UnconstrainedPosition("bench",true,false,"rectangle")
         only_conicals = ConstrainedPosition("rack",Set([:Conical50]),(2,3),false,true,"circle")
 
-        @test PourfectoCore.slots(empty_pos) == (0,0)
-        @test PourfectoCore.slots(free) == (4,6)
-        @test PourfectoCore.slots(only_conicals) == (2,3)
+        @test PourfectoCore.slot_grid(empty_pos) == (0,0)
+        @test PourfectoCore.slot_grid(free) == (4,6)
+        @test PourfectoCore.slot_grid(only_conicals) == (2,3)
 
         @test PourfectoCore.labware(empty_pos) == Set{Symbol}()
         @test PourfectoCore.labware(free) === nothing

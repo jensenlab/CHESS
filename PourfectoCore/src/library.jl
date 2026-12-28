@@ -782,8 +782,8 @@ function Configuration(s::PourfectoSettings)
     positions = Dict(p.name => p for p in deck)
     reserved = Reserved[Reserved(build_location(CHESSCore.lookup_product(r.labware),r.name),positions[r.position],r.slot,r.waste) for r in d.reserved]
     for r in reserved
-        1 <= r.slot <= prod(slots(r.position)) ||
-            throw(ArgumentError("reserved fixture \"$(CHESSCore.name(r.labware))\" is in slot $(r.slot) of \"$(r.position.name)\", which has $(prod(slots(r.position))) slots"))
+        1 <= r.slot <= prod(slot_grid(r.position)) ||
+            throw(ArgumentError("reserved fixture \"$(CHESSCore.name(r.labware))\" is in slot $(r.slot) of \"$(r.position.name)\", which has $(prod(slot_grid(r.position))) slots"))
     end
     settings = apply_preferences!(I,InstrumentSettings(s.settings))
     ismissing(s.plate_names) || (settings["plate_names"] = Dict{String,Any}(s.plate_names.names))

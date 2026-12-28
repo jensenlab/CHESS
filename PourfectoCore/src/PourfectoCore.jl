@@ -162,7 +162,7 @@ export DeckPosition, EmptyPosition, UnconstrainedPosition, ConstrainedPosition #
 export InstrumentSettings
 
 export pistons, aspirate_channels, dispense_channels, channel_routing, aspirate_mask, dispense_mask # Head accessors
-export head, deck, settings, slots, labware, kindname, can_aspirate, can_dispense # Configuration/DeckPosition accessors
+export head, deck, settings, slot_grid, labware, kindname, can_aspirate, can_dispense # Configuration/DeckPosition accessors
 
 export Mask, MaskRule, build_mask_from_rules, resolve_rule, mask_rules_for # the mask/geometry system
 export asp, disp, asp_positions, disp_positions # Mask accessors, for a custom hand-written Mask method
