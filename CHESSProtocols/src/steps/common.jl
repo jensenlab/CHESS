@@ -194,12 +194,12 @@ finish(c::Children) = [child_step(s.type, s.version; (Symbol(k) => v for (k, v) 
 
 # The state at a location, for composites that compute amounts.
 function _well(ctx, ref::LocRef, what)
-    w = resolve(ctx, ref)
+    w = resolve_ref(ctx, ref)
     w isa Well || throw(StepError("$what \"$(_ls(ref))\" must be a well"))
     return w
 end
 # The movable thing a reference points into: the labware holding a well, or the location itself.
 function _holder(ctx, ref::LocRef)
-    resolve(ctx, ref) isa Well && !isempty(ref.path) ? LocRef(ref.role, ref.path[1:end-1]) : ref
+    resolve_ref(ctx, ref) isa Well && !isempty(ref.path) ? LocRef(ref.role, ref.path[1:end-1]) : ref
 end
 _liquid_volume(st) = sum(values(liquids(st)); init = 0u"mL")

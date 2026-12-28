@@ -67,7 +67,7 @@ julia> demo_transfer = FunctionStepType("demo_transfer", 1;
                source = require_role!(ctx, parse_locref(step.params["source"])),
                destination = require_role!(ctx, parse_locref(step.params["destination"])),
                quantity = step.params["microliters"] * u"µL"),
-           bind = (x, ctx) -> (resolve(ctx, x.source); resolve(ctx, x.destination); x),
+           bind = (x, ctx) -> (resolve_ref(ctx, x.source); resolve_ref(ctx, x.destination); x),
            lower = (x, ctx) -> emit!(ctx, :transfer; source = x.source,
                                      destination = x.destination, quantity = x.quantity));
 

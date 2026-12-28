@@ -11,7 +11,7 @@ const WEIGH_IN_STEP = FunctionStepType("weigh_in", 1;
          mass = _param(ctx, p, "mass", :mass), class = _param(ctx, p, "class", :class; default = nothing),
          aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.source); resolve(ctx, x.destination); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.source); resolve_ref(ctx, x.destination); x),
     expand = (x, ctx) -> begin
         c = Children(ctx)
         add!(c, "transfer"; source = x.source, destination = x.destination, quantity = x.mass, class = x.class, aseptic = x.aseptic)
@@ -25,7 +25,7 @@ const BRING_TO_VOLUME_STEP = FunctionStepType("bring_to_volume", 1;
         (destination = _param(ctx, p, "destination", :loc), diluent = _param(ctx, p, "diluent", :loc),
          volume = _param(ctx, p, "volume", :volume), aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.destination); resolve(ctx, x.diluent); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.destination); resolve_ref(ctx, x.diluent); x),
     expand = (x, ctx) -> begin
         have = volume_estimate(stock(_well(ctx, x.destination, "destination")))
         add = x.volume - have
@@ -51,9 +51,9 @@ const MAKE_SOLUTION_STEP = FunctionStepType("make_solution", 1;
          volume = v, initial_volume = iv, aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.vessel); resolve(ctx, x.diluent)
+        resolve_ref(ctx, x.vessel); resolve_ref(ctx, x.diluent)
         for s in x.solutes
-            resolve(ctx, s.source)
+            resolve_ref(ctx, s.source)
         end
         x
     end,
@@ -114,7 +114,7 @@ const DILUTE_TO_CONCENTRATION_STEP = FunctionStepType("dilute_to_concentration",
          diluent = _param(ctx, p, "diluent", :loc), reagent = reagent, concentration = c,
          volume = _param(ctx, p, "volume", :volume), aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.source); resolve(ctx, x.destination); resolve(ctx, x.diluent); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.source); resolve_ref(ctx, x.destination); resolve_ref(ctx, x.diluent); x),
     expand = (x, ctx) -> begin
         st = stock(_well(ctx, x.source, "source"))
         family = _concentration_family(x.concentration)
@@ -143,8 +143,8 @@ const SERIAL_DILUTION_STEP = FunctionStepType("serial_dilution", 1;
          aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.source); resolve(ctx, x.diluent)
-        foreach(d -> resolve(ctx, d), x.destinations)
+        resolve_ref(ctx, x.source); resolve_ref(ctx, x.diluent)
+        foreach(d -> resolve_ref(ctx, d), x.destinations)
         x
     end,
     expand = (x, ctx) -> begin
@@ -182,7 +182,7 @@ const TITRATE_STEP = FunctionStepType("titrate", 1;
          aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.vessel); resolve(ctx, x.titrant); isnothing(x.instrument) || resolve(ctx, x.instrument)
+        resolve_ref(ctx, x.vessel); resolve_ref(ctx, x.titrant); isnothing(x.instrument) || resolve_ref(ctx, x.instrument)
         x
     end,
     expand = (x, ctx) -> begin
@@ -207,7 +207,7 @@ const DECANT_STEP = FunctionStepType("decant", 1;
         (vessel = _param(ctx, p, "vessel", :loc), residual = _param(ctx, p, "residual", :volume; default = 0u"µL"),
          into = _param(ctx, p, "into", :loc; default = nothing), aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.vessel); isnothing(x.into) || resolve(ctx, x.into); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.vessel); isnothing(x.into) || resolve_ref(ctx, x.into); x),
     expand = (x, ctx) -> begin
         liquid = _liquid_volume(stock(_well(ctx, x.vessel, "vessel")))
         liquid > 0u"mL" || throw(StepError("\"$(_ls(x.vessel))\" holds no liquid to remove"))
@@ -229,7 +229,7 @@ const CENTRIFUGE_STEP = FunctionStepType("centrifuge", 1;
         (instrument = _param(ctx, p, "instrument", :loc), speed = _param(ctx, p, "speed", :string; default = nothing),
          time = _param(ctx, p, "time", :time))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.instrument); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.instrument); x),
     expand = (x, ctx) -> begin
         c = Children(ctx)
         on = add!(c, "activate"; location = x.instrument)
@@ -259,9 +259,9 @@ const WASH_STEP = FunctionStepType("wash", 1;
          waste = _param(ctx, p, "waste", :loc; default = nothing), aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.vessel); resolve(ctx, x.medium)
+        resolve_ref(ctx, x.vessel); resolve_ref(ctx, x.medium)
         for r in (x.centrifuge, x.waste)
-            isnothing(r) || resolve(ctx, r)
+            isnothing(r) || resolve_ref(ctx, r)
         end
         x
     end,
@@ -283,7 +283,7 @@ const LYOPHILIZE_STEP = FunctionStepType("lyophilize", 1;
         (vessel = _param(ctx, p, "vessel", :loc), instrument = _param(ctx, p, "instrument", :loc; default = nothing),
          time = _param(ctx, p, "time", :time; default = nothing), aseptic = _param(ctx, p, "aseptic", :bool; default = nothing))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.vessel); isnothing(x.instrument) || resolve(ctx, x.instrument); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.vessel); isnothing(x.instrument) || resolve_ref(ctx, x.instrument); x),
     expand = (x, ctx) -> begin
         liquid = _liquid_volume(stock(_well(ctx, x.vessel, "vessel")))
         liquid > 0u"mL" || throw(StepError("\"$(_ls(x.vessel))\" holds no liquid to remove"))
@@ -306,7 +306,7 @@ const INOCULATE_STEP = FunctionStepType("inoculate", 1;
         (source = _param(ctx, p, "source", :loc), destination = _param(ctx, p, "destination", :loc),
          volume = _param(ctx, p, "volume", :volume), aseptic = _param(ctx, p, "aseptic", :bool; default = true))
     end,
-    bind = (x, ctx) -> (resolve(ctx, x.source); resolve(ctx, x.destination); x),
+    bind = (x, ctx) -> (resolve_ref(ctx, x.source); resolve_ref(ctx, x.destination); x),
     expand = (x, ctx) -> begin
         c = Children(ctx)
         add!(c, "transfer"; source = x.source, destination = x.destination, quantity = x.volume, aseptic = x.aseptic)
@@ -350,9 +350,9 @@ const START_CULTURE_STEP = FunctionStepType("start_culture", 1;
          incubator = inc, environment = env, duration = dur, aseptic = _param(ctx, p, "aseptic", :bool; default = true))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.stock); resolve(ctx, x.vessel)
+        resolve_ref(ctx, x.stock); resolve_ref(ctx, x.vessel)
         for r in (x.workspace, x.storage, x.incubator)
-            isnothing(r) || resolve(ctx, r)
+            isnothing(r) || resolve_ref(ctx, r)
         end
         x
     end,
@@ -389,12 +389,12 @@ const READ_PLATE_STEP = FunctionStepType("read_plate", 1;
          unit_string = get(p, "unit", nothing))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.plate); isnothing(x.instrument) || resolve(ctx, x.instrument)
+        resolve_ref(ctx, x.plate); isnothing(x.instrument) || resolve_ref(ctx, x.instrument)
         haskey(CHESSCore.read_kinds, Symbol(x.read)) || throw(StepError("unknown read kind \"$(x.read)\""))
         x
     end,
     expand = (x, ctx) -> begin
-        plate = resolve(ctx, x.plate)
+        plate = resolve_ref(ctx, x.plate)
         names = isnothing(x.wells) ? String[name(w) for w in vec(children(plate))] : x.wells
         isempty(names) && throw(StepError("\"$(_ls(x.plate))\" has no wells to read"))
         c = Children(ctx)
@@ -430,7 +430,7 @@ const KINETIC_READ_STEP = FunctionStepType("kinetic_read", 1;
          incubator = incubator, environment = env)
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.plate); resolve(ctx, x.reader); isnothing(x.incubator) || resolve(ctx, x.incubator)
+        resolve_ref(ctx, x.plate); resolve_ref(ctx, x.reader); isnothing(x.incubator) || resolve_ref(ctx, x.incubator)
         x
     end,
     expand = (x, ctx) -> begin
@@ -460,7 +460,7 @@ const AUTOCLAVE_STEP = FunctionStepType("autoclave", 1;
          time = _param(ctx, p, "time", :time), return_to = _param(ctx, p, "return_to", :loc; default = nothing))
     end,
     bind = (x, ctx) -> begin
-        resolve(ctx, x.vessel); resolve(ctx, x.autoclave); isnothing(x.return_to) || resolve(ctx, x.return_to)
+        resolve_ref(ctx, x.vessel); resolve_ref(ctx, x.autoclave); isnothing(x.return_to) || resolve_ref(ctx, x.return_to)
         x
     end,
     expand = (x, ctx) -> begin
@@ -493,9 +493,9 @@ const LOAD_DECK_STEP = FunctionStepType("load_deck", 1;
     end,
     bind = (x, ctx) -> begin
         for m in x.items
-            resolve(ctx, m.child); resolve(ctx, m.parent)
+            resolve_ref(ctx, m.child); resolve_ref(ctx, m.parent)
         end
-        isnothing(x.instrument) || resolve(ctx, x.instrument)
+        isnothing(x.instrument) || resolve_ref(ctx, x.instrument)
         x
     end,
     expand = (x, ctx) -> begin
@@ -537,9 +537,9 @@ const POURCAST_RUN_STEP = FunctionStepType("pourcast_run", 1;
     end,
     bind = (x, ctx) -> begin
         for t in x.transfers
-            resolve(ctx, t.source); resolve(ctx, t.destination)
+            resolve_ref(ctx, t.source); resolve_ref(ctx, t.destination)
         end
-        isnothing(x.handler) || resolve(ctx, x.handler)
+        isnothing(x.handler) || resolve_ref(ctx, x.handler)
         x
     end,
     expand = (x, ctx) -> begin
@@ -576,13 +576,13 @@ const POURCAST_STEP = FunctionStepType("pourcast", 1;
     end,
     bind = (x, ctx) -> begin
         for m in x.loading
-            resolve(ctx, m.child); resolve(ctx, m.parent)
-            isnothing(m.return_to) || resolve(ctx, m.return_to)
+            resolve_ref(ctx, m.child); resolve_ref(ctx, m.parent)
+            isnothing(m.return_to) || resolve_ref(ctx, m.return_to)
         end
         for t in x.transfers
-            resolve(ctx, t.source); resolve(ctx, t.destination)
+            resolve_ref(ctx, t.source); resolve_ref(ctx, t.destination)
         end
-        isnothing(x.handler) || resolve(ctx, x.handler)
+        isnothing(x.handler) || resolve_ref(ctx, x.handler)
         x
     end,
     expand = (x, ctx) -> begin

@@ -41,7 +41,7 @@ export LocRef, parse_locref, locref_string
 export LoweringTarget, Instruction, SourceRef
 export resolve_role, start_state, accept!, record_trace!, completion_source, instructions, trace
 export MemoryTarget, FileTarget, file_record, write_record, read_record
-export validate_protocol, dry_run, emit!, resolve
+export validate_protocol, dry_run, emit!, resolve_ref
 export compile, Compilation, StepRecord, CompileStamp, succeeded, PASSES
 export pourcast_transfers, pourcast_steps, register_pourcast!, clear_pourcasts!
 export recipe_protocol
