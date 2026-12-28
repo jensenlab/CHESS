@@ -83,7 +83,7 @@ the IDs `s.1`, `s.2` and so on, and every instruction records the path to its st
 A `pourcast` step with `cast` reads an in-memory scheduling result. [`register_pourcast!`](@ref) stores the
 result under a name, [`clear_pourcasts!`](@ref) removes all of them, and [`pourcast_transfers`](@ref) turns
 a result into the transfers of the step. The package that defines the result type adds the
-`pourcast_transfers` method for it: with `Pourfecto` and `CHESSProtocols` both loaded, a `Pourcast` is
+`pourcast_transfers` method for it: with `PourfectoCore` (loaded by `Pourfecto`), a `Pourcast` is
 read as one transfer per source and target well with a nonzero amount, in the planning unit of the source
 (microliters of a liquid, milligrams of a powder). The name of each labware in the `Pourcast` is the role
 name, so the protocol declares a role of that name for every source and target labware. The loading of the
@@ -92,7 +92,7 @@ name, so the scheduling result must be registered before the protocol is compile
 
 A scheduling result can also be turned into steps directly. [`pourcast_steps`](@ref)`(result, roles; id_prefix)` returns
 one `pourcast` step per instrument and deck layout of the result, each with its `handler`, `loading` and the
-`transfers` that layout performs. The `Pourfecto` method needs the lab's roles: the handler of each configuration is the
+`transfers` that layout performs. The `PourfectoCore` method needs the lab's roles: the handler of each configuration is the
 one role of the configuration's location kind, the labware roles are found by identity, and the labware return to the
 `bench` role after the run. Each loading item has a `slot`, the deck position of the labware. Passing `Pourfecto.deck_layout` of the configuration
 as the handler's entry in the `layouts` of `render_protocol` draws the deck with each labware in its position. The steps are stored in the protocol file, so the file does not depend on a registered result.

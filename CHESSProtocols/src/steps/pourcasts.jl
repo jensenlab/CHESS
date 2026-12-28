@@ -7,8 +7,8 @@ The transfers of a scheduling result as named tuples `(source, destination, quan
 are performed. `source` and `destination` are well [`LocRef`](@ref)s whose role is the name of the labware,
 and `quantity` is a quantity in the unit the scheduler plans in.
 
-The package that defines a scheduling result type adds the method for it; `Pourfecto` does so for its
-`Pourcast` when `CHESSProtocols` is loaded. A type without a method raises a [`StepError`](@ref).
+The package that defines a scheduling result type adds the method for it; `PourfectoCore` does so for its
+`Pourcast`. A type without a method raises a [`StepError`](@ref).
 """
 pourcast_transfers(cast) = throw(StepError("no transfers can be read from a $(typeof(cast)); load the package that defines it"))
 
@@ -47,6 +47,6 @@ role name to the location that `cast` was solved for, so that its labware can be
 Each step names the handler role, loads the labware onto its deck positions, lists the transfers of that
 layout and returns the labware afterwards. Each loading item has a `slot`, the deck position of the labware, so
 that `render_protocol` can draw the deck with the layout of the handler. The package that defines a scheduling result type adds the method
-for it; `Pourfecto` does so for its `Pourcast` when `CHESSProtocols` is loaded.
+for it; `PourfectoCore` does so for its `Pourcast`.
 """
 function pourcast_steps end
