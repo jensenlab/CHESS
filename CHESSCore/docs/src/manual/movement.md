@@ -5,8 +5,6 @@ DocTestSetup = :(using CHESSCore, Unitful; import Main.ExampleLab)
 DocTestFilters = [r"└ @ CHESSCore .*"]
 ```
 
-This page describes how [locations](core-concepts.md) move within a hierarchy.
-
 A room or bench is a [`GenericLocation`](@ref): it takes any location and has no capacity
 limit. A plate, rack or instrument, including an incubator or a freezer, is a
 [`Labware`](@ref) built from a product, and it takes only what its open slots hold (see [Placement into open slots](#Placement-into-open-slots)).
@@ -53,8 +51,7 @@ Bench
 ```
 
 Over an experiment, a plate might start on a bench, move onto a shelf overnight, and then move
-into a plate reader to be measured. Each is the same kind of event: a location moving into a new
-parent.
+into a plate reader. Each is a location moving into a new parent.
 
 Moving the plate onto the shelf:
 
@@ -62,7 +59,7 @@ Moving the plate onto the shelf:
 julia> move_into!(shelf, plate)
 ```
 
-The tree changes accordingly.
+The tree changes:
 
 ```mermaid
 graph TD
@@ -72,8 +69,8 @@ graph TD
 ```
 
 `Bench` no longer has `Plate` as a child and `Shelf` does. `Lab` does not change, because the
-`Lab`/`Plate` relationship was never recorded. A move changes exactly one relationship, a
-location's parent, and everything nested inside that location moves with it.
+`Lab`/`Plate` relationship was never recorded. A move changes one relationship, a location's parent,
+and everything nested inside that location moves with it.
 
 The children confirm the change: `bench` has no children, `shelf` has `plate`, and `lab`'s
 children are unchanged:
@@ -174,8 +171,8 @@ ERROR: Locked Location Error with: Plate 1
 
 ## Checking a move before making it
 
-`can_move_into` never returns false. It returns the slot the child would go into, or throws one of the errors above. To
-check a move without performing it, call `can_move_into` and catch the error:
+`can_move_into` never returns false. It returns the slot the child would go into, or throws one of
+the errors above. To check a move without performing it, call `can_move_into` and catch the error:
 
 ```jldoctest movement
 julia> try

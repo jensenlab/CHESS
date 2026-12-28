@@ -4,20 +4,18 @@
 DocTestSetup = :(using CHESS)
 ```
 
-CHESS is a data framework for recording, reconstructing, and planning the operations of a
-laboratory, whether automated or not. CHESS does not store the state of a lab (what is where, what
-is in it, how full it is) at each point in time. It records the operations that produced that
-state, which are movements, environmental changes, transfers, and reads, in a permanent, append-only
-[ledger](@extref CHESSDatabase :doc:`manual/ledger`). Any state is reconstructed on demand by simulating that history. The
-design follows the way chess games are recorded: as a sequence of moves, not a sequence of board
-states, replayed by an engine that knows the rules.
+Autonomous laboratories combine AI that selects experiments with robots that execute the experiments. Digital infrastructure is necessary for AI to interact with physical laboratories.   Here, we introduce CHESS, a data framework for recording, reconstructing, and planning laboratory operations in autonomous laboratories. 
+
+In order to plan feasible experiments, planning software needs to know the state of the lab (e.g. what reagents are available and in what quantities, which instruments can be used, and what current data exist) so the experiments can be carried out in the real world. CHESS does not *directly* store the state of a lab at each point in time. Instead, it records the operations that produced that state: movements, environmental changes, transfers, and reads. These go into a permanent, append-only
+[ledger](@extref CHESSDatabase :doc:`manual/ledger`), and any state is reconstructed by replaying the ledger. The design inspired by how games of chess are recorded in databases: as a sequence of moves, replayed by an simulation engine. Thus, CHESS combines a database of laboratory actions with a simulation of the lab.
+
+In CHESS, every action that happens in the lab is recorded, meaning that experiemnts can be traced from start to finish. CHESS can reconstruct the state of the lab at any time, including the contents of labware, their environments, and every measurement taken. The ability to reconstruct experiments by simulation means that any data from an experiment can be computed for secondary analysis. For example, if it is later found that a reagent bottle is contaminated, one could follow the chain of each individual liquid transfer made out of that bottle and subsequent intermediates to determine which experiments were affected. 
+
+The [Jensen Lab](http://www.jensenlab.net) at the University of Michigan invented CHESS to power its self driving lab for microbiology. This repository shares tools that address data challenges for high-throughput biological experiments. 
 
 ## Packages
 
-The repository holds a family of packages, each with its own documentation site. The `CHESS` package
-contains all of them. The figure groups them into tiers, from the foundation at the top to the packages
-that instruct technicians and instruments at the bottom. The left column is the main line, and each tier
-builds on the ones above it.
+CHESS is a family of Julia packages that provide tools for different stages of experimental workflows. The `CHESS` package loads the core libraries together, and the other packages are loaded separately:
 
 ```@raw html
 <svg class="chess-tiers" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" role="img" aria-labelledby="t d">
@@ -128,21 +126,27 @@ builds on the ones above it.
 | | [`PlateMaps`](@extref PlateMaps :doc:`index`) | Physical plate layouts |
 | Instructing | [`CHESSProtocols`](@extref CHESSProtocols :doc:`index`) | Protocol files, step types, and validation |
 
-The figure shows the tiers as a reading order, not the exact dependencies. Some packages add features
-only when another package is loaded alongside them. For example, `CHESSParsers` can record its reads as
-`CHESSCore` reads when both are loaded, and `Pourfecto` can hand its plans to `CHESSProtocols` when both
-are loaded. Each package works without its optional partners.
+The figure serves as a reading guide but does not illustrate the exact software dependencies. A few packages
+depend on a package from a later tier. `CHESSDatabase` uses `CHESSExperiments`, `CHESSProcessing` uses
+`CHESSExperiments`, `PlateMaps`, and `RunMaps`, and `Pourfecto` depends on `CHESSProtocols`, so installing
+`Pourfecto` also installs `CHESSProtocols`. Some packages also add features when another package is loaded
+alongside them. For example, `CHESSParsers` can record its reads as `CHESSCore` reads when both are loaded.
+Each package works without its optional partners.
 
-Loading `CHESS` loads `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `Unitful`. The other packages
-are loaded separately.
+Loading `CHESS` loads `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, `CHESSRendering`, `CHESSParsers`,
+`CHESSExperiments`, `CHESSProcessing`, `CHESSProtocols`, and `Unitful`. `CHESSAuthoring`, `RunMaps`, `PlateMaps`,
+and `Pourfecto` (with `PourfectoCore` and `PourfectoLibrary`) are not part of `CHESS` and are loaded with their own
+`using`. `CHESSProcessing` depends on `RunMaps` and `PlateMaps`, so `using CHESS` loads them, but it does not export
+their names. Schedulers such as `Pourfecto` are add-ons: they load on top of `CHESS`, in the way solvers load on top
+of JuMP.
 
 ## Installation
 
-CHESS requires **Julia 1.12 or later**. The repository is a Julia workspace, a feature of the
-package manager that was introduced in 1.12, and its packages find each other through local paths.
-None of the packages is published to a registry. CHESS must therefore be used from a local clone.
-Adding it to another project from its URL does not work, because the package manager does not carry
-the local paths of a workspace over to a project that depends on it.
+CHESS requires **Julia 1.12 or later**. The repository is a Julia workspace (a package manager
+feature introduced in 1.12), and its packages find each other through local paths. None of the
+packages is published to a registry, so CHESS must be used from a local clone. Adding it to another
+project from its URL does not work, because the package manager does not carry the local paths of a
+workspace over to a dependent project.
 
 Clone the repository and instantiate its environment:
 
@@ -152,15 +156,14 @@ cd CHESS
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
 
-Instantiating installs every package in the workspace from its local path, together with their
-dependencies. To start a session, run `julia --project=.` in the clone. To work with a package
-other than CHESS, such as Pourfecto, set `--project` to the directory of that package instead.
+Instantiating installs every package in the workspace from its local path, with their dependencies.
+To start a session, run `julia --project=.` in the clone. To work with another package, such as
+Pourfecto, set `--project` to that package's directory.
 
 ## Where to go next
 
 - The **[Quick Start](quickstart.md)** builds a small lab and reads an inherited temperature.
-- The **[Tutorial](tutorial.md)** follows one experiment from setup to reconstruction and uses each
-  part of CHESS once.
-- **[Locations](@extref CHESSCore :doc:`manual/core-concepts`)** is the first page of the CHESSCore manual, which
-  describes the core concepts of CHESS in the order that they build on each other.
+- The **[Tutorial](tutorial.md)** follows one experiment from setup to reconstruction.
+- **[Locations](@extref CHESSCore :doc:`manual/core-concepts`)** is the first page of the CHESSCore
+  manual, which describes the core concepts of CHESS.
 - **[Troubleshooting](manual/troubleshooting.md)** explains common errors.

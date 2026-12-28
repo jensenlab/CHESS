@@ -10,7 +10,7 @@ This page describes the one part of that interface that Pourfecto workflows use 
 
 ## Creating reagents on the fly
 
-Most Pourfecto workflows do not need reagents to be registered. `string_to_component` takes a name and a concrete `Reagent` subtype. It returns the registered reagent if one exists. Otherwise it creates a reagent with only a name, leaves the physical properties `missing`, and shows a warning. Given `Organism` instead of a reagent type, it parses an organism name in the same way, and an organism name that is neither registered nor in the form "genus species strain" is an error.
+Most Pourfecto workflows do not need registered reagents. `string_to_component` takes a name and a concrete `Reagent` subtype. It returns the registered reagent if one exists. Otherwise it creates a reagent with only a name, leaves the physical properties `missing`, and shows a warning. Given `Organism` instead of a reagent type, it parses an organism name the same way, and an organism name that is neither registered nor in the form "genus species strain" is an error.
 
 ```julia
 using Pourfecto, CHESSCore
@@ -29,7 +29,7 @@ custom buffer
 
 The returned reagent identifies the reagent in planning and labeling. Calculations that need molecular weight or density, such as conversions between mass and moles or between mass and volume, need a registered reagent. CHESSCore's [Reagents & Species](@extref CHESSCore :doc:`manual/reagents-species`) page describes how a library defines reagents as data files, the `@reagent` macro for scripts and tests, and the `reagent_context` keyword, and `component_to_string`, the inverse of `string_to_component`.
 
-Pourfecto's examples and tests use this form, and Pourfecto calls it when it parses reagent names from [stock](@ref pourfecto_stocks) tables.
+Pourfecto calls `string_to_component` when it parses reagent names from [stock](@ref pourfecto_stocks) tables.
 
 !!! note
     The `reagent_context` keyword of CHESSCore is used when converting stocks with `stock_to_dict` and

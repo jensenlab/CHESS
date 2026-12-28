@@ -31,9 +31,9 @@ julia> CHESSCore.location_id(preview) == CHESSCore.location_id(committed)
 true
 ```
 
-Every call builds a new, independent object graph that shares nothing with any live object. This
-makes reconstruction the way to preview a hypothetical change to a persisted location without side
-effects, as `build_location` does for locations that do not exist yet:
+Every call builds a new object graph that shares nothing with any live object. Reconstruction can
+therefore preview a hypothetical change to a persisted location without side effects, as
+`build_location` does for locations that do not exist yet:
 
 ```jldoctest reconstruction
 julia> real_well = committed["A1"];
@@ -67,22 +67,22 @@ Empty Stock
 ## Caches and replay
 
 Each sub-reconstruction (`reconstruct_parent`, `reconstruct_children`, `reconstruct_attributes`,
-`reconstruct_contents`, `reconstruct_lock`, and `reconstruct_activity`) works the same way. It finds
-the most recent usable snapshot at or before `max_cache` and replays only the history recorded after
-that snapshot, up to `sequence_id`. `max_cache` defaults to `sequence_id` and can be set lower.
+`reconstruct_contents`, `reconstruct_lock`, and `reconstruct_activity`) finds the most recent
+usable snapshot at or before `max_cache` and replays only the history recorded after that
+snapshot, up to `sequence_id`. `max_cache` defaults to `sequence_id` and can be set lower.
 [Caching & Repair](caching-repair.md) uses this to reconstruct a value as if a given snapshot did
 not exist.
 
-A lot is not replayed or cached. [`reconstruct_lot`](@ref) reads the most recent lot observation at or
-before `sequence_id`.
+A lot is not replayed or cached. [`reconstruct_lot`](@ref) reads the most recent lot observation at
+or before `sequence_id`.
 
 Each sub-reconstruction has a mutating form whose name ends in `!`: `reconstruct_parent!`,
 `reconstruct_children!`, `reconstruct_attributes!`, `reconstruct_contents!`,
-`reconstruct_lock!`, `reconstruct_activity!`, and `reconstruct_environment!`. These set that part of the state of locations
-that already exist, with the same arguments as the form without `!`, and they accept a vector of
-locations. [`get_location_info`](@ref) returns the name of a committed location and a function that
-builds a bare location of the right kind, with no parent, children, or contents. The two together
-rebuild one part of a location:
+`reconstruct_lock!`, `reconstruct_activity!`, and `reconstruct_environment!`. These set that part of
+the state of existing locations, take the same arguments as the form without `!`, and accept a
+vector of locations. [`get_location_info`](@ref) returns the name of a committed location and a
+function that builds a bare location of the right kind, with no parent, children, or contents.
+Together they rebuild one part of a location:
 
 ```jldoctest reconstruction
 julia> name, constructor = get_location_info(a2);
@@ -106,16 +106,15 @@ attributes), then children, contents, lock, activity, and reads.
 
 ## Environment
 
-`reconstruct_environment` differs from the other reconstructions. It does not rebuild only one
-location's own attributes. It walks the full ancestor chain one generation at a time, collecting
-every location of a generation in one query, until it reaches the root. It then reconstructs the
-attributes of the whole ancestor set in one batch and sets each node's parent reference to the
-ancestor already collected. The result is a connected chain that `environment(loc)` can use to
-resolve inheritance.
+`reconstruct_environment` rebuilds more than one location's own attributes. It walks the full
+ancestor chain one generation at a time, collecting every location of a generation in one query,
+until it reaches the root. It then reconstructs the attributes of the whole ancestor set in one
+batch and sets each node's parent reference to the ancestor already collected. The result is a
+connected chain that `environment(loc)` uses to resolve inheritance.
 
 ## Reads
 
-Reads accumulate and never supersede each other, so they have no cache. `get_reads` queries the
+Reads accumulate and do not supersede each other, so they have no cache. `get_reads` queries the
 `Reads` table directly, and `reconstruct_reads!` converts each row according to what it stores:
 
 - If `row.Value` is missing, the read is `missing`, meaning no result.
@@ -130,13 +129,13 @@ This is the ordering that makes `reads(loc, kind)` a time series (see
 ## Labware children
 
 `fetch_child_cache` raises an error if no child-set cache exists for a `Labware`. The children of a
-`Labware` form a grid of fixed shape that cannot be derived from `Movements` alone, so a cache of
-its children is required, unlike for other locations.
+`Labware` form a fixed grid that cannot be derived from `Movements` alone, so unlike other
+locations it requires a cache of its children.
 
 ## Contents
 
-`reconstruct_contents` is the most involved reconstruction, because the current stock of a well can
-depend on transfers made several steps before any cached snapshot. It proceeds in three steps:
+The stock of a well can depend on transfers made several steps before any cached snapshot.
+`reconstruct_contents` proceeds in three steps:
 
 1. It fetches the content cache of each requested well, or starts from `Empty()` if none exists.
 2. It finds the earliest cached snapshot among the requested wells. It then searches `Transfers` and `Discards`,
@@ -179,9 +178,9 @@ Reconstruction rebuilds one location. To list or filter many, [`find_locations`]
 name, kind, parent and activity of every location that matches a kind, name, parent, barcode or
 activity filter, in one query, as of any `sequence_id` and `time`. It pages with `limit` and `offset`.
 [`descendants`](@ref) lists everything inside a location at any depth, with each location's depth.
-Both resolve the parent and activity from the ledger the way the reconstructions do, so amendments and
-earlier ledger positions give the answers they should, and a well's parent is its labware.
+Both resolve the parent and activity from the ledger as the reconstructions do, so amendments and
+earlier ledger positions are respected, and a well's parent is its labware.
 
 The labware of a well does not depend on the ledger or on any cache: [`well_container`](@ref) and
-[`well_containers`](@ref) read the `Containment` table, which is written once when the well is created.
+[`well_containers`](@ref) read the `Containment` table, which is written when the well is created.
 [`reconstruct_locations`](@ref) reconstructs a list of locations in full.

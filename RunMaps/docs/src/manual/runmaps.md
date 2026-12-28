@@ -31,10 +31,9 @@ julia> link!(rm, :A, :neg, :negative);
 julia> link!(rm, :B, :pos, :positive);
 ```
 
-Here samples `A` and `B` share a positive control, and only `A` has a negative control. Links point
-from the sample to its control: [`linked_runs`](@ref) follows them forward and
-[`linking_runs`](@ref) backward. Both return the nodes in no particular order, so the examples sort
-them:
+Samples `A` and `B` share a positive control, and only `A` has a negative control. Links point from
+the sample to its control: [`linked_runs`](@ref) follows them forward and [`linking_runs`](@ref)
+backward. Both return nodes in no particular order, so the examples sort them:
 
 ```jldoctest runmaps
 julia> sort(linked_runs(rm, :A))
@@ -55,18 +54,17 @@ julia> n_runs(rm), n_edges(rm)
 (4, 3)
 ```
 
-[`relation_types`](@ref), [`roles`](@ref RunMaps.roles), [`has_link`](@ref), and [`edges`](@ref) answer other
-questions about the same links, and links can carry a metadata `Dict`.
+[`relation_types`](@ref), [`roles`](@ref RunMaps.roles), [`has_link`](@ref), and [`edges`](@ref)
+query the links, which can carry a metadata `Dict`.
 
 ## Editing a map
 
 [`has_run`](@ref) tests whether a node is registered, and [`n_nodes`](@ref) counts the registered
-nodes. [`unlink!`](@ref) removes the links between two nodes, either every link or only those of a
-given relation type. The nodes stay registered. [`remove_run!`](@ref) removes a node and every link
-that touches it. Links can carry metadata. [`set_metadata!`](@ref) merges a dictionary into the
-metadata of an existing link and raises an error if the link does not exist, and
-[`edge_metadata`](@ref) returns the metadata of a link, an empty dictionary for a link without
-metadata, or `nothing` for a link that does not exist:
+nodes. [`unlink!`](@ref) removes the links between two nodes, either every link or those of a
+given relation type, and keeps the nodes. [`remove_run!`](@ref) removes a node and every link that
+touches it. [`set_metadata!`](@ref) merges a dictionary into the metadata of an existing link and
+raises an error if the link does not exist. [`edge_metadata`](@ref) returns the metadata of a link,
+an empty dictionary for a link without metadata, or `nothing` for a link that does not exist:
 
 ```jldoctest runmaps
 julia> edited = RunMap{Symbol}();

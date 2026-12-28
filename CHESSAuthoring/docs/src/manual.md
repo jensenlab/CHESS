@@ -4,7 +4,7 @@ CurrentModule = CHESSAuthoring
 
 # Manual
 
-This page follows one addition from a search to a merged entry, then describes the other kinds of spec, the
+This page follows one addition from a search to a merged entry, then covers the other kinds of spec,
 corrections, and the library-level commands. The examples use invented entries.
 
 ## The flow
@@ -128,7 +128,7 @@ publish(library, spec, shown.token)
 
 `publish` requires a clean clone on `main`. It updates the clone, runs the preview again and compares the token. If
 the spec or the library changed since the confirmation, it stops and a new preview is needed, so a person never
-confirms one set of files and merges another. It then commits the files with a message such as "Add strain EAL_01" that ends with "Added by A Scientist." and
+confirms one set of files and merges another. It then commits the files with a message such as "Add strain EAL_01 ... Added by A Scientist." and
 merges them through a pull request made with `gh`. With `via="push"` the commit is merged locally and pushed. An
 addition that passed the check merges by itself, with no second reviewer. Other computers see the entry after they
 update their clones.
@@ -284,8 +284,8 @@ renaming it or withdrawing it is done by the library maintainer.
 ## Checking a library
 
 [`check`](@ref) loads the library and runs the CHESSCore library check. It throws [`AuthoringError`](@ref) when the
-library does not pass, and returns warnings for the entries that lack what a new entry must record, such as an
-older strain without a source. Those entries are warnings and not failures:
+library does not pass, and returns warnings for entries that lack what a new entry must record, such as an
+older strain without a source:
 
 ```julia
 check(library)
@@ -301,7 +301,7 @@ foreach(println, collisions(library))
 ## Catalog
 
 [`catalog`](@ref) builds one HTML page that searches the library and the public libraries together. A page that holds
-a library from outside the repository is private data, so the package refuses to write it inside a git working tree:
+a library from outside the repository is private data, so the package refuses to write the page inside a git working tree:
 
 ```julia
 catalog(expanduser("~/library-catalog.html"), library)

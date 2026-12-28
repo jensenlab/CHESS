@@ -16,13 +16,13 @@ The examples use a made-up strain, `EAL_01`, registered as described in
 `CHESSCore` has two data-interchange formats. The tabular format, with [`stock_to_df`](@ref),
 [`df_to_stock`](@ref), and their labware counterparts, holds flat batches of stock definitions, such
 as a wet-lab CSV template. The general format, with [`location_to_dict`](@ref) and
-[`dict_to_location`](@ref), holds a whole `Location` or tree of locations with full fidelity, for
-tools outside CHESS and outside Julia.
+[`dict_to_location`](@ref), holds a whole `Location` or tree of locations for tools outside CHESS
+and outside Julia.
 
 ## The tabular format
 
-The format has two variants, "q" and "vc". Both encode only the stock columns of a table. The other
-columns, `labware`, `name`, and `well` in a labware table, place the stock and are not part of the
+The format has two variants, "q" and "vc". Both encode only the stock columns of a table. The
+`labware`, `name`, and `well` columns of a labware table place the stock and are not part of the
 format.
 
 In the **"q" (quantity)** variant, each reagent column is an absolute quantity: a mass, a volume, or
@@ -56,9 +56,9 @@ false
 ```
 
 The **"vc" (volume/concentration)** variant has a `"volume"` column and one relative-concentration
-column for each reagent. It suits a wet-lab template written by a person, which gives the total
-volume and the percent, molarity, or g/mL of each reagent. It requires a stock with a defined total
-quantity to relate the concentrations to:
+column per reagent. It suits a wet-lab template written by a person, which gives the total volume
+and the percent, molarity, or g/mL of each reagent. It requires a stock with a defined total
+quantity:
 
 ```jldoctest interop
 julia> bottle2 = build_location(loc"Bottle500mL", "Bottle 2");
@@ -117,24 +117,24 @@ julia> df_vc
 ### Reagent columns must match a registered name
 
 The column header of a reagent is its registered binding name, such as `"paba"`, obtained with
-`symbol(r; reagent_context)`. It is not the display name from `name(r)`, such as
-`"4-aminobenzoic acid"`. The display name is used only if the symbol cannot be found in the given
-`reagent_context`. The `reagent_context` must therefore be passed consistently when a stock is
-converted to a DataFrame and back. If it is left out of one call, the fallback happens without a
-warning. If the display name then contains spaces or punctuation that is not valid in a name, the
-conversion back fails internally and produces an empty reagent with no properties instead of the
-real one. CHESS logs a warning ("reagent ... not registered") and does not throw an error.
+`symbol(r; reagent_context)`, and not the display name from `name(r)`, such as
+`"4-aminobenzoic acid"`. The display name is used if the symbol cannot be found in the given
+`reagent_context`, so the `reagent_context` must be passed to both the conversion to a DataFrame
+and the conversion back. If it is left out of one call, the fallback happens without a warning. If
+the display name contains spaces or punctuation that is not valid in a name, the conversion back
+produces an empty reagent with no properties instead of the real one. CHESS logs a warning
+("reagent ... not registered") and does not throw an error.
 
 ## Names and objects
 
 Reagents, species, and strains appear in tables and in dictionaries by name.
 [`reagentparse`](@ref), [`speciesparse`](@ref), and [`orgparse`](@ref) are the functions behind the
-string macros `rgt"..."`, `spc"..."`, and `org"..."`. They take the module or modules to search as a
-keyword, which allows the context to be chosen at run time. The string macro `spc"Na+"` accepts ASCII
-charge symbols, and `speciesparse` needs the registered name, `Na⁺`. [`string_to_component`](@ref) converts a
-name to a reagent of a given type or to an organism. It shows a warning and returns a reagent with
-only a name when the name is not registered. [`component_to_string`](@ref) is the inverse. It returns
-the registered name when it finds the component in the context and the display name otherwise:
+string macros `rgt"..."`, `spc"..."`, and `org"..."`. They take the modules to search as a
+keyword, so the context can be chosen at run time. The string macro `spc"Na+"` accepts ASCII charge
+symbols, and `speciesparse` needs the registered name, `Na⁺`. [`string_to_component`](@ref) converts
+a name to a reagent of a given type or to an organism. It warns and returns a reagent with only a
+name when the name is not registered. [`component_to_string`](@ref) is the inverse. It returns the
+registered name when it finds the component in the context and the display name otherwise:
 
 ```jldoctest interop
 julia> reagentparse("water"; reagent_context=ctx)
@@ -157,8 +157,7 @@ julia> component_to_string(rgt"water"; reagent_context=ctx)
 
 `stock_to_dict` and `dict_to_stock` convert a `Stock` to a plain `Dict` and back. The `Dict` holds
 only values that every programming language can read: `Dict`, `Vector`, `String`, `Real`, and
-`Nothing`. No extra library is needed to write or read it. It has the exact-quantity shape of the
-"q" variant and not the relative shape of "vc":
+`Nothing`. It has the shape of the "q" variant, with exact quantities:
 
 ```jldoctest interop
 julia> d = stock_to_dict(10u"g" * rgt"paba"; reagent_context=ctx);
@@ -186,8 +185,7 @@ julia> dict_to_read(read_to_dict(read"Absorbance"(0.5u"OD")))
 
 `attribute_to_dict` and `read_to_dict` share a `"state"` field with the value `"value"`,
 `"missing"`, or `"unknown"`. The `"value"` field is `nothing` unless the state is `"value"`, so a
-real value is never confused with `missing` or `Unknown`, as it could be if one of those were stored
-as a special string in `"value"`.
+value is not confused with `missing` or `Unknown`.
 
 ## Locations
 
@@ -224,8 +222,7 @@ true
 ```
 
 Reconstructed locations are compared with `softequal` and not `==`, because `==` is sensitive to
-differences in `location_id` and parent identity that do not matter when checking that a location
-survived the conversion unchanged.
+differences in `location_id` and parent identity.
 
 ## Uncommitted locations
 

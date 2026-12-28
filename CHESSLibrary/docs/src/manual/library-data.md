@@ -1,10 +1,10 @@
 # Library Data Files
 
 Lab constants are defined as data files, one TOML file per entry, in the `library/` directory of a Julia
-package. `CHESSLibrary` is the public library, and its species, reagents, stock recipes, taxa, labware and
-instruments are all data files. Attributes and reads are the exception: a library defines them in its source with
-[`add_attribute_kind!`](@ref) and [`add_read_kind!`](@ref). The same kinds of constant can be defined in Julia code
-for scripts and tests, as [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`)
+package. `CHESSLibrary` is the public library. Its species, reagents, stock recipes, taxa, labware and
+instruments are data files. Attributes and reads are defined in the library source with
+[`add_attribute_kind!`](@ref) and [`add_read_kind!`](@ref). Scripts and tests can define the same kinds of
+constant in Julia code, as [Registering Lab Constants](@extref CHESSCore :doc:`manual/registering-lab-constants`)
 describes.
 
 | Constant | In a library | In a script or test | Recalled with |
@@ -18,7 +18,7 @@ describes.
 
 DNA needs no entry in a library (see [DNA](@extref CHESSCore :doc:`manual/reagents-species`)).
 
-A library package exists for definitions that a lab shares and reuses: each lab member and script loads the same
+A library package holds the definitions that a lab shares: each lab member and script loads the same
 entries, a change is made once and kept in version control, and several libraries can be loaded together. The
 authoring tools of [CHESSAuthoring](@extref CHESSAuthoring :doc:`index`) write, correct, and check a library's data
 files, and [Generating data files](#Generating-data-files) describes the helpers that draft them from PubChem.
@@ -95,8 +95,8 @@ its definition. The library must declare the defining library as a dependency.
 
 ## Generating data files
 
-`CHESSLibrary` has functions that help write the data of a lab module. They are used while the module is
-being written and are not needed to use registered constants. [`draft_reagent`](@ref) and
+`CHESSLibrary` has functions that help write the data of a lab module. They are not needed to use
+registered constants. [`draft_reagent`](@ref) and
 [`draft_species`](@ref) return the text of the data file of a constant, ready to save as
 `library/reagents/<label>.toml` or `library/species/<label>.toml`. Neither registers anything or writes a file.
 
@@ -129,8 +129,8 @@ print(draft_species("Na⁺", "Na+", 1, 923))
 # pubchemid = 923
 ```
 
-PubChem describes the compound of the ID it is given, so the ID must be that of the form actually
-weighed out when the reagent is a single compound. A hydrate or a salt that dissolves into ions needs a
+PubChem describes the compound of the ID it is given, so for a single compound the ID must be that of
+the form weighed out. A hydrate or a salt that dissolves into ions needs a
 `species` composition in place of the single formula the function returns, and each species in it carries its
 own PubChem ID. A compound with no PubChem entry,
 such as a rich-media broth, is registered without a PubChem ID. The file then has no `[composition]`
@@ -211,13 +211,13 @@ value = "XCC-0001"
 A construct, such as a plasmid, gives a `kind` and optionally a `parent`, `origin`, `host_range`, `sequence`,
 `[[alias]]` tables and `[[marker]]` tables. A marker gives a `kind` (`resistance`, `auxotrophy` or `sensitivity`) and
 the `agent`, the name of a registered reagent; its `location` is `chromosome`, a construct, or left out when unknown.
-The working concentration of an agent is the property `selection.<agent>` of a taxon or strain. Only facts that a source supports are recorded: an unknown property or identifier is left out,
-never given a default. A `[properties.*]` table gives a `value`, an optional `note` and a `[properties.*.source]` table
+The working concentration of an agent is the property `selection.<agent>` of a taxon or strain. Only
+facts that a source supports are recorded: an unknown property or identifier is left out. A `[properties.*]` table gives a `value`, an optional `note` and a `[properties.*.source]` table
 in the same format as the sources of other library data. The names and value types of properties are listed in
 `property_kinds`.
 
-To register an organism, add a file to the directory and rebuild the module; there is no code to edit. The fields of
-each entry type are described under `StrainEntry`, `Taxon` and `Construct`.
+To register an organism, add a file to the directory and rebuild the module. The fields of each entry
+type are described under `StrainEntry`, `Taxon` and `Construct`.
 
 ## Works with
 

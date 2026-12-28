@@ -84,9 +84,9 @@ define differently throws an `AmbiguousEntryError` that lists the `library/name`
 The functions [`species`](@ref) and [`reagent`](@ref) do the same lookup when the code runs, which finds an entry
 registered earlier in the same block. All string macros then use the same lookup of constants:
 
-1. Search the lab modules visible to the caller. When the code runs, this list is built from
-   `CHESSCore.labmodules`, keeping only modules that the calling module has itself loaded.
-   Registering a lab module globally is not enough on its own.
+1. Search the lab modules visible to the caller. This list is built from `CHESSCore.labmodules`
+   and keeps only modules that the calling module has loaded. Registering a lab module globally is
+   not enough.
 2. If nothing matches, try charge-symbol candidates, in which ASCII `+` and `-` are converted to
    Unicode superscripts (see [Reagents & Species](reagents-species.md)).
 3. If the name exists in a globally registered lab module that is not visible to the caller, an

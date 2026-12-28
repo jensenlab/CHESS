@@ -5,12 +5,12 @@ CurrentModule = PlateMaps
 # PlateMaps.jl
 
 `PlateMaps` plans plate layouts. It takes the runs of an experiment, the relationships they need and
-a placement strategy, puts the runs on as few plates as possible, places each kind of run by a chosen
-method, and records how every layout was made.
+a placement strategy. It puts the runs on as few plates as possible, places each kind of run by the
+chosen method, and records how every layout was made.
 
 The relationships, such as which run needs which controls and which runs are replicates, are written
 as a [`RunMaps.RunMap`](@extref RunMaps :doc:`manual/runmaps`). `RunMaps` records
-relationships; `PlateMaps` decides plates and wells.
+relationships and `PlateMaps` decides plates and wells.
 
 ## How a plan is made
 

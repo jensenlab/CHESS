@@ -5,9 +5,7 @@
 ```@meta
 CurrentModule = PourfectoCore
 ```
-To plan liquid handling workflows, Pourfecto needs to know how `Stock`s are held in physical labware. As for stocks, Pourfecto uses CHESSCore to create `Labware` objects.
-
-Pourfecto creates populated labware from stock tables with added labware columns. This suits source plates, destination plates, tubes, reservoirs, and other labware described in CSV files, spreadsheets, or `DataFrame`s.
+To plan liquid-handling workflows, Pourfecto needs to know how `Stock`s are held in labware. It uses CHESSCore to create `Labware` objects from stock tables with added labware columns. This suits source plates, destination plates, tubes, reservoirs, and other labware described in CSV files, spreadsheets, or `DataFrame`s.
 
 ```@docs
 df_to_labware
@@ -58,7 +56,7 @@ DataFrame(
 )
 ```
 
-The columns `labware`, `name`, and `well` give the location of each stock. The remaining columns describe the stock in that well.
+The columns `labware`, `name`, and `well` give the location of each stock. The remaining columns describe the stock.
 
 ### Labware codes
 
@@ -98,11 +96,11 @@ source_labware = df_to_labware(df, units)
 
 The stock data includes a `volume` column, so the stock portion is read as the `"vc"` volume/concentration format.
 
-The result is a vector of labware objects. Here it holds one 96-well plate named "source_plate" with stocks in wells `A1`, `A2`, and `A3`.
+The result is a vector of labware objects, here one 96-well plate named "source_plate" with stocks in wells `A1`, `A2`, and `A3`.
 
 ### Example: multiple labware objects in one table
 
-A single dataframe can describe multiple pieces of labware.
+A dataframe can describe several pieces of labware.
 
 ```julia
 df = DataFrame(
@@ -123,16 +121,11 @@ units = DataFrame(
 lws = df_to_labware(df, units)
 ```
 
-This creates two labware objects:
-
-- `source_plate_1`
-- `source_plate_2`
-
-Rows with the same `(labware, name)` pair are placed on the same labware object.
+This creates two labware objects, `source_plate_1` and `source_plate_2`.
 
 ### How `df_to_labware` works
 
-[`df_to_labware`](@ref) performs these steps:
+[`df_to_labware`](@ref) does the following:
 
 1. Splits the table into labware metadata columns and stock columns.
 2. Creates one labware object for each unique `(labware, name)` pair.
@@ -140,7 +133,7 @@ Rows with the same `(labware, name)` pair are placed on the same labware object.
 4. Converts each `well` label, such as `"A1"`, into a well index.
 5. Deposits each parsed stock into the corresponding well.
 
-Only the stock columns should appear in the `units` dataframe. The `units` dataframe should not include `labware`, `name`, or `well`.
+The `units` dataframe holds only the stock columns, not `labware`, `name`, or `well`.
 
 ### Exporting labware to dataframes
 

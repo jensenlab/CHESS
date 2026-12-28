@@ -10,10 +10,10 @@ to 30 plates (11,520 wells) and 241,920 individual transfers in a single
 transfers scheduled, the wall-clock time to produce the plan, and how closely
 the plan matches the requested compositions.
 
-Every well in the problem receives a unique dose of each of 20 reagents, so
-the number of transfers is known in advance (wells × 21 sources) and grows in
-direct proportion to the number of plates. This makes the problem a clean
-test of how solve time scales with problem size.
+Every well receives a unique dose of each of 20 reagents, so the number of
+transfers is known in advance (wells × 21 sources) and grows in proportion to
+the number of plates. The problem tests how solve time scales with problem
+size.
 
 ```julia
 using Pourfecto, CHESSCore, Gurobi, Unitful, Random, Statistics
@@ -26,11 +26,11 @@ water. Each target well holds 80 µL: a dose of every reagent drawn uniformly
 between 0.1 and 1.0 µL of that reagent's stock, with water making up the
 remaining volume. Every dose is different, so no two wells share a recipe.
 
-The sources are bottles, so the Tempest is the only bundled configuration
-that can be used. It is the only one that aspirates from a bottle
-(`:Bottle1L`, `:Bottle500mL`, `:Conical50`, and similar) and dispenses into a
-384-well plate. The other configurations either cannot hold a bottle on the
-deck or cannot dispense into a `:WP384`.
+The sources are bottles, so the Tempest is the only usable bundled
+configuration. It is the only one that aspirates from a bottle (`:Bottle1L`,
+`:Bottle500mL`, `:Conical50`, and similar) and dispenses into a 384-well plate.
+The other configurations cannot hold a bottle on the deck or cannot dispense
+into a `:WP384`.
 
 The function below builds the sources and `n_plates` target plates. The
 random number generator is seeded so the doses are reproducible.
@@ -81,7 +81,7 @@ end
 
 ## Solver and objective
 
-This example uses two settings that matter at this scale.
+Two settings matter at this scale.
 
 **The default `"min_cost_flow"` objective.** Every other scheduling objective
 (`"min_active_flow"`, `"min_config"`, and the rest) turns the scheduling
@@ -99,8 +99,7 @@ in a few seconds, as the results below show. This example passes
 quadratic objectives can be substituted.
 
 Water is deprioritized relative to the reagents, so the plan matches the
-reagent doses exactly and absorbs any rounding in the total volume with
-water.
+reagent doses exactly and absorbs rounding in the total volume with water.
 
 ```julia
 priority = PriorityDict("water" => typemax(UInt64))
@@ -149,8 +148,8 @@ end
 ## Running the sweep
 
 The first call to `pourfecto` includes Julia compilation and solver startup,
-which are one-time costs unrelated to problem size. An untimed call on a
-single plate absorbs them before the sweep begins.
+one-time costs unrelated to problem size. An untimed call on a single plate
+absorbs them before the sweep.
 
 ```julia
 run_point(1)
@@ -180,7 +179,7 @@ data is in `tempest_scaling_results.csv` alongside this example.
 | 20     | 7,680  | 161,280   | 92.0          | 2.50e-5        | 5.00e-5       |
 | 30     | 11,520 | 241,920   | 148.0         | 2.50e-5        | 5.00e-5       |
 
-Three observations follow from the table.
+The table shows three things.
 
 - **Transfers are exactly dense.** The transfer count equals the number of
   wells times 21 at every point. Each well needs a nonzero amount of every
@@ -190,12 +189,12 @@ Three observations follow from the table.
   The cost is between 4.5 and 4.9 s per plate, or roughly 12 to 13 ms per
   well, at every scale from 2 plates upward.
 - **Accuracy does not change with scale.** The mean and maximum errors
-  stay at about 2.5e-5 g and 5.0e-5 g across the whole sweep. This is a
-  fixed error scale of the solver rather than a shortfall that grows with the
-  number of wells.
+  stay at about 2.5e-5 g and 5.0e-5 g across the sweep. This is a fixed
+  error scale of the solver, not a shortfall that grows with the number of
+  wells.
 
 Wall time depends on the machine and solver version, so the absolute numbers
-will differ elsewhere. The scaling behavior is the result to expect.
+differ elsewhere. The scaling behavior is the result to expect.
 
 The full benchmark, including the script that produced these numbers, is in
 `Pourfecto/benchmarks/combinatorial_media_scaling` in the repository.

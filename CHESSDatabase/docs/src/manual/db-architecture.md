@@ -17,15 +17,13 @@ julia> connect_SQLite(path)
 ```
 
 `create_db` also enables foreign-key enforcement, so the database rejects any write that would
-leave a reference pointing at a row that does not exist. The relationships described below are
-enforced by the database.
-
-Each table below is listed as `Name(column, column, ...)`.
+leave a reference pointing at a row that does not exist. Tables are listed below as
+`Name(column, column, ...)`.
 
 ## Core identity
 
-- `Ledger(ID, SequenceID, Time)` numbers every event in order, and the history in every other
-  table refers to it. See [The Ledger](ledger.md).
+- `Ledger(ID, SequenceID, Time)` numbers every event in order, and every other table refers to it.
+  See [The Ledger](ledger.md).
 - `LocationTypes(Name)` and `Locations(ID, Name, Type)` hold one row for every committed
   `Location`, whatever its Julia type.
 - `Barcodes(Barcode, LocationID, Name)` maps a physical barcode string to the `Location` it is attached to now,
@@ -34,9 +32,9 @@ Each table below is listed as `Name(column, column, ...)`.
   barcode (`Kind` is `attach` or `detach`). Databases made before the table existed gain it, with an attach
   event for each barcode already attached (no ledger entry or time), when they are connected to.
 - `Containment(WellID, ContainerID, RowIdx, ColIdx)` records which labware each well belongs to, and the
-  well's position in it. A well never leaves its labware, so a row is written once when the well is
-  created and is never repaired or changed by amending the ledger. It is not a cache. Databases made
-  before the table existed gain it, filled from the parent caches, when they are connected to
+  well's position in it. A well never leaves its labware, so a row is written when the well is
+  created and is not changed by amending the ledger. It is not a cache. Databases made before the
+  table existed gain it, filled from the parent caches, when they are connected to
   ([`rebuild_containment!`](@ref) repeats that fill). [`well_container`](@ref),
   [`well_containers`](@ref) and [`container_wells`](@ref) read it.
 
@@ -99,9 +97,8 @@ loaded and is still a valid component when none is. Databases written before the
 hold an `Organisms` table. It is not migrated and is no longer read. A new database creates `Strains`
 empty, and replaying the ledger through reconstruction fills it.
 
-A database created before the `Chemicals` and `CompositionRules` tables were renamed `Species` and
-`Dissolutions` is converted by
-[`migrate_chemistry!`](@ref).
+[`migrate_chemistry!`](@ref) also converts a database created before the `Chemicals` and
+`CompositionRules` tables were renamed `Species` and `Dissolutions`.
 
 ## Environment
 
@@ -128,7 +125,7 @@ name, and [`upload_component`](@ref CHESSDatabase.upload_component) corrects it.
 ## Caching
 
 A family of `Cached*` tables stores snapshots of derived state, so that reconstructing a location
-does not always replay its entire history. The tables are `CachedAncestors`, `CachedDescendants`,
+does not replay its entire history. The tables are `CachedAncestors`, `CachedDescendants`,
 `CachedEnvironments`, `CachedContents`, and `CachedLockActivity`. The backing tables
 `CachedChildSets`, `CachedAttributeSets`, and `CachedStocks` store each shared child set, attribute
 set, and stock once. See [Caching & Repair](caching-repair.md).
@@ -136,17 +133,16 @@ set, and stock once. See [Caching & Repair](caching-repair.md).
 ## Indexes
 
 The ledger and the operation tables are indexed by the location an operation concerns and by its ledger
-entry, so that rebuilding one location does not have to read every row of the ledger. The indexes are
-named `idx_chess_<table>_<columns>`. [`create_db`](@ref) creates them. [`connect_SQLite`](@ref) adds
-them to an existing database that lacks them, whatever its size, and warns that it did; building them is a
-one-time cost. [`create_indexes!`](@ref) builds them on request.
-An index is not created when the database already has one with the same leading columns, whoever made
-it. [`drop_indexes!`](@ref) removes the `idx_chess_*` indexes and no others.
+entry, so that rebuilding one location does not read every row of the ledger. The indexes are named
+`idx_chess_<table>_<columns>`. [`create_db`](@ref) creates them. [`connect_SQLite`](@ref) adds them
+to an existing database that lacks them and warns that it did; building them is a one-time cost.
+[`create_indexes!`](@ref) builds them on request. An index is not created when the database already
+has one with the same leading columns. [`drop_indexes!`](@ref) removes the `idx_chess_*` indexes and
+no others.
 
-The ledger records a time with each entry, and the time of a new entry is never earlier than the time
-of the entry before it, even if the computer's clock has been set back. Allocating the sequence ID of a
-new entry is a single statement, so two programs writing to the same database never receive the same
-sequence ID.
+The time of a new ledger entry is never earlier than the time of the previous entry, even if the
+computer's clock has been set back. Allocating the sequence ID of a new entry is a single
+statement, so two programs writing to the same database never receive the same sequence ID.
 
 ## Experiments, runs, protocols, and encumbrances
 
@@ -158,14 +154,13 @@ future work for an experiment. See [Encumbrances](encumbrances.md) for protocols
 
 [`query_db`](@ref) runs a statement that returns rows and gives a `DataFrame`. [`execute_db`](@ref)
 runs a statement that changes the database, such as `INSERT`, `UPDATE`, or `CREATE`. Both take a
-vector of parameters for the `?` placeholders of the statement. Parameters are safer than building
-the SQL with string interpolation. Both raise an error if no database is connected.
+vector of parameters for the `?` placeholders of the statement, which is safer than building the SQL
+with string interpolation. Both raise an error if no database is connected.
 
 [`sql_transaction`](@ref) runs a function in a transaction. If the function throws, every write that
 it made is rolled back, and otherwise it returns the value of the function. `upload` and `update` use
 it, so an operation and its database record succeed or fail together. [`sql_commit`](@ref) and
-[`sql_rollback`](@ref) commit and roll back a named savepoint, and most code uses
-`sql_transaction` instead:
+[`sql_rollback`](@ref) commit and roll back a named savepoint; most code uses `sql_transaction`:
 
 ```jldoctest db_architecture
 julia> execute_db("CREATE TABLE Scratch (Name TEXT)");

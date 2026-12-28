@@ -11,9 +11,9 @@ solution: Na⁺, Cl⁻, glucose. Table salt is one reagent, and once dissolved i
 
 Each species carries an elemental formula such as `C6H12O6`. Atomic masses from the periodic table
 turn a formula into a molecular weight, and a reagent's formula follows from its species, so a
-stock's amount of any element can be counted. This chapter covers the formulas, the two types, and
-the dissolution that links them. [Composition & Solution Chemistry](composition.md) covers what
-CHESS computes from them: molar amounts, element amounts, and pH.
+stock's amount of any element can be counted. This page covers the formulas, the two types, and the
+dissolution that links them. [Composition & Solution Chemistry](composition.md) covers the molar
+amounts, element amounts, and pH computed from them.
 
 ## Elemental formulas
 
@@ -53,9 +53,8 @@ ERROR: ArgumentError: Invalid formula "Na+" at position 3: charge is not part of
 ```
 
 Isotopes are not supported. Every formula describes the natural isotopic mixture, and the notation
-`[13C]` and the symbols `D` and `T` are reserved for a later extension, so they raise an error
-instead of being read as something else. A formula also cannot describe a fractional amount, such
-as the half water of a hemihydrate. A [`Dissolution`](@ref) can (see
+`[13C]` and the symbols `D` and `T` raise an error. A formula cannot describe a fractional amount,
+such as the half water of a hemihydrate. A [`Dissolution`](@ref) can (see
 [Fractional amounts](#Fractional-amounts)).
 
 ## Species
@@ -65,7 +64,7 @@ atoms. The description is one of three kinds:
 
 - an elemental formula, from which the molecular weight is derived;
 - a stored molecular weight, for a species whose formula has not been registered yet; or
-- the marker `opaque`, for a species whose atoms are intentionally not described (see
+- the marker `opaque`, for a species whose atoms are not described (see
   [Opaque reagents](#Opaque-reagents)).
 
 [`add_species!`](@ref) registers a species under a label, with a display name, a charge, and a formula, and returns
@@ -84,7 +83,7 @@ true
 
 The ASCII form `spc"Na+"` finds `Na⁺`.
 
-A library package keeps species as data files, so that they can be shared and reused. The file
+A library package keeps species as data files. The file
 `species/Na⁺.toml` of a library reads:
 
 ```toml
@@ -94,7 +93,7 @@ formula = "Na"
 pubchemid = 923
 ```
 
-A script needs none of this.
+A script needs no data files.
 
 A species can record the PubChem ID of its compound, as the `pubchemid` keyword of
 [`add_species!`](@ref). The ID is descriptive metadata, available from [`pubchemid`](@ref). It is not part of
@@ -112,17 +111,16 @@ julia> Rb⁺ == Species("Rb+", 1, "Rb")
 true
 ```
 
-PubChem has entries for few protonation states of a compound, and for those that it has, it keeps several
-entries that differ in which atom carries the proton. A species with no entry of its own therefore takes
-the ID of the compound it is a protonation state of. `Ampicillin(anion)` and `Ampicillin(cation)` carry
+PubChem has entries for few protonation states of a compound, and several entries for some that differ
+in which atom carries the proton. A species with no entry of its own takes the ID of the compound it
+is a protonation state of. `Ampicillin(anion)` and `Ampicillin(cation)` carry
 the ID of ampicillin, with their own charge, formula, and molar mass, and a species with an exact entry
 carries that entry's ID. [`audit_pubchem`](@ref) accepts a species whose formula differs from its
 compound's only in hydrogen when the charge differs by the same number.
 
 A species is identified by its name. Two species are equal when their name, charge, and formula are
 equal, whatever order the elements were written in. Registering the same name and charge with a
-different formula therefore gives a different species and never a silent merge. Isomers are separate
-species with separate names, because a formula is a property of a species and not its identity:
+different formula gives a different species. Isomers are separate species with separate names:
 
 ```jldoctest reagents
 julia> Species("D-glucose", 0, "C6H12O6") == Species("D-glucose", 0, "H12C6O6")
@@ -133,8 +131,7 @@ false
 ```
 
 A species does not store its structure, so stereoisomers such as D-glucose and L-glucose differ only
-by name. [`molecular_weight`](@ref) of a species with a formula comes from atomic masses, and the
-species has no stored weight that could disagree with it.
+by name. [`molecular_weight`](@ref) of a species with a formula comes from atomic masses.
 
 ## Reagent types
 
@@ -247,8 +244,8 @@ julia> sort(collect(CHESSCore.formula(only(keys(dissolution(mysugar).products)))
 A [`Dissolution`](@ref) of registered species, passed as `species`, registers a reagent that breaks into several
 species (see [Dissolution](#Dissolution)). A `molar_mass`, such as `180.16u"g/mol"`, may be given in
 place of a formula for a reagent whose formula has not been registered. The reagent then keeps that
-stored molecular weight and has no formula. Any of the properties can be left unknown, so a reagent
-can be registered and used with incomplete data:
+stored molecular weight and has no formula. Any property can be left unknown, so a reagent can be
+registered with incomplete data:
 
 ```jldoctest reagents
 julia> myreagent = add_reagent!("myreagent"; phase = :solid, display_name = "my made-up reagent")
@@ -298,12 +295,12 @@ CHESSCore needs no data file to define or use a reagent.
 ## Products
 
 A reagent is a material identified by its composition. A [`ReagentProduct`](@ref) records one way the lab
-obtains it: the supplier, the catalog number, the vendor's product name, the manufacturer number, the grade
-as the vendor states it, and notes. A reagent has no product, one, or several. Two vendors' urea are two
-products of one reagent, and the in-house water supply is a product with no catalog number. A product holds
-only what stays true across purchases. Price, quantity, received date, lot, and shelf location describe a
-purchase or a bottle and are not recorded. A stated purity is information only: the reagent is the pure
-composition, and nothing reads the grade.
+obtains it: the supplier, catalog number, vendor's product name, manufacturer number, the grade as
+the vendor states it, and notes. A reagent has no product, one, or several. Two vendors' urea are two
+products of one reagent, and the in-house water supply is a product with no catalog number. A product
+holds only what stays true across purchases. Price, quantity, received date, lot, and shelf location
+describe a purchase or a bottle and are not recorded. A stated purity is information only: the
+reagent is the pure composition, and nothing reads the grade.
 
 [`add_product!`](@ref) registers a product of a registered reagent, given by its label, and [`reagent_products`](@ref)
 returns the products registered for it:
@@ -331,17 +328,17 @@ A library package lists the products of its reagents as `[[product]]` tables in 
 [In a library](#In-a-library), so that every script and lab member shares one record of where a reagent is bought.
 
 A product that is already registered for the reagent is not added twice. Products are kept with the module
-that registers them, as dissolutions are, so a lab module's products are available once it is registered.
+that registers them, as dissolutions are.
 
 ## Opaque reagents
 
 Some materials have no formula: an undefined mixture such as yeast extract, a polymer of varying
 length, or a product sold as a mixture of related compounds. The word `opaque` in the chemistry
-argument marks a reagent whose atoms are intentionally not described. Declaring it opaque is
-different from leaving the formula out, because [`atoms`](@ref) warns about a reagent with no
-registered formula and says nothing about an opaque one. An opaque reagent has no molecular weight
-unless one is given by calling `opaque` with a molar mass. That form suits a mixture sold as a salt,
-or a solution whose stated purity makes its effective molecular weight differ from the compound's:
+argument marks a reagent whose atoms are not described. [`atoms`](@ref) warns about a reagent with
+no registered formula and says nothing about an opaque one. An opaque reagent has no molecular
+weight unless one is given by calling `opaque` with a molar mass. That form suits a mixture sold as
+a salt, or a solution whose stated purity makes its effective molecular weight differ from the
+compound's:
 
 ```jldoctest reagents
 julia> mymixture = add_reagent!("mymixture"; phase = :solid, display_name = "my undefined mixture", opaque = true, density = 1.0u"g/mL")
@@ -357,14 +354,14 @@ julia> molecular_weight(mysolution)
 102.4 g mol⁻¹
 ```
 
-An opaque reagent with a molar mass has its moles tracked, so concentrations work, but its atoms are
-not counted by [`atoms`](@ref).
+An opaque reagent with a molar mass has its moles tracked, so concentrations work, but
+[`atoms`](@ref) does not count its atoms.
 
 ## Dissolution
 
 Every `Reagent` has a [`dissolution`](@ref), a [`Dissolution`](@ref) that lists the species it
 breaks down into when dissolved, with a coefficient for each. The default dissolution is the
-reagent's own identity as a single species, which means no dissociation:
+reagent as a single species, with no dissociation:
 
 ```jldoctest reagents
 julia> dissolution(rgt"water")
@@ -410,9 +407,9 @@ julia> round(u"g/mol", molecular_weight(hemihydrate); digits=2)
 ```
 
 A product sold as a solution is described the same way, with its solvent as a species. [`by_mass`](@ref)
-takes the mass fractions that the label gives and converts them to moles per mole of the first species,
-which is the species that a molar amount of the reagent counts. An 88% w/w solution of an acid has the
-molar mass of the whole product per mole of acid:
+takes the mass fractions on the label and converts them to moles per mole of the first species, the
+species that a molar amount of the reagent counts. An 88% w/w solution of an acid has the molar mass
+of the whole product per mole of acid:
 
 ```jldoctest reagents
 julia> MyAcid = add_species!("MyAcid"; display_name = "my acid", formula = "C3H6O3")
@@ -428,8 +425,7 @@ julia> round(dissolution(solution).products[spc"H2O"]; digits=3)
 0.682
 ```
 
-Only the composition is modeled. A solid sold at a purity grade, such as 99%, is registered as the
-pure species.
+A solid sold at a purity grade, such as 99%, is registered as the pure species.
 
 [`set_dissolution!`](@ref) registers the dissolution of a reagent that is already defined. The
 dissolutions are held in [`dissolutions`](@ref), keyed by the reagent itself and not by its type,
@@ -458,10 +454,9 @@ julia> set_dissolution!(DemoSalt, Dissolution(Dict(DemoCation => 1)))
 ERROR: ArgumentError: The dissolution of "demo salt" has a net charge of 1; a reagent is neutral, so the charges of its products must sum to zero
 ```
 
-Dissolution coefficients must be non-negative. A base's hydroxide is represented by the canonical
-[`OH⁻`](@ref) species, not a negative [`H⁺`](@ref) count. This lets `pH` (see
-[Composition & Solution Chemistry](composition.md)) net acid and base contributions by explicit
-subtraction instead of signed stoichiometry.
+Dissolution coefficients must be non-negative. A base's hydroxide is the [`OH⁻`](@ref) species, not
+a negative [`H⁺`](@ref) count. `pH` (see [Composition & Solution Chemistry](composition.md)) nets
+acid and base contributions by subtracting them.
 
 A weak acid or base only partially dissociates, so a fixed `Dissolution` cannot describe it.
 It is registered as an [`AcidBaseSystem`](@ref) instead. See [Acid/Base Chemistry](acid-base.md).

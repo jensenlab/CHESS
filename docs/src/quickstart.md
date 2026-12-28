@@ -5,8 +5,8 @@ DocTestSetup = :(using CHESS)
 ```
 
 This page builds a small lab, sets its temperature, fills a well, and reads the temperature that the
-well inherits. It assumes that CHESS is installed, as described under
-[Installation](index.md#Installation). The [Tutorial](tutorial.md) describes a full experiment.
+well inherits. It requires CHESS to be installed, as described under
+[Installation](index.md#Installation). The [Tutorial](tutorial.md) covers a full experiment.
 
 ## Build a lab
 

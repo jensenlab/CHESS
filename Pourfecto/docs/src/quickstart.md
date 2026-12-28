@@ -12,7 +12,7 @@ The example on this page is complete and runs as written in the environment that
 [Installation](index.md#Installation) sets up. It mixes water and ethanol into three wells
 of a plate. It uses the free SCIP solver. The default solver, Gurobi, needs a license, and
 [Choosing a solver](@ref pourfecto_choosing_a_solver) describes the options. The
-[Checkerboard Assay](@ref) example in the Examples section is a larger, runnable workflow.
+[Checkerboard Assay](@ref) example is a larger workflow.
 
 ## Define the source and target labware
 
@@ -60,8 +60,7 @@ A [`Configuration`](@ref) describes a liquid handler: its pipetting [`Head`](@re
 holds the pre-defined configurations. This example offers two of them:
 
 1. an eight-channel pipette, oriented vertically, and
-2. a Hamilton Nimbus, configured with slots for 50 mL conical tubes and one SLAS plate slot, a
-   common configuration in the Jensen Lab.
+2. a Hamilton Nimbus, configured with slots for 50 mL conical tubes and one SLAS plate slot.
 
 ```julia
 configs = [configurations["eight_channel_vertical_default"], configurations["nimbus_default"]]
@@ -70,8 +69,8 @@ configs = [configurations["eight_channel_vertical_default"], configurations["nim
 ## Run the algorithm
 
 [`pourfecto`](@ref) plans and schedules, saves the result as a `Pourcast`, and compiles the
-`Pourcast` into instrument files in the output directory. It checks the quality of the solution
-before compiling and raises an error if the solution is outside the tolerance.
+`Pourcast` into instrument files in the output directory. It raises an error before compiling if the
+solution is outside the tolerance.
 
 ```julia
 pc = pourfecto("quickstart_output", sources, targets, configs; optimizer = SCIP.Optimizer)
@@ -120,10 +119,10 @@ With an output directory, `pourfecto` creates this file structure:
 - `compile_total.csv` counts the instrument, protocol, source labware, target labware and transfer
   volume of each compiled protocol.
 - `target_plate_images/` holds a heatmap of the planned final volume of each well in each target
-  plate, which helps to verify the solution visually.
+  plate.
 - Each `<Configuration>/` folder holds the instrument files for one configuration. Each subfolder is
-  an executable protocol with a randomly generated name, and it contains the instrument loading
+  an executable protocol with a randomly generated name and holds the instrument loading
   instructions as a table and as an image. A configuration that the solution does not use has no
-  folder. In this example the solution uses the Nimbus only.
+  folder. In this example only the Nimbus is used.
 
 The [Pourcasts](@ref pourfecto_pourcasts) page describes how to inspect the `Pourcast` itself.

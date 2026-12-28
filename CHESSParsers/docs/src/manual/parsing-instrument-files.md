@@ -4,11 +4,10 @@
 DocTestSetup = :(using CHESS)
 ```
 
-`CHESSParsers` converts lab-instrument export files, such as plate-reader spreadsheets and
-incubator session logs, into forms the rest of CHESS uses: a tidy `DataFrame`, [`Read`](@ref)s
-recorded onto a [`Labware`](@ref), or JSON. It is a separate package that `CHESS` does not
-re-export, so it is loaded on its own. A new export shape is supported by adding a format, without
-changing existing ones.
+`CHESSParsers` converts instrument export files, such as plate-reader spreadsheets and incubator
+session logs, into a tidy `DataFrame`, [`Read`](@ref)s recorded onto a [`Labware`](@ref), or JSON.
+`CHESS` does not re-export it, so it is loaded separately. A new export shape is supported by adding
+a format.
 
 ## The `InstrumentFormat` interface
 
@@ -36,19 +35,19 @@ register_format!(ExFormat; name="ex_format")
 
 ## `LabwareRead` and `EnvironmentLog`
 
-Parsing returns a vector of one of two result types, depending on whether the data has a well to
-attach to:
+Parsing returns a vector of one of two result types, depending on whether the data belongs to a
+well:
 
 - [`LabwareRead`](@ref): one per **plate and channel** found in the file. A channel is one
   measurement configuration, such as absorbance at a given wavelength. The `data` table has the
-  columns `well`, `time`, and `value`. Everything constant for the plate and channel (instrument,
-  plate id, `read_kind`, wavelength) is stored once in `metadata` and not repeated on every row.
+  columns `well`, `time`, and `value`. Values constant for the plate and channel (instrument,
+  plate id, `read_kind`, wavelength) are stored once in `metadata`.
 - [`EnvironmentLog`](@ref): one per **reading kind**, for chamber-level data with no well, such as
   an incubator's temperature, CO2, and humidity history. The `data` table has the columns `time`
   and `value`.
 
-Both have the same two fields, `metadata::Dict{String,Any}` and `data::DataFrame`, so the
-conversions to `DataFrame` and JSON below work for either.
+Both have the fields `metadata::Dict{String,Any}` and `data::DataFrame`, so the conversions to
+`DataFrame` and JSON below work for either.
 
 ## Parsing a file
 
@@ -109,8 +108,8 @@ julia> sort(collect(keys(format_registry)))
  "take3trio"
 ```
 
-The three plate-reader formats share one Gen5 `.xlsx` parsing engine and are distinguished only by
-the file's `Reader Type:` field. The engine handles endpoint, kinetic, and spectrum-scan reads, in
+The three plate-reader formats share one Gen5 `.xlsx` parsing engine and are distinguished by the
+file's `Reader Type:` field. The engine handles endpoint, kinetic, and spectrum-scan reads, in
 workbooks with one or several plates and channels.
 
 ## Getting data out

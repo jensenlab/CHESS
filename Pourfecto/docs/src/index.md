@@ -48,5 +48,5 @@ the liquid-handler heads, instruments, decks, labware entries and default config
 library data can load `PourfectoCore` alone.
 
 !!! note 
-    By default, Pourfecto's planning and scheduling algorithms use [Gurobi](https://www.gurobi.com) (licenses are free for academic users as of the time of writing), but a Gurobi license isn't required — any JuMP-compatible optimizer can be used instead via the `optimizer` keyword. See [Choosing a solver](@ref pourfecto_choosing_a_solver) for the free alternatives Pourfecto is tested against and their tradeoffs.
+    By default, Pourfecto's planning and scheduling algorithms use [Gurobi](https://www.gurobi.com), which is free for academic users. A Gurobi license is not required: the `optimizer` keyword accepts any JuMP-compatible optimizer. [Choosing a solver](@ref pourfecto_choosing_a_solver) describes the free alternatives that Pourfecto is tested against and their tradeoffs.
 

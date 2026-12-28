@@ -144,15 +144,14 @@ other entry; a discard can replace only a discard. A planned discard is recorded
 transfer without a destination.
 
 [`remove_from_parent!`](@ref) is the matching operation for location: it takes a location out of its
-parent and leaves it located nowhere. It refuses a locked location and a well. In a database it is a
+parent and leaves it with no parent. It refuses a locked location and a well. In a database it is a
 movement with no parent, and amends like a move.
 
 ## Well names and positions
 
 [`plate_namer`](@ref) returns the standard microplate name of a well from its row and column.
-[`add_stock!`](@ref) deposits a stock into the well at a row and column of a `Labware` and is a
-shorthand for `deposit!` on that well. It shows a warning if the well is not empty and then deposits
-anyway:
+[`add_stock!`](@ref) deposits a stock into the well at a row and column of a `Labware`, as `deposit!`
+on that well does. It warns if the well is not empty and then deposits:
 
 ```jldoctest wells
 julia> plate_namer(1, 1), plate_namer(8, 12)
@@ -174,8 +173,8 @@ gives that geometry, and keywords such as `pitch` override it. Empty wells count
 
 ## Clearing a well
 
-[`empty!`](@ref) resets a well to `Empty()`. [`sterilize!`](@ref) and [`drain!`](@ref) remove only
-part of the contents. The examples use a fresh well holding a `Culture`:
+[`empty!`](@ref) resets a well to `Empty()`. [`sterilize!`](@ref) and [`drain!`](@ref) remove part
+of the contents. The examples use a well holding a `Culture`:
 
 ```jldoctest wells
 julia> a3 = plate["A3"];
@@ -213,8 +212,7 @@ julia> stock(a3)
  water    water  100 μL          100 %
 ```
 
-`drain!` is the inverse: it keeps the organism and drops the chemicals. This example uses a fresh
-well so that it does not stack on the sterilized contents of `a3`:
+`drain!` keeps the organism and drops the chemicals. This example uses a fresh well:
 
 ```jldoctest wells
 julia> a4 = plate["A4"];

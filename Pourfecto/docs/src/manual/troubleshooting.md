@@ -1,13 +1,13 @@
 # [Troubleshooting Solver Failures](@id pourfecto_troubleshooting)
 
-The planning and scheduling models of Pourfecto can fail in several ways. This page describes each
-failure, the error it raises, and how to read the message.
+This page describes the ways the planning and scheduling models of Pourfecto fail, the error each
+raises, and how to read the message.
 
 ## `ComponentShortageError`
 
 `check_inputs` raises this error before any model is built, when the total supply of a component
 (a chemical reagent or an organism) across all sources is less than the total demand across all
-targets. The check is aggregate. It can pass when the plan for individual wells is infeasible (see
+targets. The check is aggregate and can pass when the plan for individual wells is infeasible (see
 `InfeasibleSolveError` below), because it does not consider which source can reach which target.
 
 The error has a `balances` field, a `Dict{StockComponent,Unitful.Quantity}` with the shortfall of
@@ -15,10 +15,10 @@ each component that failed the check.
 
 ## `InfeasibleSolveError`
 
-This error is raised when the planning or scheduling model has no feasible solution, meaning the
-solver returned `MOI.INFEASIBLE` or `MOI.INFEASIBLE_OR_UNBOUNDED`. Unlike a generic solver error, it
-has a `causes` field. This is a list of the constraints that the solver identified as jointly
-responsible, each with a `category` and a readable `description`.
+This error is raised when the planning or scheduling model has no feasible solution: the solver
+returned `MOI.INFEASIBLE` or `MOI.INFEASIBLE_OR_UNBOUNDED`. Its `causes` field lists the constraints
+that the solver identified as jointly responsible, each with a `category` and a readable
+`description`.
 
 ```julia
 try
@@ -54,8 +54,8 @@ cause:
 - `:pinning` with `:priority0` usually means that the existing content of an in-place well includes
   a chemical that the target never declares. That chemical defaults to priority 0, which requires
   it to be exactly zero, while the pin carries its existing amount forward.
-- `:invalid_flow` at all usually means that no configured instrument can reach both wells of a
-  required transfer. Add a compatible configuration or remove the transfer.
+- `:invalid_flow` for every flow usually means that no configured instrument can reach both wells
+  of a required transfer. Add a compatible configuration or remove the transfer.
 - `:minimum_shot` with `:priority0` or `:mass_balance` usually means that a required dose is smaller
   than the minimum shot volume of every available configuration.
 
@@ -72,12 +72,12 @@ constraints.
 
 ### Scheduling-stage infeasibility
 
-`InfeasibleSolveError` can also be raised while scheduling, the instrument and configuration
-assignment stage, with `level = "scheduling"`. This happens when the planned volumes are achievable
-in principle but no valid combination of instruments and configurations can carry them out. The most
-common case is a required dose below the minimum shot volume of every available configuration when
-`enforce_minimum_shot=true`. `build_scheduling_model` adds the instrument constraints to the same
-joint model that `solve_planning_model` iterates over, so this infeasibility is often reported at a
+`InfeasibleSolveError` can also be raised in the scheduling stage, the instrument and configuration
+assignment, with `level = "scheduling"`. This happens when the planned volumes are achievable but no
+valid combination of instruments and configurations can carry them out. The most common case is a
+required dose below the minimum shot volume of every available configuration when
+`enforce_minimum_shot=true`. `build_scheduling_model` adds the instrument constraints to the joint
+model that `solve_planning_model` iterates over, so this infeasibility is often reported at a
 priority level and not at `"scheduling"`. The level in the message is where the solver detected the
 conflict, which is not necessarily the stage that introduced the constraint.
 
@@ -118,7 +118,7 @@ the problem is infeasible at priority level 0. The following constraints cannot 
 This usually means a required dose falls below every available configuration's minimum shot volume -- either allow a larger dose/slack, or add a configuration with a smaller minimum shot.
 ```
 
-The four causes read together:
+The four causes mean:
 
 - `:minimum_shot`: the "PlateMaster" configuration of `plate_master` can dispense only 0 or at least 1µL onto this plate.
 - `:mass_balance`: the plan needs exactly 0.1µL of NaOH delivered to well F11 to reach the target.
@@ -126,8 +126,8 @@ The four causes read together:
 - `:flow_connection`: the only route for that NaOH is through the same physically constrained instrument flow.
 
 No single constraint is the cause. Together they fix the delivered NaOH volume at a value that no
-available instrument can produce. The hint at the end of the message, which the combination of
-`:minimum_shot` with `:priority0` or `:mass_balance` triggers, names the fix: raise the dose or its
+available instrument can produce. The hint at the end of the message, triggered by
+`:minimum_shot` with `:priority0` or `:mass_balance`, names the fix: raise the dose or its
 tolerance, or add an instrument with a smaller minimum shot.
 
 ### Raw solver logs and `InfeasibleSolveError`
@@ -135,13 +135,13 @@ tolerance, or add an instrument with a smaller minimum shot.
 By default (`quiet=true`), Pourfecto silences the console output of the optimizer. With
 `quiet=false`, native solver text appears, such as the line `Solution count 0` from Gurobi,
 immediately before an `InfeasibleSolveError` is raised. That text is the log of one `optimize!` call.
-Planning can make several of these calls, one for each priority level, and each scheduling objective
-adds its own. It is not a separate failure, and Pourfecto does not control its wording.
-`InfeasibleSolveError` is the structured diagnosis of the same event and carries the `causes`. When
-`quiet=false` produces this output, the error message begins with a note that says so.
+Planning makes one such call per priority level, and each scheduling objective adds its own. It is
+not a separate failure, and Pourfecto does not control its wording. `InfeasibleSolveError` is the
+structured diagnosis of the same event and carries the `causes`. When `quiet=false` produces this
+output, the error message begins with a note that says so.
 
 ## Slacks and solution quality
 
 A solve that succeeds but produces a plan that does not closely match the requested targets is not
 an infeasibility. [`slacks`](@ref) and the "Quality control and reporting" section of the
-[Pourcasts](@ref pourfecto_pourcasts) page describe how to inspect and act on it.
+[Pourcasts](@ref pourfecto_pourcasts) page describe how to inspect it.

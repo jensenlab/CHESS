@@ -16,7 +16,7 @@ The functions most code uses:
 - The ledger itself: [`get_last_sequence_id`](@ref), [`get_sequence_id`](@ref), and
   [`append_ledger`](@ref)/[`insert_ledger`](@ref)/[`replace_ledger`](@ref).
 
-The rest of this page also lists the lower-level upload, reconstruction, caching, and encumbrance
+The rest of this page lists the lower-level upload, reconstruction, caching, and encumbrance
 functions those build on.
 
 ```@autodocs

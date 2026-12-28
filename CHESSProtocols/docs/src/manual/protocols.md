@@ -51,9 +51,9 @@ julia> length(protocol_hash(p))
 ## Step types
 
 A [`StepType`](@ref) has a name, a version and one method for each compiler pass. The passes are parse,
-bind, expand, verify and lower. A step type defines only the passes it needs; the others have
-defaults. A type whose `expand_step` returns child steps is a composite and a type that returns
-`nothing` is a primitive. Both are the same kind of object.
+bind, expand, verify and lower. A step type defines the passes it needs and the others have
+defaults. A type whose `expand_step` returns child steps is a composite, and a type that returns
+`nothing` is a primitive.
 
 Step types are registered by name and version in a registry. The step types that ship with the package are
 described in [Step Types](step-types.md). [`register_step_type!`](@ref) raises
@@ -123,7 +123,7 @@ each instruction to those locations, so they end in the planned state, and keeps
 [`instructions`](@ref) and the [`trace`](@ref). A [`FileTarget`](@ref) does the same and also writes a
 JSON record: a header with the protocol hash, the step types and versions used and a description of
 the start state, followed by the ordered instructions with their kind, arguments, step ID and
-composite path. The record is a preview and an archive; importing it into a database compiles the
+composite path. The record is a preview and an archive. Importing it into a database compiles the
 protocol again against that database's state. A [`DatabaseTarget`](@ref) reconstructs its state from a
 database and uploads the result; see [Database target](#Database-target).
 
@@ -271,9 +271,8 @@ lower pass, is refused.
 - The [`CommitRecord`](@ref) returned by `commit!` holds the protocol ID and the encumbrance ID of every
   instruction in order, alongside [`trace`](@ref), which names the step of each instruction. The
   database stores neither the stamp nor this mapping.
-- The upload applies the instructions to the state at the stamped position. If the ledger changed
-  after that position, the compile does not see the change; the ledger records what happened when the
-  operations are performed.
+- The upload applies the instructions to the state at the stamped position. A change to the ledger
+  after that position is not seen by the compile.
 
 ```jldoctest protocols
 julia> path = joinpath(mktempdir(), "lab.db");
