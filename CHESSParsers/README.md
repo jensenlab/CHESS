@@ -86,7 +86,7 @@ these get added):
 | BioSpa `.SES` session log (chamber-level environmental time series + plate mapping, XML not `.xlsx`) | `biospa_environment_log.SES` |
 | Take3 Trio nucleic-acid quant (`"Blank Read"` well-indexed grid + `"Sample Read #N"` no-well `SPL#`-indexed slides, incl. a captured-not-recomputed ng/µL concentration channel) | `nucleic_acid_read.xlsx` |
 
-Tested against 12 real exports spanning every archetype above, three different BioTek reader-type
+Tested against 12 fixtures, built from the layouts of real exports and filled with invented values, spanning every archetype above, three different BioTek reader-type
 strings (`"Epoch 2"`, `"Cytation5"`, `"CytationC10"`), one BioSpa `.SES` session, and one Take3 Trio
 nucleic-acid quant export.
 
@@ -147,9 +147,15 @@ be shapes this parser hasn't seen yet. When one turns up:
      stripped, and the ~12000-sample time series is downsampled to a small evenly-spaced subset (see
      the script's header comment).
 
-   Either way, the output is safe to commit -- pick a descriptive filename rather than reusing the
-   original (which may itself hint at real construct/strain names).
-5. **Hand-verify a few values from the de-identified copy** (not the original -- its values are
-   fake) and add a `@testset` to `test/runtests.jl` referencing it by name, following the existing
+   Then run `python3 CHESSParsers/test/make_fixtures.py`. It replaces every measured value in every
+   fixture with a deterministic invented one, resets file paths, instrument names, workbook metadata
+   (creator, last modifier, company, dates) to neutral placeholders, and stops with an error if a known
+   identifying string remains (`--check` runs only that scan). The script is idempotent, so the
+   committed fixtures regenerate to identical bytes.
+
+   Either way, pick a descriptive filename rather than reusing the original (which may itself hint at
+   real construct/strain names).
+5. **Hand-verify a few values from the generated copy** (not the original -- its values are
+   invented) and add a `@testset` to `test/runtests.jl` referencing it by name, following the existing
    fixture testsets as a template. Because it's committed, this one runs in CI for everyone, always --
    no "only works if you have the data locally" caveat.

@@ -52,7 +52,7 @@ Both have the fields `metadata::Dict{String,Any}` and `data::DataFrame`, so the 
 ## Parsing a file
 
 [`parse_instrument_file`](@ref) detects the format or uses one passed explicitly. The examples
-parse the de-identified sample exports in the CHESSParsers test suite:
+parse the synthetic sample exports in the CHESSParsers test suite:
 
 ```jldoctest parsing
 julia> using CHESSParsers
@@ -125,9 +125,9 @@ julia> first(DataFrame(lrs[1]), 3)
  Row │ well    time                 value
      │ String  DateTime             Float64
 ─────┼──────────────────────────────────────
-   1 │ A1      2020-01-01T09:00:00    1.036
-   2 │ A2      2020-01-01T09:00:00    0.227
-   3 │ A3      2020-01-01T09:00:00    0.273
+   1 │ A1      2020-01-01T09:00:00    2.14
+   2 │ A2      2020-01-01T09:00:00    0.229
+   3 │ A3      2020-01-01T09:00:00    0.209
 ```
 
 [`record_reads!(labware, lr; well_map=identity, instrument=nothing, layout=nothing)`](@ref) records
@@ -143,7 +143,7 @@ julia> record_reads!(plate, lrs);
 
 julia> reads(plate["A1"])
 1-element Vector{Read}:
- 1.04 OD
+ 2.14 OD
 ```
 
 `record_reads!` comes from a CHESSParsers package extension that depends on `CHESSCore`. Parsing a
@@ -160,6 +160,6 @@ outside Julia.
 A new format goes in its own file under `CHESSParsers/src/instruments/`. The file implements
 `detect` and `parse_raw` as shown above and calls `register_format!` once at the end. The
 [CHESSParsers README](https://github.com/jensenlab/CHESS/blob/main/CHESSParsers/README.md)
-describes the contributor workflow: working from a private export file, de-identifying it into a
-committed regression fixture, and adding tests. The [API Reference](../api/parsers.md) lists every
+describes the contributor workflow: working from a private export file, turning it into a
+synthetic regression fixture, and adding tests. The [API Reference](../api/parsers.md) lists every
 function.
