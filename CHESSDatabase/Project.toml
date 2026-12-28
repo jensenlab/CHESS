@@ -19,6 +19,8 @@ UUIDs = "cf7118a7-6976-5b1a-9a39-7adc72f591a4"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [compat]
+CHESSCore = "0.1.0"
+CHESSExperiments = "0.1.0"
 CSV = "0.10.15"
 DBInterface = "2.6.1"
 DataFrames = "1.8.1"
@@ -30,11 +32,6 @@ SQLite = "1.6.1"
 UUIDs = "1.11.0"
 Unitful = "1.27.0"
 julia = "1.12.4"
-
-[sources]
-CHESSCore = {path = "../CHESSCore"}
-CHESSExperiments = {path = "../CHESSExperiments"}
-CHESSLibrary = {path = "../CHESSLibrary"}
 
 [extras]
 CHESSLibrary = "51347251-55e0-4e7d-9685-600600911616"

@@ -28,14 +28,8 @@ UUIDs = "cf7118a7-6976-5b1a-9a39-7adc72f591a4"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 UnitfulParsableString = "06c00241-927a-4d5b-bb5e-6b5a2ada3567"
 
-[sources]
-CHESSCore = {path = "../CHESSCore"}
-CHESSProtocols = {path = "../CHESSProtocols"}
-CHESSLibrary = {path = "../CHESSLibrary"}
-PourfectoLibrary = {path = "../PourfectoLibrary"}
-CHESSRendering = {path = "../CHESSRendering"}
-
 [compat]
+CHESSCore = "0.1.0"
 CHESSProtocols = "0.1.0"
 AbstractTrees = "0.4.5"
 CSV = "0.10.15"
