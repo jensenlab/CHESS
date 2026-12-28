@@ -4,14 +4,14 @@
 DocTestSetup = :(using CHESS)
 ```
 
-Autonomous laboratories combine AI that selects experiments with robots that execute the experiments. Digital infrastructure is necessary for AI to interact with physical laboratories.   Here, we introduce CHESS, a data framework for recording, reconstructing, and planning laboratory operations in autonomous laboratories. 
+Autonomous laboratories combine AI that selects experiments with robots that execute the experiments. Digital infrastructure is necessary for AI to interact with physical laboratories. Here, we introduce CHESS, a data framework for recording, reconstructing, and planning laboratory operations in autonomous laboratories.
 
 In order to plan feasible experiments, planning software needs to know the state of the lab (e.g. what reagents are available and in what quantities, which instruments can be used, and what current data exist) so the experiments can be carried out in the real world. CHESS does not *directly* store the state of a lab at each point in time. Instead, it records the operations that produced that state: movements, environmental changes, transfers, and reads. These go into a permanent, append-only
-[ledger](@extref CHESSDatabase :doc:`manual/ledger`), and any state is reconstructed by replaying the ledger. The design inspired by how games of chess are recorded in databases: as a sequence of moves, replayed by an simulation engine. Thus, CHESS combines a database of laboratory actions with a simulation of the lab.
+[ledger](@extref CHESSDatabase :doc:`manual/ledger`), and any state is reconstructed by replaying the ledger. The design is inspired by how games of chess are recorded in databases: as a sequence of moves, replayed by a simulation engine. Thus, CHESS combines a database of laboratory actions with a simulation of the lab.
 
-In CHESS, every action that happens in the lab is recorded, meaning that experiemnts can be traced from start to finish. CHESS can reconstruct the state of the lab at any time, including the contents of labware, their environments, and every measurement taken. The ability to reconstruct experiments by simulation means that any data from an experiment can be computed for secondary analysis. For example, if it is later found that a reagent bottle is contaminated, one could follow the chain of each individual liquid transfer made out of that bottle and subsequent intermediates to determine which experiments were affected. 
+In CHESS, every action that happens in the lab is recorded, meaning that experiments can be traced from start to finish. CHESS can reconstruct the state of the lab at any time, including the contents of labware, their environments, and every measurement taken. The ability to reconstruct experiments by simulation means that any data from an experiment can be computed for secondary analysis. For example, if it is later found that a reagent bottle is contaminated, one could follow the chain of each individual liquid transfer made out of that bottle and subsequent intermediates to determine which experiments were affected.
 
-The [Jensen Lab](http://www.jensenlab.net) at the University of Michigan invented CHESS to power its self driving lab for microbiology. This repository shares tools that address data challenges for high-throughput biological experiments. 
+The [Jensen Lab](http://www.jensenlab.net) at the University of Michigan invented CHESS to power its self-driving lab for microbiology. This repository shares tools that address data challenges for high-throughput biological experiments.
 
 ## Packages
 
