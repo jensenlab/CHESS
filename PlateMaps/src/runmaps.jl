@@ -3,9 +3,9 @@
 # --- identity resolution -------------------------------------------------------------------------
 
 """
-    describe(pm::PlateMap, rm::RunMap, node)
-    describe(pm::PlateMap, rm::RunMap, i, j)
-    describe(pm::PlateMap, rm::RunMap, I::CartesianIndex)
+    describe_node(pm::PlateMap, rm::RunMap, node)
+    describe_node(pm::PlateMap, rm::RunMap, i, j)
+    describe_node(pm::PlateMap, rm::RunMap, I::CartesianIndex)
 
 Relationship summary for a node (or a well's occupant): `(registered=Bool, outgoing_roles=[...],
 incoming_roles=[...], linked_runs=[...], linking_runs=[...])`. `RunMaps` doesn't classify nodes into a
@@ -13,7 +13,7 @@ run/control "kind" -- this reports the honest relationship structure instead: wh
 node is the subject of (`outgoing_roles`) vs. the target of (`incoming_roles`), and its neighbors in each
 direction. `nothing` for an empty well.
 """
-function describe(pm::PlateMap,rm::RunMap,node)
+function describe_node(pm::PlateMap,rm::RunMap,node)
     RunMaps.has_run(rm,node) || return (registered=false,outgoing_roles=Symbol[],incoming_roles=Symbol[],linked_runs=[],linking_runs=[])
     return (registered=true,
             outgoing_roles=RunMaps.relation_types(rm,node),
@@ -21,11 +21,11 @@ function describe(pm::PlateMap,rm::RunMap,node)
             linked_runs=RunMaps.linked_runs(rm,node),
             linking_runs=RunMaps.linking_runs(rm,node))
 end
-function describe(pm::PlateMap,rm::RunMap,I::CartesianIndex)
+function describe_node(pm::PlateMap,rm::RunMap,I::CartesianIndex)
     occ = pm[I]
-    return ismissing(occ) ? nothing : describe(pm,rm,occ)
+    return ismissing(occ) ? nothing : describe_node(pm,rm,occ)
 end
-describe(pm::PlateMap,rm::RunMap,i,j) = describe(pm,rm,CartesianIndex(i,j))
+describe_node(pm::PlateMap,rm::RunMap,i,j) = describe_node(pm,rm,CartesianIndex(i,j))
 
 # --- role-aware visualization ---------------------------------------------------------------------
 
@@ -78,7 +78,7 @@ end
     DataFrame(pm::PlateMap, rm::RunMap) -> DataFrame
 
 `DataFrame(pm)` plus `registered`, `outgoing_roles`, and `incoming_roles` columns, resolved per well via
-`rm` (see [`describe`](@ref)).
+`rm` (see [`describe_node`](@ref)).
 """
 function DataFrame(pm::PlateMap,rm::RunMap)
     df = DataFrame(pm)
@@ -87,7 +87,7 @@ function DataFrame(pm::PlateMap,rm::RunMap)
     incoming = Vector{Any}(missing,DataFrames.nrow(df))
     for (i,occ) in enumerate(df.occupant)
         ismissing(occ) && continue
-        d = describe(pm,rm,occ)
+        d = describe_node(pm,rm,occ)
         registered[i] = d.registered
         outgoing[i] = d.outgoing_roles
         incoming[i] = d.incoming_roles

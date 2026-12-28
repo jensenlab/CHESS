@@ -254,7 +254,7 @@ end
     @test back.seed == 3
     @test_throws ArgumentError plan_plates(needs_for(1), strategy(); groups = Dict(:s1 => 1.5im))
     @test plate_scene(plan, 1) isa CHESSRendering.Scene
-    @test PlateMaps.describe(plan.plates[1], plan.planned, :s1).registered
+    @test PlateMaps.describe_node(plan.plates[1], plan.planned, :s1).registered
 end
 
 # A labware product with a fused `rows` x `cols` well grid, or no wells (`rows == 0`).

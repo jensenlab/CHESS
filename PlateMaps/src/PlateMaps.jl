@@ -26,7 +26,7 @@ include("planning/serialize.jl")
 include("runmaps.jl")
 
 #types.jl
-export PlateMap, PlateMapError, describe, wells_from_product
+export PlateMap, PlateMapError, describe_node, wells_from_product
 #interface.jl
 export nodes, well_position
 #planning/strategy.jl

@@ -52,14 +52,14 @@ Base.size(pm::PlateMap) = size(pm.wells)
 Base.:(==)(a::PlateMap,b::PlateMap) = a.wells == b.wells && isequal(a.occupant,b.occupant)
 
 """
-    describe(pm::PlateMap, cm, node)
+    describe_node(pm::PlateMap, cm, node)
 
 Resolve what `node` (or the occupant at a given well) actually *is*, using whatever produced the
 schedule -- e.g. a `RunMaps.RunMap` (what relation_types touch it? what metadata?). `PlateMap`
 itself stores none of this; it's provided by the `RunMaps` package extension (`using RunMaps`
 activates it) rather than the core, since it needs both structures at once.
 """
-function describe end
+function describe_node end
 
 """
     wells_from_product(product)
