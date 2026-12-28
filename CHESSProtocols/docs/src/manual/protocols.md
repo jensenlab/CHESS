@@ -57,7 +57,7 @@ defaults. A type whose `expand_step` returns child steps is a composite and a ty
 
 Step types are registered by name and version in a registry. The step types that ship with the package are
 described in [Step Types](step-types.md). [`register_step_type!`](@ref) raises
-[`DuplicateRegistrationError`](@ref CHESSProtocols.DuplicateRegistrationError) when a name and version are taken. A change to what a type does
+[`DuplicateStepTypeError`](@ref CHESSProtocols.DuplicateStepTypeError) when a name and version are taken. A change to what a type does
 is a new version, and a protocol file names the version of each step. Nothing in the registry assumes
 a step type is written as Julia methods. [`FunctionStepType`](@ref) holds the passes as functions.
 
@@ -67,7 +67,7 @@ julia> demo_transfer = FunctionStepType("demo_transfer", 1;
                source = require_role!(ctx, parse_locref(step.params["source"])),
                destination = require_role!(ctx, parse_locref(step.params["destination"])),
                quantity = step.params["microliters"] * u"µL"),
-           bind = (x, ctx) -> (resolve(ctx, x.source); resolve(ctx, x.destination); x),
+           bind = (x, ctx) -> (resolve_ref(ctx, x.source); resolve_ref(ctx, x.destination); x),
            lower = (x, ctx) -> emit!(ctx, :transfer; source = x.source,
                                      destination = x.destination, quantity = x.quantity));
 
@@ -78,7 +78,7 @@ julia> step_type_versions("demo_transfer")
  1
 
 julia> register_step_type!(demo_transfer)
-ERROR: DuplicateRegistrationError: step type "demo_transfer" version 1 is already registered
+ERROR: DuplicateStepTypeError: step type "demo_transfer" version 1 is already registered
 ```
 
 ## Validation

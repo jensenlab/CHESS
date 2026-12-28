@@ -797,7 +797,7 @@ head operates. [`place_labware`](@ref) arranges the sources into whole rack colu
 these.
 """
 rack_source(l::Labware,config::Configuration) = prod(CHESSCore.shape(l)) == 1 &&
-    any(p -> p isa ConstrainedPosition && slots(p)[1] == 2 && can_place(l,p,config),deck(config))
+    any(p -> p isa ConstrainedPosition && slot_grid(p)[1] == 2 && can_place(l,p,config),deck(config))
 
 """
     place_labware(slotting, design, sources, targets, config::Configuration{NimbusFourChannel}; reload_weight=8.0) -> SlottingDict
@@ -861,7 +861,7 @@ function place_labware(slotting::SlottingDict,design::DataFrame,sources::Vector{
     occupied = Set(slotting[lw] for lw in keys(slotting) if !(lw in reagents))
     racks = [p for p in deck(config) if can_place(first(reagents),p,config)]
     free_by_column = Dict{Tuple{DeckPosition,Int},Vector{Int}}()
-    for p in racks, (slot,ci) in enumerate(CartesianIndices(slots(p)))
+    for p in racks, (slot,ci) in enumerate(CartesianIndices(slot_grid(p)))
         (p,slot) in occupied && continue
         push!(get!(free_by_column,(p,ci[2]),Int[]),slot)
     end

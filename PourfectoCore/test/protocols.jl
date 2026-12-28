@@ -73,3 +73,12 @@ end
     # a handler kind without a role in the lab cannot be resolved
     @test_throws Exception CHESSProtocols.pourcast_steps(pc, Dict("src" => src, "tgt" => tgt, "bench" => bench))
 end
+
+@testset "CHESSProtocols functions are extended, not redefined" begin
+    @test PourfectoCore.compile === CHESSProtocols.compile
+    @test PourfectoCore.pourcast_transfers === CHESSProtocols.pourcast_transfers
+    @test PourfectoCore.pourcast_steps === CHESSProtocols.pourcast_steps
+    sigs = [m.sig for m in methods(CHESSProtocols.compile)]
+    @test any(s -> s <: Tuple{Any,CHESSProtocols.Protocol,Vararg}, sigs)
+    @test any(s -> s <: Tuple{Any,AbstractString,PourfectoCore.Pourcast}, sigs)
+end

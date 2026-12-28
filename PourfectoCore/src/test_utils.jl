@@ -210,7 +210,7 @@ function test_json_roundtrip(config::PourfectoCore.Configuration)
     for (dr,dc) in zip(PourfectoCore.deck(r),PourfectoCore.deck(config))
         ok &= (@test dr.name == dc.name) isa Test.Pass
         ok &= (@test PourfectoCore.labware(dr) == PourfectoCore.labware(dc)) isa Test.Pass
-        ok &= (@test PourfectoCore.slots(dr) == PourfectoCore.slots(dc)) isa Test.Pass
+        ok &= (@test PourfectoCore.slot_grid(dr) == PourfectoCore.slot_grid(dc)) isa Test.Pass
     end
     hr,hc = PourfectoCore.head(r), PourfectoCore.head(config)
     ok &= (@test length(PourfectoCore.pistons(hr)) == length(PourfectoCore.pistons(hc))) isa Test.Pass

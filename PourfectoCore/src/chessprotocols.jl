@@ -1,9 +1,10 @@
-module PourfectoCoreCHESSProtocolsExt
-
-using PourfectoCore, CHESSProtocols, CHESSCore, Unitful
+# Methods of CHESSProtocols functions for a `Pourcast`. `compile`, `pourcast_transfers` and `pourcast_steps`
+# are owned by CHESSProtocols; PourfectoCore adds the methods for its own `Pourcast`.
+import CHESSProtocols
+import CHESSProtocols: pourcast_transfers, pourcast_steps
 
 """
-    CHESSProtocols.pourcast_transfers(p::Pourcast)
+    pourcast_transfers(p::Pourcast)
 
 The transfers of `p` as `(source, destination, quantity)` named tuples for a `pourcast` step. Sources and
 targets are wells of the labware in `source_labware(p)` and `target_labware(p)`, referenced by the labware
@@ -11,12 +12,12 @@ name as the role, so a protocol binds a role of that name to each labware. A qua
 planning unit: microliters of a liquid or milligrams of a powder. Transfers are listed by target, then by
 source, and amounts that round to zero at the scheduler's volume threshold are left out.
 """
-function CHESSProtocols.pourcast_transfers(p::PourfectoCore.Pourcast)
-    V = PourfectoCore.transfers(p)
-    S = PourfectoCore.source_stocks(p)
-    T = PourfectoCore.target_stocks(p)
-    sources = vcat(PourfectoCore.well_names.(PourfectoCore.source_labware(p))...)
-    targets = vcat(PourfectoCore.well_names.(PourfectoCore.target_labware(p))...)
+function pourcast_transfers(p::Pourcast)
+    V = transfers(p)
+    S = source_stocks(p)
+    T = target_stocks(p)
+    sources = vcat(well_names.(source_labware(p))...)
+    targets = vcat(well_names.(target_labware(p))...)
     length(sources) == length(S) && length(targets) == length(T) ||
         throw(CHESSProtocols.StepError("the pourcast's labware do not match its stocks (the labware are optional in a Pourcast)"))
     out = NamedTuple{(:source, :destination, :quantity),Tuple{CHESSProtocols.LocRef,CHESSProtocols.LocRef,Any}}[]
@@ -25,15 +26,15 @@ function CHESSProtocols.pourcast_transfers(p::PourfectoCore.Pourcast)
         q > 0 || continue
         push!(out, (source = CHESSProtocols.LocRef(sources[s][1], [sources[s][2]]),
                     destination = CHESSProtocols.LocRef(targets[t][1], [targets[t][2]]),
-                    quantity = q * PourfectoCore.amount_unit(S[s]) / unit(q)))
+                    quantity = q * amount_unit(S[s]) / unit(q)))
     end
     return out
 end
 
 """
-    CHESSProtocols.pourcast_steps(p::Pourcast, roles; id_prefix = "pour", bench = "bench", packing_method = PourfectoCore.packing_greedy)
+    pourcast_steps(p::Pourcast, roles; id_prefix = "pour", bench = "bench", packing_method = packing_greedy)
 
-One `pourcast` step per configuration and deck layout of `p`, built the way `PourfectoCore.compile` lays out its
+One `pourcast` step per configuration and deck layout of `p`, built the way `compile` lays out its
 protocols: the labware that must share a deck are packed with `packing_method`, and every source and target
 pair of a layout is transferred in the first layout that holds it. `roles` maps role names to the labware
 `p` was solved for (matched by identity), and holds the handler of each configuration that has an
@@ -41,32 +42,32 @@ instrument product (matched by product name), with each deck position checked ag
 configuration without an instrument product, such as a hand pipette, has no handler.
 
 Each loading item has a `slot`, the deck position of the labware and, for a position with several slots, the slot
-within it ("position/A1"), matching the slots of `PourfectoCore.deck_layout`. Pass `deck_layout(cfg)` for the handler
+within it ("position/A1"), matching the slots of `deck_layout`. Pass `deck_layout(cfg)` for the handler
 in the `layouts` of `render_protocol` to draw the deck.
 
 Each step loads the labware onto the handler and, with `bench`, returns it there. The step ID is
 `id_prefix_configuration_layout`.
 """
-function CHESSProtocols.pourcast_steps(p::PourfectoCore.Pourcast, roles::AbstractDict; id_prefix::AbstractString = "pour",
-                                       bench::Union{Nothing,AbstractString} = "bench", packing_method::Function = PourfectoCore.packing_greedy)
+function pourcast_steps(p::Pourcast, roles::AbstractDict; id_prefix::AbstractString = "pour",
+                                       bench::Union{Nothing,AbstractString} = "bench", packing_method::Function = packing_greedy)
     role_of = IdDict{Any,String}(v => String(k) for (k, v) in roles)
     rolename(l) = get(role_of, l, nothing)
-    sources, targets = PourfectoCore.source_labware(p), PourfectoCore.target_labware(p)
+    sources, targets = source_labware(p), target_labware(p)
     for l in vcat(sources, targets)
         isnothing(rolename(l)) && throw(CHESSProtocols.StepError("the labware \"$(CHESSCore.name(l))\" of the pourcast is not one of the roles"))
     end
-    cons = PourfectoCore.configs(p)
-    reqs = PourfectoCore.slotting_requirements(p)
-    V = PourfectoCore.transfers_by_config(p)
-    S = PourfectoCore.source_stocks(p)
-    src_wells = vcat(PourfectoCore.well_names.(sources)...)
-    tgt_wells = vcat(PourfectoCore.well_names.(targets)...)
-    src_idx, tgt_idx = PourfectoCore.labware_indices(p)
+    cons = configs(p)
+    reqs = slotting_requirements(p)
+    V = transfers_by_config(p)
+    S = source_stocks(p)
+    src_wells = vcat(well_names.(sources)...)
+    tgt_wells = vcat(well_names.(targets)...)
+    src_idx, tgt_idx = labware_indices(p)
     steps = CHESSProtocols.Step[]
     for (c, cfg) in enumerate(cons)
-        pairs = Tuple{PourfectoCore.Labware,PourfectoCore.Labware}[(sources[i], targets[j]) for i in eachindex(sources), j in eachindex(targets) if reqs[c][i, j]]
+        pairs = Tuple{Labware,Labware}[(sources[i], targets[j]) for i in eachindex(sources), j in eachindex(targets) if reqs[c][i, j]]
         isempty(pairs) && continue
-        cname = String(nameof(PourfectoCore.get_config_type(cfg)))
+        cname = String(nameof(get_config_type(cfg)))
         k = CHESSCore.product(cfg)
         handler = nothing
         if !isnothing(k)
@@ -76,7 +77,7 @@ function CHESSProtocols.pourcast_steps(p::PourfectoCore.Pourcast, roles::Abstrac
         end
         layouts = packing_method(pairs, cfg)
         assigned = falses(size(V[c]))
-        deck_names = [d.name for d in vec(PourfectoCore.deck(cfg))]
+        deck_names = [d.name for d in vec(deck(cfg))]
         for (n, layout) in enumerate(layouts)
             placed = filter(l -> l in sources || l in targets, collect(keys(layout)))   # not the fixtures of the deck, such as the Nimbus waste tube
             ss = filter(l -> l in sources, placed); ts = filter(l -> l in targets, placed)
@@ -84,7 +85,7 @@ function CHESSProtocols.pourcast_steps(p::PourfectoCore.Pourcast, roles::Abstrac
             for l in ts, t in tgt_idx[l], m in ss, s in src_idx[m]
                 (assigned[s, t] || V[c][s, t] <= 0) && continue
                 assigned[s, t] = true
-                q = round(V[c][s, t]; sigdigits = 6) * PourfectoCore.amount_unit(S[s])
+                q = round(V[c][s, t]; sigdigits = 6) * amount_unit(S[s])
                 push!(transfers, Dict{String,Any}("source" => CHESSProtocols.locref_string(CHESSProtocols.LocRef(rolename(m), [src_wells[s][2]])),
                                                   "destination" => CHESSProtocols.locref_string(CHESSProtocols.LocRef(rolename(l), [tgt_wells[t][2]])),
                                                   "quantity" => CHESSProtocols.quantity_string(q)))
@@ -103,7 +104,7 @@ function CHESSProtocols.pourcast_steps(p::PourfectoCore.Pourcast, roles::Abstrac
                     CHESSProtocols.locref_string(CHESSProtocols.LocRef(handler, String[]))
                 end
                 isnothing(parent) && continue
-                it = Dict{String,Any}("child" => rolename(l), "parent" => parent, "slot" => join(PourfectoCore._slot_path(layout[l]...), "/"))
+                it = Dict{String,Any}("child" => rolename(l), "parent" => parent, "slot" => join(_slot_path(layout[l]...), "/"))
                 isnothing(bench) || (it["return_to"] = bench)
                 push!(loading, it)
             end
@@ -116,6 +117,4 @@ function CHESSProtocols.pourcast_steps(p::PourfectoCore.Pourcast, roles::Abstrac
         end
     end
     return steps
-end
-
 end

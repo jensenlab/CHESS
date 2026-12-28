@@ -47,7 +47,7 @@ parse_step(::StepType, step::Step, ctx) = step.params
 """
     bind_step(st::StepType, parsed, ctx::StepContext)
 
-Bind pass: resolve role names to locations with [`resolve`](@ref) and return the bound step. An
+Bind pass: resolve role names to locations with [`resolve_ref`](@ref) and return the bound step. An
 unbound role is an error.
 """
 bind_step(::StepType, parsed, ctx) = parsed

@@ -62,7 +62,7 @@ A bare integer has no row-major or column-major meaning on a real deck, so instr
 tube position write this string. It uses the `CartesianIndices`/`cartesian_to_well` convention
 applied to plate wells elsewhere, so a rack slot `i` and a plate well `i` are numbered consistently.
 """
-slot_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slots(position))[slot])
+slot_well(position::DeckPosition,slot::Int) = cartesian_to_well(CartesianIndices(slot_grid(position))[slot])
 
 """
     waste_location(config::Configuration) -> Union{Nothing,Tuple{String,String}}
@@ -113,7 +113,7 @@ function slotting_greedy(labware::Vector{<:Labware},config::Configuration;pinned
     open_slots = Set{Tuple{DeckPosition,Int}}()
 
     for position in deck(config)
-        n_slots = prod(slots(position))
+        n_slots = prod(slot_grid(position))
         for i in 1:n_slots
             push!(open_slots,(position,i))
         end

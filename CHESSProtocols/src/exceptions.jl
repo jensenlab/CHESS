@@ -1,14 +1,14 @@
 """
-    DuplicateRegistrationError
+    DuplicateStepTypeError
 
 Raised when a step type is registered under a name and version that are already taken (see
 [`register_step_type!`](@ref)).
 """
-struct DuplicateRegistrationError <: Exception
+struct DuplicateStepTypeError <: Exception
     msg::String
 end
 
-Base.showerror(io::IO, e::DuplicateRegistrationError) = print(io, "DuplicateRegistrationError: ", e.msg)
+Base.showerror(io::IO, e::DuplicateStepTypeError) = print(io, "DuplicateStepTypeError: ", e.msg)
 
 """
     ProtocolFormatError

@@ -10,7 +10,7 @@ const step_type_registry = Dict{Tuple{String,Int},StepType}()
 """
     register_step_type!(st::StepType) -> StepType
 
-Register `st` under its name and version. Raises [`DuplicateRegistrationError`](@ref) if that pair is
+Register `st` under its name and version. Raises [`DuplicateStepTypeError`](@ref) if that pair is
 already registered; a changed type is a new version, never a replacement. The registry stores whatever
 [`StepType`](@ref) it is given and does not look at how its passes are implemented.
 """
@@ -20,7 +20,7 @@ function register_step_type!(st::StepType)
     isempty(name) && throw(ArgumentError("a step type needs a nonempty name"))
     version >= 1 || throw(ArgumentError("step type version must be a positive integer, got $version"))
     haskey(step_type_registry, (name, version)) &&
-        throw(DuplicateRegistrationError("step type \"$name\" version $version is already registered"))
+        throw(DuplicateStepTypeError("step type \"$name\" version $version is already registered"))
     step_type_registry[(name, version)] = st
     return st
 end

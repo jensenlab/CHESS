@@ -132,7 +132,7 @@ end
     @test deck(nim)[1,4] isa EmptyPosition
     @test deck(nim)[1,1].name == "Cos_96_DW_2mL_0001"
     @test Set([:DeepWP96,:WP96,:DeepReservoir,:DeepWellColumn,:DeepWellRow]) ⊆ deck(nim)[1,1].labware
-    @test all(d -> d.labware == Set([:Conical50]) && slots(d) == (2,3),[deck(nim)[i,j] for (i,j) in ((1,2),(1,3),(2,1),(2,2),(2,3),(2,4)) if !(deck(nim)[i,j] isa EmptyPosition)])
+    @test all(d -> d.labware == Set([:Conical50]) && slot_grid(d) == (2,3),[deck(nim)[i,j] for (i,j) in ((1,2),(1,3),(2,1),(2,2),(2,3),(2,4)) if !(deck(nim)[i,j] isa EmptyPosition)])
     @test size(deck(configurations["nimbus_four_channel_default"])) == (2,4)
     @test nim.instrument === CHESSCore.lookup_product("Nimbus")
 
@@ -144,8 +144,8 @@ end
 
     mantis = deck(configurations["mantis_default"])
     @test size(mantis) == (1,3)
-    @test (mantis[1].name,slots(mantis[1])) == ("High Volume Position",(1,4))
-    @test (mantis[3].name,slots(mantis[3])) == ("LC3",(1,24))
+    @test (mantis[1].name,slot_grid(mantis[1])) == ("High Volume Position",(1,4))
+    @test (mantis[3].name,slot_grid(mantis[3])) == ("LC3",(1,24))
     @test Set([:WP96,:WP384,:brPCR96]) ⊆ mantis[2].labware
     # sources: the holder takes 50 mL conicals and bottles, the LC3 grid 15 mL conicals and the tip reservoir
     @test mantis[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
@@ -153,13 +153,13 @@ end
 
     tempest = deck(configurations["tempest_default"])
     @test size(tempest) == (2,1)
-    @test slots(tempest[1]) == (1,6)
+    @test slot_grid(tempest[1]) == (1,6)
     @test tempest[1].labware == Set([:Conical50,:Bottle1L,:Bottle250mL,:Bottle500mL,:FilterBottle1L])
     @test Set([:WP96,:WP384]) ⊆ tempest[2].labware
 
     eight = deck(configurations["p1000_8_vertical_default"])
     @test size(eight) == (1,1)
-    @test slots(only(eight)) == (2,1)
+    @test slot_grid(only(eight)) == (2,1)
     @test :WP96 in only(eight).labware
 
     # hand pipettes sit on an unconstrained bench and have no instrument product
