@@ -7,6 +7,7 @@ import JSONTables: objecttable, jsontable
 import StructUtils: lowerkey
 import UUIDs: uuid4
 import CHESSRendering: letter_code
+import CHESSProtocols: compile, pourcast_transfers, pourcast_steps
 
 
 
@@ -102,6 +103,7 @@ include("./compiler/planners.jl")
 include("./compiler/compile.jl")
 include("precision.jl")
 include("test_utils.jl")
+include("chessprotocols.jl")
 
 
 
