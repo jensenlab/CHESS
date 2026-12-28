@@ -9,7 +9,7 @@ module CHESSAuthoring
 
 using Dates, JSON, Pkg, SHA, TOML
 
-export AuthoringError, preview, publish, search, check, collisions, catalog, create_library
+export AuthoringError, preview, publish, search, check, collisions, build_catalog, create_library
 
 "An addition that cannot be made; `problems` lists why."
 struct AuthoringError <: Exception

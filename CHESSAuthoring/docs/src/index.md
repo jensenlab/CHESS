@@ -23,7 +23,7 @@ on, and reports what that process finds. A library does not depend on `CHESSAuth
 | [`publish`](@ref) | Merge the previewed addition into the library through a pull request, or by pushing |
 | [`check`](@ref) | Audit a library: load it and run the CHESSCore library check |
 | [`collisions`](@ref) | List the names and products that a library shares with the libraries it loads |
-| [`catalog`](@ref) | Build the searchable HTML catalog of a library and the public libraries |
+| [`build_catalog`](@ref) | Build the searchable HTML catalog of a library and the public libraries |
 | [`create_library`](@ref) | Write a new, empty library package |
 
 An addition is described by a *spec*, a dictionary (or the equivalent JSON) whose `kind` selects what is written:
@@ -96,5 +96,5 @@ Depth = 2
 ## Works with
 
 - **PourfectoCore** and **PourfectoLibrary** read the labware entries of an instrument model. When a library
-  depends on them, `CHESSAuthoring` loads them to check those entries, and [`catalog`](@ref) lists the entries of
+  depends on them, `CHESSAuthoring` loads them to check those entries, and [`build_catalog`](@ref) lists the entries of
   `PourfectoLibrary` among the public libraries. See [Pourfecto](@extref Pourfecto :doc:`index`).

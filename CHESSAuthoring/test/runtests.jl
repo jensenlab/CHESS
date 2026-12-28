@@ -166,12 +166,12 @@ end
     end
 end
 
-@testset "catalog" begin
+@testset "build_catalog" begin
     mktempdir() do library
         mkpath(joinpath(library, "library"))
         write(joinpath(library, "Project.toml"), "name = \"CatalogTestLibrary\"\n")
         # a page with a library from outside the repository is not written inside a git working tree
-        err = try catalog(joinpath(CHESSAuthoring.repository, "catalog_test.html"), library); nothing catch e e end
+        err = try build_catalog(joinpath(CHESSAuthoring.repository, "catalog_test.html"), library); nothing catch e e end
         @test err isa AuthoringError
         @test any(occursin("git working tree", p) for p in err.problems)
         @test !isfile(joinpath(CHESSAuthoring.repository, "catalog_test.html"))

@@ -22,7 +22,7 @@ AuthoringError
 ```@docs
 check
 collisions
-catalog
+build_catalog
 ```
 
 ## New libraries

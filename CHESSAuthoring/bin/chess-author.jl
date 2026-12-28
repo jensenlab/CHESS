@@ -26,7 +26,7 @@ function main(args)
     elseif command == "create"
         println("written: ", create_library(library, rest[1]; depends=isempty(rest[2:end]) ? ["CHESSLibrary"] : rest[2:end]))
     elseif command == "catalog"
-        println("written: ", catalog(rest[1], library))
+        println("written: ", build_catalog(rest[1], library))
     elseif command == "preview"
         p = preview(library, JSON.parsefile(rest[1]))
         print(p.summary)

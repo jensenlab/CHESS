@@ -159,14 +159,14 @@ function duplicates(spec, changes, entries)
 end
 
 """
-    catalog(output, libraries...)
+    build_catalog(output, libraries...)
 
 Build the searchable catalog of the public libraries and the library packages `libraries` as one HTML
 file at `output` (a path ending in `.js` gets only the data). The first run takes a few minutes. A page that holds a
 library from outside this repository is private data, so it is not written inside a git working tree: choose an
 `output` outside any clone. Throws [`AuthoringError`](@ref) with the reason when no page is written.
 """
-function catalog(output, libraries...)
+function build_catalog(output, libraries...)
     script = joinpath(repository, "CHESSLibrary", "tools", "build_catalog.jl")
     log = IOBuffer()
     command = `$(Base.julia_cmd()) --startup-file=no $script -o $(abspath(expanduser(output))) $(abspath.(expanduser.(collect(libraries))))`

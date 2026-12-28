@@ -300,11 +300,11 @@ foreach(println, collisions(library))
 
 ## Catalog
 
-[`catalog`](@ref) builds one HTML page that searches the library and the public libraries together. A page that holds
+[`build_catalog`](@ref) builds one HTML page that searches the library and the public libraries together. A page that holds
 a library from outside the repository is private data, so the package refuses to write the page inside a git working tree:
 
 ```julia
-catalog(expanduser("~/library-catalog.html"), library)
+build_catalog(expanduser("~/library-catalog.html"), library)
 ```
 
 An output path that ends in `.js` receives only the data.
