@@ -4,7 +4,7 @@ version = "0.1.0"
 authors = ["Ben David <66976120+bmdavid2@users.noreply.github.com>"]
 
 [workspace]
-projects = ["CHESSCore", "CHESSDatabase", "CHESSLibrary", "Pourfecto", "PourfectoCore", "PourfectoLibrary", "CHESSParsers", "CHESSExperiments", "CHESSProtocols", "RunMaps", "PlateMaps", "CHESSProcessing", "CHESSRendering", "docs"]
+projects = ["CHESSAuthoring", "CHESSCore", "CHESSDatabase", "CHESSLibrary", "Pourfecto", "PourfectoCore", "PourfectoLibrary", "CHESSParsers", "CHESSExperiments", "CHESSProtocols", "RunMaps", "PlateMaps", "CHESSProcessing", "CHESSRendering", "docs"]
 
 [deps]
 CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"

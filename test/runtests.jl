@@ -1,4 +1,5 @@
 using CHESS, Test
+using Pourfecto, PlateMaps, RunMaps   # add-ons, loaded on top of CHESS
 
 @testset "CHESS re-exports CHESSCore/CHESSDatabase/CHESSLibrary" begin
     # CHESSCore's own (real) exports come through directly
@@ -33,4 +34,60 @@ end
     move_into!(root,child)
     @test parent(root) === nothing
     @test parent(child) === root
+end
+
+const REEXPORTED = [CHESS.Unitful, CHESS.CHESSCore, CHESS.CHESSDatabase, CHESS.CHESSLibrary, CHESS.CHESSRendering,
+                    CHESS.CHESSParsers, CHESS.CHESSExperiments, CHESS.CHESSProcessing, CHESS.CHESSProtocols]
+
+# The names that two of `mods` export as different bindings.
+function export_collisions(mods)
+    seen = Dict{Symbol,Tuple{Module,Any}}()
+    clashes = Tuple{Symbol,Module,Module}[]
+    for m in mods, n in names(m)
+        Base.isexported(m, n) || continue   # `names` also lists public names, which `using` does not import
+        n === nameof(m) && continue
+        isdefined(m, n) || continue
+        v = getfield(m, n)
+        if haskey(seen, n)
+            other, ov = seen[n]
+            ov === v || push!(clashes, (n, other, m))
+        else
+            seen[n] = (m, v)
+        end
+    end
+    return clashes
+end
+
+@testset "CHESS re-exports the CHESS-prefixed session libraries" begin
+    @test CHESS.Experiment isa DataType
+    @test CHESS.parse_instrument_file isa Function
+    @test CHESS.aggregate isa Function
+    @test CHESS.register_step_type! isa Function
+    @test CHESS.grid_scene isa Function
+    @test !isdefined(CHESS, :CHESSAuthoring)
+    # the names that CHESSProtocols and CHESSProcessing both once defined stay distinct
+    @test CHESS.resolve === CHESSProcessing.resolve
+    @test CHESS.resolve_ref === CHESSProtocols.resolve_ref
+    @test CHESS.DuplicateStepTypeError === CHESSProtocols.DuplicateStepTypeError
+    @test CHESS.DuplicateRegistrationError === CHESSExperiments.DuplicateRegistrationError
+end
+
+@testset "no two re-exported modules export the same name as different bindings" begin
+    clashes = export_collisions(REEXPORTED)
+    @test isempty(clashes)
+    isempty(clashes) || @info "export collisions" clashes
+end
+
+@testset "add-on exports do not collide with CHESS" begin
+    for addon in (Pourfecto, PourfectoCore, PlateMaps, RunMaps)
+        clashes = export_collisions(vcat(REEXPORTED, [addon]))   # empty allowlist
+        @test isempty(clashes)
+        isempty(clashes) || @info "add-on collisions" addon clashes
+    end
+    # PourfectoCore extends the CHESSProtocols function: one binding with both method kinds
+    @test Pourfecto.compile === CHESSProtocols.compile
+    @test CHESS.compile === CHESSProtocols.compile
+    sigs = [m.sig for m in methods(CHESS.compile)]
+    @test any(s -> s <: Tuple{Any,CHESSProtocols.Protocol,Vararg}, sigs)
+    @test any(s -> s <: Tuple{Any,AbstractString,PourfectoCore.Pourcast}, sigs)
 end
