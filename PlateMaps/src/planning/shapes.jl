@@ -85,7 +85,7 @@ function _pack_snake(sizes, allowed)
         at += n
         cells
     end
-    all(_is_connected, placed) || throw(PlacementError(
+    all(_is_connected, placed) || throw(PlateMapError(
         "blocks of sizes $(sizes) cannot each be kept contiguous within the allowed wells"))
     return placed
 end
@@ -113,7 +113,7 @@ Wells for one block of each size: compact, contiguous, centered as a set within 
 from each other when spare wells permit.
 """
 function block_wells(sizes::AbstractVector{<:Integer}, allowed::AbstractMatrix{Bool})
-    sum(sizes) <= count(allowed) || throw(PlacementError("blocks need $(sum(sizes)) wells; $(count(allowed)) are allowed"))
+    sum(sizes) <= count(allowed) || throw(PlateMapError("blocks need $(sum(sizes)) wells; $(count(allowed)) are allowed"))
     return _center(_arrange(sizes, allowed), allowed)
 end
 

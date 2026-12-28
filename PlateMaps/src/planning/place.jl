@@ -241,7 +241,7 @@ function _solve_coverage(block, free, counts, solver::IntegerProgram; minimize_w
     weight = sum(d) + 1
     JuMP.@objective(model, Min, (minimize_worst ? weight : 0) * sum(worst) + sum(d[p, x] * serve[p, x, r] for p in free, x in 1:n, r in 1:R))
     JuMP.optimize!(model)
-    JuMP.has_values(model) || throw(PlacementError("the integer program found no placement within its time limit"))
+    JuMP.has_values(model) || throw(PlateMapError("the integer program found no placement within its time limit"))
     return [[p for p in free if JuMP.value(at[p, r]) > 0.5] for r in 1:R]
 end
 

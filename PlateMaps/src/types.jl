@@ -1,10 +1,10 @@
 """
-    struct PlacementError <: Exception
+    struct PlateMapError <: Exception
 
 Thrown when a `PlateMap`'s `occupant` field is invalid: a node assigned to an inactive well, or the
 same node assigned to more than one well.
 """
-struct PlacementError <: Exception
+struct PlateMapError <: Exception
     msg::AbstractString
 end
 
@@ -31,9 +31,9 @@ struct PlateMap{T}
         occupant = Matrix{Union{Missing,T}}(occupant)
         size(wells) == size(occupant) || throw(DimensionMismatch("wells and occupant must have the same size"))
         assigned = .!ismissing.(occupant)
-        any(assigned .&& .!wells) && throw(PlacementError("occupant can only be assigned at active wells"))
+        any(assigned .&& .!wells) && throw(PlateMapError("occupant can only be assigned at active wells"))
         vals = collect(skipmissing(occupant))
-        length(vals) == length(unique(vals)) || throw(PlacementError("each node may occupy at most one well"))
+        length(vals) == length(unique(vals)) || throw(PlateMapError("each node may occupy at most one well"))
         return new{T}(wells,occupant)
     end
 end

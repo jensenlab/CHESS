@@ -65,7 +65,7 @@ function _pack_split(order, classes, cwidth, capacity)
     for c in order, _ in 1:c.count
         t = findfirst(==(c), classes)
         unit = [s == t ? 1 : 0 for s in eachindex(classes)]
-        _load(unit, classes, cwidth) <= capacity || throw(PlacementError(
+        _load(unit, classes, cwidth) <= capacity || throw(PlateMapError(
             "one run with its replicates and controls needs $(_load(unit, classes, cwidth)) wells, " *
             "but a plate has only $capacity allowed wells"))
         i = findfirst(p -> _load(p .+ unit, classes, cwidth) <= capacity, plates)
