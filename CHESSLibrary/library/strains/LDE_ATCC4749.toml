@@ -1,6 +1,7 @@
 display_name = "Lactobacillus delbrueckii ATCC4749"
 taxon = "Lactobacillus_delbrueckii"
-source = "Shannon Sirk"
+source = "ATCC"
+notes = "Obtained through Shannon Sirk."
 
 [[alias]]
 kind = "ATCC"

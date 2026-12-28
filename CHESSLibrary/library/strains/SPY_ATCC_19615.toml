@@ -1,10 +1,6 @@
 display_name = "Streptococcus pyogenes ATCC 19615"
 taxon = "Streptococcus_pyogenes"
-source = "Jensen Lab"
-
-[[alias]]
-kind = "lab"
-value = "ATCC 19615"
+source = "ATCC"
 
 [[alias]]
 kind = "ATCC"

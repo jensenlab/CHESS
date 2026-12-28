@@ -1,6 +1,7 @@
 display_name = "Streptococcus downei ATCC33748"
 taxon = "Streptococcus_downei"
-source = "DSMZ"
+source = "ATCC"
+notes = "Obtained through DSMZ."
 
 [[alias]]
 kind = "ATCC"

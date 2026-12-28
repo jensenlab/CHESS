@@ -1,6 +1,7 @@
 display_name = "Streptococcus criceti ATCC19642"
 taxon = "Streptococcus_criceti"
-source = "DSMZ"
+source = "ATCC"
+notes = "Obtained through DSMZ."
 
 [[alias]]
 kind = "ATCC"

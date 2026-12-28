@@ -1,5 +1,6 @@
 display_name = "Streptococcus mutans ATCC25175"
 taxon = "Streptococcus_mutans"
+source = "ATCC"
 
 [[alias]]
 kind = "ATCC"

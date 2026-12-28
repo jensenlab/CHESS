@@ -1,5 +1,6 @@
 display_name = "Micrococcus luteus ATCC4698"
 taxon = "Micrococcus_luteus"
+source = "ATCC"
 
 [[alias]]
 kind = "ATCC"
