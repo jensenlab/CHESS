@@ -91,3 +91,32 @@ end
     @test any(s -> s <: Tuple{Any,CHESSProtocols.Protocol,Vararg}, sigs)
     @test any(s -> s <: Tuple{Any,AbstractString,PourfectoCore.Pourcast}, sigs)
 end
+
+# The exported names of `m` (without its own name) that `other` also exports as a different binding.
+# A name bound to the same object (an `import Base: merge` style extension) is not a collision.
+function shadowed_exports(m, other)
+    out = Symbol[]
+    for n in names(m)
+        Base.isexported(m, n) && n !== nameof(m) && isdefined(m, n) || continue
+        Base.isexported(other, n) && isdefined(other, n) && getfield(other, n) !== getfield(m, n) && push!(out, n)
+    end
+    return out
+end
+
+@testset "no exported name shadows a name that Base exports" begin
+    for m in vcat(REEXPORTED, [Pourfecto, PourfectoCore, PlateMaps, RunMaps])
+        clashes = shadowed_exports(m, Base)
+        @test isempty(clashes)
+        isempty(clashes) || @info "exports that shadow Base" m clashes
+    end
+    # extending a Base function through `import Base: ...` is the one allowed case
+    @test CHESSProcessing.merge === Base.merge
+end
+
+@testset "no exported name collides with a name that Unitful exports" begin
+    for m in vcat(setdiff(REEXPORTED, [CHESS.Unitful]), [Pourfecto, PourfectoCore, PlateMaps, RunMaps])
+        clashes = shadowed_exports(m, CHESS.Unitful)
+        @test isempty(clashes)
+        isempty(clashes) || @info "exports that collide with Unitful" m clashes
+    end
+end
