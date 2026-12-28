@@ -83,7 +83,7 @@ function main()
     end
 
     CSV.write(out_csv, DataFrame(rows))
-    println("wrote $out_csv")
+    println("wrote ", relpath(out_csv))
 end
 
 main()

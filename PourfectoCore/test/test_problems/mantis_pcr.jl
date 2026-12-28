@@ -38,8 +38,6 @@ end
 
 pc = pourfecto(conicals,[target_plate],["mantis_default"])
 
-#compile("/Users/BDavid/Desktop/test_mantis_compile/",pc)
-
 test_pourcast_compilation("Mantis PCR",pc)
 
 

@@ -117,7 +117,7 @@ function main()
             CSV.write(out_csv, DataFrame(rows)) # rewritten after every row so a crash keeps the finished part
         end
     end
-    println("wrote $out_csv")
+    println("wrote ", relpath(out_csv))
 end
 
 main()

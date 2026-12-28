@@ -390,4 +390,4 @@ tm4000 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=73.51s plan=13.72s sch
 └ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
 ┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
 └ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
-wrote /Users/BDavid/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/Pourfecto/benchmarks/shot_count_scale/results/scale_results_Gurobi.csv
+wrote Pourfecto/benchmarks/shot_count_scale/results/scale_results_Gurobi.csv

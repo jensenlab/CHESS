@@ -772,4 +772,4 @@ mn1500 Gurobi emin=true probe_int_shots: OPTIMAL plan=0.004s sched=0.003s routes
 Optimal Solution Found For Level 1
 Optimal Solution Found For Level scheduling
 mn1500 SCIP emin=true probe_int_shots: OPTIMAL plan=0.011s sched=0.009s routes=8 shots=15 compiled asp/disp/rows=0/0/8
-wrote /Users/BDavid/Documents/GitHub/CHESS/.claude/worktrees/plan6-shot-count-benchmark-e941f6/Pourfecto/benchmarks/shot_count_cost/results/shot_count_results.csv
+wrote Pourfecto/benchmarks/shot_count_cost/results/shot_count_results.csv

@@ -202,7 +202,7 @@ function main()
             GC.gc()
         end
     end
-    println("wrote $out_csv")
+    println("wrote ", relpath(out_csv))
 end
 
 main()
