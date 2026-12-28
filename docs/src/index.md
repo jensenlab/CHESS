@@ -15,7 +15,7 @@ The [Jensen Lab](http://www.jensenlab.net) at the University of Michigan invente
 
 ## Packages
 
-CHESS is a family of Julia packages that provide tools for different stages of experimental workflows  The `CHESS` package bundles all of them together and establishes interfaces between each stage: 
+CHESS is a family of Julia packages that provide tools for different stages of experimental workflows. The `CHESS` package loads the core libraries together, and the other packages are loaded separately:
 
 ```@raw html
 <svg class="chess-tiers" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" role="img" aria-labelledby="t d">
@@ -126,13 +126,19 @@ CHESS is a family of Julia packages that provide tools for different stages of e
 | | [`PlateMaps`](@extref PlateMaps :doc:`index`) | Physical plate layouts |
 | Instructing | [`CHESSProtocols`](@extref CHESSProtocols :doc:`index`) | Protocol files, step types, and validation |
 
-The figure serves as a reading guide but does not illustrate the exact software dependencies. Some packages add
-features when another package is loaded alongside them. For example, `CHESSParsers` can record its
-reads as `CHESSCore` reads when both are loaded, and `Pourfecto` can hand its plans to
-`CHESSProtocols` when both are loaded. Each package works without its optional partners.
+The figure serves as a reading guide but does not illustrate the exact software dependencies. A few packages
+depend on a package from a later tier. `CHESSDatabase` uses `CHESSExperiments`, `CHESSProcessing` uses
+`CHESSExperiments`, `PlateMaps`, and `RunMaps`, and `Pourfecto` depends on `CHESSProtocols`, so installing
+`Pourfecto` also installs `CHESSProtocols`. Some packages also add features when another package is loaded
+alongside them. For example, `CHESSParsers` can record its reads as `CHESSCore` reads when both are loaded.
+Each package works without its optional partners.
 
-Loading `CHESS` loads `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, and `Unitful`. The other packages
-are loaded separately.
+Loading `CHESS` loads `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, `CHESSRendering`, `CHESSParsers`,
+`CHESSExperiments`, `CHESSProcessing`, `CHESSProtocols`, and `Unitful`. `CHESSAuthoring`, `RunMaps`, `PlateMaps`,
+and `Pourfecto` (with `PourfectoCore` and `PourfectoLibrary`) are not part of `CHESS` and are loaded with their own
+`using`. `CHESSProcessing` depends on `RunMaps` and `PlateMaps`, so `using CHESS` loads them, but it does not export
+their names. Schedulers such as `Pourfecto` are add-ons: they load on top of `CHESS`, in the way solvers load on top
+of JuMP.
 
 ## Installation
 
