@@ -7,7 +7,7 @@ through the `add-strain`, `add-reagent`, `add-labware`, `add-instrument`, `add-l
 ## Setting up a lab computer
 
 1. Install Julia 1.12, Git, the GitHub command line tool and Claude Code.
-2. Sign in to GitHub with an account in the `jensenlab` organization:
+2. Sign in to GitHub with an account that can read and write the repositories of your lab:
 
    ```bash
    gh auth login
@@ -18,14 +18,14 @@ through the `add-strain`, `add-reagent`, `add-labware`, `add-instrument`, `add-l
    ```
 
 3. Set the name and email that commits are made with (`git config --global user.name` and `user.email`).
-4. Clone both repositories into one folder:
+4. Clone the CHESS repository and your lab's library into one folder. The lab library is the lab's own private repository; use its URL in place of `<lab library URL>`:
 
    ```bash
    git clone https://github.com/jensenlab/CHESS.git
    ```
 
    ```bash
-   git clone https://github.com/jensenlab/lab-library.git
+   git clone <lab library URL>
    ```
 
 5. In the CHESS folder, install the package's dependencies:

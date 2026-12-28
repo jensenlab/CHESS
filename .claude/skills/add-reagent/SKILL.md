@@ -11,7 +11,7 @@ The person you are helping is a bench scientist. Ask plain questions, do not sho
 not ask them to edit a file. `CHESSAuthoring/README.md` describes the computer setup.
 
 `CLI` below means `julia --project=CHESSAuthoring CHESSAuthoring/bin/chess-author.jl`, run from the CHESS clone.
-`LIBRARY` is the clone of the lab library, by default the `lab-library` folder beside the CHESS clone.
+`LIBRARY` is the clone of the lab library. Use the folder the user names; if they name none, ask for it.
 
 ## Steps
 
