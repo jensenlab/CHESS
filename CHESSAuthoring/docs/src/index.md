@@ -52,9 +52,10 @@ built from the files to be written, and runs `publish` only after the person con
 
 ## Installation
 
-CHESSAuthoring is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and runs from its own
-environment. Follow the [CHESS installation instructions](@extref CHESS `Installation`), then, in the clone,
-install the dependencies of the package:
+CHESSAuthoring runs from a clone of the [CHESS](https://github.com/jensenlab/CHESS) repository, because the
+skills and the command-line script are files of the repository and the package reads the library packages beside
+it. It is not installed with `Pkg.add`. Clone the repository as [Working on CHESS](@extref CHESS `Working-on-CHESS`)
+describes, then, in the clone, install the dependencies of the package:
 
 ```bash
 julia --project=CHESSAuthoring -e 'using Pkg; Pkg.instantiate()'

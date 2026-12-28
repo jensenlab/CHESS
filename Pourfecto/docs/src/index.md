@@ -19,25 +19,17 @@ Pourfecto builds directly on [CHESSCore](@extref CHESSCore :doc:`index`)'s reage
 
 ## Installation
 
-Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository. Follow the
-[CHESS installation instructions](@extref CHESS `Installation`) to clone it. The examples on this site also
-use packages that the `Pourfecto` environment does not load, such as `DataFrames`, `SCIP` and `CHESSCore`. Set
-up an environment that has them by starting Julia in the clone:
-
-```bash
-julia --project=@pourfecto
-```
-
-and running, once:
+Pourfecto is registered in the Jensen Lab registry. Add the registry as the
+[CHESS installation instructions](@extref CHESS `Installation`) describe. The examples on this site also
+use packages that `Pourfecto` does not load, such as `DataFrames`, `SCIP` and `CHESSCore`. Install them
+with Pourfecto, in one environment:
 
 ```julia
 using Pkg
-Pkg.develop([PackageSpec(path = p) for p in ["CHESSCore", "CHESSRendering", "PourfectoCore", "PourfectoLibrary", "Pourfecto"]])
-Pkg.add(["DataFrames", "SCIP", "Unitful", "CSV"])
+Pkg.add(["Pourfecto", "CHESSCore", "DataFrames", "SCIP", "Unitful", "CSV"])
 ```
 
-`@pourfecto` is a named environment that later sessions open with the same command. Add `HiGHS` or `Gurobi` to
-it to use those solvers. Load the package with:
+Add `HiGHS` or `Gurobi` to the same environment to use those solvers. Load the package with:
 
 ```julia
 using Pourfecto

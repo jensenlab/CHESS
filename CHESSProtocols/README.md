@@ -16,12 +16,11 @@ depends on `CHESSCore` only; the database target is a package extension that loa
 
 ## Installation
 
-CHESSProtocols is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is
-installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation),
-then, in the clone, start Julia with the CHESSProtocols environment:
+CHESSProtocols is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=CHESSProtocols
+```julia
+using Pkg
+Pkg.add("CHESSProtocols")
 ```
 
 ## Documentation

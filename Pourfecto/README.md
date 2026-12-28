@@ -38,13 +38,14 @@ Pourfecto's goal is to abstract all of the logistical details of converting desi
 
 ## Installation
 
-Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the Pourfecto environment:
+Pourfecto is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=Pourfecto
+```julia
+using Pkg
+Pkg.add("Pourfecto")
 ```
 
-and load the package:
+and load it:
 
 ```julia
 using Pourfecto
@@ -57,7 +58,7 @@ using Pourfecto
 
 ---
 
-Most workflows also utilize the [CHESSCore](https://jensenlab.github.io/CHESS/chesscore/dev/api/core/), [Unitful](https://github.com/JuliaPhysics/Unitful.jl), and [DataFrames](https://github.com/JuliaData/DataFrames.jl) Julia packages.
+Most workflows also utilize the [CHESSCore](https://jensenlab.github.io/CHESS/chesscore/dev/api/core/), [Unitful](https://github.com/JuliaPhysics/Unitful.jl), and [DataFrames](https://github.com/JuliaData/DataFrames.jl) Julia packages, which `Pkg.add(["CHESSCore", "Unitful", "DataFrames"])` installs.
 
 ```julia
 using CHESSCore
@@ -69,7 +70,7 @@ using DataFrames
 
 ## Solver requirements
 
-Pourfecto builds combinatorial optimization models with JuMP. By default it solves with Gurobi, but any JuMP-compatible solver can be used instead via the `optimizer` keyword — including the free, open-source `HiGHS` and `SCIP`, both already Pourfecto dependencies:
+Pourfecto builds combinatorial optimization models with JuMP. By default it solves with Gurobi, but any JuMP-compatible solver can be used instead via the `optimizer` keyword — including the free, open-source `HiGHS` and `SCIP`, both already Pourfecto dependencies. A solver is loaded by name, which needs it in the active environment (`Pkg.add("HiGHS")`):
 
 ```julia
 using HiGHS

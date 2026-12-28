@@ -55,13 +55,36 @@ Shared plotting utilities consumed by packages across the other categories.
 
 ## Installation
 
-CHESS requires **Julia 1.12 or later**. The repository is a Julia workspace, a feature of the
-package manager that was introduced in 1.12, and its packages find each other through local paths.
-None of the packages is published to a registry. CHESS must therefore be used from a local clone.
-Adding it to another project from its URL does not work, because the package manager does not carry
-the local paths of a workspace over to a project that depends on it.
+CHESS requires **Julia 1.12.4 or later**. Its packages are registered in the Jensen Lab registry, which
+is added once to a Julia installation, next to the General registry:
 
-Clone the repository and instantiate its environment:
+```julia
+using Pkg
+Pkg.Registry.add("General")
+Pkg.Registry.add(RegistrySpec(url = "https://github.com/jensenlab/JensenLabRegistry"))
+Pkg.add("CHESS")
+```
+
+In the package REPL (press `]`), the same steps are:
+
+```
+pkg> registry add General
+pkg> registry add https://github.com/jensenlab/JensenLabRegistry
+pkg> add CHESS
+```
+
+`registry add General` changes nothing when General is installed. It is needed on a Julia
+installation that has never installed a package, because adding another registry first leaves out
+General. The first `Pkg.add` downloads and precompiles the dependencies, which takes a few minutes.
+
+`using CHESS` loads `CHESSCore`, `CHESSDatabase`, `CHESSLibrary`, `CHESSRendering`, `CHESSParsers`,
+`CHESSExperiments`, `CHESSProcessing`, `CHESSProtocols` and `Unitful`. The add-ons are installed the same
+way and loaded with `using` on top of CHESS, for example `Pkg.add("Pourfecto")`, `Pkg.add("PlateMaps")`
+and `Pkg.add("RunMaps")`.
+
+### Working on CHESS
+
+To change the packages, clone the repository and instantiate its environment:
 
 ```bash
 git clone https://github.com/jensenlab/CHESS
@@ -69,9 +92,11 @@ cd CHESS
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
 
-Instantiating installs every package in the workspace from its local path, together with their
-dependencies. To start a session, run `julia --project=.` in the clone. To work with a package
-other than CHESS, such as Pourfecto, set `--project` to the directory of that package instead.
+The repository is a Julia workspace, a feature of the package manager that was introduced in 1.12.
+The `[sources]` table of the root `Project.toml` points each package to its directory, so a session in
+the clone runs the code in the clone, not the registered versions. To start a session, run
+`julia --project=.`. To work with one package, such as Pourfecto, set `--project` to its directory, and run its
+tests with `Pkg.test()`.
 
 ## Quick Start
 

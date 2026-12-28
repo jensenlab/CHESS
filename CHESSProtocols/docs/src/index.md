@@ -2,7 +2,7 @@
 
 `CHESSProtocols` defines protocol files, step types and their registry, lowering targets, and validation.
 
-CHESSProtocols is a package of the CHESS repository and is installed with it, as the [CHESS installation instructions](@extref CHESS `Installation`) describe.
+CHESSProtocols is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](@extref CHESS `Installation`) describe, then run `Pkg.add("CHESSProtocols")`.
 
 - [Protocols](manual/protocols.md) gives an overview.
 - [Step Types](manual/step-types.md) describes each step type.

@@ -9,10 +9,11 @@ which plate or well anything goes in.
 
 ## Installation
 
-RunMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the RunMaps environment:
+RunMaps is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=RunMaps
+```julia
+using Pkg
+Pkg.add("RunMaps")
 ```
 
 ## Example

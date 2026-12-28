@@ -152,14 +152,15 @@ own (for example `WellCapacityError` or `MixingError`), and the database is left
 
 ### Julia version
 
-CHESS needs Julia 1.12 or later, because its packages form a Pkg workspace, which older versions do
-not support. Check with `versioninfo()`.
+CHESS needs Julia 1.12.4 or later, the version that its packages declare in their `[compat]` entries.
+Check with `versioninfo()`.
 
-### `Pkg.add(url=...)` doesn't work
+### `Pkg.add("CHESS")` cannot find a package
 
-CHESS must be used from a local clone. Its packages find each other through the workspace's local
-paths, which Pkg does not carry over to a project that adds CHESS by URL. Clone the repository and
-instantiate its environment as described under [Installation](../index.md#Installation).
+Pkg reports either `CHESS (not found in project, manifest or registry)` or `cannot find name
+corresponding to UUID ... in a registry`. The first means that the Jensen Lab registry is not installed,
+the second that the General registry is missing. `Pkg.Registry.status()` lists the installed registries.
+Add the missing one as described under [Installation](../index.md#Installation) and run `Pkg.add` again.
 
 ### "does not have X in its dependencies" after pulling changes
 

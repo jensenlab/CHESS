@@ -8,10 +8,11 @@ type build a `Scene` for it.
 
 ## Installation
 
-CHESSRendering is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the CHESSRendering environment:
+CHESSRendering is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=CHESSRendering
+```julia
+using Pkg
+Pkg.add("CHESSRendering")
 ```
 
 ## Example

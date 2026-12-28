@@ -11,14 +11,14 @@ or skipped.
 
 ## Installation
 
-CHESSProcessing is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the CHESSProcessing environment:
+CHESSProcessing is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=CHESSProcessing
+```julia
+using Pkg
+Pkg.add(["CHESSProcessing", "CHESSExperiments", "RunMaps", "PlateMaps", "CHESSParsers", "DataFrames"])
 ```
 
-The example below also uses [`CHESSExperiments`](https://jensenlab.github.io/CHESS/chessexperiments/dev/), [`RunMaps`](https://jensenlab.github.io/CHESS/runmaps/dev/), [`PlateMaps`](https://jensenlab.github.io/CHESS/platemaps/dev/), and `CHESSParsers`, which
-are in the same repository.
+The example below also uses [`CHESSExperiments`](https://jensenlab.github.io/CHESS/chessexperiments/dev/), [`RunMaps`](https://jensenlab.github.io/CHESS/runmaps/dev/), [`PlateMaps`](https://jensenlab.github.io/CHESS/platemaps/dev/), `CHESSParsers` and `DataFrames`, which the command above adds.
 
 ## Example
 

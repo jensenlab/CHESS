@@ -8,10 +8,11 @@ each kind of run by a chosen method, and records how every layout was made.
 
 ## Installation
 
-PlateMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the PlateMaps environment:
+PlateMaps is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=PlateMaps
+```julia
+using Pkg
+Pkg.add(["PlateMaps", "RunMaps"])
 ```
 
 ## Example

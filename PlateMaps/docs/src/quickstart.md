@@ -6,13 +6,13 @@ CurrentModule = PlateMaps
 
 ## Set up an environment
 
-The examples on this page use packages that the `PlateMaps` environment does not load, such as `RunMaps`,
-`CHESSCore` and `HiGHS`. In the clone, start Julia with `julia --project=@platemaps` and run, once:
+The examples on this page use packages that `PlateMaps` does not load, such as `RunMaps`,
+`CHESSCore` and `HiGHS`. After adding the Jensen Lab registry as the
+[CHESS installation instructions](@extref CHESS `Installation`) describe, install them with `PlateMaps`, in one environment:
 
 ```julia
 using Pkg
-Pkg.develop([PackageSpec(path = p) for p in ["CHESSCore", "CHESSLibrary", "CHESSRendering", "RunMaps", "PlateMaps"]])
-Pkg.add(["DataFrames", "HiGHS"])
+Pkg.add(["PlateMaps", "RunMaps", "CHESSCore", "CHESSLibrary", "DataFrames", "HiGHS"])
 ```
 
 ## A first plan

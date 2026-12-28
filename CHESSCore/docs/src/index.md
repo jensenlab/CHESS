@@ -4,7 +4,7 @@
 operations that act on them, such as `move_into!`, `transfer!`, `set_attribute!`, and `record_read!`. It has no
 database dependency.
 
-CHESSCore is a package of the CHESS repository and is installed with it, as the [CHESS installation instructions](@extref CHESS `Installation`) describe.
+CHESSCore is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](@extref CHESS `Installation`) describe, then run `Pkg.add("CHESSCore")`.
 
 - [Locations](manual/core-concepts.md) is the first page of the manual.
 - [API Reference](api/core.md) lists every documented function, macro, and type.

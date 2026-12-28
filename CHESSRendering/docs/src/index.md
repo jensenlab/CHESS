@@ -29,13 +29,14 @@ The [Quick Start](@ref) shows each of these, and the [Gallery](@ref) shows the p
 
 ## Installation
 
-CHESSRendering is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](@extref CHESS `Installation`), then, in the clone, start Julia with the CHESSRendering environment:
+CHESSRendering is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](@extref CHESS `Installation`) describe, then install the package:
 
-```bash
-julia --project=CHESSRendering
+```julia
+using Pkg
+Pkg.add("CHESSRendering")
 ```
 
-and load the package:
+and load it:
 
 ```julia
 using CHESSRendering
