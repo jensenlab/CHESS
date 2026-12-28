@@ -54,7 +54,7 @@ built from the files to be written, and runs `publish` only after the person con
 
 CHESSAuthoring runs from a clone of the [CHESS](https://github.com/jensenlab/CHESS) repository, because the
 skills and the command-line script are files of the repository and the package reads the library packages beside
-it. It is not installed with `Pkg.add`. Clone the repository as [Working on CHESS](@extref CHESS `Working-on-CHESS`)
+it. `Pkg.add("CHESSAuthoring")` installs the package, but not the skills and the script, so the tool is used from a clone. Clone the repository as [Working on CHESS](@extref CHESS `Working-on-CHESS`)
 describes, then, in the clone, install the dependencies of the package:
 
 ```bash

@@ -18,7 +18,7 @@ through the `add-strain`, `add-reagent`, `add-labware`, `add-instrument`, `add-l
    ```
 
 3. Set the name and email that commits are made with (`git config --global user.name` and `user.email`).
-4. Clone the CHESS repository and your lab's library into one folder. CHESSAuthoring is used from the clone, because the skills and the command-line script are files of the repository; it is not installed with `Pkg.add`. The lab library is the lab's own private repository; use its URL in place of `<lab library URL>`:
+4. Clone the CHESS repository and your lab's library into one folder. CHESSAuthoring is used from the clone, because the skills and the command-line script are files of the repository. `Pkg.add("CHESSAuthoring")` installs the package, but not those files. The lab library is the lab's own private repository; use its URL in place of `<lab library URL>`:
 
    ```bash
    git clone https://github.com/jensenlab/CHESS.git
