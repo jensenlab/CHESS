@@ -22,6 +22,8 @@ Processing is a chain of six operations:
 | [`flag`](@ref) | Judges a group (for example, too variable to trust) without changing any values. |
 | [`merge`](@ref) | Joins values and flags back onto the design, one row per design row. |
 
+`normalize` has the same name as `LinearAlgebra.normalize`. A script that loads both LinearAlgebra and `CHESS` writes `CHESSProcessing.normalize` to call the processing operation.
+
 Every operation takes the same arguments, `(experiment, run_map, plate_maps, values; ...)`, and
 returns `(experiment, values)`. `values` is a `Dict` from run-map node to number. Operations can
 therefore be chained, reordered, or skipped. Each call appends a [`ProcessingRecord`](@ref) to the
