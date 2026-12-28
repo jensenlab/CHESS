@@ -32,7 +32,7 @@ for file in readdir(joinpath(@__DIR__, "src", "manual"); join=true)
 end
 
 # The jldoctest blocks of the PourfectoCore docstrings use the names and units unqualified, as in a user session.
-DocMeta.setdocmeta!(PourfectoCore, :DocTestSetup, :(using PourfectoCore, Unitful; import PourfectoCore: InstrumentModel, SingleChannel, Configuration, Head, Piston, Channel, ContinuousActuator, SingleRepeater, UnconstrainedPosition, piston_dimension, pistons); recursive=true)
+DocMeta.setdocmeta!(PourfectoCore, :DocTestSetup, :(using PourfectoCore, Unitful; import PourfectoCore: InstrumentModel, SingleChannel, Configuration, Head, Piston, PipetteChannel, ContinuousActuator, SingleRepeater, UnconstrainedPosition, piston_dimension, pistons); recursive=true)
 
 build_site("Pourfecto";
 modules=[PourfectoCore, PourfectoLibrary, CHESSCore],
