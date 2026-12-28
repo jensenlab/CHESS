@@ -358,7 +358,7 @@ function can_slot_labware_pair(a::Labware,b::Labware,config::Configuration)
     open_slots = Set{Tuple{DeckPosition,Int}}()
 
     for position in deck(config) 
-        n_slots = prod(slots(position))
+        n_slots = prod(slot_grid(position))
         for i in 1:min(n_slots,2) 
             push!(open_slots,(position,i))
         end 

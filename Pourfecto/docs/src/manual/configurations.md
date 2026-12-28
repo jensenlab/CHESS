@@ -244,7 +244,7 @@ Empty positions:
 ```julia
 can_aspirate(pos)   # false
 can_dispense(pos)   # false
-slots(pos)          # (0, 0)
+slot_grid(pos)       # (0, 0)
 ```
 
 ### Unconstrained positions
@@ -269,7 +269,7 @@ The fields are:
 | `dispense` | Whether dispense is allowed into this position |
 | `plotting_shape` | Shape used for plotting/visualization |
 
-By default, `slots(pos)` for an unconstrained position returns:
+By default, `slot_grid(pos)` for an unconstrained position returns:
 
 ```julia
 (4, 6)

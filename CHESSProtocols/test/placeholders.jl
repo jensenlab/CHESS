@@ -25,15 +25,15 @@ function parse_step(::PlaceholderTransfer, step::Step, ctx)
 end
 
 function bind_step(::PlaceholderTransfer, x, ctx)
-    resolve(ctx, x.source)
-    resolve(ctx, x.destination)
+    resolve_ref(ctx, x.source)
+    resolve_ref(ctx, x.destination)
     return x
 end
 
 function verify_step(::PlaceholderTransfer, x, ctx)
-    src = resolve(ctx, x.source)
+    src = resolve_ref(ctx, x.source)
     src isa Well || report!(ctx, "source must be a well")
-    resolve(ctx, x.destination) isa Well || report!(ctx, "destination must be a well")
+    resolve_ref(ctx, x.destination) isa Well || report!(ctx, "destination must be a well")
     return nothing
 end
 
@@ -77,7 +77,7 @@ const PlaceholderOp = FunctionStepType("placeholder_op", 1;
     end,
     bind = (x, ctx) -> begin
         for (k, v) in x.args
-            v isa LocRef && resolve(ctx, v)
+            v isa LocRef && resolve_ref(ctx, v)
         end
         x
     end,
@@ -87,14 +87,14 @@ const PlaceholderOp = FunctionStepType("placeholder_op", 1;
 const RequireSterile = FunctionStepType("placeholder_require_sterile", 1;
     parse = (step, ctx) -> require_role!(ctx, parse_locref(step.params["location"])),
     verify = (ref, ctx) -> begin
-        w = resolve(ctx, ref)
+        w = resolve_ref(ctx, ref)
         is_sterile(w) || report!(ctx, "$(locref_string(ref)) is not sterile")
     end)
 
 # A composite that expands to `count` reads of every well of a plate: a time course.
 const TimeCourse = FunctionStepType("placeholder_time_course", 1;
     expand = (p, ctx) -> begin
-        plate = resolve(ctx, parse_locref(p["plate"]))
+        plate = resolve_ref(ctx, parse_locref(p["plate"]))
         names = [name(w) for w in children(plate)]
         [child_step("placeholder_read_wells", 1; plate = p["plate"], point = k, names = names)
          for k in 1:p["count"]]

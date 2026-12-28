@@ -5,7 +5,9 @@ CurrentModule = PourfectoCore
 ```
 
 [`compile`](@ref) turns a solved [`Pourcast`](@ref pourfecto_pourcasts) into one or more protocol
-folders on disk, containing files that a liquid handler can run.
+folders on disk, containing files that a liquid handler can run. `compile` is a function of
+[CHESSProtocols](@extref CHESSProtocols :doc:`index`), which also has a method for protocols. This page
+describes the method for a `Pourcast`.
 
 ## Running `compile`
 
@@ -23,7 +25,7 @@ Call `compile` directly to compile a solved `Pourcast` again, for example with a
 `packing_method`, or to inspect the output layout.
 
 ```@docs
-compile
+compile(::AbstractString, ::Pourcast)
 ```
 
 ## Why labware is slotted

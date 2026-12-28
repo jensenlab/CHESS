@@ -19,10 +19,10 @@ set_optimizer!(HiGHS.Optimizer) # no Gurobi license needed
     w2 = falses(2,2); w2[1,1]=true
     occ_off = reshape(Union{Missing,Int}[1,missing,missing,missing],2,2)
     occ_off[1,1]=missing; occ_off[2,1]=1 # node at an inactive well
-    @test_throws PlacementError PlateMap(w2,occ_off)
+    @test_throws PlateMapError PlateMap(w2,occ_off)
 
     dup = reshape(Union{Missing,Int}[1,1,missing,missing],2,2)
-    @test_throws PlacementError PlateMap(wells,dup)
+    @test_throws PlateMapError PlateMap(wells,dup)
 
     @test_throws DimensionMismatch PlateMap(trues(2,2),Matrix{Union{Missing,Int}}(missing,3,3))
 
@@ -109,7 +109,7 @@ end
         @test allunique(reduce(vcat, blocks))
         @test all(I -> allowed[I], reduce(vcat, blocks))
     end
-    @test_throws PlacementError PlateMaps.block_wells([97], trues(8, 12))
+    @test_throws PlateMapError PlateMaps.block_wells([97], trues(8, 12))
 end
 
 @testset "planning one plate" begin
@@ -165,7 +165,7 @@ end
     plan = plan_plates(shared, controls_then_random([:positive, :negative, :blank]))
     @test maximum(plan.blocks[1]) == 1
 
-    @test_throws PlacementError plan_plates(needs_for(1), strategy(allowed = trues(1, 2)))
+    @test_throws PlateMapError plan_plates(needs_for(1), strategy(allowed = trues(1, 2)))
 end
 
 @testset "groups, replicates and surrounding wells" begin

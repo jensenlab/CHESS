@@ -5,7 +5,7 @@ const MAX_EXPANSION_DEPTH = 16
 
 What a step type's pass methods receive besides their input: the `protocol`, the `target`
 (`nothing` during validation), the `diagnostics` being collected, the current `step`, its composite
-`path` and `types`, and the current `pass`. Use [`report!`](@ref), [`resolve`](@ref), [`emit!`](@ref)
+`path` and `types`, and the current `pass`. Use [`report!`](@ref), [`resolve_ref`](@ref), [`emit!`](@ref)
 and [`require_role!`](@ref) rather than the fields.
 """
 mutable struct StepContext
@@ -36,12 +36,12 @@ function require_role!(ctx::StepContext, ref::LocRef)
 end
 
 """
-    resolve(ctx, ref::LocRef) -> Location
+    resolve_ref(ctx, ref::LocRef) -> Location
 
 Resolve `ref` against the compile's target ([`resolve_role`](@ref)). Throws [`RoleError`](@ref) if the
 role is unbound or the path matches nothing or several locations.
 """
-function resolve(ctx::StepContext, ref::LocRef)
+function resolve_ref(ctx::StepContext, ref::LocRef)
     isnothing(ctx.target) && throw(StepError("no target is available in the $(ctx.pass) pass"))
     return resolve_role(ctx.target, ref.role, ref.path)
 end

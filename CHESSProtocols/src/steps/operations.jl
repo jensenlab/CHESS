@@ -23,7 +23,7 @@ end
 # Bind: every location in the parsed instruction arguments must resolve.
 function _bind_locs(a, ctx)
     for v in values(a)
-        v isa LocRef && resolve(ctx, v)
+        v isa LocRef && resolve_ref(ctx, v)
     end
     return a
 end
@@ -33,7 +33,7 @@ _emit_args(ctx, kind, a) = emit!(ctx, kind; (Symbol(k) => v for (k, v) in a)...)
 function _verify_well(ctx, a, keys...)
     for k in keys
         haskey(a, k) || continue
-        resolve(ctx, a[k]) isa Well || report!(ctx, "$k \"$(_ls(a[k]))\" must be a well")
+        resolve_ref(ctx, a[k]) isa Well || report!(ctx, "$k \"$(_ls(a[k]))\" must be a well")
     end
 end
 
