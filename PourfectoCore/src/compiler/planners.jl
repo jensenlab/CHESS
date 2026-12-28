@@ -1,5 +1,5 @@
 # The two ready planners: one channel that aspirates once and dispenses many times, and a column of
-# independent channels. Both return an action list. See docs/design/compiler-authoring.md.
+# independent channels. Both return an action list. See "Writing a compiler with an action list" in Pourfecto/docs/src/manual/instruments.md.
 
 """
     transfer_rows(design, sources, targets) -> DataFrame

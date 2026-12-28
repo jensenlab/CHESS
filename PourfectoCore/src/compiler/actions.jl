@@ -1,5 +1,5 @@
 # The action list: what a compiler produces instead of writing files directly. A writer turns the
-# list into the instrument format. See docs/design/compiler-authoring.md.
+# list into the instrument format. See "Writing a compiler with an action list" in Pourfecto/docs/src/manual/instruments.md.
 
 """
     ACTION_KINDS

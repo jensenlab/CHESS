@@ -1,4 +1,4 @@
-# How an instrument turns a design into a protocol through an action list. See docs/design/compiler-authoring.md.
+# How an instrument turns a design into a protocol through an action list. See "Writing a compiler with an action list" in Pourfecto/docs/src/manual/instruments.md.
 
 """
     plan_actions(design, sources, targets, config, slotting; kwargs...) -> Union{Nothing,DataFrame}

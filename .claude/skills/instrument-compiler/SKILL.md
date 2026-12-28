@@ -9,7 +9,7 @@ Follow the order below. Do not write code before step 1 is done.
 
 The manual page `Pourfecto/docs/src/manual/instruments.md` ("Defining a New Instrument" and "Writing a
 compiler with an action list") describes every function named here. Read it instead of guessing a
-signature. The design is in `docs/design/compiler-authoring.md`.
+signature.
 
 ## 1. Collect the intake form
 

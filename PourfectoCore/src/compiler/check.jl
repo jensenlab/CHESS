@@ -1,5 +1,5 @@
 # The shared check of an action list: whether a compiled protocol delivers the design within the
-# limits of the instrument. See docs/design/compiler-authoring.md.
+# limits of the instrument. See "Writing a compiler with an action list" in Pourfecto/docs/src/manual/instruments.md.
 
 """
     channel_count(config::Configuration) -> Int

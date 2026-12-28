@@ -1,8 +1,8 @@
 # CHESSAuthoring
 
 Adds entries to a CHESS library from structured fields, so that nobody writes TOML by hand. Lab scientists use it
-through the `add-strain`, `add-reagent`, `add-labware`, `add-instrument`, `add-labware-entry` and `correct-entry` skills of Claude Code (`.claude/skills/`). The design is in
-[docs/design/library-authoring.md](../docs/design/library-authoring.md).
+through the `add-strain`, `add-reagent`, `add-labware`, `add-instrument`, `add-labware-entry` and `correct-entry` skills of Claude Code (`.claude/skills/`). The manual is in
+[docs/src/manual.md](docs/src/manual.md).
 
 ## Setting up a lab computer
 

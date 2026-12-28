@@ -1,4 +1,4 @@
-# The cost summary of an action list and the compile total. See docs/design/compiler-authoring.md.
+# The cost summary of an action list and the compile total. See "Writing a compiler with an action list" in Pourfecto/docs/src/manual/instruments.md.
 
 # Settings of a configuration that give a time (seconds, per step) or a price (per channel).
 const COST_TIME_SETTINGS = ["tip_change_time","wash_time","aspirate_time","dispense_time"]

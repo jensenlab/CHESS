@@ -9,6 +9,6 @@ Library data for the liquid handlers that Pourfecto schedules. It holds:
 
 Generic instruments such as incubators, balances and plate readers are in `CHESSLibrary`.
 
-A lab that arranges its own decks defines its configurations in its own library package under its own names and plate names. See the [library data design](../docs/design/library-data.md).
+A lab that arranges its own decks defines its configurations in its own library package under its own names and plate names. The file formats are described in [Library Data Files](../CHESSLibrary/docs/src/manual/library-data.md).
 
 `using Pourfecto` loads this package together with `PourfectoCore`.
