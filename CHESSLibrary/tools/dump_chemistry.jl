@@ -1,9 +1,15 @@
 # Dump every species, reagent, dissolution, product and acid/base system of the loaded CHESSLibrary into a
 # line-per-fact text file. Used to check that the reagent data files reproduce the registry they replaced:
 #   julia --project=CHESSLibrary CHESSLibrary/tools/dump_chemistry.jl OUTFILE
-# Values are written with `repr`, so a changed float or unit shows as a changed line. Species and reagent lines
-# carry their `hash`, which is stable across CHESSCore builds (a reagent hashes its type name, not the type).
+# Values are written with `repr`, so a changed float or unit shows as a changed line. The dump holds no `hash`
+# values, because Julia's `hash` differs between versions and platforms, and units are written with Unitful's
+# fancy exponents on every platform, because Unitful turns them off on Linux unless the variable below is set.
 using CHESSCore, CHESSLibrary, Unitful
+ENV["UNITFUL_FANCY_EXPONENTS"] = "true"
+
+# a formula written with its elements in alphabetical order, whatever order the Dict keeps them in
+_formula(f::AbstractDict) = "Dict("*join(["$(repr(k)) => $(repr(c))" for (k,c) in sort!(collect(f);by=first)],", ")*")"
+_formula(f) = repr(f)
 
 function dump_chemistry(io::IO)
     L = CHESSLibrary
@@ -13,14 +19,14 @@ function dump_chemistry(io::IO)
         isdefined(L,n) || continue
         v = getfield(L,n)
         if v isa CHESSCore.Species
-            push!(rows,"species $n name=$(repr(v.name)) charge=$(v.charge) formula=$(repr(v.formula)) mw=$(repr(v.stored_molecular_weight)) cid=$(repr(v.pubchemid)) opaque_mw=$(v.formula isa CHESSCore.OpaqueFormula ? repr(v.formula.molecular_weight) : "-") hash=$(string(hash(v);base=16))")
+            push!(rows,"species $n name=$(repr(v.name)) charge=$(v.charge) formula=$(_formula(v.formula)) mw=$(repr(v.stored_molecular_weight)) cid=$(repr(v.pubchemid)) opaque_mw=$(v.formula isa CHESSCore.OpaqueFormula ? repr(v.formula.molecular_weight) : "-")")
         elseif v isa CHESSCore.Reagent
-            push!(rows,"reagent $n type=$(typeof(v)) name=$(repr(v.name)) mw=$(repr(v.molecular_weight)) density=$(repr(v.density)) hash=$(string(hash(v);base=16))")
+            push!(rows,"reagent $n type=$(typeof(v)) name=$(repr(v.name)) mw=$(repr(v.molecular_weight)) density=$(repr(v.density))")
             d = get(CHESSCore.dissolutions,v,nothing)
             if d === nothing
                 push!(rows,"dissolution $n none")
             else
-                terms = sort!(["$(repr(s.name))/$(s.charge)/$(repr(s.formula))/$(repr(s.stored_molecular_weight))/$(repr(s.pubchemid))=>$(repr(c))" for (s,c) in d.products])
+                terms = sort!(["$(repr(s.name))/$(s.charge)/$(_formula(s.formula))/$(repr(s.stored_molecular_weight))/$(repr(s.pubchemid))=>$(repr(c))" for (s,c) in d.products])
                 push!(rows,"dissolution $n "*join(terms," | "))
             end
             for (i,p) in enumerate(CHESSCore.reagent_products(v))

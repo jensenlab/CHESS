@@ -1,7 +1,7 @@
 # The reagent and species data files reproduce the registry that was defined by @species/@reagent source lines:
 # `chemistry_baseline.txt` is a dump of that registry (fields, dissolutions, products, acid/base systems and the water
-# correction), written by tools/dump_chemistry.jl before the source lines were removed. Species and reagent lines carry
-# the hash; it does not depend on the CHESSCore build, so a changed identity shows as a changed line.
+# correction), written by tools/dump_chemistry.jl before the source lines were removed. Species and reagent lines hold
+# every field of the identity, so a changed identity shows as a changed line.
 include(joinpath(@__DIR__,"..","tools","dump_chemistry.jl"))
 
 @testset "Reagent and species data match the recorded registry" begin
