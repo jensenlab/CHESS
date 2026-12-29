@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Gallery · CHESSRendering.jl</title><meta name="title" content="Gallery · CHESSRendering.jl"/><meta property="og:title" content="Gallery · CHESSRendering.jl"/><meta property="twitter:title" content="Gallery · CHESSRendering.jl"/><meta name="description" content="Documentation for CHESSRendering.jl."/><meta property="og:description" content="Documentation for CHESSRendering.jl."/><meta property="twitter:description" content="Documentation for CHESSRendering.jl."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../"><img class="docs-light-only" src="../assets/logo.svg" alt="CHESSRendering.jl logo"/><img class="docs-dark-only" src="../assets/logo-dark.svg" alt="CHESSRendering.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../">CHESSRendering.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li><a class="tocitem" href="../quickstart/">Quick Start</a></li><li class="is-active"><a class="tocitem" href>Gallery</a><ul class="internal"><li><a class="tocitem" href="#Plates"><span>Plates</span></a></li><li><a class="tocitem" href="#Decks-and-benches"><span>Decks and benches</span></a></li><li><a class="tocitem" href="#Combining-scenes"><span>Combining scenes</span></a></li><li><a class="tocitem" href="#Category-scatter"><span>Category scatter</span></a></li><li><a class="tocitem" href="#Colors-and-names"><span>Colors and names</span></a></li><li><a class="tocitem" href="#Files"><span>Files</span></a></li><li><a class="tocitem" href="#Used-by"><span>Used by</span></a></li></ul></li><li><a class="tocitem" href="../api-reference/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Gallery</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Gallery</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/jensenlab/CHESS" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/jensenlab/CHESS/blob/main/CHESSRendering/docs/src/gallery.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Gallery"><a class="docs-heading-anchor" href="#Gallery">Gallery</a><a id="Gallery-1"></a><a class="docs-heading-anchor-permalink" href="#Gallery" title="Permalink"></a></h1><p>Each image on this page is drawn by the code above it when the documentation is built. A <a href="../api-reference/#CHESSRendering.Scene"><code>Scene</code></a> displays as SVG in a notebook, in Documenter and in any other environment that renders <code>image/svg+xml</code>. <a href="../api-reference/#CHESSRendering.write_svg-Tuple{AbstractString, Scene}"><code>write_svg</code></a> writes the same picture to a file.</p><pre><code class="language-julia hljs">using CHESSRendering
+using CHESSRendering: sample</code></pre><h2 id="Plates"><a class="docs-heading-anchor" href="#Plates">Plates</a><a id="Plates-1"></a><a class="docs-heading-anchor-permalink" href="#Plates" title="Permalink"></a></h2><p>A <a href="../api-reference/#CHESSRendering.WellGrid"><code>WellGrid</code></a> describes the geometry of a plate and <a href="../api-reference/#CHESSRendering.grid_scene-Tuple{WellGrid}"><code>grid_scene</code></a> draws it. Without other arguments the plate is an empty SBS plate with row letters and column numbers.</p><pre><code class="language-julia hljs">grid_scene(WellGrid(8, 12; name = &quot;96-well plate&quot;))</code></pre><img src="620effc3.svg" alt="Example block output"/><p>A plate with 16 rows and 24 columns uses the 384-well pitch and square wells.</p><pre><code class="language-julia hljs">grid_scene(WellGrid(16, 24; name = &quot;384-well plate&quot;))</code></pre><img src="8ae91603.svg" alt="Example block output"/><h3 id="Values-and-color-maps"><a class="docs-heading-anchor" href="#Values-and-color-maps">Values and color maps</a><a id="Values-and-color-maps-1"></a><a class="docs-heading-anchor-permalink" href="#Values-and-color-maps" title="Permalink"></a></h3><p><code>values</code> colors each well through a color map. The <code>colormap</code> argument is the name of a ColorBrewer palette or a <a href="../api-reference/#CHESSRendering.Colormap"><code>Colormap</code></a> made by <a href="../api-reference/#CHESSRendering.ramp"><code>ramp</code></a>. A color bar with <code>bar_title</code> is added under the plate, <code>clim</code> fixes the limits, and <code>missing</code> or <code>NaN</code> values draw as empty wells.</p><pre><code class="language-julia hljs">g = WellGrid(8, 12; name = &quot;Signal&quot;)
+vals = Union{Float64,Missing}[exp(-((r - 4.5)^2 + (c - 6.5)^2) / 18) for r in 1:8, c in 1:12]
+vals[1, 1] = missing
+grid_scene(g; values = vals, bar_title = &quot;Signal&quot;)</code></pre><img src="abd97204.svg" alt="Example block output"/><pre><code class="language-julia hljs">grid_scene(g; values = vals, colormap = &quot;YlOrRd&quot;, clim = (0, 2), bar_title = &quot;Signal&quot;, title = &quot;YlOrRd, limits 0 to 2&quot;)</code></pre><img src="c607d5cb.svg" alt="Example block output"/><p>A diverging palette suits values centered on zero.</p><pre><code class="language-julia hljs">dv = [(c - 6.5) / 5.5 for r in 1:8, c in 1:12]
+grid_scene(g; values = dv, colormap = &quot;RdBu&quot;, bar_title = &quot;Difference&quot;, title = &quot;RdBu&quot;)</code></pre><img src="a4bf11d2.svg" alt="Example block output"/><h3 id="Fills,-labels,-states-and-halos"><a class="docs-heading-anchor" href="#Fills,-labels,-states-and-halos">Fills, labels, states and halos</a><a id="Fills,-labels,-states-and-halos-1"></a><a class="docs-heading-anchor-permalink" href="#Fills,-labels,-states-and-halos" title="Permalink"></a></h3><p><code>fills</code> colors wells by category with <code>&quot;#rrggbb&quot;</code> strings, <code>labels</code> writes text in a well when it fits, <code>states</code> hatches inactive wells (<code>:inactive</code>) or outlines them in the accent color (<code>:highlight</code>), <code>halos</code> draws a colored ring inside the well edge so that a role can be shown without hiding the fill, and <code>legend</code> lists <code>color =&gt; text</code> pairs beside the plate.</p><pre><code class="language-julia hljs">g = WellGrid(8, 12; name = &quot;Layout&quot;)
+fills = Matrix{Any}(nothing, 8, 12)
+labels = Matrix{Any}(nothing, 8, 12)
+states = Matrix{Any}(nothing, 8, 12)
+halos = Matrix{Any}(nothing, 8, 12)
+fills[1:4, 1:6] .= &quot;#fdb462&quot;
+fills[5:8, 7:12] .= &quot;#80b1d3&quot;
+for c in 1:12
+    labels[1, c] = &quot;S$c&quot;
+end
+states[:, 1] .= :inactive
+states[8, 12] = :highlight
+halos[4, 4] = &quot;#d1342f&quot;
+halos[5, 9] = &quot;#1b9e77&quot;
+grid_scene(g; fills = fills, labels = labels, states = states, halos = halos,
+    legend = [&quot;#fdb462&quot; =&gt; &quot;Medium A&quot;, &quot;#80b1d3&quot; =&gt; &quot;Medium B&quot;, &quot;#d1342f&quot; =&gt; &quot;Positive&quot;, &quot;#1b9e77&quot; =&gt; &quot;Negative&quot;])</code></pre><img src="b1a45bcf.svg" alt="Example block output"/><h3 id="Themes"><a class="docs-heading-anchor" href="#Themes">Themes</a><a id="Themes-1"></a><a class="docs-heading-anchor-permalink" href="#Themes" title="Permalink"></a></h3><p>Every function that draws takes <code>theme = :light</code> or <code>theme = :dark</code>. The dark theme also adapts color ramps so that larger values stay brighter on the dark panel.</p><pre><code class="language-julia hljs">grid_scene(g; values = vals, bar_title = &quot;Signal&quot;, title = &quot;Dark theme&quot;, theme = :dark)</code></pre><img src="676fe125.svg" alt="Example block output"/><h3 id="Other-body-shapes"><a class="docs-heading-anchor" href="#Other-body-shapes">Other body shapes</a><a id="Other-body-shapes-1"></a><a class="docs-heading-anchor-permalink" href="#Other-body-shapes" title="Permalink"></a></h3><p><code>body = :round</code> draws a bottle, tube or tip seen from above, <code>marks</code> adds concentric circles for a neck or cap, <code>slotted = true</code> draws the wells of a holder as dashed positions, and <code>socket</code> draws a square pocket around each well.</p><pre><code class="language-julia hljs">bottle = grid_scene(WellGrid(1, 1; name = &quot;Bottle&quot;, body = :round, width = 60, well = 40, marks = [26, 18]))
+rack = grid_scene(WellGrid(4, 6; name = &quot;Tube rack&quot;, pitch = 18, slotted = true, well = 14, socket = (16, 16),
+    width = 127.76, height = 85.48))
+arrange([bottle, rack]; title = &quot;Round and slotted grids&quot;)</code></pre><img src="3a32f0e7.svg" alt="Example block output"/><p><code>pitch</code>, <code>well</code>, <code>shape</code>, <code>width</code>, <code>height</code>, <code>chamfer</code>, <code>bottom_chamfer</code> and <code>corner_radius</code> set the other dimensions of a plate.</p><pre><code class="language-julia hljs">grid_scene(WellGrid(4, 6; name = &quot;Custom plate&quot;, pitch = (14, 18), well = (10, 14), shape = :rect,
+    corner_radius = 3, chamfer = 0, bottom_chamfer = 8))</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 139.76 105.48" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Custom plate">
+<rect width="139.76" height="105.48" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Custom plate</text>
+<path d="M 9.0 14.0 L 130.76 14.0 A 3.0 3.0 0 0 1 133.76 17.0 L 133.76 91.48 L 125.76 99.48 L 14.0 99.48 L 6.0 91.48 L 6.0 17.0 A 3.0 3.0 0 0 1 9.0 14.0 Z" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.6"/>
+<text x="34.88" y="20.33" font-size="5.6" text-anchor="middle" fill="%239ca3af">1</text>
+<text x="48.88" y="20.33" font-size="5.6" text-anchor="middle" fill="%239ca3af">2</text>
+<text x="62.88" y="20.33" font-size="5.6" text-anchor="middle" fill="%239ca3af">3</text>
+<text x="76.88" y="20.33" font-size="5.6" text-anchor="middle" fill="%239ca3af">4</text>
+<text x="90.88" y="20.33" font-size="5.6" text-anchor="middle" fill="%239ca3af">5</text>
+<text x="104.88" y="20.33" font-size="5.6" text-anchor="middle" fill="%239ca3af">6</text>
+<text x="17.94" y="31.7" font-size="5.6" text-anchor="middle" fill="%239ca3af">A</text>
+<text x="17.94" y="49.7" font-size="5.6" text-anchor="middle" fill="%239ca3af">B</text>
+<text x="17.94" y="67.7" font-size="5.6" text-anchor="middle" fill="%239ca3af">C</text>
+<text x="17.94" y="85.7" font-size="5.6" text-anchor="middle" fill="%239ca3af">D</text>
+<rect x="29.88" y="22.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="43.88" y="22.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="57.88" y="22.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="71.88" y="22.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="85.88" y="22.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="99.88" y="22.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="29.88" y="40.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="43.88" y="40.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="57.88" y="40.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="71.88" y="40.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="85.88" y="40.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="99.88" y="40.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="29.88" y="58.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="43.88" y="58.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="57.88" y="58.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="71.88" y="58.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="85.88" y="58.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="99.88" y="58.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="29.88" y="76.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="43.88" y="76.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="57.88" y="76.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="71.88" y="76.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="85.88" y="76.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+<rect x="99.88" y="76.74" width="10.0" height="14.0" rx="3.0" fill="%23ffffff" stroke="%236b7280" stroke-width="0.45"/>
+</svg>
+'/><h2 id="Decks-and-benches"><a class="docs-heading-anchor" href="#Decks-and-benches">Decks and benches</a><a id="Decks-and-benches-1"></a><a class="docs-heading-anchor-permalink" href="#Decks-and-benches" title="Permalink"></a></h2><p>A <a href="../api-reference/#CHESSRendering.SlotLayout"><code>SlotLayout</code></a> is a set of named <a href="../api-reference/#CHESSRendering.Slot"><code>Slot</code></a>s, and <a href="../api-reference/#CHESSRendering.scene-Tuple{SlotLayout}"><code>scene</code></a> places <a href="../api-reference/#CHESSRendering.Entry"><code>Entry</code></a> items in them. Each item is drawn with its name when the name fits and its number otherwise, and a legend lists every item with its slot, kind and any extra <code>details</code>.</p><pre><code class="language-julia hljs">layout = SlotLayout(&quot;Bench&quot;, 300, 110,
+    [sbs_slot(&quot;Source&quot;, 75, 55), sbs_slot(&quot;Destination&quot;, 225, 55)]; front = :bottom)
+scene(layout; entries = [
+    Entry(&quot;Source&quot;, &quot;Reagent_Plate&quot;; kind = &quot;WP96&quot;, details = [&quot;Contents&quot; =&gt; &quot;Water&quot;]),
+    Entry(&quot;Destination&quot;, &quot;Assay Plate 1&quot;; kind = &quot;WP384&quot;, details = [&quot;Contents&quot; =&gt; &quot;Empty&quot;])])</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312.0 158.5" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Bench">
+<rect width="312.0" height="158.5" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Bench</text>
+<rect x="6.0" y="14.0" width="300.0" height="110.0" rx="8.0" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.6"/>
+<rect x="14.12" y="23.26" width="133.76" height="91.48" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="81.0" y="21.11" font-size="3.8" text-anchor="middle" fill="%239ca3af">Source</text>
+<rect x="164.12" y="23.26" width="133.76" height="91.48" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="231.0" y="21.11" font-size="3.8" text-anchor="middle" fill="%239ca3af">Destination</text>
+<text x="156.0" y="121.0" font-size="4.0" text-anchor="middle" fill="%239ca3af">▼ Front (operator)</text>
+<rect x="17.12" y="26.26" width="127.76" height="85.48" rx="3.0" fill="%238dd3c7" stroke="%236b7280" stroke-width="0.45"><title>Reagent Plate</title></rect>
+<text x="81.0" y="70.92" font-size="5.5" text-anchor="middle" fill="%23111827">Reagent Plate</text>
+<rect x="167.12" y="26.26" width="127.76" height="85.48" rx="3.0" fill="%23ffffb3" stroke="%236b7280" stroke-width="0.45"><title>Assay Plate 1</title></rect>
+<text x="231.0" y="70.92" font-size="5.5" text-anchor="middle" fill="%23111827">Assay Plate 1</text>
+<line x1="6.0" y1="129.5" x2="111.18" y2="129.5" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="134.0" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%239ca3af">No.</text>
+<text x="14.0" y="134.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Name</text>
+<text x="46.71" y="134.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Slot</text>
+<text x="74.83" y="134.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Kind</text>
+<text x="95.66" y="134.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Contents</text>
+<circle cx="8.6" cy="139.8" r="2.6" fill="%238dd3c7" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="141.0" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%23111827">1</text>
+<text x="14.0" y="141.0" font-size="3.6" text-anchor="start" fill="%23111827">Reagent Plate</text>
+<text x="46.71" y="141.0" font-size="3.6" text-anchor="start" fill="%23111827">Source</text>
+<text x="74.83" y="141.0" font-size="3.6" text-anchor="start" fill="%23111827">WP96</text>
+<text x="95.66" y="141.0" font-size="3.6" text-anchor="start" fill="%23111827">Water</text>
+<circle cx="8.6" cy="146.8" r="2.6" fill="%23ffffb3" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="148.0" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%23111827">2</text>
+<text x="14.0" y="148.0" font-size="3.6" text-anchor="start" fill="%23111827">Assay Plate 1</text>
+<text x="46.71" y="148.0" font-size="3.6" text-anchor="start" fill="%23111827">Destination</text>
+<text x="74.83" y="148.0" font-size="3.6" text-anchor="start" fill="%23111827">WP384</text>
+<text x="95.66" y="148.0" font-size="3.6" text-anchor="start" fill="%23111827">Empty</text>
+</svg>
+'/><p>An empty layout shows only the positions. <code>captions = false</code> leaves out the slot names, and <code>front</code> marks the side the operator stands on.</p><pre><code class="language-julia hljs">scene(layout; captions = false, title = &quot;Empty deck&quot;)</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312.0 130.0" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Empty deck">
+<rect width="312.0" height="130.0" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Empty deck</text>
+<rect x="6.0" y="14.0" width="300.0" height="110.0" rx="8.0" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.6"/>
+<rect x="14.12" y="23.26" width="133.76" height="91.48" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<rect x="164.12" y="23.26" width="133.76" height="91.48" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="156.0" y="121.0" font-size="4.0" text-anchor="middle" fill="%239ca3af">▼ Front (operator)</text>
+</svg>
+'/><h3 id="Slot-builders"><a class="docs-heading-anchor" href="#Slot-builders">Slot builders</a><a id="Slot-builders-1"></a><a class="docs-heading-anchor-permalink" href="#Slot-builders" title="Permalink"></a></h3><p><a href="../api-reference/#CHESSRendering.grid_slots-Tuple{Integer, Integer}"><code>grid_slots</code></a>, <a href="../api-reference/#CHESSRendering.ring_slots-Tuple{Integer}"><code>ring_slots</code></a>, <a href="../api-reference/#CHESSRendering.pile_slots-Tuple{Integer}"><code>pile_slots</code></a> and <a href="../api-reference/#CHESSRendering.auto_slots-Tuple{AbstractVector}"><code>auto_slots</code></a> build the common arrangements. A slot with a <code>fixture</code> is always occupied, and <code>accepts</code> limits the kinds of item a slot takes.</p><pre><code class="language-julia hljs">tubes = grid_slots(2, 4; x0 = 20, y0 = 20, dx = 20, dy = 20, w = 16, h = 16, shape = :circle)
+carousel = ring_slots(8; cx = 60, cy = 60, radius = 40, w = 22, h = 22, shape = :circle)
+rack_layout = SlotLayout(&quot;Tube rack&quot;, 160, 50, tubes)
+ring_layout = SlotLayout(&quot;Carousel&quot;, 120, 120, carousel)
+pile_layout = SlotLayout(&quot;Stacker&quot;, 50, 100, pile_slots(4; x = 25, y = 82, dy = -22, w = 40, h = 18))
+mixed_layout = SlotLayout(&quot;Fixture and accepts&quot;, 160, 50,
+    [Slot(&quot;Plates&quot;, 40, 25, 60, 36; accepts = [&quot;WP96&quot;]), Slot(&quot;Waste&quot;, 115, 25, 50, 36; fixture = &quot;Waste&quot;)])
+arrange([scene(rack_layout; entries = [Entry(&quot;A1&quot;, &quot;Tube 1&quot;), Entry(&quot;B3&quot;, &quot;Tube 2&quot;)]),
+         scene(ring_layout; entries = [Entry(&quot;1&quot;, &quot;Sample 1&quot;), Entry(&quot;4&quot;, &quot;Sample 2&quot;)]),
+         scene(pile_layout; entries = [Entry(&quot;1&quot;, &quot;Plate 1&quot;; kind = &quot;WP96&quot;), Entry(&quot;2&quot;, &quot;Plate 2&quot;; kind = &quot;WP96&quot;)]),
+         scene(mixed_layout; entries = [Entry(&quot;Plates&quot;, &quot;Plate&quot;; kind = &quot;WP96&quot;)])];
+    columns = 2, title = &quot;Slot builders&quot;)</code></pre><img src="f9b9f8ca.svg" alt="Example block output"/><p><code>auto_slots</code> places items of known sizes left to right and wraps them onto new rows. It suits a bench with no fixed positions.</p><pre><code class="language-julia hljs">slots, w, h = auto_slots([(127.76, 85.48), (40, 40), (40, 40), (60, 60), (127.76, 85.48)]; maxwidth = 280,
+    names = [&quot;Plate&quot;, &quot;Tube A&quot;, &quot;Tube B&quot;, &quot;Bottle&quot;, &quot;Plate 2&quot;])
+scene(SlotLayout(&quot;Auto-arranged bench&quot;, w, h, slots);
+    entries = [Entry(&quot;Plate&quot;, &quot;Plate&quot;), Entry(&quot;Bottle&quot;, &quot;Media&quot;)])</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 251.76 243.46" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Auto-arranged bench">
+<rect width="251.76" height="243.46" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Auto-arranged bench</text>
+<rect x="6.0" y="14.0" width="239.76" height="194.96" rx="8.0" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.6"/>
+<rect x="14.0" y="22.0" width="127.76" height="85.48" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="77.88" y="19.85" font-size="3.8" text-anchor="middle" fill="%239ca3af">Plate</text>
+<rect x="149.76" y="22.0" width="40.0" height="40.0" rx="20.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="169.76" y="19.85" font-size="3.8" text-anchor="middle" fill="%239ca3af">Tube A</text>
+<rect x="197.76" y="22.0" width="40.0" height="40.0" rx="20.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="217.76" y="19.85" font-size="3.8" text-anchor="middle" fill="%239ca3af">Tube B</text>
+<rect x="14.0" y="115.48" width="60.0" height="60.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="44.0" y="113.33" font-size="3.8" text-anchor="middle" fill="%239ca3af">Bottle</text>
+<rect x="82.0" y="115.48" width="127.76" height="85.48" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="145.88" y="113.33" font-size="3.8" text-anchor="middle" fill="%239ca3af">Plate 2</text>
+<rect x="17.0" y="25.0" width="121.76" height="79.48" rx="3.0" fill="%238dd3c7" stroke="%236b7280" stroke-width="0.45"><title>Plate</title></rect>
+<text x="77.88" y="66.67" font-size="5.5" text-anchor="middle" fill="%23111827">Plate</text>
+<rect x="17.0" y="118.48" width="54.0" height="54.0" rx="3.0" fill="%23ffffb3" stroke="%236b7280" stroke-width="0.45"><title>Media</title></rect>
+<text x="44.0" y="147.41" font-size="5.5" text-anchor="middle" fill="%23111827">Media</text>
+<line x1="6.0" y1="214.46" x2="59.62" y2="214.46" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="218.96" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%239ca3af">No.</text>
+<text x="14.0" y="218.96" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Name</text>
+<text x="32.93" y="218.96" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Slot</text>
+<text x="51.54" y="218.96" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Kind</text>
+<circle cx="8.6" cy="224.76" r="2.6" fill="%238dd3c7" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="225.96" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%23111827">1</text>
+<text x="14.0" y="225.96" font-size="3.6" text-anchor="start" fill="%23111827">Plate</text>
+<text x="32.93" y="225.96" font-size="3.6" text-anchor="start" fill="%23111827">Plate</text>
+<text x="51.54" y="225.96" font-size="3.6" text-anchor="start" fill="%23111827"></text>
+<circle cx="8.6" cy="231.76" r="2.6" fill="%23ffffb3" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="232.96" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%23111827">2</text>
+<text x="14.0" y="232.96" font-size="3.6" text-anchor="start" fill="%23111827">Media</text>
+<text x="32.93" y="232.96" font-size="3.6" text-anchor="start" fill="%23111827">Bottle</text>
+<text x="51.54" y="232.96" font-size="3.6" text-anchor="start" fill="%23111827"></text>
+</svg>
+'/><h3 id="Nested-slots"><a class="docs-heading-anchor" href="#Nested-slots">Nested slots</a><a id="Nested-slots-1"></a><a class="docs-heading-anchor-permalink" href="#Nested-slots" title="Permalink"></a></h3><p>A slot can hold <code>inner</code> slots with coordinates relative to its center, and entries address them with a path from the outermost slot inward.</p><pre><code class="language-julia hljs">wells = grid_slots(2, 3; x0 = -20, y0 = -8, dx = 20, dy = 16, w = 14, h = 12)
+nested = SlotLayout(&quot;Nested&quot;, 200, 80, [Slot(&quot;Rack&quot;, 100, 40, 150, 60; inner = wells, pad = 0.0)])
+scene(nested; entries = [Entry([&quot;Rack&quot;, &quot;A1&quot;], &quot;Sample 1&quot;), Entry([&quot;Rack&quot;, &quot;B3&quot;], &quot;Sample 2&quot;)])</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212.0 128.5" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Nested">
+<rect width="212.0" height="128.5" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Nested</text>
+<rect x="6.0" y="14.0" width="200.0" height="80.0" rx="8.0" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.6"/>
+<rect x="31.0" y="24.0" width="150.0" height="60.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="106.0" y="21.85" font-size="3.8" text-anchor="middle" fill="%239ca3af">Rack</text>
+<rect x="79.0" y="40.0" width="14.0" height="12.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="86.0" y="44.23" font-size="3.4" text-anchor="middle" fill="%239ca3af">A1</text>
+<rect x="99.0" y="40.0" width="14.0" height="12.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="106.0" y="44.23" font-size="3.4" text-anchor="middle" fill="%239ca3af">A2</text>
+<rect x="119.0" y="40.0" width="14.0" height="12.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="126.0" y="44.23" font-size="3.4" text-anchor="middle" fill="%239ca3af">A3</text>
+<rect x="79.0" y="56.0" width="14.0" height="12.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="86.0" y="60.23" font-size="3.4" text-anchor="middle" fill="%239ca3af">B1</text>
+<rect x="99.0" y="56.0" width="14.0" height="12.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="106.0" y="60.23" font-size="3.4" text-anchor="middle" fill="%239ca3af">B2</text>
+<rect x="119.0" y="56.0" width="14.0" height="12.0" rx="4.0" fill="none" stroke="%236b7280" stroke-width="0.5" stroke-dasharray="2 1.5"/>
+<text x="126.0" y="60.23" font-size="3.4" text-anchor="middle" fill="%239ca3af">B3</text>
+<rect x="82.0" y="43.0" width="8.0" height="6.0" rx="3.0" fill="%238dd3c7" stroke="%236b7280" stroke-width="0.45"><title>Sample 1</title></rect>
+<text x="86.0" y="48.8" font-size="8.0" text-anchor="middle" font-weight="bold" fill="%23111827">1</text>
+<rect x="122.0" y="59.0" width="8.0" height="6.0" rx="3.0" fill="%23ffffb3" stroke="%236b7280" stroke-width="0.45"><title>Sample 2</title></rect>
+<text x="126.0" y="64.8" font-size="8.0" text-anchor="middle" font-weight="bold" fill="%23111827">2</text>
+<line x1="6.0" y1="99.5" x2="70.87" y2="99.5" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="104.0" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%239ca3af">No.</text>
+<text x="14.0" y="104.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Name</text>
+<text x="38.95" y="104.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Slot</text>
+<text x="62.79" y="104.0" font-size="3.6" text-anchor="start" font-weight="bold" fill="%239ca3af">Kind</text>
+<circle cx="8.6" cy="109.8" r="2.6" fill="%238dd3c7" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="111.0" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%23111827">1</text>
+<text x="14.0" y="111.0" font-size="3.6" text-anchor="start" fill="%23111827">Sample 1</text>
+<text x="38.95" y="111.0" font-size="3.6" text-anchor="start" fill="%23111827">Rack/A1</text>
+<text x="62.79" y="111.0" font-size="3.6" text-anchor="start" fill="%23111827"></text>
+<circle cx="8.6" cy="116.8" r="2.6" fill="%23ffffb3" stroke="%236b7280" stroke-width="0.3"/>
+<text x="8.6" y="118.0" font-size="3.2" text-anchor="middle" font-weight="bold" fill="%23111827">2</text>
+<text x="14.0" y="118.0" font-size="3.6" text-anchor="start" fill="%23111827">Sample 2</text>
+<text x="38.95" y="118.0" font-size="3.6" text-anchor="start" fill="%23111827">Rack/B3</text>
+<text x="62.79" y="118.0" font-size="3.6" text-anchor="start" fill="%23111827"></text>
+</svg>
+'/><h2 id="Combining-scenes"><a class="docs-heading-anchor" href="#Combining-scenes">Combining scenes</a><a id="Combining-scenes-1"></a><a class="docs-heading-anchor-permalink" href="#Combining-scenes" title="Permalink"></a></h2><p><a href="../api-reference/#CHESSRendering.arrange-Tuple{AbstractVector{Scene}}"><code>arrange</code></a> places scenes in a grid of <code>columns</code> columns with a <code>gap</code> and an overall <code>title</code>.</p><pre><code class="language-julia hljs">a = grid_scene(WellGrid(8, 12; name = &quot;Before&quot;); values = [c / 12 for r in 1:8, c in 1:12])
+b = grid_scene(WellGrid(8, 12; name = &quot;After&quot;); values = [r / 8 for r in 1:8, c in 1:12], colormap = &quot;Greens&quot;)
+arrange([a, b]; columns = 2, gap = 10, title = &quot;Two plates&quot;)</code></pre><img src="e376f58a.svg" alt="Example block output"/><h2 id="Category-scatter"><a class="docs-heading-anchor" href="#Category-scatter">Category scatter</a><a id="Category-scatter-1"></a><a class="docs-heading-anchor-permalink" href="#Category-scatter" title="Permalink"></a></h2><p><a href="../api-reference/#CHESSRendering.scatter_scene-Tuple{AbstractVector, AbstractVector{&lt;:Integer}, AbstractVector{&lt;:Real}}"><code>scatter_scene</code></a> plots <code>y</code> against a category index, with one color per point.</p><pre><code class="language-julia hljs">cats = [&quot;Control&quot;, &quot;Low&quot;, &quot;High&quot;]
+x = repeat(1:3, inner = 5)
+y = [1.0, 1.1, 0.9, 1.2, 1.0, 2.1, 2.4, 1.9, 2.2, 2.0, 3.8, 4.1, 3.5, 4.0, 3.9]
+palette = role_palette(cats)
+scatter_scene(cats, x, y; colors = [palette[cats[i]] for i in x], ytitle = &quot;Growth&quot;, title = &quot;Growth by dose&quot;)</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146.0 102.0" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Growth by dose">
+<rect width="146.0" height="102.0" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Growth by dose</text>
+<rect x="20.0" y="14.0" width="120.0" height="70.0" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.5"/>
+<line x1="20.0" y1="77.29" x2="140.0" y2="77.29" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="78.49" font-size="3.4" text-anchor="end" fill="%23111827">1</text>
+<line x1="20.0" y1="67.86" x2="140.0" y2="67.86" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="69.06" font-size="3.4" text-anchor="end" fill="%23111827">1.5</text>
+<line x1="20.0" y1="58.43" x2="140.0" y2="58.43" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="59.63" font-size="3.4" text-anchor="end" fill="%23111827">2</text>
+<line x1="20.0" y1="49.0" x2="140.0" y2="49.0" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="50.2" font-size="3.4" text-anchor="end" fill="%23111827">2.5</text>
+<line x1="20.0" y1="39.57" x2="140.0" y2="39.57" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="40.77" font-size="3.4" text-anchor="end" fill="%23111827">3</text>
+<line x1="20.0" y1="30.14" x2="140.0" y2="30.14" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="31.34" font-size="3.4" text-anchor="end" fill="%23111827">3.5</text>
+<line x1="20.0" y1="20.71" x2="140.0" y2="20.71" stroke="%239ca3af" stroke-width="0.2"/>
+<text x="18.0" y="21.91" font-size="3.4" text-anchor="end" fill="%23111827">4</text>
+<text x="40.0" y="90.0" font-size="3.6" text-anchor="middle" fill="%23111827">Control</text>
+<text x="80.0" y="90.0" font-size="3.6" text-anchor="middle" fill="%23111827">Low</text>
+<text x="120.0" y="90.0" font-size="3.6" text-anchor="middle" fill="%23111827">High</text>
+<text x="20.0" y="12.0" font-size="3.4" text-anchor="start" fill="%239ca3af">Growth</text>
+<circle cx="40.0" cy="77.29" r="1.6" fill="%2366c2a5" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="40.0" cy="75.4" r="1.6" fill="%2366c2a5" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="40.0" cy="79.17" r="1.6" fill="%2366c2a5" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="40.0" cy="73.52" r="1.6" fill="%2366c2a5" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="40.0" cy="77.29" r="1.6" fill="%2366c2a5" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="80.0" cy="56.54" r="1.6" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="80.0" cy="50.89" r="1.6" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="80.0" cy="60.31" r="1.6" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="80.0" cy="54.66" r="1.6" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="80.0" cy="58.43" r="1.6" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="120.0" cy="24.48" r="1.6" fill="%238da0cb" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="120.0" cy="18.83" r="1.6" fill="%238da0cb" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="120.0" cy="30.14" r="1.6" fill="%238da0cb" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="120.0" cy="20.71" r="1.6" fill="%238da0cb" stroke="%236b7280" stroke-width="0.3"/>
+<circle cx="120.0" cy="22.6" r="1.6" fill="%238da0cb" stroke="%236b7280" stroke-width="0.3"/>
+</svg>
+'/><h2 id="Colors-and-names"><a class="docs-heading-anchor" href="#Colors-and-names">Colors and names</a><a id="Colors-and-names-1"></a><a class="docs-heading-anchor-permalink" href="#Colors-and-names" title="Permalink"></a></h2><p><a href="../api-reference/#CHESSRendering.role_palette-Tuple{AbstractVector}"><code>role_palette</code></a> gives each key a fixed color, and <a href="../api-reference/#CHESSRendering.ramp"><code>ramp</code></a> with <a href="../api-reference/#CHESSRendering.Colormap"><code>Colormap</code></a> gives the color ramps that the plate heatmaps use. The two built-in themes are <code>LIGHT</code> and <code>DARK</code>.</p><pre><code class="language-julia hljs">roles = [:positive, :negative, :duplicate, :blank]
+pal = role_palette(roles)
+cm = ramp(&quot;YlGnBu&quot;; n = 9)
+fills = Matrix{Any}(nothing, 4, 12)
+for (i, r) in enumerate(roles), c in 1:12
+    fills[i, c] = i == 1 ? sample(cm, (c - 1) / 11) : pal[r]
+end
+grid_scene(WellGrid(4, 12; name = &quot;Role colors and a ramp&quot;); fills = fills,
+    legend = [pal[r] =&gt; string(r) for r in roles])</code></pre><img src='data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 167.85 105.48" font-family="-apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Role colors and a ramp">
+<rect width="167.85" height="105.48" fill="%23ffffff"/>
+<text x="6.0" y="9.5" font-size="4.6" text-anchor="start" fill="%239ca3af">Role colors and a ramp</text>
+<path d="M 12.0 14.0 L 130.76 14.0 A 3.0 3.0 0 0 1 133.76 17.0 L 133.76 96.48 A 3.0 3.0 0 0 1 130.76 99.48 L 9.0 99.48 A 3.0 3.0 0 0 1 6.0 96.48 L 6.0 20.0 Z" fill="%23f3f4f6" stroke="%236b7280" stroke-width="0.6"/>
+<text x="20.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">1</text>
+<text x="29.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">2</text>
+<text x="38.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">3</text>
+<text x="47.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">4</text>
+<text x="56.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">5</text>
+<text x="65.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">6</text>
+<text x="74.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">7</text>
+<text x="83.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">8</text>
+<text x="92.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">9</text>
+<text x="101.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">10</text>
+<text x="110.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">11</text>
+<text x="119.38" y="28.15" font-size="3.6" text-anchor="middle" fill="%239ca3af">12</text>
+<text x="11.46" y="44.5" font-size="3.6" text-anchor="middle" fill="%239ca3af">A</text>
+<text x="11.46" y="53.5" font-size="3.6" text-anchor="middle" fill="%239ca3af">B</text>
+<text x="11.46" y="62.5" font-size="3.6" text-anchor="middle" fill="%239ca3af">C</text>
+<text x="11.46" y="71.5" font-size="3.6" text-anchor="middle" fill="%239ca3af">D</text>
+<circle cx="20.38" cy="43.24" r="3.46" fill="%23ffffd9" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="29.38" cy="43.24" r="3.46" fill="%23f2fabc" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="38.38" cy="43.24" r="3.46" fill="%23dcf1b2" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="47.38" cy="43.24" r="3.46" fill="%23bae4b5" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="56.38" cy="43.24" r="3.46" fill="%2386d0ba" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="65.38" cy="43.24" r="3.46" fill="%2358bec1" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="74.38" cy="43.24" r="3.46" fill="%2334a9c3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="83.38" cy="43.24" r="3.46" fill="%231d8cbe" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="92.38" cy="43.24" r="3.46" fill="%232167ac" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="101.38" cy="43.24" r="3.46" fill="%2324479d" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="110.38" cy="43.24" r="3.46" fill="%231d2e84" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="119.38" cy="43.24" r="3.46" fill="%23081d58" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="20.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="29.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="38.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="47.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="56.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="65.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="74.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="83.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="92.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="101.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="110.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="119.38" cy="52.24" r="3.46" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="20.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="29.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="38.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="47.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="56.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="65.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="74.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="83.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="92.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="101.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="110.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="119.38" cy="61.24" r="3.46" fill="%238da0cb" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="20.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="29.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="38.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="47.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="56.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="65.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="74.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="83.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="92.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="101.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="110.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="119.38" cy="70.24" r="3.46" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.45"/>
+<circle cx="142.16" cy="17.0" r="2.4" fill="%2366c2a5" stroke="%236b7280" stroke-width="0.3"/>
+<text x="147.16" y="18.2" font-size="3.6" text-anchor="start" fill="%23111827">positive</text>
+<circle cx="142.16" cy="24.0" r="2.4" fill="%23fc8d62" stroke="%236b7280" stroke-width="0.3"/>
+<text x="147.16" y="25.2" font-size="3.6" text-anchor="start" fill="%23111827">negative</text>
+<circle cx="142.16" cy="31.0" r="2.4" fill="%238da0cb" stroke="%236b7280" stroke-width="0.3"/>
+<text x="147.16" y="32.2" font-size="3.6" text-anchor="start" fill="%23111827">duplicate</text>
+<circle cx="142.16" cy="38.0" r="2.4" fill="%23e78ac3" stroke="%236b7280" stroke-width="0.3"/>
+<text x="147.16" y="39.2" font-size="3.6" text-anchor="start" fill="%23111827">blank</text>
+</svg>
+'/><pre><code class="language-julia hljs">(letter_code.([1, 26, 27, 52, 53]), display_name(&quot;TubeRack50ML_WellNames_0001&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">([&quot;A&quot;, &quot;Z&quot;, &quot;AA&quot;, &quot;AZ&quot;, &quot;BA&quot;], &quot;Tube Rack 50 mL 1&quot;)</code></pre><h2 id="Files"><a class="docs-heading-anchor" href="#Files">Files</a><a id="Files-1"></a><a class="docs-heading-anchor-permalink" href="#Files" title="Permalink"></a></h2><p><code>write_svg(path, scene)</code> writes any scene to an SVG file, and <code>to_svg(scene)</code> returns the SVG text.</p><h2 id="Used-by"><a class="docs-heading-anchor" href="#Used-by">Used by</a><a id="Used-by-1"></a><a class="docs-heading-anchor-permalink" href="#Used-by" title="Permalink"></a></h2><p>Labware, plate maps and processed plate data are drawn with <code>CHESSRendering</code>.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../quickstart/">« Quick Start</a><a class="docs-footer-nextpage" href="../api-reference/">API Reference »</a><div class="flexbox-break"></div><p class="footer-message">Part of <a href="https://jensenlab.github.io/CHESS/dev/">CHESS</a>. Powered by <a href="https://documenter.juliadocs.org">Documenter.jl</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 29 December 2026 04:34">Tuesday 29 December 2026</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
