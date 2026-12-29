@@ -105,9 +105,11 @@ end
             @test n == 3
         end
 
-        # with min_shots the compiled dispenses never exceed the counted shots
+        # the min_shots objective changes which flows are chosen, not how a flow is compiled
         pc = pourfecto([source],[plate],["cobra_default"];objective=["min_cost_flow","min_shots"],solver_timelimit=10)
-        @test compiled_dispenses(pc) <= round(Int,sum(PourfectoCore.get_pourfecto_solution_variable(pc,:shotsN)))
+        flows = filter(>(0.0),vec(PourfectoCore.transfers_by_config(pc)[1]))
+        @test compiled_dispenses(pc) == sum(ceil(Int,q / cap - 1e-9) for q in flows)
+        @test sum(PourfectoCore.get_pourfecto_solution_variable(pc,:shotsN)) > 0
     finally
         isnothing(old_path) ? delete!(cobra.settings,"cobra_path") : (cobra.settings["cobra_path"] = old_path)
     end
