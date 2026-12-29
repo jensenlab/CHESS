@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Reagents &amp; Species · CHESSCore.jl</title><meta name="title" content="Reagents &amp; Species · CHESSCore.jl"/><meta property="og:title" content="Reagents &amp; Species · CHESSCore.jl"/><meta property="twitter:title" content="Reagents &amp; Species · CHESSCore.jl"/><meta name="description" content="Documentation for CHESSCore.jl."/><meta property="og:description" content="Documentation for CHESSCore.jl."/><meta property="twitter:description" content="Documentation for CHESSCore.jl."/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../"><img class="docs-light-only" src="../../assets/logo.svg" alt="CHESSCore.jl logo"/><img class="docs-dark-only" src="../../assets/logo-dark.svg" alt="CHESSCore.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../">CHESSCore.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Manual</span><ul><li><a class="tocitem" href="../core-concepts/">Locations</a></li><li><a class="tocitem" href="../movement/">Movement &amp; Occupancy</a></li><li><a class="tocitem" href="../attributes/">Environmental Attributes &amp; Inheritance</a></li><li class="is-active"><a class="tocitem" href>Reagents &amp; Species</a><ul class="internal"><li><a class="tocitem" href="#Elemental-formulas"><span>Elemental formulas</span></a></li><li><a class="tocitem" href="#Species"><span>Species</span></a></li><li><a class="tocitem" href="#Reagent-types"><span>Reagent types</span></a></li><li><a class="tocitem" href="#DNA"><span>DNA</span></a></li><li><a class="tocitem" href="#Defining-a-reagent"><span>Defining a reagent</span></a></li><li><a class="tocitem" href="#Products"><span>Products</span></a></li><li><a class="tocitem" href="#Opaque-reagents"><span>Opaque reagents</span></a></li><li><a class="tocitem" href="#Dissolution"><span>Dissolution</span></a></li></ul></li><li><a class="tocitem" href="../stocks/">Stocks</a></li><li><a class="tocitem" href="../organisms-cultures/">Organisms &amp; Cultures</a></li><li><a class="tocitem" href="../composition/">Composition &amp; Solution Chemistry</a></li><li><a class="tocitem" href="../acid-base/">Acid/Base Chemistry</a></li><li><a class="tocitem" href="../wells/">Wells: Depositing &amp; Transferring Material</a></li><li><a class="tocitem" href="../reads/">Reads &amp; Instrument Measurements</a></li><li><a class="tocitem" href="../registering-lab-constants/">Registering Lab Constants</a></li><li><a class="tocitem" href="../interop/">Interop</a></li></ul></li><li><span class="tocitem">API Reference</span><ul><li><a class="tocitem" href="../../api/core/">Overview &amp; Errors</a></li><li><a class="tocitem" href="../../api/core-locations/">Locations &amp; Operations</a></li><li><a class="tocitem" href="../../api/core-products/">Products &amp; Registries</a></li><li><a class="tocitem" href="../../api/core-stocks/">Stocks</a></li><li><a class="tocitem" href="../../api/core-chemistry/">Solution Chemistry</a></li><li><a class="tocitem" href="../../api/core-environment/">Attributes &amp; Reads</a></li><li><a class="tocitem" href="../../api/core-interop/">Interop</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Manual</a></li><li class="is-active"><a href>Reagents &amp; Species</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Reagents &amp; Species</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/jensenlab/CHESS" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/jensenlab/CHESS/blob/main/CHESSCore/docs/src/manual/reagents-species.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Reagents-and-Species"><a class="docs-heading-anchor" href="#Reagents-and-Species">Reagents &amp; Species</a><a id="Reagents-and-Species-1"></a><a class="docs-heading-anchor-permalink" href="#Reagents-and-Species" title="Permalink"></a></h1><p>The material in a <code>Well</code> is described on two levels. A <a href="../../api/core-stocks/#CHESSCore.Reagent"><code>Reagent</code></a> is the physical material that is weighed or pipetted: table salt, a bottle of ethanol. A <a href="../../api/core-stocks/#CHESSCore.Species"><code>Species</code></a> is an entity in solution: Na⁺, Cl⁻, glucose. Table salt is one reagent, and once dissolved it is two species. A <a href="../../api/core-stocks/#CHESSCore.Dissolution"><code>Dissolution</code></a> connects the two by listing the species a reagent breaks into.</p><p>Each species carries an elemental formula such as <code>C6H12O6</code>. Atomic masses from the periodic table turn a formula into a molecular weight, and a reagent&#39;s formula follows from its species, so a stock&#39;s amount of any element can be counted. This page covers the formulas, the two types, and the dissolution that links them. <a href="../composition/">Composition &amp; Solution Chemistry</a> covers the molar amounts, element amounts, and pH computed from them.</p><h2 id="Elemental-formulas"><a class="docs-heading-anchor" href="#Elemental-formulas">Elemental formulas</a><a id="Elemental-formulas-1"></a><a class="docs-heading-anchor-permalink" href="#Elemental-formulas" title="Permalink"></a></h2><p>A formula is written as a string. Element symbols are one capital letter with an optional lowercase letter, followed by an optional whole-number count, so <code>CO</code> is carbon monoxide and <code>Co</code> is cobalt. Parentheses or square brackets group atoms, and a middle dot or a period joins the parts of a hydrate, each with an optional whole-number coefficient. Elements may appear in any order, and a repeated element is summed. Three functions work with formulas. <code>CHESSCore.parse_formula</code> reads a string into a dictionary from element symbol to atom count, <code>CHESSCore.formula_mass</code> gives the molar mass from the atomic masses of the PeriodicTable.jl package, and <code>CHESSCore.formula_string</code> writes the counts back as a string in Hill order (carbon first, hydrogen second, then the other elements alphabetically):</p><pre><code class="language-julia-repl hljs">julia&gt; counts = CHESSCore.parse_formula(&quot;FeSO4·7H2O&quot;);
+
+julia&gt; sort(collect(counts))
+4-element Vector{Pair{Symbol, Int64}}:
+ :Fe =&gt; 1
+  :H =&gt; 14
+  :O =&gt; 11
+  :S =&gt; 1
+
+julia&gt; round(u&quot;g/mol&quot;, CHESSCore.formula_mass(counts); digits=3)
+278.006 g mol⁻¹
+
+julia&gt; CHESSCore.formula_string(counts)
+&quot;FeH14O11S&quot;</code></pre><p>Charge is not part of a formula string. A species takes its charge as a separate argument, and a formula that contains a charge, an unknown element symbol, or an isotope is rejected:</p><pre><code class="language-julia-repl hljs">julia&gt; CHESSCore.parse_formula(&quot;Na+&quot;)
+ERROR: ArgumentError: Invalid formula &quot;Na+&quot; at position 3: charge is not part of a formula; give it as a separate argument</code></pre><p>Isotopes are not supported. Every formula describes the natural isotopic mixture, and the notation <code>[13C]</code> and the symbols <code>D</code> and <code>T</code> raise an error. A formula cannot describe a fractional amount, such as the half water of a hemihydrate. A <a href="../../api/core-stocks/#CHESSCore.Dissolution"><code>Dissolution</code></a> can (see <a href="#Fractional-amounts">Fractional amounts</a>).</p><h2 id="Species"><a class="docs-heading-anchor" href="#Species">Species</a><a id="Species-1"></a><a class="docs-heading-anchor-permalink" href="#Species" title="Permalink"></a></h2><p>A species has a <code>name</code>, an integer <code>charge</code> (zero for a neutral species), and a description of its atoms. The description is one of three kinds:</p><ul><li>an elemental formula, from which the molecular weight is derived;</li><li>a stored molecular weight, for a species whose formula has not been registered yet; or</li><li>the marker <code>opaque</code>, for a species whose atoms are not described (see <a href="#Opaque-reagents">Opaque reagents</a>).</li></ul><p><a href="../../api/core-chemistry/#CHESSCore.add_species!-Tuple{AbstractString}"><code>add_species!</code></a> registers a species under a label, with a display name, a charge, and a formula, and returns it. The label is the name that <a href="../../api/core-stocks/#CHESSCore.@spc_str-Tuple{Any}"><code>@spc_str</code></a> and <a href="https://jensenlab.github.io/CHESS/chessdatabase/dev/api/database/#CHESSDatabase.get_species-Tuple%7BInteger%7D"><code>species</code></a> recall it by:</p><pre><code class="language-julia-repl hljs">julia&gt; Li⁺ = add_species!(&quot;Li⁺&quot;; display_name = &quot;Li+&quot;, charge = 1, formula = &quot;Li&quot;)
+Li+
+
+julia&gt; round(u&quot;g/mol&quot;, molecular_weight(Li⁺); digits=3)
+6.94 g mol⁻¹
+
+julia&gt; spc&quot;Li+&quot; == Li⁺
+true</code></pre><p>The ASCII form <code>spc&quot;Na+&quot;</code> finds <code>Na⁺</code>.</p><p>A library package keeps species as data files. The file <code>species/Na⁺.toml</code> of a library reads:</p><pre><code class="language-toml hljs">display_name = &quot;Na+&quot;
+charge = 1
+formula = &quot;Na&quot;
+pubchemid = 923</code></pre><p>A script needs no data files.</p><p>A species can record the PubChem ID of its compound, as the <code>pubchemid</code> keyword of <a href="../../api/core-chemistry/#CHESSCore.add_species!-Tuple{AbstractString}"><code>add_species!</code></a>. The ID is descriptive metadata, available from <a href="../../api/core-stocks/#CHESSCore.pubchemid-Tuple{Reagent}"><code>pubchemid</code></a>. It is not part of the species&#39; identity, so a species is equal to one with the same name, charge, and formula whatever IDs they carry:</p><pre><code class="language-julia-repl hljs">julia&gt; Rb⁺ = add_species!(&quot;Rb⁺&quot;; display_name = &quot;Rb+&quot;, charge = 1, formula = &quot;Rb&quot;, pubchemid = 105153)
+Rb+
+
+julia&gt; pubchemid(Rb⁺)
+105153
+
+julia&gt; Rb⁺ == Species(&quot;Rb+&quot;, 1, &quot;Rb&quot;)
+true</code></pre><p>PubChem has entries for few protonation states of a compound, and several entries for some that differ in which atom carries the proton. A species with no entry of its own takes the ID of the compound it is a protonation state of. <code>Ampicillin(anion)</code> and <code>Ampicillin(cation)</code> carry the ID of ampicillin, with their own charge, formula, and molar mass, and a species with an exact entry carries that entry&#39;s ID. <a href="https://jensenlab.github.io/CHESS/chesslibrary/dev/api/library/#CHESSLibrary.audit_pubchem"><code>audit_pubchem</code></a> accepts a species whose formula differs from its compound&#39;s only in hydrogen when the charge differs by the same number.</p><p>A species is identified by its name. Two species are equal when their name, charge, and formula are equal, whatever order the elements were written in. Registering the same name and charge with a different formula gives a different species. Isomers are separate species with separate names:</p><pre><code class="language-julia-repl hljs">julia&gt; Species(&quot;D-glucose&quot;, 0, &quot;C6H12O6&quot;) == Species(&quot;D-glucose&quot;, 0, &quot;H12C6O6&quot;)
+true
+
+julia&gt; Species(&quot;D-glucose&quot;, 0, &quot;C6H12O6&quot;) == Species(&quot;D-fructose&quot;, 0, &quot;C6H12O6&quot;)
+false</code></pre><p>A species does not store its structure, so stereoisomers such as D-glucose and L-glucose differ only by name. <a href="../../api/core-stocks/#CHESSCore.molecular_weight-Tuple{Reagent}"><code>molecular_weight</code></a> of a species with a formula comes from atomic masses.</p><h2 id="Reagent-types"><a class="docs-heading-anchor" href="#Reagent-types">Reagent types</a><a id="Reagent-types-1"></a><a class="docs-heading-anchor-permalink" href="#Reagent-types" title="Permalink"></a></h2><p><code>Reagent</code> is an abstract type with four concrete subtypes. <a href="../../api/core-stocks/#CHESSCore.Solid"><code>Solid</code></a>, <a href="../../api/core-stocks/#CHESSCore.Liquid"><code>Liquid</code></a>, and <code>Gas</code> share three fields: <code>name</code>, <code>molecular_weight</code>, and <code>density</code>. <a href="../../api/core-stocks/#CHESSCore.DNA"><code>DNA</code></a> has its own fields (see <a href="#DNA">DNA</a>). A solid is dosed by mass or amount and a liquid by volume. A liquid can also be dosed by mass or amount: either is converted to a volume with the liquid&#39;s density, and an unknown density is an error. A reagent has no PubChem ID of its own, because PubChem identifies compounds. The ID belongs to the species a reagent is made of, and <a href="../../api/core-stocks/#CHESSCore.pubchemid-Tuple{Reagent}"><code>pubchemid</code></a> of a reagent made of one species returns that species&#39; ID. A library package defines reagents, which <a href="../../api/core-stocks/#CHESSCore.@rgt_str-Tuple{Any}"><code>@rgt_str</code></a> recalls by name:</p><pre><code class="language-julia-repl hljs">julia&gt; rgt&quot;water&quot;
+water
+
+julia&gt; molecular_weight(rgt&quot;water&quot;)
+18.015 g mol⁻¹
+
+julia&gt; density(rgt&quot;water&quot;)
+1.0 g mL⁻¹
+
+julia&gt; pubchemid(rgt&quot;water&quot;)
+962</code></pre><h2 id="DNA"><a class="docs-heading-anchor" href="#DNA">DNA</a><a id="DNA-1"></a><a class="docs-heading-anchor-permalink" href="#DNA" title="Permalink"></a></h2><p><a href="../../api/core-stocks/#CHESSCore.DNA"><code>DNA</code></a> is DNA held in a container: a plasmid preparation, a PCR product, genomic DNA or a pooled library. It is not defined in a library. A script or an import creates it where the DNA is made or received, A DNA is identified by its name. Its <code>sequence</code>, <code>length</code>, <code>topology</code> (<code>:linear</code> or <code>:circular</code>), <code>strandedness</code> (<code>:single</code> or <code>:double</code>), <code>molecular_weight</code> and <code>notes</code> are optional. Without an entered molecular weight, the weight is calculated from the sequence, topology and strandedness, or from the length and strandedness.</p><p>DNA is a solid component of a stock. It is dosed by mass, not by volume:</p><pre><code class="language-julia-repl hljs">julia&gt; plasmid = DNA(&quot;pEX2&quot;; length=4000, topology=:circular, strandedness=:double)
+pEX2
+
+julia&gt; molecular_weight(plasmid)
+2.4716e6 g mol⁻¹
+
+julia&gt; 250u&quot;ng&quot; * plasmid + 1u&quot;mL&quot; * rgt&quot;water&quot;
+1.00 mL Solution (2 reagent(s))
+ Solids  Name  Amount  Concentration
+─────────────────────────────────────
+ pEX2    pEX2  250 ng    250 ng mL⁻¹
+
+ Liquids  Name   Amount   Concentration
+────────────────────────────────────────
+ water    water  1.00 mL          100 %</code></pre><p>A DNA with a sequence takes its length from it, and its molecular weight from the sequence, topology and strandedness. The sequence is stored in upper case. A ten-base single-stranded oligonucleotide:</p><pre><code class="language-julia-repl hljs">julia&gt; oligo = DNA(&quot;oligo1&quot;; sequence=&quot;atgcgtacgt&quot;, topology=:linear, strandedness=:single)
+oligo1
+
+julia&gt; dna_sequence(oligo)
+&quot;ATGCGTACGT&quot;
+
+julia&gt; dna_length(oligo)
+10
+
+julia&gt; round(u&quot;g/mol&quot;, molecular_weight(oligo); digits=2)
+3043.05 g mol⁻¹
+
+julia&gt; 1u&quot;µg&quot; * oligo + 100u&quot;µL&quot; * rgt&quot;water&quot;
+100 μL Solution (2 reagent(s))
+ Solids  Name    Amount   Concentration
+────────────────────────────────────────
+ oligo1  oligo1  1.00 μg   10.0 μg mL⁻¹
+
+ Liquids  Name   Amount  Concentration
+───────────────────────────────────────
+ water    water  100 μL          100 %</code></pre><p>An amount in moles is converted with the molecular weight, so <code>2u&quot;nmol&quot; * oligo</code> is 6.09 µg.</p><p>Tables and data frames write a DNA with the prefix <code>dna:</code>, such as a column named <code>dna:pEX2</code>. A name with that prefix is read back as a DNA with only its name. A <a href="../../api/core-stocks/#CHESSCore.Construct"><code>Construct</code></a> is a different thing: it describes what a <a href="../../api/core-stocks/#CHESSCore.Strain"><code>Strain</code></a> carries.</p><h2 id="Defining-a-reagent"><a class="docs-heading-anchor" href="#Defining-a-reagent">Defining a reagent</a><a id="Defining-a-reagent-1"></a><a class="docs-heading-anchor-permalink" href="#Defining-a-reagent" title="Permalink"></a></h2><p><a href="../../api/core-chemistry/#CHESSCore.add_reagent!-Tuple{AbstractString}"><code>add_reagent!</code></a> registers a reagent under a label, with a phase (<code>:solid</code>, <code>:liquid</code> or <code>:gas</code>), a display name, a description of its chemistry, a density, and the PubChem ID of the species it is made of. The chemistry keywords say what the reagent is made of. A <code>formula</code> registers the reagent as a single neutral species with that formula, and the molecular weight is derived from the formula:</p><pre><code class="language-julia-repl hljs">julia&gt; mysugar = add_reagent!(&quot;mysugar&quot;; phase = :solid, display_name = &quot;my sugar&quot;, formula = &quot;C6H12O6&quot;, density = 1.2u&quot;g/mL&quot;)
+my sugar
+
+julia&gt; molecular_weight(mysugar)
+180.156 g mol⁻¹
+
+julia&gt; sort(collect(CHESSCore.formula(only(keys(dissolution(mysugar).products)))))
+3-element Vector{Pair{Symbol, Int64}}:
+ :C =&gt; 6
+ :H =&gt; 12
+ :O =&gt; 6</code></pre><p>A <a href="../../api/core-stocks/#CHESSCore.Dissolution"><code>Dissolution</code></a> of registered species, passed as <code>species</code>, registers a reagent that breaks into several species (see <a href="#Dissolution">Dissolution</a>). A <code>molar_mass</code>, such as <code>180.16u&quot;g/mol&quot;</code>, may be given in place of a formula for a reagent whose formula has not been registered. The reagent then keeps that stored molecular weight and has no formula. Any property can be left unknown, so a reagent can be registered with incomplete data:</p><pre><code class="language-julia-repl hljs">julia&gt; myreagent = add_reagent!(&quot;myreagent&quot;; phase = :solid, display_name = &quot;my made-up reagent&quot;)
+my made-up reagent
+
+julia&gt; molecular_weight(myreagent)
+missing</code></pre><p>An invalid formula string is rejected when the reagent is defined.</p><h3 id="In-a-library"><a class="docs-heading-anchor" href="#In-a-library">In a library</a><a id="In-a-library-1"></a><a class="docs-heading-anchor-permalink" href="#In-a-library" title="Permalink"></a></h3><p>Definitions written in a script exist only in that session. A library package holds them as data files so that a lab&#39;s reagents, species, recipes and organisms can be shared and reused by every script and every lab member. The file name is the label of the constant, so <code>reagents/boric_acid.toml</code> defines <code>boric_acid</code>:</p><pre><code class="language-toml hljs">display_name = &quot;Boric Acid&quot;
+phase = &quot;solid&quot;
+density = &quot;1.435 g/mL&quot;
+
+[composition]
+formula = &quot;BH3O3&quot;
+pubchemid = 7628
+
+[[product]]
+supplier = &quot;Sigma-Aldrich&quot;
+catalog_number = &quot;B0252&quot;</code></pre><p>A reagent that dissolves into several species lists them in place of the formula, as sodium chloride does:</p><pre><code class="language-toml hljs">display_name = &quot;Sodium Chloride&quot;
+phase = &quot;solid&quot;
+
+[composition]
+species = [
+  { name = &quot;Na⁺&quot;, coefficient = 1 },
+  { name = &quot;Cl⁻&quot;, coefficient = 1 },
+]</code></pre><p>CHESSCore needs no data file to define or use a reagent.</p><h2 id="Products"><a class="docs-heading-anchor" href="#Products">Products</a><a id="Products-1"></a><a class="docs-heading-anchor-permalink" href="#Products" title="Permalink"></a></h2><p>A reagent is a material identified by its composition. A <a href="../../api/core-stocks/#CHESSCore.ReagentProduct"><code>ReagentProduct</code></a> records one way the lab obtains it: the supplier, catalog number, vendor&#39;s product name, manufacturer number, the grade as the vendor states it, and notes. A reagent has no product, one, or several. Two vendors&#39; urea are two products of one reagent, and the in-house water supply is a product with no catalog number. A product holds only what stays true across purchases. Price, quantity, received date, lot, and shelf location describe a purchase or a bottle and are not recorded. A stated purity is information only: the reagent is the pure composition, and nothing reads the grade.</p><p><a href="../../api/core-chemistry/#CHESSCore.add_product!-Tuple{AbstractString, AbstractString}"><code>add_product!</code></a> registers a product of a registered reagent, given by its label, and <a href="../../api/core-stocks/#CHESSCore.reagent_products-Tuple{Reagent}"><code>reagent_products</code></a> returns the products registered for it:</p><pre><code class="language-julia-repl hljs">julia&gt; carbamide = add_reagent!(&quot;carbamide&quot;; phase = :solid, formula = &quot;CH4N2O&quot;, density = 1.34u&quot;g/mL&quot;)
+carbamide
+
+julia&gt; add_product!(&quot;carbamide&quot;, &quot;Sigma-Aldrich&quot;; catalog_number = &quot;U5128&quot;, product_name = &quot;Urea ACS reagent&quot;, grade = &quot;ACS reagent&quot;)
+Sigma-Aldrich U5128
+
+julia&gt; add_product!(&quot;carbamide&quot;, &quot;in-house&quot;)
+in-house
+
+julia&gt; reagent_products(carbamide)
+2-element Vector{ReagentProduct}:
+ Sigma-Aldrich U5128
+ in-house
+
+julia&gt; reagent_products(carbamide)[1].grade
+&quot;ACS reagent&quot;</code></pre><p>A library package lists the products of its reagents as <code>[[product]]</code> tables in the reagent file, as in <a href="#In-a-library">In a library</a>, so that every script and lab member shares one record of where a reagent is bought.</p><p>A product that is already registered for the reagent is not added twice. Products are kept with the module that registers them, as dissolutions are.</p><h2 id="Opaque-reagents"><a class="docs-heading-anchor" href="#Opaque-reagents">Opaque reagents</a><a id="Opaque-reagents-1"></a><a class="docs-heading-anchor-permalink" href="#Opaque-reagents" title="Permalink"></a></h2><p>Some materials have no formula: an undefined mixture such as yeast extract, a polymer of varying length, or a product sold as a mixture of related compounds. The word <code>opaque</code> in the chemistry argument marks a reagent whose atoms are not described. <a href="../../api/core-chemistry/#CHESSCore.atoms-Tuple{Stock}"><code>atoms</code></a> warns about a reagent with no registered formula and says nothing about an opaque one. An opaque reagent has no molecular weight unless one is given by calling <code>opaque</code> with a molar mass. That form suits a mixture sold as a salt, or a solution whose stated purity makes its effective molecular weight differ from the compound&#39;s:</p><pre><code class="language-julia-repl hljs">julia&gt; mymixture = add_reagent!(&quot;mymixture&quot;; phase = :solid, display_name = &quot;my undefined mixture&quot;, opaque = true, density = 1.0u&quot;g/mL&quot;)
+my undefined mixture
+
+julia&gt; molecular_weight(mymixture)
+missing
+
+julia&gt; mysolution = add_reagent!(&quot;mysolution&quot;; phase = :solid, display_name = &quot;my 88% solution&quot;, opaque = true, molar_mass = 102.4u&quot;g/mol&quot;, density = 1.2u&quot;g/mL&quot;)
+my 88% solution
+
+julia&gt; molecular_weight(mysolution)
+102.4 g mol⁻¹</code></pre><p>An opaque reagent with a molar mass has its moles tracked, so concentrations work, but <a href="../../api/core-chemistry/#CHESSCore.atoms-Tuple{Stock}"><code>atoms</code></a> does not count its atoms.</p><h2 id="Dissolution"><a class="docs-heading-anchor" href="#Dissolution">Dissolution</a><a id="Dissolution-1"></a><a class="docs-heading-anchor-permalink" href="#Dissolution" title="Permalink"></a></h2><p>Every <code>Reagent</code> has a <a href="../../api/core-stocks/#CHESSCore.dissolution-Tuple{Reagent}"><code>dissolution</code></a>, a <a href="../../api/core-stocks/#CHESSCore.Dissolution"><code>Dissolution</code></a> that lists the species it breaks down into when dissolved, with a coefficient for each. The default dissolution is the reagent as a single species, with no dissociation:</p><pre><code class="language-julia-repl hljs">julia&gt; dissolution(rgt&quot;water&quot;)
+Dissolution(Dict{Species, Float64}(water =&gt; 1.0))</code></pre><p><code>+</code> and <code>*</code> on species build a <code>Dissolution</code>. Adding species lists them, and multiplying by a number sets a coefficient, as for the two chlorides that balance Ca²⁺:</p><pre><code class="language-julia-repl hljs">julia&gt; salt = spc&quot;Ca2+&quot; + 2*spc&quot;Cl-&quot;;
+
+julia&gt; salt.products[spc&quot;Cl-&quot;], salt.products[spc&quot;Ca2+&quot;]
+(2.0, 1.0)</code></pre><p>A dissolution passed as <code>species</code> to <a href="../../api/core-chemistry/#CHESSCore.add_reagent!-Tuple{AbstractString}"><code>add_reagent!</code></a> registers the reagent and its dissolution in one step. The molecular weight is derived from the species and their coefficients, so the two cannot disagree. A hydrate lists its water of hydration as a species:</p><pre><code class="language-julia-repl hljs">julia&gt; LiCl = add_reagent!(&quot;LiCl&quot;; phase = :solid, display_name = &quot;lithium chloride&quot;, species = Li⁺ + spc&quot;Cl-&quot;)
+lithium chloride
+
+julia&gt; round(u&quot;g/mol&quot;, molecular_weight(LiCl); digits=2)
+42.39 g mol⁻¹</code></pre><h3 id="Fractional-amounts"><a class="docs-heading-anchor" href="#Fractional-amounts">Fractional amounts</a><a id="Fractional-amounts-1"></a><a class="docs-heading-anchor-permalink" href="#Fractional-amounts" title="Permalink"></a></h3><p>Coefficients are amounts per mole of reagent and do not have to be whole numbers. A hemihydrate is one mole of the compound with half a mole of water:</p><pre><code class="language-julia-repl hljs">julia&gt; Glucoside = add_species!(&quot;Glucoside&quot;; display_name = &quot;my glucoside&quot;, formula = &quot;C7H14O6&quot;)
+my glucoside
+
+julia&gt; hemihydrate = add_reagent!(&quot;hemihydrate&quot;; phase = :solid, display_name = &quot;my hemihydrate&quot;, species = Glucoside + 0.5*spc&quot;H2O&quot;)
+my hemihydrate
+
+julia&gt; round(u&quot;g/mol&quot;, molecular_weight(hemihydrate); digits=2)
+203.19 g mol⁻¹</code></pre><p>A product sold as a solution is described the same way, with its solvent as a species. <a href="../../api/core-stocks/#CHESSCore.by_mass-Tuple{Vararg{Pair{Species, &lt;:Real}}}"><code>by_mass</code></a> takes the mass fractions on the label and converts them to moles per mole of the first species, the species that a molar amount of the reagent counts. An 88% w/w solution of an acid has the molar mass of the whole product per mole of acid:</p><pre><code class="language-julia-repl hljs">julia&gt; MyAcid = add_species!(&quot;MyAcid&quot;; display_name = &quot;my acid&quot;, formula = &quot;C3H6O3&quot;)
+my acid
+
+julia&gt; solution = add_reagent!(&quot;solution&quot;; phase = :liquid, display_name = &quot;my 88% acid&quot;, species = [MyAcid =&gt; 0.88, spc&quot;H2O&quot; =&gt; 0.12], by_mass = true, density = 1.2u&quot;g/mL&quot;)
+my 88% acid
+
+julia&gt; round(u&quot;g/mol&quot;, molecular_weight(solution); digits=1)
+102.4 g mol⁻¹
+
+julia&gt; round(dissolution(solution).products[spc&quot;H2O&quot;]; digits=3)
+0.682</code></pre><p>A solid sold at a purity grade, such as 99%, is registered as the pure species.</p><p><a href="../../api/core-stocks/#CHESSCore.set_dissolution!-Tuple{Reagent, Dissolution}"><code>set_dissolution!</code></a> registers the dissolution of a reagent that is already defined. The dissolutions are held in <a href="../../api/core-stocks/#CHESSCore.dissolutions"><code>dissolutions</code></a>, keyed by the reagent itself and not by its type, because every reagent is a value of a few types and the type cannot tell two solids apart. A reagent is neutral, so the charges of its products, weighted by their coefficients, must sum to zero:</p><pre><code class="language-julia-repl hljs">julia&gt; DemoSalt = add_reagent!(&quot;DemoSalt&quot;; phase = :solid, display_name = &quot;demo salt&quot;);
+
+julia&gt; DemoCation = add_species!(&quot;DemoCation&quot;; charge = 1, formula = &quot;K&quot;);
+
+julia&gt; DemoAnion = add_species!(&quot;DemoAnion&quot;; charge = -1, formula = &quot;Br&quot;);
+
+julia&gt; set_dissolution!(DemoSalt, DemoCation + DemoAnion);
+
+julia&gt; sort(string.(keys(dissolution(DemoSalt).products)))
+2-element Vector{String}:
+ &quot;DemoAnion&quot;
+ &quot;DemoCation&quot;
+
+julia&gt; DemoSalt in keys(dissolutions)
+true
+
+julia&gt; set_dissolution!(DemoSalt, Dissolution(Dict(DemoCation =&gt; 1)))
+ERROR: ArgumentError: The dissolution of &quot;demo salt&quot; has a net charge of 1; a reagent is neutral, so the charges of its products must sum to zero</code></pre><p>Dissolution coefficients must be non-negative. A base&#39;s hydroxide is the <a href="../../api/core-stocks/#CHESSCore.OH⁻"><code>OH⁻</code></a> species, not a negative <a href="../../api/core-stocks/#CHESSCore.H⁺"><code>H⁺</code></a> count. <code>pH</code> (see <a href="../composition/">Composition &amp; Solution Chemistry</a>) nets acid and base contributions by subtracting them.</p><p>A weak acid or base only partially dissociates, so a fixed <code>Dissolution</code> cannot describe it. It is registered as an <a href="../../api/core-chemistry/#CHESSCore.AcidBaseSystem"><code>AcidBaseSystem</code></a> instead. See <a href="../acid-base/">Acid/Base Chemistry</a>.</p><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/+esm';
+mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral"
+});
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../attributes/">« Environmental Attributes &amp; Inheritance</a><a class="docs-footer-nextpage" href="../stocks/">Stocks »</a><div class="flexbox-break"></div><p class="footer-message">Part of <a href="https://jensenlab.github.io/CHESS/dev/">CHESS</a>. Powered by <a href="https://documenter.juliadocs.org">Documenter.jl</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 29 December 2026 00:50">Tuesday 29 December 2026</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
