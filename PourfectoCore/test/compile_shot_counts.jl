@@ -92,6 +92,19 @@ end
         flows = filter(>(0.0),vec(PourfectoCore.transfers_by_config(pc)[1]))
         @test compiled_dispenses(pc) == sum(ceil(Int,q / cap - 1e-9) for q in flows)
 
+        # a flow that is a whole number of shots plus the residue of a solver's tolerance adds no shot
+        design = DataFrame(zeros(96,4),:auto)
+        design[1,1] = 2cap + 1e-7
+        design[2,1] = cap + 5e-7
+        mktempdir() do dir
+            PourfectoCore.design_to_protocols(dir,design,source,plate,cobra)
+            n = 0
+            for f in readdir(dir;join=true)
+                occursin(r"DispenseFile.*\.csv$",f) && (n += count(>(0),Matrix(CSV.read(f,DataFrame;header=false))))
+            end
+            @test n == 3
+        end
+
         # with min_shots the compiled dispenses never exceed the counted shots
         pc = pourfecto([source],[plate],["cobra_default"];objective=["min_cost_flow","min_shots"],solver_timelimit=10)
         @test compiled_dispenses(pc) <= round(Int,sum(PourfectoCore.get_pourfecto_solution_variable(pc,:shotsN)))

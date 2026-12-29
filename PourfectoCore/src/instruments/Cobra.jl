@@ -385,6 +385,10 @@ function snake_order(r,c;channel=isodd) # generate the order of dispenses for a 
 end
 
 
+# Volumes below this, in µL, are not dispensed. A solver returns flows that are a whole number of shots plus a residue of
+# its feasibility tolerance (about 1e-6), and a dispense of that size is far below what the Cobra can deliver.
+const COBRA_RESIDUE = 1e-5
+
 function design_to_protocols(directory::AbstractString,design::DataFrame,source::CHESSCore.Labware,destination::CHESSCore.Labware,config::Configuration{Cobra})
   pad=settings(config)["AspPad"]
   maxASP=ustrip.(uconvert.(u"µL",map(x->x.asp[2],pistons(head(config))) ))
@@ -418,6 +422,7 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
     for set in 1:fld(c,4) # loop through sets of four locations in the source plate 
       idxs=4*(set-1)+1:4*(set-1)+4
       d = ustrip.(Matrix(des[:,idxs])) # grab the appropriate source wells from the design 
+      d[d .< COBRA_RESIDUE] .= 0 # a volume this small is rounding noise, not a dispense
       while sum(d)>0  # while there is still liquid to be dispensed in the set 
         to_dispense=zeros(size(d))
         fileidxs=Int64[]
@@ -441,6 +446,7 @@ function design_to_protocols(directory::AbstractString,design::DataFrame,source:
           CSV.write(filename,x;header=false)   
         end 
         d=d.-to_dispense
+        d[d .< COBRA_RESIDUE] .= 0 # what is left of a flow after whole shots, when it is only rounding noise, adds no shot
 
 
 
