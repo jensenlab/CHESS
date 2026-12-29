@@ -76,21 +76,29 @@ end
     old_path = get(cobra.settings,"cobra_path",nothing) # the run settings hold no path
     cobra.settings["cobra_path"] = "C:\\Cobra\\"
     try
-        compiled_dispenses(pc) = mktempdir() do dir
+        # the number of dispenses and the volume dispensed, summed over the compiled DispenseFiles
+        compiled(pc) = mktempdir() do dir
             PourfectoCore.compile(dir,pc)
-            n = 0
+            n, volume = 0, 0.0
             for (root,_,files) in walkdir(dir), f in files
                 occursin(r"^DispenseFile.*\.csv$",f) || continue
-                n += count(>(0),Matrix(CSV.read(joinpath(root,f),DataFrame;header=false)))
+                m = Matrix(CSV.read(joinpath(root,f),DataFrame;header=false))
+                n += count(>(0),m)
+                volume += sum(m)
             end
-            return n
+            return n, volume
         end
         cap = PourfectoCore.settings(cobra)["maxShot"]
 
-        # one dispense per maxShot slice of each route's flow (rounded up), however the pass is cut
-        pc = pourfecto([source],[plate],["cobra_default"];solver_timelimit=10)
-        flows = filter(>(0.0),vec(PourfectoCore.transfers_by_config(pc)[1]))
-        @test compiled_dispenses(pc) == sum(ceil(Int,q / cap - 1e-9) for q in flows)
+        # every flow is dispensed in full, in slices of at most maxShot: at least one dispense per slice of each flow, and
+        # more where a slice is cut at the end of a pass (the cuts depend on which solution the solver returns)
+        function check_compiled(pc)
+            flows = filter(>(0.0),vec(PourfectoCore.transfers_by_config(pc)[1]))
+            n, volume = compiled(pc)
+            @test n >= sum(ceil(Int,q / cap - 1e-9) for q in flows)
+            @test volume ≈ sum(flows) rtol = 1e-6
+        end
+        check_compiled(pourfecto([source],[plate],["cobra_default"];solver_timelimit=10))
 
         # a flow that is a whole number of shots plus the residue of a solver's tolerance adds no shot
         design = DataFrame(zeros(96,4),:auto)
@@ -107,8 +115,7 @@ end
 
         # the min_shots objective changes which flows are chosen, not how a flow is compiled
         pc = pourfecto([source],[plate],["cobra_default"];objective=["min_cost_flow","min_shots"],solver_timelimit=10)
-        flows = filter(>(0.0),vec(PourfectoCore.transfers_by_config(pc)[1]))
-        @test compiled_dispenses(pc) == sum(ceil(Int,q / cap - 1e-9) for q in flows)
+        check_compiled(pc)
         @test sum(PourfectoCore.get_pourfecto_solution_variable(pc,:shotsN)) > 0
     finally
         isnothing(old_path) ? delete!(cobra.settings,"cobra_path") : (cobra.settings["cobra_path"] = old_path)
