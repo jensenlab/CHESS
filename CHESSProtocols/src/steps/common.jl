@@ -37,7 +37,9 @@ end
 Write a quantity as a step parameter string such as `"50.0 μL"`. The number is written in full, so
 [`parse_quantity`](@ref) reads it back to the same value.
 """
-quantity_string(q::Unitful.AbstractQuantity) = string(ustrip(q), " ", Unitful.unit(q))
+# Unitful writes exponents as superscripts on macOS and as `^-1` elsewhere unless told otherwise, so the unit is written
+# with superscripts here; a protocol file and its rendered documents are then the same on every platform.
+quantity_string(q::Unitful.AbstractQuantity) = string(ustrip(q), " ", sprint(show, Unitful.unit(q); context = :fancy_exponent => true))
 
 _describe_kind = Dict(:volume => "a volume", :mass => "a mass", :time => "a duration",
                       :amount => "a volume, a mass or a biomass")
