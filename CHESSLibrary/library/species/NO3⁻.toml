@@ -1,0 +1,12 @@
+display_name = "NO3-"
+charge = -1
+formula = "NO3"
+pubchemid = 943
+
+[ion_parameters]
+a = 3.0
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

@@ -1,0 +1,7 @@
+display_name = "Streptomyces violaceoruber ATCC10147"
+taxon = "Streptomyces_violaceoruber"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "10147"

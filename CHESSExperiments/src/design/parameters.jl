@@ -2,7 +2,7 @@
     struct ParameterKind
 
 A named, typed, registrable key into an [`Experiment`](@ref)'s free-form `metadata` -- mirrors
-[`QCMethod`](@ref)'s registry (itself mirroring `CHESSCore.Attribute`/`Read`/`LocationKind`
+[`QCMethod`](@ref)'s registry (itself mirroring `CHESSCore.Attribute`/`Read`/product
 kind-registries). Lets a package (RunMaps, CHESSQC, ...) require e.g. `:positive_controls::Int`
 with a default and a validator, without `Experiment` needing to know about that key in advance. Any
 `metadata` key that isn't registered is still just a raw `Dict` lookup -- registration is opt-in

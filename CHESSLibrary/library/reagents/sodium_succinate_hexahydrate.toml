@@ -1,0 +1,15 @@
+display_name = "Sodium Succinate Hexahydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "C4H4O4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 6 },
+]
+
+# succinic acid: sodium_succinate_hexahydrate's identity is already the dianion (see above):
+
+[acid_base]
+species = ["SuccinicAcid", "SuccinateMonoanion", "C4H4O4²⁻"]
+pka = [4.21, 5.64]

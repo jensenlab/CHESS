@@ -1,0 +1,17 @@
+vendor = "Hamilton"
+catalog_number = "Nimbus"
+product_name = "Nimbus 50 mL conical tube rack, 2 x 3"
+interfaces = ["NimbusRackFootprint"]
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "30.88 mm"
+origin_y = "26.24 mm"
+pitch_x = "33 mm"
+pitch_y = "33 mm"
+rows = 2
+cols = 3
+accepts = ["Conical50Bore"]
+[layout.source]
+kind = "estimate"
+origin = "2 x 3 grid (count from the former registry); pitch is a 50 mL conical (about 30 mm across) plus a web of a few millimetres, and the grid is centred on an SBS footprint (127.76 x 85.48 mm); no Hamilton drawing"

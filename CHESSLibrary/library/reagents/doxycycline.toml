@@ -1,0 +1,13 @@
+display_name = "doxycycline"
+phase = "solid"
+
+[composition]
+molar_mass = "480.9 g/mol"
+species = [
+  { name = "DoxycyclineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[acid_base]
+species = ["DoxycyclineCation", "DoxycyclineZwitterion", "DoxycyclineAnion", "DoxycyclineDianion"]
+pka = [3.3, 7.7, 9.7]

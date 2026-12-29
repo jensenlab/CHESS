@@ -1,0 +1,12 @@
+# Metal-cation hydrolysis, and other salts audited on request. Fe³⁺ (registered on iron_chloride and
+# iron_nitrate_nonahydrate) is a classic hydrolyzing Lewis-acidic metal cation -- this is why FeCl3 solutions are
+# well known to run distinctly acidic in practice. Only the first hydrolysis step is modeled (real
+# solutions precipitate Fe(OH)3 rather than continuing as a clean aqueous equilibrium past that);
+# same documented-simplification spirit as boric acid's apparent pKa. Fe²⁺ (iron_sulfate_heptahydrate) hydrolyzes
+# far more weakly (pKa≈9.5, standard reference value e.g. Baes & Mesmer) since its lower charge
+# density polarizes coordinated water much less than Fe³⁺'s -- registered too, for completeness.
+# Fe3+ + H2O - H+
+
+display_name = "FeOH2+"
+charge = 2
+formula = "FeOH"

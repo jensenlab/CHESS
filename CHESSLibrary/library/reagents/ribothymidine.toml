@@ -1,0 +1,11 @@
+display_name = "ribothymidine (5-methyluridine)"
+phase = "solid"
+
+[composition]
+formula = "C10H14N2O6"
+pubchemid = 445408
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "535893"
+product_name = "5-METHYLURIDINE, 97%"

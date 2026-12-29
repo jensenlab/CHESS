@@ -107,10 +107,10 @@ end
     @test molecular_weight(OH⁻) ≈ 17.007u"g/mol" atol=0.001u"g/mol"
 end
 
-@testset "@species" begin
-    @species TestFormulaNa⁺ "Na+" 1 "Na"
-    @species TestFormulaGlucose "D-glucose" 0 "C6H12O6"
-    @species TestLegacyIon "legacy ion" 1 123.0u"g/mol"
+@testset "add_species!" begin
+    const global TestFormulaNa⁺ = add_species!("TestFormulaNa⁺"; display_name = "Na+", charge = 1, formula = "Na")
+    const global TestFormulaGlucose = add_species!("TestFormulaGlucose"; display_name = "D-glucose", formula = "C6H12O6")
+    const global TestLegacyIon = add_species!("TestLegacyIon"; display_name = "legacy ion", charge = 1, molar_mass = 123.0u"g/mol")
     @test molecular_weight(TestFormulaNa⁺) ≈ 22.99u"g/mol" atol=0.01u"g/mol"
     @test TestFormulaGlucose == Species("D-glucose",0,"C6H12O6")
     @test molecular_weight(TestLegacyIon) == 123.0u"g/mol"
@@ -133,9 +133,9 @@ end
     @test_throws ArgumentError fs(Dict{Symbol,Int}())
 end
 
-@testset "@reagent chemistry argument" begin
+@testset "add_reagent! chemistry" begin
     # a formula string: identity species with that formula, molecular weight derived
-    @reagent TestGlucose "D-glucose" Solid "C6H12O6" 1.2u"g/mL" 5793
+    const global TestGlucose = add_reagent!("TestGlucose"; phase = :solid, display_name = "D-glucose", formula = "C6H12O6", density = 1.2u"g/mL", pubchemid = 5793)
     @test molecular_weight(TestGlucose) ≈ 180.156u"g/mol" atol=0.01u"g/mol"
     d = CHESSCore.dissolution(TestGlucose)
     @test d == Dissolution(Dict(Species("D-glucose",0,"C6H12O6")=>1))
@@ -147,32 +147,32 @@ end
     @test !hasfield(typeof(TestGlucose),:pubchemid)
 
     # a dissolution expression
-    @species TestFe³⁺ "Fe3+" 3 "Fe"
-    @species TestCl⁻ "Cl-" -1 "Cl"
-    @reagent TestIronChloride "iron chloride" Solid (TestFe³⁺ + 3*TestCl⁻) 2.8u"g/mL" missing
+    const global TestFe³⁺ = add_species!("TestFe³⁺"; display_name = "Fe3+", charge = 3, formula = "Fe")
+    const global TestCl⁻ = add_species!("TestCl⁻"; display_name = "Cl-", charge = -1, formula = "Cl")
+    const global TestIronChloride = add_reagent!("TestIronChloride"; phase = :solid, display_name = "iron chloride", species = (TestFe³⁺ + 3*TestCl⁻), density = 2.8u"g/mL")
     @test molecular_weight(TestIronChloride) ≈ 162.2u"g/mol" atol=0.1u"g/mol"
     @test CHESSCore.dissolution(TestIronChloride).products == Dict(TestFe³⁺=>1,TestCl⁻=>3)
     # a reagent made of several species has no single ID
     @test ismissing(pubchemid(TestIronChloride))
     # a dissolution takes its IDs from its species, so a reagent-level ID is an error
-    @test_throws ArgumentError @eval @reagent TestIronChlorideId "iron chloride with an ID" Solid (TestFe³⁺ + 3*TestCl⁻) 2.8u"g/mL" 24380
+    @test_throws ArgumentError add_reagent!("TestIronChlorideId"; phase = :solid, display_name = "iron chloride with an ID", species = (TestFe³⁺ + 3*TestCl⁻), density = 2.8u"g/mL", pubchemid = 24380)
     # a dissolution of one species has that species' ID
-    @species TestPcSpecies "pc one species" 0 "H2O" 962
-    @reagent TestSingleDissolution "single dissolution" Liquid (1*TestPcSpecies) 1.0u"g/mL" missing
+    const global TestPcSpecies = add_species!("TestPcSpecies"; display_name = "pc one species", formula = "H2O", pubchemid = 962)
+    const global TestSingleDissolution = add_reagent!("TestSingleDissolution"; phase = :liquid, display_name = "single dissolution", species = (1*TestPcSpecies), density = 1.0u"g/mL")
     @test pubchemid(TestSingleDissolution) == 962
 
     # the legacy forms: a stored molecular weight, and missing
-    @reagent TestLegacyReagent "legacy reagent" Solid 100.0u"g/mol" 1.0u"g/mL" 4242
+    const global TestLegacyReagent = add_reagent!("TestLegacyReagent"; phase = :solid, display_name = "legacy reagent", molar_mass = 100.0u"g/mol", density = 1.0u"g/mL", pubchemid = 4242)
     @test pubchemid(TestLegacyReagent) == 4242
     @test molecular_weight(TestLegacyReagent) == 100.0u"g/mol"
     @test ismissing(CHESSCore.formula(only(keys(CHESSCore.dissolution(TestLegacyReagent).products))))
-    @reagent TestUnknownReagent "unknown reagent" Solid missing missing missing
+    const global TestUnknownReagent = add_reagent!("TestUnknownReagent"; phase = :solid, display_name = "unknown reagent")
     @test ismissing(molecular_weight(TestUnknownReagent))
     @test ismissing(CHESSCore.formula(only(keys(CHESSCore.dissolution(TestUnknownReagent).products))))
 
     # opaque: no molecular weight, a species flagged as intentionally undescribed
-    @reagent TestYeastExtract "yeast extract" Solid opaque 1.0u"g/mL" missing
-    @reagent TestOpaqueId "opaque with an ID" Solid opaque(100.0u"g/mol") missing 777
+    const global TestYeastExtract = add_reagent!("TestYeastExtract"; phase = :solid, display_name = "yeast extract", opaque = true, density = 1.0u"g/mL")
+    const global TestOpaqueId = add_reagent!("TestOpaqueId"; phase = :solid, display_name = "opaque with an ID", opaque = true, molar_mass = 100.0u"g/mol", pubchemid = 777)
     @test pubchemid(TestOpaqueId) == 777
     @test ismissing(pubchemid(TestYeastExtract))
     @test ismissing(molecular_weight(TestYeastExtract))
@@ -184,7 +184,8 @@ end
     @test isempty(composition(5u"g"*TestYeastExtract).amounts)
 
     # an invalid formula string is rejected when the reagent is defined
-    @test_throws ArgumentError @eval @reagent TestBadFormula "bad" Solid "Xx2" missing missing
+    @test_throws ArgumentError add_reagent!("TestBadFormula"; phase = :solid, display_name = "bad", formula = "Xx2")
+    @test !CHESSCore.has_entry(CHESSCore.ReagentEntry,"TestBadFormula") # a reagent that does not build is not registered
 end
 
 @testset "opaque species" begin
@@ -196,7 +197,7 @@ end
     @test o != Species("undefined mixture",0,missing)
     @test hash(o) == hash(Species("undefined mixture",0,CHESSCore.opaque))
     @test_throws ArgumentError Species("x",0,CHESSCore.opaque,1.0u"g/mol")
-    @species TestOpaqueSpecies "opaque species" 0 opaque
+    const global TestOpaqueSpecies = add_species!("TestOpaqueSpecies"; display_name = "opaque species", opaque = true)
     @test CHESSCore.is_opaque(TestOpaqueSpecies)
 end
 
@@ -214,16 +215,19 @@ end
 end
 
 @testset "atoms" begin
-    @reagent AtomWater "atom water" Liquid "H2O" 1.0u"g/mL" missing
-    @reagent AtomGlucose "atom glucose" Solid "C6H12O6" 1.2u"g/mL" missing
-    @species AtomFe³⁺ "Fe3+" 3 "Fe"
-    @species AtomCl⁻ "Cl-" -1 "Cl"
-    @reagent AtomIronChloride "atom iron chloride" Solid (AtomFe³⁺ + 3*AtomCl⁻) 2.8u"g/mL" missing
-    @reagent AtomHydrate "atom hydrate" Solid (Species("Fe2+",2,"Fe") + Species("SO4 2-",-2,"SO4") + 7*Species("H2O",0,"H2O")) 1.9u"g/mL" missing
-    @reagent AtomLegacy "atom legacy" Solid 100.0u"g/mol" 1.0u"g/mL" missing
-    @reagent AtomUnknown "atom unknown" Solid missing missing missing
-    @reagent AtomOpaque "atom opaque" Solid opaque 1.0u"g/mL" missing
-    @reagent AtomNoDensity "atom no density" Liquid "C2H6O" missing missing
+    const global AtomWater = add_reagent!("AtomWater"; phase = :liquid, display_name = "atom water", formula = "H2O", density = 1.0u"g/mL")
+    const global AtomGlucose = add_reagent!("AtomGlucose"; phase = :solid, display_name = "atom glucose", formula = "C6H12O6", density = 1.2u"g/mL")
+    const global AtomFe³⁺ = add_species!("AtomFe³⁺"; display_name = "Fe3+", charge = 3, formula = "Fe")
+    const global AtomCl⁻ = add_species!("AtomCl⁻"; display_name = "Cl-", charge = -1, formula = "Cl")
+    const global AtomIronChloride = add_reagent!("AtomIronChloride"; phase = :solid, display_name = "atom iron chloride", species = (AtomFe³⁺ + 3*AtomCl⁻), density = 2.8u"g/mL")
+    const global AtomFe²⁺ = add_species!("AtomFe²⁺"; display_name = "Fe2+", charge = 2, formula = "Fe")
+    const global AtomSO4²⁻ = add_species!("AtomSO4²⁻"; display_name = "SO4 2-", charge = -2, formula = "SO4")
+    const global AtomH2O = add_species!("AtomH2O"; display_name = "H2O", formula = "H2O")
+    const global AtomHydrate = add_reagent!("AtomHydrate"; phase = :solid, display_name = "atom hydrate", species = (AtomFe²⁺ + AtomSO4²⁻ + 7*AtomH2O), density = 1.9u"g/mL")
+    const global AtomLegacy = add_reagent!("AtomLegacy"; phase = :solid, display_name = "atom legacy", molar_mass = 100.0u"g/mol", density = 1.0u"g/mL")
+    const global AtomUnknown = add_reagent!("AtomUnknown"; phase = :solid, display_name = "atom unknown")
+    const global AtomOpaque = add_reagent!("AtomOpaque"; phase = :solid, display_name = "atom opaque", opaque = true, density = 1.0u"g/mL")
+    const global AtomNoDensity = add_reagent!("AtomNoDensity"; phase = :liquid, display_name = "atom no density", formula = "C2H6O")
 
     # water: 1 mol of H2O is 2 mol H and 1 mol O
     water_stock = (molecular_weight(AtomWater)/1.0u"g/mL")*1u"mol" * AtomWater
@@ -288,10 +292,10 @@ end
     @test s != Species("mixture",0,CHESSCore.opaque)
     @test_throws ArgumentError Species("x",0,o,1.0u"g/mol") # still one description only
 
-    @reagent TestOpaqueWithMass "opaque with mass" Solid opaque(1415.6u"g/mol") missing missing
+    const global TestOpaqueWithMass = add_reagent!("TestOpaqueWithMass"; phase = :solid, display_name = "opaque with mass", opaque = true, molar_mass = 1415.6u"g/mol")
     @test molecular_weight(TestOpaqueWithMass) == 1415.6u"g/mol"
     @test CHESSCore.is_opaque(only(keys(CHESSCore.dissolution(TestOpaqueWithMass).products)))
-    @species TestOpaqueSpeciesWithMass "opaque species with mass" 0 opaque(200.0u"g/mol")
+    const global TestOpaqueSpeciesWithMass = add_species!("TestOpaqueSpeciesWithMass"; display_name = "opaque species with mass", opaque = true, molar_mass = 200.0u"g/mol")
     @test molecular_weight(TestOpaqueSpeciesWithMass) == 200.0u"g/mol"
 
     # moles are tracked, so concentrations work, but the atoms are not counted and nothing warns

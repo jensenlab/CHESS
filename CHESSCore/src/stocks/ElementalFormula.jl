@@ -32,8 +32,8 @@ end
     opaque
 
 Marker for intentionally undeterminable atomic content: pass it where a formula string is expected,
-as in `Species("yeast extract",0,CHESSCore.opaque)`, or write `opaque` in the formula position of
-`@species` and `@reagent`. Call it with a molar mass, `opaque(1415.6u"g/mol")`, for content that has
+as in `Species("yeast extract",0,CHESSCore.opaque)`, or pass `opaque = true` to
+`add_species!` and `add_reagent!`. Call it with a molar mass, `opaque(1415.6u"g/mol")`, for content that has
 no formula but a known average molecular weight (a mixture sold as a salt, or a solution whose
 stated purity makes its effective molecular weight differ from the compound's). Without a molar mass
 the species has no molecular weight and no moles are tracked for it.

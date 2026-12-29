@@ -1,0 +1,12 @@
+display_name = "melibiose"
+phase = "solid"
+
+[composition]
+formula = "C12H22O11"
+pubchemid = 11458
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "63630"
+product_name = "D-(+)-MELIBIOSE"
+notes = "Manufacturer: Millipore"

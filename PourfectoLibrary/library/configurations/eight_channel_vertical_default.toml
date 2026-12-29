@@ -1,0 +1,6 @@
+description = "Benchtop with the eight_channel 8-channel head held vertically (8 x 1)."
+instrument = "BenchDeck"
+
+[[installed]]
+slot = "pipette"
+head = "eight_channel"

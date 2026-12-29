@@ -1,0 +1,6 @@
+# PubChem has only the stereo-specific record: L-tyrosinate(1-)
+
+display_name = "Tyrosine(anion)"
+charge = -1
+formula = "C9H10NO3"
+pubchemid = 5460822

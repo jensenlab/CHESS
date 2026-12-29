@@ -1,4 +1,6 @@
-using Documenter, Literate, Pourfecto
+include(joinpath(@__DIR__, "..", "..", "docs", "shared.jl"))
+
+using Literate, CHESSCore, CHESSLibrary, PourfectoLibrary, PourfectoCore, Pourfecto
 
 const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
 const GENERATED_DIR = joinpath(@__DIR__, "src", "examples")
@@ -15,11 +17,30 @@ for name in ("checkerboard", "combinatorial_media", "priority", "in_place", "tem
     )
 end
 
-makedocs(sitename="Pourfecto.jl",
-repo=Documenter.Remotes.GitHub("jensenlab", "CHESS"),
+# A name listed in a `@docs` block of a manual page is left out of the `@autodocs` of the API page. Documenter
+# expands the pages in an order that depends on the file paths, and an object that the API page documented first
+# makes the `@docs` block that lists it fail with "duplicate docs".
+const MANUAL_DOCS = Set{String}()
+for file in readdir(joinpath(@__DIR__, "src", "manual"); join=true)
+    endswith(file, ".md") || continue
+    for block in eachmatch(r"^```@docs\n(.*?)^```"ms, read(file, String))
+        for line in split(block.captures[1], '\n')
+            name = strip(line)
+            isempty(name) || push!(MANUAL_DOCS, String(last(split(first(split(name, '(')), '.'))))
+        end
+    end
+end
+
+# The jldoctest blocks of the PourfectoCore docstrings use the names and units unqualified, as in a user session.
+DocMeta.setdocmeta!(PourfectoCore, :DocTestSetup, :(using PourfectoCore, Unitful; import PourfectoCore: InstrumentModel, SingleChannel, Configuration, Head, Piston, PipetteChannel, ContinuousActuator, SingleRepeater, UnconstrainedPosition, piston_dimension, pistons); recursive=true)
+
+build_site("Pourfecto";
+modules=[PourfectoCore, PourfectoLibrary, CHESSCore],
+# CHESSCore is listed so that the manual can show the stock and labware table conversions that Pourfecto re-exports;
+# the rest of CHESSCore is documented on the CHESSCore site.
+checkdocs_ignored_modules=[CHESSCore],
 # The single API page lists every documented name, with a source link on each.
-format=Documenter.HTML(size_threshold=300_000, size_threshold_warn=250_000),
-warnonly=[:cross_references],
+html=(; size_threshold=300_000, size_threshold_warn=250_000),
 pages = [
     "Home" => "index.md",
     "Quick Start" => "quickstart.md",
@@ -48,23 +69,3 @@ pages = [
 ]
 
 )
-
-# The CHESS, Pourfecto, PlateMaps, and LabwarePlotting workflows all push to the same gh-pages
-# branch, so a push can lose a race with another workflow. deploydocs fetches the current gh-pages
-# on every call, so calling it again picks up the other push.
-for attempt in 1:5
-    try
-        deploydocs(
-            repo="github.com/jensenlab/CHESS.git",
-            dirname="pourfecto",
-            devbranch="main",
-            push_preview=true,
-        )
-        break
-    catch err
-        attempt == 5 && rethrow()
-        @warn "deploydocs failed; retrying" attempt exception=err
-        sleep(5 * attempt + 10 * rand())
-    end
-end
-

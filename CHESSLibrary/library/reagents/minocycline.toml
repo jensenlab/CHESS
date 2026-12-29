@@ -1,0 +1,13 @@
+display_name = "minocycline hydrochloride"
+phase = "solid"
+
+[composition]
+molar_mass = "493.9 g/mol"
+species = [
+  { name = "MinocyclineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[acid_base]
+species = ["MinocyclineCation", "MinocyclineZwitterion", "MinocyclineAnion", "MinocyclineDianion"]
+pka = [3.3, 7.7, 9.7]

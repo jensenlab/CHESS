@@ -63,7 +63,7 @@ end
 
 @testset "ledger helpers use Ledger(SequenceID, ID)" begin
     with_scratch_db() do _
-        room = generate_location(Room,"idx room")
+        room = generate_location("idx room")
         for t in 1:5
             upload(set_attribute!,room,Temperature((20+t)*u"°C"))
         end
@@ -86,7 +86,7 @@ end
 
 @testset "visibility: visible_ledger_id, is_visible and visible_join agree with ledger_subset" begin
     with_scratch_db() do _
-        room = generate_location(Room,"vis room")
+        room = generate_location("vis room")
         for t in 1:6
             upload(set_attribute!,room,Temperature((20+t)*u"°C"))
             sleep(0.003)
@@ -134,7 +134,7 @@ end
         a = append_ledger(); b = append_ledger()
         @test get_sequence_id(b) == get_sequence_id(a) + 1
         # a failed operation leaves no ledger row behind (upload allocates inside its transaction)
-        room = generate_location(Room,"clock room")
+        room = generate_location("clock room")
         plate = generate_location(WP96,"clock plate")
         n = query_db("SELECT COUNT(*) FROM Ledger")[1,1]
         @test_throws Exception upload(transfer!,plate[1,1],plate[1,2],1u"µL") # the well is empty: fails after the slot was allocated
@@ -167,15 +167,14 @@ end
     mktempdir() do dir
         path = joinpath(dir,"two_writers.db")
         room_id = with_scratch_db(path=path,keep=true) do _
-            room = generate_location(Room,"two writer room")
+            room = generate_location("two writer room")
             location_id(room)
         end
         script = joinpath(dir,"writer.jl")
         write(script,"""
             using CHESSCore, CHESSDatabase, Unitful
             path, room_id, n, tag = ARGS[1], parse(Int,ARGS[2]), parse(Int,ARGS[3]), ARGS[4]
-            @attribute Temperature u"°C"
-            @location_kind Room Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
+            const global Temperature = add_attribute_kind!(:Temperature, u"°C")
             connect_SQLite(path)
             room = reconstruct_location(room_id)
             for i in 1:n

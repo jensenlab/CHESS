@@ -1,0 +1,6 @@
+display_name = "fusidic_acid"
+phase = "solid"
+
+[composition]
+formula = "C31H48O6"
+pubchemid = 3000226

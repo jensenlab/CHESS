@@ -50,6 +50,15 @@ function _enforcement_rows(protocols::Vector{Int})
         WHERE p.ProtocolID IN $(_marks(length(protocols))) ORDER BY l.SequenceID, p.ID""",Tuple(protocols))
 end
 
+# the slots of the operations that completed an encumbrance of `protocols`: the planned value stops applying there
+function _completion_slots(protocols::Vector{Int})
+    isempty(protocols) && return Int[]
+    return Int.(query_db("""
+        SELECT DISTINCT cl.SequenceID FROM EncumbranceCompletion c
+        INNER JOIN Encumbrances e ON e.ID = c.EncumbranceID INNER JOIN Ledger cl ON cl.ID = c.LedgerID
+        WHERE e.ProtocolID IN $(_marks(length(protocols)))""",Tuple(protocols)).SequenceID)
+end
+
 # the value of `facet` of `loc` at the sequence point `at`, as the reconstruction with planned operations gives it
 function _probe(facet::Symbol,name::String,loc::Integer,at::Integer,time::DateTime)
     if facet === :parent
@@ -132,12 +141,12 @@ function _planned_timeline(facet::Symbol,name::String,loc::Integer,lo::Integer,h
     realpos = [max(r.slot,lo) for r in real]
     enf = _enforcement_rows(protocols)
     points = Set{Int}([lo])
-    for src in _history_sources(facet,name,loc)
+    for src in _history_sources(facet,name,loc,time)
         for r in _window_rows(src,lo + 1,hi,time,loc)
             push!(points,r.slot)
         end
     end
-    for s in enf.slot
+    for s in vcat(enf.slot,_completion_slots(protocols))
         lo < s <= hi && push!(points,s)
     end
     out = _HRow[]
@@ -166,10 +175,10 @@ end
 
 # ------------------------------------------------------------------------------------------ contents
 
-# A well is touched by planned operations when a planned transfer ends in it or in a well that feeds it, or when a planned
-# cache of contents is held for one of them.
+# A well is touched by planned operations when a planned transfer ends in it or in a well that feeds it, a planned discard
+# draws from one of them, or a planned cache of contents is held for one of them.
 function _planned_contents_touch(loc::Integer,hi::Integer,time::DateTime)
-    nrow(query_db("SELECT 1 FROM EncumberedTransfers LIMIT 1")) + nrow(query_db("SELECT 1 FROM EncumberedCachedContents LIMIT 1")) +
+    nrow(query_db("SELECT 1 FROM EncumberedTransfers LIMIT 1")) + nrow(query_db("SELECT 1 FROM EncumberedDiscards LIMIT 1")) + nrow(query_db("SELECT 1 FROM EncumberedCachedContents LIMIT 1")) +
         nrow(query_db("SELECT 1 FROM EncumberedObservations LIMIT 1")) == 0 && return false
     wells = Set{Int}([Int(loc)])
     for r in eachrow(get_transfer_ancestors([Int(loc)],0,hi,time))
@@ -180,6 +189,7 @@ function _planned_contents_touch(loc::Integer,hi::Integer,time::DateTime)
     for chunk in Iterators.partition(ids,_id_chunk)
         marks = _marks(length(chunk))
         nrow(query_db("SELECT 1 FROM EncumberedTransfers WHERE Destination IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
+        nrow(query_db("SELECT 1 FROM EncumberedDiscards WHERE Source IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
         nrow(query_db("SELECT 1 FROM EncumberedCachedContents WHERE LocationID IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
         nrow(query_db("SELECT 1 FROM EncumberedObservations WHERE LocationID IN $marks LIMIT 1",Tuple(chunk))) > 0 && return true
     end
@@ -192,6 +202,7 @@ function _planned_contents_timeline(loc::Integer,lo::Integer,hi::Integer,time::D
     real = _contents_timeline(loc,lo,hi,time;collapse=false)
     realpos = [max(r.slot,lo) for r in real]
     protocols = _protocols_of(vcat(query_db("SELECT EncumbranceID FROM EncumberedTransfers").EncumbranceID,
+                                   query_db("SELECT EncumbranceID FROM EncumberedDiscards").EncumbranceID,
                                    query_db("SELECT EncumbranceID FROM EncumberedCachedContents").EncumbranceID,
                                    query_db("SELECT EncumbranceID FROM EncumberedObservations").EncumbranceID))
     enf = _enforcement_rows(protocols)
@@ -202,16 +213,36 @@ function _planned_contents_timeline(loc::Integer,lo::Integer,hi::Integer,time::D
         1 <= r.SequenceID && lo < r.SequenceID <= hi && push!(points,r.SequenceID)
         r.Core == 1 && union!(core,ismissing(r.Destination) ? (r.Source,) : (r.Source,r.Destination))
     end
-    for r in eachrow(get_content_observations(collect(core),lo,hi,time;encumbrances=true))
-        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
-    end
     for s in get_content_caches(loc,lo,hi,time).SequenceID
         lo < s <= hi && push!(points,s)
     end
     for r in real
         lo < r.slot <= hi && push!(points,r.slot)
     end
-    for s in enf.slot
+    # a completed planned transfer is not in `anc` as of `hi`, but it applied before its completion, so the rows
+    # of the wells that fed it then are points too
+    feeders = copy(core)
+    planned = query_db("SELECT Source, Destination FROM EncumberedTransfers")
+    grown = true
+    while grown
+        grown = false
+        for r in eachrow(planned)
+            if r.Destination in feeders && !(r.Source in feeders)
+                push!(feeders,r.Source)
+                grown = true
+            end
+        end
+    end
+    for r in eachrow(get_transfer_ancestors(collect(feeders),0,hi,time))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
+    for r in eachrow(get_content_observations(collect(union(core,feeders)),lo,hi,time;encumbrances=true))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
+    for r in eachrow(get_sterility_observations(collect(union(core,feeders)),lo,hi,time;encumbrances=true))
+        lo < r.SequenceID <= hi && push!(points,r.SequenceID)
+    end
+    for s in vcat(enf.slot,_completion_slots(protocols))
         lo < s <= hi && push!(points,s)
     end
     out = _HRow[]
@@ -277,11 +308,11 @@ function _effective_planned(name::String,loc::Integer,lo::Integer,hi::Integer,ti
     for r in composed
         lo < r.slot <= hi && push!(points,r.slot)
     end
-    for s in enf.slot
+    for s in vcat(enf.slot,_completion_slots(protocols))
         lo < s <= hi && push!(points,s)
     end
     for m in members, (facet,nm) in ((:attribute,name),(:parent,""))
-        for src in _history_sources(facet,nm,m)
+        for src in _history_sources(facet,nm,m,time)
             for r in _window_rows(src,lo + 1,hi,time,m)
                 push!(points,r.slot)
             end

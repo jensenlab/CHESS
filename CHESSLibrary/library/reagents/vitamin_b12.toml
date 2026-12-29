@@ -1,0 +1,12 @@
+display_name = "vitamin B12"
+phase = "solid"
+
+[composition]
+formula = "C63H88CoN14O14P"
+pubchemid = 165339223
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "V6629"
+product_name = "VITAMIN B12, BIOREAGENT, SUITABLE FOR"
+notes = "Product name is cut off in the stocklist"

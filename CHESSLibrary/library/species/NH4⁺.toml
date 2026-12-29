@@ -1,0 +1,13 @@
+display_name = "NH4+"
+charge = 1
+formula = "NH4"
+pubchemid = 223
+
+# wateq4f.dat has no -gamma line for NH4+; minteq.v4.dat gives the same values
+[ion_parameters]
+a = 2.5
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database phreeqc.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

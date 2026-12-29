@@ -1,0 +1,6 @@
+display_name = "triclosan"
+phase = "solid"
+
+[composition]
+formula = "C12H7Cl3O2"
+pubchemid = 5564

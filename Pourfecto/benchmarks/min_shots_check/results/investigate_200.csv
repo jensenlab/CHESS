@@ -1,0 +1,4 @@
+instance,variant,status,sched_s,shots,routes
+lv200,base_margin,OPTIMAL,39.03,1100,617
+lv200,cut_margin,OPTIMAL,16.9,1100,1100
+lv200,cut,OPTIMAL,7.28,1100,1100

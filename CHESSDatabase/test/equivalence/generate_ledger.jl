@@ -62,10 +62,10 @@ end
 function eqv_setup(rng_seed::Integer)
     w = EqvWorld(Location[],Location[],Location[],Location[],Location[],generate_location(PlateReaderModelX,"eqv reader"),
         Well[],Well[],Dict{Int,Float64}(),Dict{Int,Int}(),0,Any[],Dict{Int,Int}(),Any[],Int[],Dict{Int,Any}())
-    lab = generate_location(Lab,"eqv lab")
-    w.rooms = Location[generate_location(Room,"eqv room $i") for i in 1:3]
-    w.incubators = Location[generate_location(Incubator,"eqv incubator $i") for i in 1:2]
-    w.shelves = Location[generate_location(IncubatorShelf,"eqv shelf $i") for i in 1:4]
+    lab = generate_location("eqv lab")
+    w.rooms = Location[generate_location("eqv room $i") for i in 1:3]
+    w.incubators = Location[generate_location("eqv incubator $i") for i in 1:2]
+    w.shelves = Location[generate_location("eqv shelf $i") for i in 1:4]
     w.plates = Location[generate_location(WP96,"eqv plate $i") for i in 1:2]
     w.bottles = Location[generate_location(Bottle1L,"eqv bottle $i") for i in 1:2]
     push!(w.bottles,generate_location(PabaBottle,"eqv paba"))
@@ -332,16 +332,25 @@ end
     eqv_synthetic_clock!(; back_after=nothing, back_by=0)
 
 Rewrite `Ledger.Time` to `EQV_CLOCK_ORIGIN + ID` seconds (so time order equals write order), and give every
-cache row the time of its ledger row. With `back_after=k` and `back_by=d`, every row after ID `k` is
-written `d` seconds earlier than that, a clock that stepped backward.
+cache row the time of the last ledger row written before it (a repaired cache is written after the amendment that
+caused the repair, not with the ledger row it caches). With `back_after=k` and `back_by=d`, every row after ID `k`
+is written `d` seconds earlier than that, a clock that stepped backward.
 """
 function eqv_synthetic_clock!(;back_after::Union{Nothing,Integer}=nothing,back_by::Real=0)
+    tables = ("CachedContents","CachedAncestors","CachedDescendants","CachedEnvironments","CachedLockActivity")
+    # the cache rows still have the wall-clock time they were written at, as the ledger rows do: place each between them
+    for tbl in tables
+        execute_db("UPDATE $tbl SET Time = COALESCE((SELECT Max(ID) FROM Ledger WHERE Ledger.Time <= $tbl.Time),$tbl.LedgerID)")
+    end
     execute_db("UPDATE Ledger SET Time = ? + ID",(EQV_CLOCK_ORIGIN,))
+    for tbl in tables
+        execute_db("UPDATE $tbl SET Time = Max(Time,LedgerID) + ?",(EQV_CLOCK_ORIGIN,))
+    end
     if !isnothing(back_after)
         execute_db("UPDATE Ledger SET Time = Time - ? WHERE ID > ?",(Float64(back_by),back_after))
-    end
-    for tbl in ("CachedContents","CachedAncestors","CachedDescendants","CachedEnvironments","CachedLockActivity")
-        execute_db("UPDATE $tbl SET Time = (SELECT Time FROM Ledger WHERE Ledger.ID = $tbl.LedgerID)")
+        for tbl in tables
+            execute_db("UPDATE $tbl SET Time = Time - ? WHERE Time > ?",(Float64(back_by),EQV_CLOCK_ORIGIN + back_after))
+        end
     end
     return nothing
 end

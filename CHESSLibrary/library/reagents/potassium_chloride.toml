@@ -1,0 +1,9 @@
+display_name = "Potassium Chloride"
+phase = "solid"
+density = "1.984 g/mL"
+
+[composition]
+species = [
+  { name = "K⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]

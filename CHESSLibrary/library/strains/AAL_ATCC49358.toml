@@ -1,0 +1,7 @@
+display_name = "Acetivibrio aldrichii ATCC49358"
+taxon = "Acetivibrio_aldrichii"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "49358"

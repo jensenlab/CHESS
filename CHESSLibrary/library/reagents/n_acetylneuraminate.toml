@@ -1,0 +1,11 @@
+display_name = "N-Acetylneuraminic Acid"
+phase = "solid"
+
+[composition]
+formula = "C11H19NO9"
+pubchemid = 439197
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "1101381GM"
+notes = "Manufacturer: MilliporeSigma"

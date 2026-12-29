@@ -1,0 +1,12 @@
+display_name = "SO4 2-"
+charge = -2
+formula = "SO4"
+pubchemid = 1117
+
+[ion_parameters]
+a = 5.0
+b = -0.04
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

@@ -1,0 +1,7 @@
+display_name = "Rhodococcus opacus ATCC51881"
+taxon = "Rhodococcus_opacus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "51881"

@@ -35,12 +35,17 @@ include("test_encumbered_observation.jl")
 
 include("test_migrate_chemistry.jl")
 
+include("test_definitions.jl")
+include("test_dna.jl")
+
 include("test_reconstruct_contents_ancestor_closure.jl")
 
 include("test_phase0_fixes.jl")
 
 include("test_ledger_indexes.jl")
 include("test_reagent_type_string.jl")
+include("test_lot_expiry_untraced.jl")
+include("test_placements.jl")
 
 # Fixtures used by testsets below that originally relied on core_runtests.jl's script-level bindings
 # (b = a Mixture stock; Cl⁻ = a test-local dissociation Species) -- now that CHESSCore and
@@ -53,7 +58,7 @@ const Cl⁻=CHESSCore.Species("Cl-",-1,"Cl")
     # so append_ledger()'s ledger write already happened by the time UncommittedLocationError fired --
     # confirm no ledger row is left behind now that the check runs first.
     before = get_last_sequence_id()
-    @test_throws UncommittedLocationError upload(set_attribute!,build_location(Room,"eph upload test"),Temperature(1u"°C"))
+    @test_throws UncommittedLocationError upload(set_attribute!,build_location("eph upload test"),Temperature(1u"°C"))
     @test get_last_sequence_id() == before
     # cache()'s commit check runs before its DB-touching default argument is resolved, so this
     # throws UncommittedLocationError -- not a raw "use connect_SQLite" error.
@@ -61,7 +66,7 @@ const Cl⁻=CHESSCore.Species("Cl-",-1,"Cl")
 end
 
 @testset "commit_location! / release_location" begin
-    eph_root = build_location(Room,"merge test room")
+    eph_root = build_location("merge test room")
     eph_plate = build_location(WP96,"merge test plate")
     move_into!(eph_root,eph_plate)
     set_attribute!(eph_root,Temperature(19u"°C"))
@@ -82,7 +87,7 @@ end
     # committed tree's deeply-populated children
     preview = reconstruct_location(location_id(committed))
     @test location_id(preview) == location_id(committed)
-    @test CHESSCore.kind(preview) === CHESSCore.kind(committed)
+    @test preview isa CHESSCore.GenericLocation && committed isa CHESSCore.GenericLocation
     @test environment(preview)[:Temperature] == environment(committed)[:Temperature]
     @test location_id(children(preview)[1]) == location_id(committed_plate)
 
@@ -95,7 +100,7 @@ end
     # committed together into the (same, for this test) database with fresh non-colliding IDs
     piece1 = release_location(commit_location!(build_location(WP96,"merge piece 1")))
     piece2 = release_location(commit_location!(build_location(WP96,"merge piece 2")))
-    merged_root = build_location(Room,"merged room")
+    merged_root = build_location("merged room")
     move_into!(merged_root,piece1)
     move_into!(merged_root,piece2)
     committed_merge = commit_location!(merged_root)
@@ -141,28 +146,28 @@ end
 
     # labware_to_df / df_to_labware round-trip, "q" format
     bottle = generate_location(Bottle1L,"df interop test bottle")
-    deposit!(bottle.children[1,1],10u"g"*rgt"paba")
+    deposit!(bottle.children[1],10u"g"*rgt"paba")
     df_q,units_q = labware_to_df(bottle,"q";reagent_context=[CHESSCore,TestChemOrg])
-    @test df_q.labware[1] == string(kind(bottle).name) # kind-based, not typeof(lw)
+    @test df_q.labware[1] == string(product(bottle).name) # product-based, not typeof(lw)
     lws_q = df_to_labware(df_q,units_q;reagent_context=[CHESSCore,TestChemOrg])
-    @test kind(lws_q[1]) == kind(bottle)
-    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1,1])
+    @test product(lws_q[1]) == product(bottle)
+    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1])
 
     # "vc" format round-trip on a Solution-derived stock (fits vc's volume/concentration model)
     bottle2 = generate_location(Bottle1L,"df interop test bottle vc")
-    deposit!(bottle2.children[1,1],100u"mL"*rgt"water")
+    deposit!(bottle2.children[1],100u"mL"*rgt"water")
     df_vc,units_vc = labware_to_df(bottle2,"vc";reagent_context=[CHESSCore,TestChemOrg])
     lws_vc = df_to_labware(df_vc,units_vc;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1,1])
+    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1])
 
     # "vc" format now also works on a Mixture-derived stock -- previously crashed (MethodError) since
     # the exported concentration unit was always g/µL regardless of the total's dimension
     bottle3 = generate_location(Bottle1L,"df interop test bottle vc mixture")
-    deposit!(bottle3.children[1,1],10u"g"*rgt"paba")
+    deposit!(bottle3.children[1],10u"g"*rgt"paba")
     df_vc3,units_vc3 = labware_to_df(bottle3,"vc";reagent_context=[CHESSCore,TestChemOrg])
     @test units_vc3[1,"paba"] == "%"
     lws_vc3 = df_to_labware(df_vc3,units_vc3;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3.children[1,1])
+    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3.children[1])
 
     # volume_estimate(::Mixture): a solid with unknown density no longer poisons the whole estimate
     # to 0 -- it's excluded, and a warning is emitted, but known-density solids still contribute
@@ -228,13 +233,14 @@ end
     @test pubchemid(CHESSDatabase.get_species(id_cid)) == 813
     @test CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest ion",1,"K")) == id_cid # same row, with or without the ID
 
-    # a row without an ID takes the ID of a later upload; a different ID is not stored and is warned about
+    # a species is identified by name and charge: a later upload with another PubChem ID is a correction,
+    # which keeps the ID and takes the new definition
     id_fill = CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb"))
     @test ismissing(query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1])
     @test CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb";pubchemid=105153)) == id_fill
     @test query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1] == 105153
-    @test_logs (:warn,r"keeping the stored ID") CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb";pubchemid=1))
-    @test query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1] == 105153
+    @test CHESSDatabase.get_species_id(CHESSCore.Species("cid_dbtest fill",1,"Rb";pubchemid=1)) == id_fill
+    @test query_db("SELECT CID FROM Species WHERE ID = ?",(id_fill,))[1,1] == 1
 
     # a reagent made of one species keeps that species' ID through upload and reconstruction
     urea_db = Solid("urea_dbtest",60.056u"g/mol",1.34u"g/mL")
@@ -254,18 +260,20 @@ end
         @test r == r2
         @test hash(r) == hash(r2)
     end
-    org = Organism("Streptococcus","mutans","UA159_rt")
+    org = Strain("EAL_01_rt") # a strain with no registered entry is still a component
     id_org = CHESSDatabase.get_component_id(org)
     org2 = CHESSDatabase.get_component(id_org)
     @test org == org2
     @test hash(org) == hash(org2)
+    @test CHESSDatabase.get_component_id(Strain("EAL_01_rt")) == id_org # one Strains row per internal name
+    @test nrow(query_db("SELECT * FROM Strains WHERE Name='EAL_01_rt'")) == 1
 
     hplus_rt = CHESSCore.Species("H+_rt",1,"H")
     id_spc = CHESSDatabase.get_species_id(hplus_rt)
     spc2 = CHESSDatabase.get_species(id_spc)
     @test hplus_rt == spc2
     @test hash(hplus_rt) == hash(spc2)
-    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H")) == id_spc # natural-key dedup on the formula
+    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H")) == id_spc # natural-key dedup on name and charge
 
     # a species without a formula round-trips through its stored molecular weight
     legacy_rt = CHESSCore.Species("legacy_rt",1,123.45u"g/mol")
@@ -279,34 +287,33 @@ end
     opaque_rt = CHESSCore.Species("opaque_rt",0,CHESSCore.opaque)
     opaque2 = CHESSDatabase.get_species(CHESSDatabase.get_species_id(opaque_rt))
     @test opaque2 == opaque_rt && CHESSCore.is_opaque(opaque2)
-    @test CHESSDatabase.get_species_id(opaque_rt) != CHESSDatabase.get_species_id(CHESSCore.Species("opaque_rt",0,missing))
+    @test CHESSDatabase.get_species(CHESSDatabase.get_species_id(CHESSCore.Species("opaque_rt",0,missing))) == CHESSCore.Species("opaque_rt",0,missing) # a correction of the same species
 
     # an opaque species keeps its average molecular weight through the database
     opaque_mw_rt = CHESSCore.Species("opaque_mw_rt",0,CHESSCore.opaque(1415.6u"g/mol"))
     opaque_mw2 = CHESSDatabase.get_species(CHESSDatabase.get_species_id(opaque_mw_rt))
     @test opaque_mw2 == opaque_mw_rt && molecular_weight(opaque_mw2) == 1415.6u"g/mol"
-    @test CHESSDatabase.get_species_id(opaque_mw_rt) != CHESSDatabase.get_species_id(opaque_rt)
 
     # a reagent defined by a formula string, and an opaque reagent, round-trip with their dissolutions
-    @reagent DBFormulaReagent "db formula reagent" Solid "C6H12O6" 1.2u"g/mL" missing
+    const global DBFormulaReagent = add_reagent!("DBFormulaReagent"; phase = :solid, display_name = "db formula reagent", formula = "C6H12O6", density = 1.2u"g/mL")
     rid = CHESSDatabase.get_component_id(DBFormulaReagent)
     reagent2 = CHESSDatabase.get_component(rid)
     @test reagent2 == DBFormulaReagent
     @test CHESSCore.dissolution(reagent2) == CHESSCore.dissolution(DBFormulaReagent)
     @test CHESSCore.formula(only(keys(CHESSCore.dissolution(reagent2).products))) == Dict(:C=>6,:H=>12,:O=>6)
-    @reagent DBOpaqueReagent "db opaque reagent" Solid opaque 1.0u"g/mL" missing
+    const global DBOpaqueReagent = add_reagent!("DBOpaqueReagent"; phase = :solid, display_name = "db opaque reagent", opaque = true, density = 1.0u"g/mL")
     oid = CHESSDatabase.get_component_id(DBOpaqueReagent)
     @test CHESSCore.is_opaque(only(keys(CHESSCore.dissolution(CHESSDatabase.get_component(oid)).products)))
-    @reagent DBOpaqueMassReagent "db opaque mass reagent" Solid opaque(250.0u"g/mol") 1.0u"g/mL" missing
+    const global DBOpaqueMassReagent = add_reagent!("DBOpaqueMassReagent"; phase = :solid, display_name = "db opaque mass reagent", opaque = true, molar_mass = 250.0u"g/mol", density = 1.0u"g/mL")
     omid = CHESSDatabase.get_component_id(DBOpaqueMassReagent)
     omreagent = CHESSDatabase.get_component(omid)
     @test omreagent == DBOpaqueMassReagent
     @test CHESSCore.dissolution(omreagent) == CHESSCore.dissolution(DBOpaqueMassReagent)
 
-    # same name and charge but a different formula is a different species
-    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H2")) != id_spc
+    # same name and charge with a different formula is the same species, corrected
+    @test CHESSDatabase.get_species_id(Species("H+_rt",1,"H2")) == id_spc
 
-    # natural-key dedup: re-uploading the identical reagent/chemical/organism reuses the same row
+    # natural-key dedup: re-uploading the identical reagent/chemical/strain reuses the same row
     s_dedup = Solid("dedup_test",137.14u"g/mol",1.35u"g/mL")
     id1 = CHESSDatabase.get_component_id(s_dedup)
     id2 = CHESSDatabase.get_component_id(s_dedup)
@@ -323,7 +330,7 @@ end
     id_ap = CHESSDatabase.get_component_id(apostrophe_solid)
     @test CHESSDatabase.get_component(id_ap) == apostrophe_solid
 
-    apostrophe_org = Organism("Strep's","test'genus","str'ain")
+    apostrophe_org = Strain("Strep's test'genus str'ain")
     id_ap_org = CHESSDatabase.get_component_id(apostrophe_org)
     @test CHESSDatabase.get_component(id_ap_org) == apostrophe_org
 
@@ -351,10 +358,10 @@ end
     @test CHESSDatabase.get_component(id_inj) == injection_solid
     @test nrow(query_db("SELECT * FROM Reagents")) > 0 # table was not dropped
 
-    injection_org = Organism("Robert'); DROP TABLE Organisms; --","genus","species")
+    injection_org = Strain("Robert'); DROP TABLE Strains; --")
     id_inj_org = CHESSDatabase.get_component_id(injection_org)
     @test CHESSDatabase.get_component(id_inj_org) == injection_org
-    @test nrow(query_db("SELECT * FROM Organisms")) > 0 # table was not dropped
+    @test nrow(query_db("SELECT * FROM Strains")) > 0 # table was not dropped
 
     @test_nowarn upload(record_read!,main_room,Observation("obs'; DROP TABLE Reads; --"))
 
@@ -562,7 +569,7 @@ end
     @test status[status.EncumbranceID.==enc_move2,:IsComplete][1] == false
 end
 
-@location_kind IncapableReaderKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+IncapableReaderKind = test_instrument("IncapableReaderX") # no head, so it performs nothing
 
 @testset "Instrument: capability gate lives in CHESSCore, attribution in CHESSDatabase" begin
     @test location_id(reader1) isa Integer
@@ -615,15 +622,15 @@ end
 
 # Units from CHESSCore.JensenLabUnits (OD, RFU, xg) are stored as strings and must parse back on
 # reconstruction -- Unitful.uparse doesn't search them unless told to.
-@read JensenUnitsOD u"OD"
-@read JensenUnitsRFU u"RFU"
-@attribute JensenUnitsCentrifugation u"xg"
+const JensenUnitsOD = add_read_kind!(:JensenUnitsOD; unit=u"OD")
+const JensenUnitsRFU = add_read_kind!(:JensenUnitsRFU; unit=u"RFU")
+const JensenUnitsCentrifugation = add_attribute_kind!(:JensenUnitsCentrifugation, u"xg")
 
 @testset "julia_time accepts whole-second Unix times" begin
     @test julia_time(1700000000) == DateTime(2023,11,14,22,13,20)
     @test julia_time(1700000000) == julia_time(1700000000.0)
 
-    w = generate_location(Well200, "whole-second read well")
+    w = generate_location(WP96, "whole-second read well")[1,1]
     upload(record_read!, w, JensenUnitsOD(0.1u"OD", DateTime(2024,1,1,12,0,0)))
     CHESSDatabase.execute_db("UPDATE Reads SET InstrumentTime = CAST(InstrumentTime AS INTEGER) WHERE LocationID = ?", (location_id(w),))
     fresh = reconstruct_location(location_id(w))
@@ -631,7 +638,7 @@ end
 end
 
 @testset "Reads and attributes in JensenLabUnits reconstruct" begin
-    w = generate_location(Well200, "jensen units well")
+    w = generate_location(WP96, "jensen units well")[1,1]
     upload(record_read!, w, JensenUnitsOD(0.42u"OD"))
     upload(record_read!, w, JensenUnitsRFU(1500u"RFU"))
     upload(set_attribute!, w, JensenUnitsCentrifugation(3000u"xg"))
@@ -702,15 +709,15 @@ end
     @test nrow(old_settings[old_settings.Setting.=="Filter",:]) == 0 # Filter didn't exist yet at this point
 end
 
-@testset "Instrument capability persists through reconstruction, independent of concrete type" begin
-    # PlateReaderModelX has no shape/capacity, so reader1 concretizes as a plain GenericLocation --
-    # there is no separate "Instrument" type to reconstruct as. Capability is data on the resolved
-    # LocationKind, not a distinct Julia type, so it survives reconstruction regardless.
+@testset "Instrument capability persists through reconstruction" begin
+    # An instrument is a Labware of an instrument product; its capability is data on the product's heads, so it
+    # survives reconstruction.
     n,t = get_location_info(location_id(reader1))
-    @test t(location_id(reader1),n) isa CHESSCore.GenericLocation
+    @test t(location_id(reader1),n) isa CHESSCore.Labware
 
     reconstructed = reconstruct_location(location_id(reader1))
-    @test reconstructed isa CHESSCore.GenericLocation
+    @test reconstructed isa CHESSCore.Labware
+    @test product(reconstructed) === product(reader1)
     @test name(reconstructed) == "Plate Reader 1"
     @test is_capable(reconstructed)
     @test move_into! in performable_operations(reconstructed)
@@ -720,7 +727,9 @@ end
 include("test_observations.jl")
 include("test_forward_tracing.jl")
 include("test_discard.jl")
+include("test_upload_group.jl")
 include("test_location_queries.jl")
+include("test_rename.jl")
 
 # the reconstruction code against its frozen original on generated ledgers (uses its own databases)
 include("equivalence/test_equivalence.jl")
@@ -736,6 +745,20 @@ include("test_history_contents.jl")
 include("test_history_encumbrances.jl")
 include("test_ticks.jl")
 include("test_bulk.jl")
+include("test_sterility.jl")
+include("test_selection.jl")
+include("test_readonly.jl")
+include("test_barcode_events.jl")
+include("test_batched_content_cache.jl")
+include("test_void.jl")
+include("test_planned_reads.jl")
+include("test_viability_reads.jl")
+include("test_void_facets.jl")
+
+include("test_completed_encumbrances.jl")
+
+include("test_well_order.jl")
+
 # defines a recording query_db for the rest of the run, so it is the last file; it runs on the shared database, before it is removed
 include("test_deep_chain_routing.jl")
 

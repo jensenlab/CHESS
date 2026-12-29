@@ -1,0 +1,5 @@
+# the reagent itself is now the HCl monohydrate salt (see electrolytes.jl), not this state -- kept explicit for the chain
+
+display_name = "Cysteine(zwitterion)"
+charge = 0
+formula = "C3H7NO2S"

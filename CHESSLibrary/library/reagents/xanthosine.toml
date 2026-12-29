@@ -1,0 +1,6 @@
+display_name = "xanthosine"
+phase = "solid"
+
+[composition]
+formula = "C10H12N4O6"
+pubchemid = 64959

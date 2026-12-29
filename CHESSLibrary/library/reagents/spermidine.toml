@@ -1,0 +1,26 @@
+# a liquid as supplied: the lab's stocklist labels it "(liquid)", PubChem gives a melting point below 25 C,
+
+display_name = "Spermidine"
+phase = "liquid"
+density = "0.925 g/mL"
+
+[composition]
+formula = "C7H19N3"
+pubchemid = 1102
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S0266"
+product_name = "SPERMIDINE, BIOREAGENT, FOR MOLECULAR B"
+notes = "Product name is cut off in the stocklist"
+
+# spermidine, a triamine: macroscopic pKa 8.25 / 9.71 / 10.90, from Kimberly & Goldstein (1981) as tabulated in
+# Table 1 of Rieck, Derst & Veh, PLOS ONE 2024 (PMC11271873), which found them in good agreement with its own
+# titrations of spermidine trihydrochloride. That table does not state the temperature or ionic strength.
+# The IUPAC pKa dataset's entry for this structure was not used: it is filed under the name of an isomer
+# (N,N-bis(3-aminopropyl)methylamine), flagged uncertain, and has a pKa near 6.5 that fits that isomer's
+# measurements, not a polyamine this basic.
+
+[acid_base]
+species = ["SpermidineTrication", "SpermidineDication", "SpermidineCation", "@identity"]
+pka = [8.25, 9.71, 10.9]

@@ -2,37 +2,39 @@
 
 [![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/platemaps/dev/)
 
-`PlateMaps` places nodes on plates. Given a set of nodes and the edges that relate them, it decides
-which well on which plate each node occupies. A set of nodes connected by edges is never split
-across plates. The core type, `PlateMap`, records which node occupies which well. `PlateMaps` works
-alone, and package extensions add support for `RunMaps` and for `CHESSCore` plate kinds.
+`PlateMaps` plans plate layouts. It takes the runs of an experiment, the relationships they need
+(a `RunMaps.RunMap`) and a placement strategy, puts the runs on as few plates as possible, places
+each kind of run by a chosen method, and records how every layout was made.
 
 ## Installation
 
-PlateMaps is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the PlateMaps environment:
+PlateMaps is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=PlateMaps
+```julia
+using Pkg
+Pkg.add(["PlateMaps", "RunMaps"])
 ```
 
 ## Example
 
 ```julia
-using PlateMaps
+using PlateMaps, RunMaps
 
-wells = trues(4, 4)
-run_nodes = [Symbol("run$i") for i in 1:4]
-edges = [mkedge(Symbol("run$i"), :pos1, :positive) for i in 1:4]
-append!(edges, [mkedge(Symbol("run$i"), :neg1, :negative) for i in 1:4])
+needs = RunMap{Symbol}()
+for i in 1:72
+    link!(needs, Symbol("s", i), :pos, :positive)
+    link!(needs, Symbol("s", i), :neg, :negative)
+end
 
-pms = schedule_platemap(wells, edges, run_nodes)   # one PlateMap for each plate used
-pm = only(pms)
+strategy = controls_then_random([:positive, :negative])
+plan = plan_plates(needs, strategy; control_copies = 12)
 
-well_position(pm, :run1)   # the well of run1
-nodes(pm)                  # every placed node
+plan.plates     # one PlateMap for each plate
+plan.planned    # the RunMap with each link pointing at the copies on its own plate
+DataFrame(plan) # one row for each filled well
 ```
 
 ## Documentation
 
-The [documentation](https://jensenlab.github.io/CHESS/platemaps/dev/) includes a Quick Start with
-the `RunMaps` and `CHESSCore` extensions, multi-plate scheduling, and the table and JSON formats.
+The [documentation](https://jensenlab.github.io/CHESS/platemaps/dev/) includes a Quick Start on
+strategies, groups, replicates, surrounding wells and saving a plan.

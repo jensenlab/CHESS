@@ -1,0 +1,12 @@
+display_name = "adenine"
+phase = "solid"
+
+[composition]
+formula = "C5H5N5"
+pubchemid = 190
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "1152"
+product_name = "Adenine"
+notes = "Manufacturer: Millipore"

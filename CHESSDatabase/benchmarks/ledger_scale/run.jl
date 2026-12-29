@@ -38,14 +38,10 @@ const BENCH_ONLY = Regex(get(ENV,"BENCH_ONLY",".*"))                     # run o
 const BENCH_SKIP_QUERIES = get(ENV,"BENCH_SKIP_QUERIES","0") == "1"   # only the size and write costs
 const BENCH_MODE = Symbol(get(ENV,"BENCH_MODE","local"))                 # local, or legacy to time the original whole-ledger queries
 
-# location kinds the generated database uses
-@location_kind Room Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
-@location_kind Incubator Symbol[] nothing nothing nothing nothing nothing 0//1 0//1
-@location_kind Well200 Symbol[] nothing nothing 200u"µL" nothing nothing
-@location_kind Reservoir Symbol[] nothing nothing 1000000000u"µL" nothing nothing
-@location_kind WP96 [:Plate] (8,12) :Well200 nothing "Thermo" "123456"
-@attribute Temperature u"°C"
-@attribute Humidity u"percent"
+# The generated database records its locations as rows: rooms and incubators as "GenericLocation",
+# plates as the registered product "WP96", wells and reservoirs as "Well:<capacity in µL>".
+const Temperature = add_attribute_kind!(:Temperature, u"°C")
+const Humidity = add_attribute_kind!(:Humidity, u"percent")
 
 # record the SQL the package runs, to explain it afterwards
 const CAPTURE = Ref{Union{Nothing,Vector{Tuple{String,Any}}}}(nothing)

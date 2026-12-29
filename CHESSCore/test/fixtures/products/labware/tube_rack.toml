@@ -1,0 +1,18 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-RK-15"
+product_name = "4 x 6 rack for 15 mL tubes"
+family = "rack"
+
+[family_args]
+document = "Fixture specification sheet"
+revision = "1"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "30 mm"
+rows = 4
+cols = 6
+pitch = "20 mm"
+bore_diameter = "18 mm"
+bore_depth = "130 mm"
+accepts = ["P3Bore15"]
+interface = "SBSFootprint"

@@ -1,0 +1,29 @@
+display_name = "L-Cysteine hydrochloride monohydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "CysteineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Thermo Fisher Scientific"
+catalog_number = "BP376"
+product_name = "L-Cysteine hydrochloride monohydrate"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C121800"
+product_name = "L-CYSTEINE HYDROCHLORIDE HYDRATE, 99%"
+notes = "Manufacturer: Millipore"
+
+# extra acidic/neutral side-chain group -- chain [cation,identity,anion,dianion]:
+# cysteine's reagent identity is now the HCl monohydrate salt (see electrolytes.jl), not the
+# zwitterion, so the zwitterion state uses its own explicit Species rather than _identity
+
+[acid_base]
+species = ["CysteineCation", "CysteineZwitterion", "CysteineAnion", "CysteineDianion"]
+pka = [1.96, 8.3, 10.28]

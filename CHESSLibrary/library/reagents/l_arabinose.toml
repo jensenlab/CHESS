@@ -1,0 +1,6 @@
+display_name = "L-Arabinose"
+phase = "solid"
+
+[composition]
+formula = "C5H10O5"
+pubchemid = 439195

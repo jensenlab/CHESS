@@ -1,0 +1,11 @@
+display_name = "amitrole (3-amino-1,2,4-triazole)"
+phase = "solid"
+density = "1.138 g/mL"
+
+[composition]
+formula = "C2H4N4"
+pubchemid = 1639
+
+[acid_base]
+species = ["AmitroleCation", "@identity"]
+pka = [4.2]

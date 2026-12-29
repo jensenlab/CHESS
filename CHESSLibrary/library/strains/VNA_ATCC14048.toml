@@ -1,0 +1,7 @@
+display_name = "Vibrio natriegens ATCC14048"
+taxon = "Vibrio_natriegens"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "14048"

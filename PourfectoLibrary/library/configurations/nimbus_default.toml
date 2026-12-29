@@ -1,0 +1,38 @@
+description = "Jensen lab Hamilton Nimbus with the 1-channel head, a plate carrier, six 50 mL tube racks and the tip rack. Fixtures nested in a rack (the waste conical at rack 6, position A3) cannot be installed in a configuration and are not represented."
+instrument = "Nimbus"
+
+[[installed]]
+slot = "position_1"
+labware = "NimbusPlateRack"
+
+[[installed]]
+slot = "position_2"
+labware = "NimbusConical50Rack"
+
+[[installed]]
+slot = "position_3"
+labware = "NimbusConical50Rack"
+
+[[installed]]
+slot = "position_4"
+labware = "NimbusTipRack"
+
+[[installed]]
+slot = "position_5"
+labware = "NimbusConical50Rack"
+
+[[installed]]
+slot = "position_6"
+labware = "NimbusConical50Rack"
+
+[[installed]]
+slot = "position_7"
+labware = "NimbusConical50Rack"
+
+[[installed]]
+slot = "position_8"
+labware = "NimbusConical50Rack"
+
+[[installed]]
+slot = "head"
+head = "nimbus_single_channel"

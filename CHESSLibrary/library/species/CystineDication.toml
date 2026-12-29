@@ -1,0 +1,6 @@
+# cystine (cysteine's disulfide dimer, symmetric, no thiol) -- approximate macroscopic pKa's, see
+# comment at its registration below.
+
+display_name = "Cystine(dication)"
+charge = 2
+formula = "C6H14N2O4S2"

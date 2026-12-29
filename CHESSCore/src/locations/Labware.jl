@@ -1,34 +1,39 @@
-
-
-
 """
     mutable struct Labware <: Location
 
-The concrete [`Location`](@ref) subtype for a manufactured physical item with a fixed, homogeneous
-grid of slots (`kind.shape`), populated once at creation by
-[`build_location`](@ref) and never restructured afterward — `add_to!`/`remove!` on a `Labware`
-throw [`FixedMembershipError`](@ref). Every distinct model (`:WP96`, `:AltemisBox`, ...) is a
-[`LocationKind`](@ref) value carried in `kind`, not a distinct Julia type.
+The concrete [`Location`](@ref) subtype for an item built from a product: a plate, tube, rack, bottle, tip
+box or instrument. `product` is the [`LabwareProduct`](@ref) or [`InstrumentProduct`](@ref) it was built from,
+shared with every other item of that product. The product's fused slots hold [`Well`](@ref)s, built at
+creation and never changed; its open slots start empty and take movable occupants (other `Labware`), which
+[`move_into!`](@ref) places with [`fit`](@ref). An occupant records the `slot` it sits in and its
+[`Placement`](@ref).
+
+`configuration` is the [`InstrumentConfiguration`](@ref) an instrument runs, or `nothing`; it supplies the
+mounted heads that [`is_capable`](@ref) reads.
 """
 mutable struct Labware <: Location
     const location_id::Union{Integer,Nothing}
-    const name::String
-    const kind::LocationKind
+    name::String
+    const product::RegistryEntry
     parent::Union{Location,Nothing}
-    children::Matrix{Location}
+    children::Vector{Location}
     attributes::AttributeDict
     reads::Vector{Read}
     is_locked::Bool
     is_active::Bool
     lot::Union{Lot,Nothing}
+    const configuration::Union{RegistryEntry,Nothing}
+    slot::Union{String,Nothing}
+    placement::Union{Placement,Nothing}
 end
 
-function Labware(location_id::Union{Integer,Nothing},name::String,kind::LocationKind;
-        parent::Union{Location,Nothing}=nothing,
-        children::Matrix{<:Location}=Matrix{Location}(undef,something(kind.shape,(0,0))...),
+function Labware(location_id::Union{Integer,Nothing},name::String,product::RegistryEntry;
+        parent::Union{Location,Nothing}=nothing,children::Vector{<:Location}=Location[],
         attributes::AttributeDict=AttributeDict(),reads::Vector{Read}=Read[],is_locked::Bool=false,is_active::Bool=true,
-        lot::Union{Lot,Nothing}=nothing)
-    return Labware(location_id,name,kind,parent,Matrix{Location}(children),attributes,reads,is_locked,is_active,lot)
+        lot::Union{Lot,Nothing}=nothing,configuration::Union{RegistryEntry,Nothing}=nothing,
+        slot::Union{AbstractString,Nothing}=nothing,placement::Union{Placement,Nothing}=nothing)
+    return Labware(location_id,name,product,parent,Location[children...],attributes,reads,is_locked,is_active,lot,configuration,
+        isnothing(slot) ? nothing : String(slot),placement)
 end
 
 """
@@ -40,51 +45,74 @@ labware carries a lot; every other location returns `nothing`. Record one with [
 lot(x::Labware) = x.lot
 lot(::Location) = nothing
 
-# No parent_cost override here -- Labware uses the generic, kind-data-driven definition
-# (Occupancy.jl) like any other Location. "A Labware's slots are fixed at creation" is enforced
-# directly by add_to!(parent::Labware,...) (movement.jl), not by hijacking the occupancy-cost
-# fallback -- see the comment on Well's (now-removed) equivalent override for why that mattered:
-# occupancy(x) calls occupancy_cost(x,child) directly for reporting, with no movement in progress,
-# so a parent_cost hack here would corrupt every Labware's reported fullness, not just gate movement.
+"""
+    product(x::Labware)
+
+The product `x` was built from: a [`LabwareProduct`](@ref) or an [`InstrumentProduct`](@ref).
+"""
+product(x::Labware) = x.product
 
 """
-    occupancy(x::Labware)
+    configuration(x::Labware)
 
-Always `1//1` -- a `Labware`'s children (`kind.shape` wells) are populated exactly once at
-construction and can never change (`add_to!`/`remove!` throw `FixedMembershipError`), so there is no
-"how full" question to answer the way there is for `GenericLocation`/`Instrument`. Mirrors
-`occupancy(::Well)` (Well.jl), which is fully-occupied for the same reason (fixed contents, no
-partial-membership state).
+The [`InstrumentConfiguration`](@ref) an instrument runs, or `nothing`.
 """
-occupancy(::Labware) = 1//1
+configuration(x::Labware) = x.configuration
 
 """
-    childtype(x::Labware)
+    children(x::Labware)
 
-Return the concrete [`Location`](@ref) subtype (see [`concretetype`](@ref)) that fills each of `x`'s
-grid slots, per `x.kind.socket`.
+For a labware that holds only wells (a plate, tube, bottle or reservoir), the wells as a `Matrix` of the shape
+of its well grid, column-major: `children(plate)[2]` and `children(plate)[2,1]` are B1, `children(plate)[1,2]`
+is A2. For a labware with open slots (a rack, box or deck), the occupants as a `Vector`, in the order they
+were placed.
 """
-function childtype(x::Labware)
-    isnothing(kind(x).socket) && return Location
-    return concretetype(location_kinds[kind(x).socket])
+function AbstractTrees.children(x::Labware)
+    ch = x.children
+    rows, cols = shape(x)
+    length(ch) == rows*cols > 0 && all(c -> c isa Well,ch) || return ch
+    reshape(ch,rows,cols)
 end
+
+"""
+    slot(x::Location)
+
+The name of the slot `x` is placed in, or `nothing` when it sits in no slot (a well, or a labware in a
+[`GenericLocation`](@ref) or at the root). See [`placement`](@ref).
+"""
+slot(x::Labware) = x.slot
+slot(::Location) = nothing
+
+"""
+    placement(x::Location)
+
+The [`Placement`](@ref) (anchor cell, rotation, stack end) of `x` in its slot, or `nothing` when it is in no
+slot.
+"""
+placement(x::Labware) = x.placement
+placement(::Location) = nothing
 
 """
     wells(x::Labware)
 
-The grid of slots in `x`, the same `Matrix` as [`children`](@ref). The name reads better when
-the slots are [`Well`](@ref)s.
+The wells of `x` as a `Matrix` of the shape of its well grid (see [`shape`](@ref)), column-major like
+[`children`](@ref).
 """
-wells(x::Labware) = children(x)
+function wells(x::Labware)
+    sh = shape(x)
+    ws = Location[c for c in children(x) if c isa Well]
+    length(ws) == prod(sh) || throw(ArgumentError("the wells of $(name(x)) do not form a grid"))
+    layout = _well_layout(product(x))
+    Matrix{Location}(ws[layout])
+end
 
-# Ergonomic array-like indexing forwarding to the underlying children Matrix. Deliberately no
-# Base.setindex! (slot membership is fixed, see FixedMembershipError) and no AbstractArray
-# subtyping (would pull in push!/resize!/broadcasting semantics that don't apply to a fixed grid).
-Base.getindex(lw::Labware, i, j) = children(lw)[i, j]
-Base.getindex(lw::Labware, i::Int) = children(lw)[i]
+# Ergonomic array-like indexing over the well grid. Deliberately no Base.setindex! (wells are fixed) and no
+# AbstractArray subtyping (would pull in push!/resize!/broadcasting semantics that don't apply).
+Base.getindex(lw::Labware, i::Integer, j::Integer) = wells(lw)[i,j]
+Base.getindex(lw::Labware, i::Int) = wells(lw)[i]
 Base.size(lw::Labware) = shape(lw)
 Base.length(lw::Labware) = prod(shape(lw))
 # stocks/add_stock! (Labware+Stock convenience helpers) live in interop/dataframe_interface.jl --
 # Stock isn't defined yet at this point in CHESSCore's include order (stocks/Stocks.jl loads later).
-Base.eachindex(lw::Labware) = eachindex(children(lw))
-Base.iterate(lw::Labware, state...) = iterate(children(lw), state...)
+Base.eachindex(lw::Labware) = eachindex(wells(lw))
+Base.iterate(lw::Labware, state...) = iterate(wells(lw), state...)

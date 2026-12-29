@@ -1,0 +1,12 @@
+display_name = "HPO4 2-"
+charge = -2
+formula = "HPO4"
+pubchemid = 3681305
+
+[ion_parameters]
+a = 5.0
+b = 0.0
+[ion_parameters.source]
+kind = "document"
+document = "PHREEQC database wateq4f.dat, -gamma line"
+revision = "usgs-coupled/phreeqc3 master"

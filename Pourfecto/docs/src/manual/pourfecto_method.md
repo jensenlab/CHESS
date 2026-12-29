@@ -1,15 +1,15 @@
 # [The `pourfecto` method](@id pourfecto_method)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
-Pourfecto separates liquid-handling protocol design into two related stages:
+Pourfecto designs a liquid-handling protocol in two stages:
 
-1. **Planning**: determines how source stocks can be combined to produce target stocks.
-2. **Scheduling**: determines how the plan can be executed using specific labware and instrument configurations.
+1. **Planning**: determines how source stocks are combined to produce target stocks.
+2. **Scheduling**: determines how the plan is executed on specific labware and instrument configurations.
 
-[`pourfecto`](@ref) is the main function for planning and scheduling. It chooses the workflow from the types of its inputs. It runs in one of two modes:
+[`pourfecto`](@ref) plans and schedules. It chooses the workflow from the types of its inputs and runs in one of two modes:
 
 - **planning mode** computes source-to-target transfer volumes.
 - **planning and scheduling mode** also maps those transfers onto liquid-handler configurations.
@@ -20,23 +20,23 @@ The examples on this page use these names. `sources` and `targets` are vectors o
 
 ### Planning from stocks
 
-If you only have source and target `CHESSCore.Stock` objects, call:
+To plan from source and target `CHESSCore.Stock` objects, call:
 
 ```julia
 pourfecto(sources::Vector{<:CHESSCore.Stock}, targets::Vector{<:CHESSCore.Stock})
 ```
 
-This runs in **planning mode**. The result is a [`Pourcast`](@ref) that holds the planned transfer matrix. Planning checks whether the stocks give a feasible transfer plan. It does not consider the logistics of the liquid handling workflow.
+This runs in **planning mode**. The result is a [`Pourcast`](@ref) that holds the planned transfer matrix. Planning checks whether the stocks give a feasible transfer plan and does not consider the logistics of the workflow.
 
 ### Planning from labware
 
-If the source and target stocks are already in labware, the labware can be passed directly:
+If the stocks are in labware, pass the labware:
 
 ```julia
 pc = pourfecto(source_labware::Vector{<:CHESSCore.Labware}, target_labware::Vector{<:CHESSCore.Labware})
 ```
 
-This also runs in **planning mode**. Pourfecto takes the stocks from the labware and plans transfers between them.
+This also runs in **planning mode**. Pourfecto takes the stocks from the labware.
 
 ## Planning and scheduling
 
@@ -71,13 +71,13 @@ For example:
 pc = pourfecto(
     [source_plate],
     [target_plate],
-    ["single_channel_pipette"],
+    ["single_channel_default"],
 )
 ```
 
 ## Planning, scheduling, and compiling
 
-A fourth method runs the full workflow. It plans and schedules, checks the quality of the resulting [`Pourcast`](@ref), and compiles output files into a directory.
+A fourth method runs the full workflow. It plans, schedules, checks the quality of the resulting [`Pourcast`](@ref), and compiles output files into a directory.
 
 ```julia
 pc = pourfecto(directory, source_labware, target_labware, configs)
@@ -92,7 +92,7 @@ target_labware::Vector{<:CHESSCore.Labware}
 configs::Union{Vector{<:AbstractString}, Vector{<:Configuration}}
 ```
 
-This is the most automated interface. It goes from populated labware and instrument configurations to compiled protocol files. It performs these steps:
+This interface goes from populated labware and instrument configurations to compiled protocol files in these steps:
 
 1. Runs in **planning and scheduling** mode.
 2. Checks the quality of the solution.
@@ -111,18 +111,16 @@ This is the most automated interface. It goes from populated labware and instrum
 
 ## Keyword arguments
 
-Most high-level [`pourfecto`](@ref) methods accept the same keyword arguments and pass them to the planning, scheduling, and compilation steps as needed. The options control the solver, planning tolerances, reagent priorities, and scheduling objectives.
-
-Most runs need only a few of them:
+Most high-level [`pourfecto`](@ref) methods accept the same keyword arguments, which control the solver, planning tolerances, reagent priorities, and scheduling objectives. Most runs need only a few:
 
 - `optimizer` selects the solver. The default needs a Gurobi license.
 - `solver_timelimit` raises the time limit for larger problems.
-- `priority` states which reagents must be matched most closely when some matter more than others.
+- `priority` sets which reagents must be matched most closely.
 - `objective` selects what the scheduler optimizes, and `config_costs` weights the configurations.
 - `enforce_minimum_shot` makes the schedule respect the minimum dispense volume of each instrument.
 - `allow_in_place` is for adding to labware that already holds material.
 
-The other keywords set tolerances and solver details, and their defaults suit most problems.
+The other keywords set tolerances and solver details.
 
 ```julia
 pc = pourfecto(
@@ -229,9 +227,7 @@ pc = pourfecto(
 
 ### Reagent Priority 
 
-In many problems, users care about satisfying certain reagent targets over others. For example, one might be working with a drug that is highly soluble in ethanol but weakly soluble in water. If both stocks are present, one might prefer to minimize the amount of ethanol but still want to ensure that the target drug concentration is hit. In cases like this, provide a Priority scheme to state these preferences. 
-
-Use a [`PriorityDict`](@ref) to specify which reagents should be matched most carefully by the planning algorithm. 
+Some reagent targets matter more than others. For example, a drug may be highly soluble in ethanol and weakly soluble in water. If both stocks are present, the plan should minimize ethanol but still hit the target drug concentration. A [`PriorityDict`](@ref) specifies which reagents the planning algorithm matches most carefully.
 
 ```julia
 target_priority = PriorityDict(
@@ -273,9 +269,7 @@ pc = pourfecto(
 )
 ```
 
-Here, any required transfer must be at least `0.1 µL`.
-
-This ensures that required reagents are transferred and not ignored because of slack tolerances.
+Any required transfer must be at least `0.1 µL`. This ensures that required reagents are transferred and not ignored because of slack tolerances.
 
 ### Adjust slack tolerance
 
@@ -285,9 +279,7 @@ The default slack tolerance is:
 slack_tol = 1e-2
 ```
 
-This corresponds to a 1% tolerance when preserving optimized slack values across priority levels.
-
-Use a smaller value to preserve high-priority solutions more strictly:
+This is a 1% tolerance when preserving optimized slack values across priority levels. A smaller value preserves high-priority solutions more strictly:
 
 ```julia
 pc = pourfecto(
@@ -297,7 +289,7 @@ pc = pourfecto(
 )
 ```
 
-Use a larger value to give lower-priority optimization steps more flexibility:
+A larger value gives lower-priority optimization steps more flexibility:
 
 ```julia
 pc = pourfecto(
@@ -315,7 +307,7 @@ The default scheduling objective is:
 objective = "min_cost_flow"
 ```
 
-You can choose another registered objective:
+Choose another registered objective with:
 
 ```julia
 pc = pourfecto(
@@ -348,6 +340,37 @@ pc = pourfecto(
 
 When a vector of objectives is supplied, Pourfecto applies and solves each objective in the order provided.
 
+#### Count operations with `min_dispenses`, `min_aspirations` and `min_operations`
+
+Three objectives count the physical operations of a schedule. They share one set of integer count variables and differ in which counts they minimize:
+
+| Objective | Minimizes |
+|---|---|
+| `"min_dispenses"` (also `"min_shots"`) | the dispenses |
+| `"min_aspirations"` | the aspirations |
+| `"min_operations"` | `aspirate_weight * aspirations + dispense_weight * dispenses` |
+
+Dispenses are counted per route: `effective_capacity * n[a,d] >= Q[a,d]` for each route, with `n[a,d]` an integer, so a planned operation larger than one dispense counts as several. Aspirations are counted per aspirate node. On a multi repeater piston, such as the Nimbus, one aspiration feeds many dispenses, so the node needs `ceil(sum_d Q[a,d] / effective_capacity(a))` aspirations; on a single repeater piston every dispense is its own aspiration. `min_operations` takes the weights as keyword arguments, 1.0 each by default, so the relative timings of a machine can be supplied:
+
+```julia
+pc = pourfecto(
+    [source_plate],
+    [target_plate],
+    [config];
+    objective = ["min_cost_flow", "min_operations"],
+    aspirate_weight = 2.0,
+    dispense_weight = 1.0,
+)
+```
+
+The weights must be non-negative and not both zero. None of these objectives is part of the default objective; they run only when named, typically after a cost objective.
+
+The aspiration count is a lower bound on what the compiler produces: the count assumes each load is filled to the effective capacity, and the compiler's batching can fill loads less tightly. On the large-vessel Nimbus benchmark instances (20 to 400 targets) the compiled aspirations exceeded the count by 5 to 18 percent, 5 to 8 percent under `min_operations`. The Cobra compiler groups its files by channel and pass, so its file count does not follow the aspiration count at all; there the count is only a loose lower bound. The dispense count matched the compiled dispenses exactly on the Nimbus instances.
+
+When the sources are nearly exhausted the model can contain transfers far below `min_vol_threshold` (for example 0.0013 µL), which the constraints require but the compilers drop. Each one counts as an operation, so the counts can exceed the compiled operations, by a factor of almost two on a Cobra plate whose sources were nearly drained. `pourfecto` warns when a schedule contains such transfers. Adding source volume removes them.
+
+The capacity is `effective_capacity(node)`: the piston's maximum shot, less the headroom the instrument's compiler keeps free. For an aspirate node it is also divided by the piston's `deadPad`, because the instrument draws `deadPad` times the volume it delivers. For the Nimbus and the four-channel Nimbus that headroom is the aspirate buffer (0.01 µL), the dead volume (20 µL) and the rounding margin (0.05 µL), so a 1000 µL piston counts shots at 979.94 µL. The Cobra compiler splits every dispense at its `maxShot` setting, so the Cobra counts shots at that setting (40 µL by default). Other instruments use the maximum shot. The planner and the compiler read the same constants, so an operation counted as one shot is also compiled as one dispense. Reported flows are rounded to the volume precision implied by `min_vol_threshold`, so the capacity is lowered by half of that rounding step; a flow of exactly `n` times the capacity then cannot round up into an extra shot. For up to 500 destination nodes the objective also adds one row per destination node that bounds its shot count below by the LP optimum of the node's total volume divided by the capacity, which shortens the proof of optimality without changing the optimum. The objective is a MILP, so the notes in [Time complexity](@ref pourfecto_complexity) apply.
+
 ### Set relative configuration costs
 
 The `config_costs` keyword controls the relative cost of using each configuration in the default `"min_cost_flow"` objective. By default, all configurations have equal cost:
@@ -356,7 +379,7 @@ The `config_costs` keyword controls the relative cost of using each configuratio
 config_costs = ones(length(configs))
 ```
 
-For example, if you have three configurations and want to make the third one more expensive:
+To make the third of three configurations more expensive:
 
 ```julia
 pc = pourfecto(
@@ -368,7 +391,7 @@ pc = pourfecto(
 )
 ```
 
-This encourages Pourfecto to use the first two configurations when possible and avoid the third unless it improves feasibility or objective quality.
+Pourfecto then uses the first two configurations when possible and avoids the third unless it improves feasibility or the objective.
 
 ### Enforce minimum shot volumes
 
@@ -400,7 +423,7 @@ The default solution tolerance is:
 solution_tolerance = 1e-2
 ```
 
-This is used when evaluating whether the final [`Pourcast`](@ref) satisfies quality checks. The quality control check compares the value of every slack to the tolerance, and flags the solution for any slack exceeding the tolerance. Slacks are normalized, so a slack value of 0.01 indicates that the slack value is 1% of the magnitude of the target (i.e. it is 1% off.)
+The quality check of the final [`Pourcast`](@ref) compares every slack to the tolerance and flags the solution if any slack exceeds it. Slacks are normalized, so a slack of 0.01 is 1% of the magnitude of the target.
 
 For stricter quality control:
 
@@ -447,7 +470,7 @@ pc = pourfecto(
 
 ### Allow in-place transfers
 
-By default, Pourfecto rejects source and target labware that share a name, because a repeated name changes the physical meaning of the transfer and is likely a mistake:
+By default, Pourfecto rejects source and target labware that share a name, because a repeated name is likely a mistake:
 
 ```julia
 allow_in_place = false

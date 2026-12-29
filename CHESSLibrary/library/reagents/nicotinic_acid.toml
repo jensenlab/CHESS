@@ -1,0 +1,13 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# Used at ~0.5 mg/L (about 4 uM) in the Bifido AA medium, so it cannot move pH.
+# pK1 2.07 (cation), pK2 4.75 (neutral), 25 C (ChemicalBook listing citing Dean 1985; the CRC entry itself was not seen).
+display_name = "nicotinic acid (niacin)"
+phase = "solid"
+
+[composition]
+formula = "C6H5NO2"
+pubchemid = 938
+
+[acid_base]
+species = ["NicotinicAcidCation", "@identity", "NicotinateAnion"]
+pka = [2.07, 4.75]

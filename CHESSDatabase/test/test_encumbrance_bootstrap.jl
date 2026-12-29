@@ -9,7 +9,7 @@
 #
 # Everything is built from raw CHESSDatabase calls on fresh locations of the shared database.
 
-eb_room = generate_location(Room,"eb room")
+eb_room = generate_location("eb room")
 eb_bottle(name) = (b = generate_location(Bottle1L,name); upload(move_into!,eb_room,b); b[1,1])
 eb_seq() = get_last_sequence_id()
 eb_qty(w;kw...) = quantity(stock(reconstruct_location(location_id(w);kw...)))

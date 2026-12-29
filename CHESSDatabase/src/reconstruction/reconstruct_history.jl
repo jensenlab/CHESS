@@ -66,26 +66,27 @@ _sql_literal(s::AbstractString) = "'" * replace(s,"'"=>"''") * "'"
 
 _cached_attribute(col,name) = "(SELECT a.$col FROM CachedAttributes a WHERE a.AttributeSetID = e.AttributeSetID AND a.AttributeID = $(_sql_literal(name)))"
 
-function _history_sources(facet::Symbol,name::String,loc::Integer)
+function _history_sources(facet::Symbol,name::String,loc::Integer,time::DateTime)
+    cached = "e.Time <= $(db_time(time))"    # a cache written after `time` may hold what was not yet visible then
     if facet === :attribute
         key = ["LocationID"=>loc,"Attribute"=>name]
         return [_HSource("EnvironmentAttributes",key,"",:event,"set_attribute","e.Value","e.Unit"),
                 _HSource("ObservedAttributes",key,"e.IsInherited = 0",:event,"observe_attribute","e.Value","e.Unit"),
-                _HSource("CachedEnvironments",["LocationID"=>loc],"",:cache,"cache",_cached_attribute("Value",name),_cached_attribute("Unit",name))]
+                _HSource("CachedEnvironments",["LocationID"=>loc],cached,:cache,"cache",_cached_attribute("Value",name),_cached_attribute("Unit",name))]
     elseif facet === :locked
         key = ["LocationID"=>loc]
         return [_HSource("Locks",key,"",:event,"set_lock","e.IsLocked","NULL"),
                 _HSource("ObservedLocks",key,"",:event,"observe_lock","e.IsLocked","NULL"),
-                _HSource("CachedLockActivity",key,"",:cache,"cache","e.IsLocked","NULL")]
+                _HSource("CachedLockActivity",key,cached,:cache,"cache","e.IsLocked","NULL")]
     elseif facet === :active
         key = ["LocationID"=>loc]
         return [_HSource("Activity",key,"",:event,"set_activity","e.IsActive","NULL"),
                 _HSource("ObservedActivity",key,"",:event,"observe_activity","e.IsActive","NULL"),
-                _HSource("CachedLockActivity",key,"",:cache,"cache","e.IsActive","NULL")]
+                _HSource("CachedLockActivity",key,cached,:cache,"cache","e.IsActive","NULL")]
     elseif facet === :parent
         return [_HSource("Movements",["Child"=>loc],"",:event,"move","e.Parent","NULL"),
                 _HSource("ObservedParents",["Child"=>loc],"",:event,"observe_parent","e.Parent","NULL"),
-                _HSource("CachedAncestors",["LocationID"=>loc],"",:cache,"cache","e.ParentID","NULL")]
+                _HSource("CachedAncestors",["LocationID"=>loc],cached,:cache,"cache","e.ParentID","NULL")]
     elseif facet === :lot
         return [_HSource("ObservedLots",["LocationID"=>loc],"",:event,"observe_lot",
             "(SELECT p.Supplier || ' ' || p.CatalogNumber || ' lot ' || e.Lot FROM Products p WHERE p.ID = e.ProductID)","NULL")]
@@ -175,7 +176,7 @@ function _own_timeline(facet::Symbol,name::String,loc::Integer,lo::Integer,hi::I
         protocols = _planned_protocols(facet,name,loc)
         isempty(protocols) || return _planned_timeline(facet,name,loc,lo,hi,time,protocols;collapse=collapse)
     end
-    sources = _history_sources(facet,name,loc)
+    sources = _history_sources(facet,name,loc,time)
     st = _HState(nothing,nothing)
     for src in sources
         r = _row_at(src,lo,time,loc)

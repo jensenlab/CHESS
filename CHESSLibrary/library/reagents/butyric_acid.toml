@@ -1,0 +1,15 @@
+display_name = "Butyric Acid"
+phase = "liquid"
+density = "0.958 g/mL"
+
+[composition]
+formula = "C4H8O2"
+pubchemid = 264
+
+# Free-acid counterparts of already-registered salts, reusing the same conjugate chain/pKa (see
+# the Species definitions' comment above) -- these reagents' identity is the plain neutral acid
+# (matches dissolution()'s default), unlike the pyruvate/butyrate/tartrate salts just above.
+
+[acid_base]
+species = ["@identity", "ButyrateAnion"]
+pka = [4.82]

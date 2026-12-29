@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHESS library catalog</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin:0; padding:0 16px 40px; font-family:system-ui, sans-serif; background:#fff; color:#1b1d21; }
+  h1 { font-size:16px; margin:10px 0 6px; }
+__CATALOG_CSS__
+  #chess-catalog .cc-header { position:sticky; top:0; z-index:2; background:var(--cc-bg); border-bottom:1px solid var(--cc-line); padding:8px 0; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#16181c; color:#e6e7ea; }
+    #chess-catalog { --cc-bg:#16181c; --cc-muted:#9aa0aa; --cc-line:#32363e; --cc-head:#1f2228; --cc-accent:#8fb0ff; }
+  }
+</style>
+</head>
+<body>
+<h1>CHESS library catalog</h1>
+<div id="chess-catalog"></div>
+<script>__CATALOG_DATA__</script>
+<script>
+__CATALOG_JS__</script>
+</body>
+</html>

@@ -7,8 +7,8 @@
 # here get fresh IDs via `generate_location`, so no collision with that file's fixtures) -- same
 # pattern `test_cache_repair.jl` uses.
 
-rcb_lab = generate_location(Lab,"rcb lab")
-rcb_room = generate_location(Room,"rcb room")
+rcb_lab = generate_location("rcb lab")
+rcb_room = generate_location("rcb room")
 upload(move_into!,rcb_lab,rcb_room)
 
 rcb_bottle = generate_location(Bottle1L,"rcb source bottle")

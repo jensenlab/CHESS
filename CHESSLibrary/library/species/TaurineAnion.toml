@@ -1,0 +1,5 @@
+# sulfonate stays fully deprotonated, MOPS-style; only the amine equilibrates
+
+display_name = "Taurine(anion)"
+charge = -1
+formula = "C2H6NO3S"

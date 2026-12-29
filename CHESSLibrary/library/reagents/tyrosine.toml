@@ -1,0 +1,16 @@
+display_name = "L-tyrosine"
+phase = "solid"
+
+[composition]
+formula = "C9H11NO3"
+pubchemid = 6057
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T8566"
+product_name = "L-TYROSINE BIOXTRA, MEETS EP, JP, USP"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["TyrosineCation", "@identity", "TyrosineAnion", "TyrosineDianion"]
+pka = [2.2, 9.11, 10.07]

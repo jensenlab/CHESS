@@ -1,0 +1,8 @@
+# fixed 2026-10-12: was CID 581285 ("xylitol, 1-O-octanoyl-", C13H26O6), a different compound --
+
+display_name = "Xylitol"
+phase = "solid"
+
+[composition]
+formula = "C5H12O5"
+pubchemid = 6912

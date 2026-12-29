@@ -1,4 +1,10 @@
 
+# a trigger that refuses `event` ("UPDATE" or "DELETE") on `table`, for the tables that are only appended to
+_append_only_trigger(table,event) = """
+    CREATE TRIGGER $(table)_no_$(lowercase(event)) BEFORE $event ON $table
+    BEGIN SELECT RAISE(ABORT,'$table is append-only'); END;
+    """
+
 """
     create_db(path)
 
@@ -74,7 +80,8 @@ function create_db(path)
     create_Components="""
         CREATE TABLE Components(
             ID INTEGER PRIMARY KEY NOT NULL,
-            Type TEXT
+            Type TEXT,
+            Origin TEXT
             );
     """
 
@@ -87,7 +94,7 @@ function create_db(path)
             Density REAL,
             CID INTEGER,
             FOREIGN KEY(ComponentID) REFERENCES Components(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
-            Unique(Name,Type,MolecularWeight,Density,CID)
+            Unique(Name,Type)
         );
         """
 
@@ -99,7 +106,8 @@ function create_db(path)
             Formula TEXT,
             MolecularWeight REAL,
             CID INTEGER,
-            Unique(Name,Charge,Formula,MolecularWeight)
+            Origin TEXT,
+            Unique(Name,Charge)
         );
         """
 
@@ -115,15 +123,41 @@ function create_db(path)
         );
         """
 
-    create_Organisms="""
-        CREATE TABLE Organisms(
+    # a dated snapshot of the definition of a reagent (Kind "Reagent", SubjectID a Components.ID) or species
+    # (Kind "Species", SubjectID a Species.ID), with everything the definition refers to; see definitions.jl
+    create_Definitions=["""
+        CREATE TABLE Definitions(
+            ID INTEGER PRIMARY KEY NOT NULL,
+            Kind TEXT NOT NULL,
+            SubjectID INTEGER NOT NULL,
+            Hash TEXT NOT NULL,
+            Definition TEXT NOT NULL,
+            Origin TEXT,
+            RecordedAt REAL NOT NULL
+        );
+        ""","CREATE INDEX idx_definitions_subject ON Definitions(Kind,SubjectID,RecordedAt);",
+        _append_only_trigger("Definitions","UPDATE"),_append_only_trigger("Definitions","DELETE")]
+
+    # the libraries, versions and content hashes that wrote to the database
+    create_LibraryLog=["""
+        CREATE TABLE LibraryLog(
+            ID INTEGER PRIMARY KEY NOT NULL,
+            Library TEXT NOT NULL,
+            Version TEXT NOT NULL,
+            Hash TEXT NOT NULL,
+            Time REAL NOT NULL,
+            Unique(Library,Version,Hash)
+        );
+        ""","CREATE INDEX idx_librarylog_library ON LibraryLog(Library);",
+        _append_only_trigger("LibraryLog","UPDATE"),_append_only_trigger("LibraryLog","DELETE")]
+
+    create_Strains="""
+        CREATE TABLE Strains(
             ID INTEGER PRIMARY KEY NOT NULL,
             ComponentID INTEGER,
-            Genus TEXT,
-            Species TEXT,
-            Strain TEXT,
+            Name TEXT NOT NULL,
             FOREIGN KEY(ComponentID) REFERENCES Components(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
-            Unique(Genus,Species,Strain)
+            Unique(Name)
         );
         """
 
@@ -171,6 +205,11 @@ function create_db(path)
         ChildID INTEGER,
         RowIdx INTEGER,
         ColIdx INTEGER,
+        Slot TEXT,
+        AnchorRow INTEGER,
+        AnchorCol INTEGER,
+        Rotation INTEGER,
+        StackEnd TEXT,
         FOREIGN KEY(CachedChildSetID) REFERENCES CachedChildSets(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(ChildID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT
     );
@@ -219,6 +258,7 @@ function create_db(path)
         StockID INTEGER, 
         LedgerID INTEGER,
         Time INTEGER,
+        IsSterile INTEGER DEFAULT 0,
         FOREIGN KEY(LocationID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(StockID) REFERENCES CachedStocks(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -270,6 +310,11 @@ function create_db(path)
         ID INTEGER PRIMARY KEY NOT NULL,
         Name TEXT,
         Type TEXT,
+        TypeHash TEXT,
+        Capacity REAL,
+        CapacityUnit TEXT,
+        ConfigurationName TEXT,
+        ConfigurationHash TEXT,
         FOREIGN KEY(Type) REFERENCES LocationTypes(Name) ON UPDATE CASCADE ON DELETE RESTRICT 
     )
     """
@@ -313,6 +358,8 @@ function create_db(path)
         Time Integer,
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
+        Aseptic INTEGER DEFAULT 1,
+        ComponentClass TEXT,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Destination) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID)ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -330,6 +377,11 @@ function create_db(path)
         LedgerID INTEGER,
         Parent Integer,
         Child Integer,
+        Slot TEXT,
+        AnchorRow INTEGER,
+        AnchorCol INTEGER,
+        Rotation INTEGER,
+        StackEnd TEXT,
         Time Integer,
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
@@ -366,9 +418,11 @@ function create_db(path)
         Time INTEGER,
         InstrumentID INTEGER,
         InstrumentTime INTEGER,
+        StrainComponentID INTEGER,
         FOREIGN KEY(LocationID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LedgerID) REFERENCES Ledger(ID)ON UPDATE CASCADE ON DELETE RESTRICT,
-        FOREIGN KEY(InstrumentID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT
+        FOREIGN KEY(InstrumentID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
+        FOREIGN KEY(StrainComponentID) REFERENCES Components(ID) ON UPDATE CASCADE ON DELETE RESTRICT
     );
     """
 
@@ -466,6 +520,11 @@ function create_db(path)
         LedgerID INTEGER,
         Parent INTEGER,
         Child INTEGER,
+        Slot TEXT,
+        AnchorRow INTEGER,
+        AnchorCol INTEGER,
+        Rotation INTEGER,
+        StackEnd TEXT,
         $observation_columns,
         FOREIGN KEY(Parent) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Child) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -547,6 +606,7 @@ function create_db(path)
         EncumbranceID INTEGER,
         LocationID INTEGER,
         StockID INTEGER,
+        IsSterile INTEGER DEFAULT 0,
         FOREIGN KEY(EncumbranceID) REFERENCES Encumbrances(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(LocationID) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(StockID) REFERENCES CachedStocks(ID) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -610,6 +670,8 @@ function create_db(path)
         Quantity REAL,
         Unit TEXT,
         Configuration TEXT,
+        Aseptic INTEGER DEFAULT 1,
+        ComponentClass TEXT,
         FOREIGN KEY(Source) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Destination) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(EncumbranceID) REFERENCES Encumbrances(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -640,6 +702,11 @@ function create_db(path)
         EncumbranceID INTEGER,
         Parent INTEGER,
         Child INTEGER,
+        Slot TEXT,
+        AnchorRow INTEGER,
+        AnchorCol INTEGER,
+        Rotation INTEGER,
+        StackEnd TEXT,
         FOREIGN KEY(Child) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(Parent) REFERENCES Locations(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
         FOREIGN KEY(EncumbranceID) REFERENCES Encumbrances(ID) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -678,7 +745,9 @@ function create_db(path)
     DBInterface.execute(db,create_Reagents)
     DBInterface.execute(db,create_Species)
     DBInterface.execute(db,create_Dissolutions)
-    DBInterface.execute(db,create_Organisms)
+    DBInterface.execute(db,create_Strains)
+    foreach(stmt->DBInterface.execute(db,stmt),create_Definitions)
+    foreach(stmt->DBInterface.execute(db,stmt),create_LibraryLog)
     DBInterface.execute(db,create_Attributes)
     DBInterface.execute(db,create_EnvironmentAttributes)
     #operations
@@ -694,9 +763,13 @@ function create_db(path)
     DBInterface.execute(db,create_ObservedParents)
     DBInterface.execute(db,create_ObservedLocks)
     DBInterface.execute(db,create_ObservedActivity)
+    _create_sterility_table!(db)
     _create_lot_tables!(db)
     _create_containment_table!(db)
     _create_discard_table!(db)
+    _create_barcode_event_table!(db)
+    _create_name_table!(db)
+    _create_void_table!(db)
     for tbl in ("ObservedComponents","ObservedAttributes","ObservedParents","ObservedLocks","ObservedActivity")
         DBInterface.execute(db,"CREATE INDEX idx_$(lowercase(tbl))_ledger ON $tbl(LedgerID);")
     end
@@ -736,6 +809,8 @@ function create_db(path)
     DBInterface.execute(db,create_EncumberedEnvironments)
     DBInterface.execute(db,create_EncumberedActivity)
     _create_encumbered_observation_table!(db)
+    _create_encumbered_discard_table!(db)
+    _create_encumbered_read_table!(db)
     DBInterface.execute(db, create_EncumberedCachedContents)
     DBInterface.execute(db, create_EncumberedCachedAncestors)
     DBInterface.execute(db, create_EncumberedCachedDescendants)
@@ -762,7 +837,13 @@ _needs_chemistry_migration() = (_table_exists("Chemicals") && !_table_exists("Sp
                                (_table_exists("CompositionRules") && !_table_exists("Dissolutions")) ||
                                (_table_exists("Species") && !_column_exists("Species","CID"))
 
+# A database written before definition snapshots existed is not migrated: it has no snapshot tables or origin columns.
+_predates_definitions() = _table_exists("Locations") && !_table_exists("Definitions")
+
 function _warn_if_unmigrated()
+    if _predates_definitions()
+        @warn "This database was written before definition snapshots and the library log existed. It is not migrated: reading works, but uploading components fails. Create a new database with create_db."
+    end
     if _needs_chemistry_migration()
         @warn "This database uses the old Chemicals/CompositionRules tables or has no Species.CID column; run migrate_chemistry!() to convert it before using it."
     end

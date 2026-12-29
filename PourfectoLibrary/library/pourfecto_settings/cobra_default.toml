@@ -1,0 +1,11 @@
+description = "Default run settings of the deck layout cobra_default."
+deck = "cobra_default"
+plate_names = "cobra_default"
+
+[settings]
+pause = true
+predispenses = 0
+washtime = 8000
+AspPad = 1.125
+AspDistance = 1.5
+maxShot = 40

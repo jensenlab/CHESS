@@ -1,0 +1,14 @@
+# corrected to xylitol. CID 6912 is shared with adonitol (ribitol); see the note under adonitol.
+
+display_name = "D-xylose"
+phase = "solid"
+density = "1.525 g/mL"
+
+[composition]
+formula = "C5H10O5"
+pubchemid = 135191
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "X1500"
+product_name = "D(+)XYLOSE"

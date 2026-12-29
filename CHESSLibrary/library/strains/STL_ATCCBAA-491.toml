@@ -1,0 +1,7 @@
+display_name = "Streptococcus thermophilus ATCCBAA-491"
+taxon = "Streptococcus_thermophilus"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "BAA-491"

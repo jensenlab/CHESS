@@ -1,0 +1,11 @@
+display_name = "D-Ribose"
+phase = "solid"
+
+[composition]
+formula = "C5H10O5"
+pubchemid = 10975657
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC132360050"
+notes = "Manufacturer: Thermo Scientific"

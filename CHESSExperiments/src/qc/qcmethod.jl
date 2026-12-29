@@ -3,10 +3,10 @@
 
 A named, registrable QC/correction method (e.g. `CHESSQC`'s GP-based spatial correction). Concrete
 subtypes are defined by whichever package implements the method (`CHESSQC` and friends); this package
-only owns the registry, mirroring `CHESSCore.register_lab`/`@attribute`/`@read`'s pattern of a
+only owns the registry, mirroring `CHESSCore.register_lab`'s pattern of a
 global, name-keyed registry that any package can add to without the defining package needing to know
 about it in advance. This is the same split as `CHESSCore` (generic kind registries) vs.
-`CHESSLabConstants` (concrete registered kinds, plus the heavier domain-specific dependencies) --
+`CHESSLibrary` (concrete registered kinds, plus the heavier domain-specific dependencies) --
 `CHESSExperiments` stays agnostic and dependency-light; the actual algorithms, and packages like
 `GaussianProcesses`/`Optim` they need, live in the package that implements them.
 

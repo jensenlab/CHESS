@@ -1,0 +1,11 @@
+display_name = "Todd-Hewitt Broth"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0492-17-6"
+product_name = "BD Bacto™ Dehydrated Culture Media: Todd Hewitt Broth"
+manufacturer_number = "BD249240"

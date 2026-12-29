@@ -1,0 +1,11 @@
+display_name = "guanine hydrochloride"
+phase = "solid"
+
+[composition]
+formula = "C5H6ClN5O"
+pubchemid = 135436483
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "51030"
+product_name = "GUANINE HYDROCHLORIDE, >= 99.0 %"

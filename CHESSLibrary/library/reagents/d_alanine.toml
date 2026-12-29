@@ -1,0 +1,22 @@
+# distinct from the existing alanine (DL, CID 602) and l_alanine (CID 5950) -- same formula/MW
+
+display_name = "D-Alanine"
+phase = "solid"
+
+[composition]
+formula = "C3H7NO2"
+pubchemid = 71080
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "A10231.14"
+product_name = "D-Alanine"
+grade = "99%"
+
+# d_alanine: same conjugate acid/base chemistry as its DL/L stereoisomers (stereochemistry
+# doesn't affect pKa), reusing AlanineCation/AlanineAnion -- same pattern as l_malic_acid/
+# d_malic_acid reusing HMalate-/Malate2- above.
+
+[acid_base]
+species = ["AlanineCation", "@identity", "AlanineAnion"]
+pka = [2.34, 9.69]

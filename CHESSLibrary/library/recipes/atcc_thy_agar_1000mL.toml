@@ -1,0 +1,9 @@
+description = "THY (ATCC 2716) with agar."
+
+[[ingredient]]
+recipe = "atcc_thy_1000mL"
+amount = "1000 mL"
+
+[[ingredient]]
+reagent = "agar"
+amount = "15 g"

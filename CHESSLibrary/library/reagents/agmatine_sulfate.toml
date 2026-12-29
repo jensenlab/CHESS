@@ -1,0 +1,20 @@
+# was agmatine, the free base, until 2026-10-13: the lab bought agmatine sulfate. Its dissolution is in electrolytes.jl.
+
+display_name = "agmatine sulfate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "AgmatineDication", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A7127"
+product_name = "AGMATINE SULFATE"
+
+[acid_base]
+species = ["AgmatineDication", "AgmatineCation", "AgmatineBase"]
+pka = [9.4, 12.5]

@@ -1,0 +1,7 @@
+display_name = "Rhizobium leguminosarum ATCC14479"
+taxon = "Rhizobium_leguminosarum"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "14479"

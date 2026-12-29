@@ -1,0 +1,17 @@
+# checked 2026-08-14 against the lab stocklist (Reagent_StockList.xlsx): Sigma 71950-100G "ANHYDROUS".
+
+display_name = "Sodium Selenite"
+phase = "solid"
+density = "3.1 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "SeO3²⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "71950"
+product_name = "Sodium selenite, anhydrous"
+grade = "≥90.0%"

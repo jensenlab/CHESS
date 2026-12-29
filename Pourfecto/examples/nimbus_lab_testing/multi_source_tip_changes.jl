@@ -8,9 +8,9 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 
-source1 = build_location(location_kinds[:Conical50], "lab_test_tipchange_source1")
-source2 = build_location(location_kinds[:Conical50], "lab_test_tipchange_source2")
-target = build_location(location_kinds[:DeepWP96], "lab_test_tipchange_target")
+source1 = build_location(loc"Conical50", "lab_test_tipchange_source1")
+source2 = build_location(loc"Conical50", "lab_test_tipchange_source2")
+target = build_location(loc"DeepWP96", "lab_test_tipchange_target")
 R, C = size(target)
 
 design = DataFrame(zeros(2, R * C), :auto)
@@ -24,7 +24,7 @@ for i in 31:33
     design[2, i] = 100.0
 end
 
-config = configurations["nimbus"]
+config = configurations["nimbus_default"]
 settings(config)["max_tip_use"] = 3 # lowered just for this demonstration; affects this process only
 
 df = run_and_summarize("multi_source_tip_changes", design, Labware[source1, source2], Labware[target]; insert_blowouts=false)

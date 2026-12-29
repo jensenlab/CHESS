@@ -1,0 +1,20 @@
+# was ornithine, the free base, until 2026-10-13: the lab bought L-ornithine hydrochloride. Its dissolution is in electrolytes.jl.
+
+display_name = "L-ornithine hydrochloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "OrnithineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "W419001"
+product_name = "L-ORNITHINE HYDROCHLORIDE, 99%"
+
+[acid_base]
+species = ["OrnithineDication", "OrnithineCation", "OrnithineZwitterion", "OrnithineAnion"]
+pka = [1.94, 8.65, 10.76]

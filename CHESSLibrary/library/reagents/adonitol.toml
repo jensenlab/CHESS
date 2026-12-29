@@ -1,0 +1,13 @@
+# CID 6912 is also xylitol's. PubChem keeps one record for both meso pentitols: the CAS numbers of ribitol
+
+display_name = "Adonitol (Ribitol)"
+phase = "solid"
+
+[composition]
+formula = "C5H12O5"
+pubchemid = 6912
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A5502"
+product_name = "ADONITOL"

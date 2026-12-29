@@ -1,0 +1,30 @@
+vendor = "USA Scientific"
+catalog_number = "ErgoOne"
+product_name = "ErgoOne single-channel pipette, P5000"
+notes = "USA Scientific ErgoOne single-channel pipette (Ben, 2026-11-30); the lab calls it P5000. New head: the lab has a P5000 (Ben, 2026-11-30). The 1000 to 5000 µL range follows the ErgoOne 500-5000 µL pipette used above the P1000 range, and the 5500 µL tip capacity is estimated at 10% above the maximum, like the P1000. The registry range is kept as the scheduling range (Ben, 2026-11-30); the ErgoOne catalog range is 500-5000 µL and may be adopted when the Pourfecto changes are made."
+interfaces = ["PipetteMount"]
+[capabilities]
+performable_operations = ["transfer!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLibrary registry (instruments.jl)"
+
+[liquid_handling]
+model = "SingleChannel"
+routing = "identity"
+[[liquid_handling.pistons]]
+count = 1
+actuator = "continuous"
+repeater = "single"
+aspirate_min = "1000 µL"
+aspirate_max = "5000 µL"
+dispense_min = "1000 µL"
+dispense_max = "5000 µL"
+dead_pad = 1
+[liquid_handling.aspirate]
+shape = [1]
+capacity = "5500 µL"
+connects = "all"
+[liquid_handling.source]
+kind = "estimate"
+origin = "estimated from the P1000 head: range 1000 to 5000 µL above the P1000, tip capacity 10% above the maximum"

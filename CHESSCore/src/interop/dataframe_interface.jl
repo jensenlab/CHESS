@@ -1,23 +1,25 @@
-function get_vc_components(vc::DataFrame,units::DataFrame;kwargs...)
+# `components` gives the component of a column by name; the other columns are parsed from name and unit.
+function get_vc_components(vc::DataFrame,units::DataFrame;components::AbstractDict=Dict{String,Any}(),kwargs...)
     colnames =names(vc)
     # in the vc format, each column other than the "volume" column is a reagent or organism
     component_names = setdiff(colnames,["volume"])
     # take units from first row to supply to the parser
     un = units[1,component_names]
 
-    components = string_to_component.(component_names,string_to_unit.(collect(un));kwargs...)
-
-    return Dict(component_names .=> components)
+    return Dict(n => _column_component(n,un[n],components;kwargs...) for n in component_names)
 end
 
-function get_quant_components(quant::DataFrame,units::DataFrame;kwargs...)
+function get_quant_components(quant::DataFrame,units::DataFrame;components::AbstractDict=Dict{String,Any}(),kwargs...)
     component_names  =names(quant)
     # take units from first row to supply to the parser
     un = units[1,component_names]
 
-    components = string_to_component.(component_names,string_to_unit.(collect(un));kwargs...)
+    return Dict(n => _column_component(n,un[n],components;kwargs...) for n in component_names)
+end
 
-    return Dict(component_names .=> components)
+function _column_component(name,unit,components;kwargs...)
+    haskey(components,name) && return components[name]
+    return string_to_component(name,string_to_unit(unit);kwargs...)
 end
 
 
@@ -55,7 +57,8 @@ Build one [`Stock`](@ref) per row of a table in the volume/concentration ("vc") 
 column for each stock's total, plus one concentration column per reagent or organism. `units` gives
 the unit string for every column, either in one row shared by all stocks or one row per stock.
 Column names are parsed with [`string_to_component`](@ref), which takes the `reagent_context` and
-`org_context` keywords. Throws an error if `units` holds quantity units (use [`q_to_stock`](@ref))
+`org_context` keywords. A column listed in the `components` keyword (name => component) takes that
+component and is not parsed. Throws an error if `units` holds quantity units (use [`q_to_stock`](@ref))
 or a concentration unit that does not combine with the volume.
 
 See the Interop manual page for the table formats. [`df_to_stock`](@ref) picks the format
@@ -83,10 +86,10 @@ function vc_to_stock(vc::DataFrame,units::DataFrame;kwargs...)
                 error("units provided are in a quantity format, did you mean to use the quantity (q) format?")
             end
             component = component_dict[r]
-            expected = component isa Organism ? dimension(u"OD*mL") : component isa Liquid ? dimension(u"mL") : dimension(u"g")
-            kind = component isa Organism ? "biomass" : component isa Liquid ? "volume" : "mass"
+            expected = component isa Strain ? dimension(u"OD*mL") : component isa Liquid ? dimension(u"mL") : dimension(u"g")
+            kind = component isa Strain ? "biomass" : component isa Liquid ? "volume" : "mass"
             dimension(un)*dimension(unit(vol)) == expected || error(
-                "concentration unit $un for $(component isa Organism ? "organism" : "reagent") $r is not dimensionally consistent with a total of $(unit(vol)) -- expected units that combine to a $kind")
+                "concentration unit $un for $(component isa Strain ? "organism" : "reagent") $r is not dimensionally consistent with a total of $(unit(vol)) -- expected units that combine to a $kind")
             quant = ((vc[row,r] * un) *vol)
             st +=  quant * component_dict[r]
         end
@@ -126,7 +129,7 @@ end
 
 Build one [`Stock`](@ref) per row of a table in the quantity ("q") format: one column per reagent
 or organism holding an absolute amount (mass, volume, moles, or biomass). `units` works as in
-[`vc_to_stock`](@ref), and so do the `reagent_context`/`org_context` keywords. Throws an error if
+[`vc_to_stock`](@ref), and so do the `reagent_context`, `org_context` and `components` keywords. Throws an error if
 `units` holds concentration units (use [`vc_to_stock`](@ref)).
 """
 function q_to_stock(quant::DataFrame,units::DataFrame;kwargs...)
@@ -255,8 +258,8 @@ Reconstruct labware (and deposited well contents) from a dataframe representatio
 ## Required columns in `df`
 `df` must include the following columns:
 
-- `labware`: `LocationKind` name registered in [`location_kinds`](@ref) (e.g. `"WP96"`), used to
-  look up the kind and call [`build_location`](@ref). Valid codes are `keys(location_kinds)`.
+- `labware`: name of a registered product (e.g. `"WP96"`), used to look up the product with
+  `lookup_product` and call `build_location`.
 - `name`: Name/identifier of the labware instance. Multiple rows may share the same
   `name` (and `labware`) to indicate multiple wells on the same physical item.
 - `well`: Well identifier in row/column form (e.g. `"A1"`, `"H2"`, `"B12"`)
@@ -265,9 +268,9 @@ All remaining columns are treated as stock data and are passed to [`df_to_stock`
 
 ## Behavior
 - Creates one labware instance per unique `(labware, name)` pair, via
-  `build_location(location_kinds[Symbol(labware)], name)` -- these are uncommitted (no database
-  connection needed, `location_id` is `nothing`); commit the result yourself (e.g. via
-  `commit_location!` in CHESSDatabase) if you want it tracked.
+  `build_location(lookup_product(labware), name)` -- these are uncommitted (no database
+  connection needed, `location_id` is `nothing`); a package that records locations
+  must commit the result for it to be tracked.
 - Parses a `Stock` per row from the stock columns using `df_to_stock`.
 - Looks up each row's well by name (`lw[well]`), not by position.
 
@@ -287,7 +290,7 @@ function df_to_labware(df::DataFrame,units::DataFrame;kwargs...)
     lw_data =df[:,labware_cols]
     lw_params = map((x,y)-> (x,y),lw_data.labware,lw_data.name)
     lw_idx = map(x -> findfirst(y->y==x,unique(lw_params)),lw_params)
-    lw = map(x-> build_location(location_kinds[Symbol(x[1])],x[2]),unique(lw_params))
+    lw = map(x-> build_location(lookup_product(x[1]),x[2]),unique(lw_params))
     stocks = df_to_stock(stock_data,units;kwargs...)
     for i in 1:nrow(stock_data)
         well_name = lw_data[i,"well"]
@@ -305,9 +308,8 @@ Convert labware into a dataframe representation suitable for serialization
 The output contains one row per *non-empty* well and includes three labware
 descriptor columns plus the stock columns:
 
-- `labware`: `string(kind(lw).name)` -- the registered [`LocationKind`](@ref) name for the labware
-  containing the well (not `typeof(lw)`; every `Labware` shares one concrete type, so the model/kind
-  lives in `kind(lw)`, not the Julia type).
+- `labware`: `product(lw).name` -- the registered product name of the labware containing the well
+  (not `typeof(lw)`; every `Labware` shares one concrete type, so the model lives in `product(lw)`).
 - `name`: `CHESSCore.name(lw)` labware instance name
 - `well`: `CHESSCore.name(w)` well identifier (e.g., `"A1"`)
 
@@ -329,7 +331,7 @@ function labware_to_df(lws::Vector{<:Labware},format="vc";kwargs...)
     lw_df = DataFrame()
     for lw in lws
         wellnames = String[]
-        wells = CHESSCore.children(lw)
+        wells = filter(c -> c isa Well,CHESSCore.children(lw))
         for w in wells
             st = stock(w)
             if st == CHESSCore.Empty()
@@ -340,7 +342,7 @@ function labware_to_df(lws::Vector{<:Labware},format="vc";kwargs...)
             end
         end
         n = length(wellnames)
-        append!(lw_df,DataFrame( labware = fill(string(kind(lw).name),n), name= fill(CHESSCore.name(lw),n),well=wellnames))
+        append!(lw_df,DataFrame( labware = fill(product(lw).name,n), name= fill(CHESSCore.name(lw),n),well=wellnames))
     end
 
     stock_df,units_df = stock_to_df(stocks,format;kwargs...)
@@ -369,7 +371,7 @@ Collect the `Stock` held in every well of `lw` (or every well of every labware i
 order.
 """
 function stocks(lw::Labware)
-    return Stock[stock(w) for w in vec(children(lw))]
+    return Stock[stock(w) for w in vec(wells(lw))]
 end
 
 function stocks(lws::Vector{<:Labware})

@@ -30,7 +30,7 @@ isunknown(x) = x isa UnknownValue
     struct AttributeKind
 
 A named, interned, immutable value describing a *kind* of environmental attribute (e.g.
-`:Temperature`, `:Humidity`), mirroring [`LocationKind`](@ref). Registered via [`@attribute`](@ref).
+`:Temperature`, `:Humidity`), Defined with [`add_attribute_kind!`](@ref).
 
 Fields:
 - `name`: the kind's unique identifier.
@@ -44,37 +44,54 @@ end
 Base.show(io::IO,k::AttributeKind) = print(io,"AttributeKind(",k.name,")")
 
 # AttributeKind is a named, interned, shared value -- deepcopy must never duplicate it (see the
-# identical rationale on LocationKind.deepcopy_internal).
+# identical rationale on ReadKind.deepcopy_internal).
 Base.deepcopy_internal(k::AttributeKind,::IdDict) = k
-
-# per-module registry, mirrors _chemprops/_orgprops/_locationkinds
-function _attributekinds(m::Module)
-    attrkinds_name = Symbol("#JLIMS_attrkinds")
-    if isdefined(m,attrkinds_name)
-        getproperty(m,attrkinds_name)
-    else
-        Core.eval(m,:(const $attrkinds_name = Dict{Symbol,AttributeKind}()))
-    end
-end
 
 """
     const attribute_kinds::Dict{Symbol,AttributeKind}
 
-Registry of every [`AttributeKind`](@ref) defined with [`@attribute`](@ref), keyed by name. Kinds
-registered in any module are also added here. Look up a single kind with [`@attr_str`](@ref)
+Registry of every [`AttributeKind`](@ref) defined with [`add_attribute_kind!`](@ref) or bound as a constant
+in a registered lab module, keyed by name. Look up a single kind with [`@attr_str`](@ref)
 (`attr"Temperature"`) rather than indexing this directly.
 """
-const attribute_kinds = _attributekinds(CHESSCore)
+const attribute_kinds = Dict{Symbol,AttributeKind}()
 
-function attributekind_expr(m::Module,n,ak)
-    if m === CHESSCore
-        :($(_attributekinds(CHESSCore))[$n] = $ak)
-    else
-        quote
-            $(_attributekinds(m))[$n] = $ak
-            $(_attributekinds(CHESSCore))[$n] = $ak
-        end
+"""
+    add_attribute_kind!(name, unit) -> AttributeKind
+
+Define the [`AttributeKind`](@ref) `name` with canonical storage unit `unit` and add it to
+[`attribute_kinds`](@ref). The kind is returned and is callable as a constructor, so a library or script
+binds it to a name of its own:
+
+```julia-repl
+julia> using Unitful
+julia> const Temperature = add_attribute_kind!(:Temperature, u"°C");
+
+julia> Temperature(10u"°C")
+10.0 °C
+```
+
+Defining a name again with the same unit returns the kind already registered. A different unit throws
+`DuplicateEntryError`. In a lab module, bind the result to a `const` so that
+[`register_lab`](@ref) finds it when the module is loaded.
+
+See also: [`Attribute`](@ref), [`@attr_str`](@ref)
+"""
+function add_attribute_kind!(name::Union{Symbol,AbstractString},unit::Unitful.Units)
+    n = Symbol(name)
+    k = AttributeKind(n,unit)
+    _register_kind!(:attribute_kinds,attribute_kinds,k)
+end
+
+# Add `k` to `table`, or return the equal kind already there.
+function _register_kind!(table::Symbol,target::AbstractDict,k)
+    old = get(target,k.name,nothing)
+    if old !== nothing
+        _same_definition(old,k) || throw(DuplicateEntryError(table,string(k.name),"","",
+            _definers(m -> _kind_constants(m,typeof(k)),k.name,Main),"the session"))
+        return old
     end
+    target[k.name] = k
 end
 
 """
@@ -136,43 +153,15 @@ function quantity(x::Attribute)
     return v * attribute_unit(x)
 end
 
-"""
-    @attribute name unit
-
-Define a new [`AttributeKind`](@ref) and register it under `name`, both as a `const` binding and in
-the [`attribute_kinds`](@ref) registry — mirrors [`@species`](@ref)/[`@location_kind`](@ref).
-`name` is directly callable as a constructor, e.g. `Temperature(10u"°C")`.
-
-Example:
-```julia-repl
-julia> using Unitful
-julia> @attribute Temperature u"°C"
-
-julia> Temperature(10u"°C")
-10.0 °C
-```
-See also: [`Attribute`](@ref)
-"""
-macro attribute(name,unit)
-    n=Symbol(name)
-    ln=Meta.quot(n)
-    esc(quote
-        haskey(CHESSCore.attribute_kinds,$ln) && throw(ArgumentError("Attribute kind $($ln) already exists"))
-        const $n = CHESSCore.AttributeKind($ln,$unit)
-        $(attributekind_expr(__module__,ln,n))
-        $n
-    end)
-end
-
 attrstr_check_bool(::AttributeKind) = true
 attrstr_check_bool(::Any) = false
 
 """
     @attr_str(kind)
 
-String macro to recall an [`AttributeKind`](@ref) registered with [`@attribute`](@ref) by name,
-mirroring [`@loc_str`](@ref) (and sharing its lookup machinery). `@attribute` doesn't `export` the
-name it defines (to avoid flooding the namespace of anyone who `using`s a lab module with dozens of
+String macro to recall an [`AttributeKind`](@ref) defined with [`add_attribute_kind!`](@ref) by name,
+mirroring [`@loc_str`](@ref) (and sharing its lookup machinery). Defining a kind doesn't `export` its
+name (to avoid flooding the namespace of anyone who `using`s a lab module with dozens of
 kind names), so this is the collision-safe way to look one up without needing to `using` the specific
 lab module that defined it.
 

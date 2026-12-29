@@ -1,0 +1,15 @@
+# hexahydrate
+display_name = "magnesium chloride hexahydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Mg²⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 2 },
+  { name = "H2O", coefficient = 6 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M0250"
+notes = "Named in the Bifido AA / CAMO recipe (MgCl2 * 6H2O); product name not verified. Density not entered."

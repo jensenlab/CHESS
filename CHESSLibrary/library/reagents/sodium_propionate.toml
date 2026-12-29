@@ -1,0 +1,20 @@
+# was propionic_acid until 2026-10-13: the lab bought sodium propionate, not the acid. Its dissolution is in electrolytes.jl.
+
+display_name = "sodium propionate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "Propionate⁻", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P1880"
+product_name = "SODIUM PROPIONATE"
+
+[acid_base]
+species = ["PropionicAcid", "Propionate⁻"]
+pka = [4.87]

@@ -1,0 +1,21 @@
+# anhydrous
+# Sigma S0751 (NaH2PO4, 119.98 g/mol on Sigma's listing; the ordering sheet notes it as anhydrous). The lab
+
+display_name = "sodium phosphate monobasic anhydrous"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "H2PO4⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S0751"
+product_name = "SODIUM PHOSPHATE MONOBASIC, REAGENTPLUS"
+grade = "≥99.0%"
+
+[acid_base]
+species = ["H3PO4", "H2PO4⁻", "HPO4²⁻", "PO4³⁻"]
+pka = [2.148, 7.198, 12.375]

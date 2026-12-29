@@ -1,0 +1,11 @@
+display_name = "Palatinose (Isomaltulose)"
+phase = "solid"
+
+[composition]
+formula = "C12H22O11"
+pubchemid = 83686
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAJ6009114"
+notes = "Manufacturer: Thermo Scientific"

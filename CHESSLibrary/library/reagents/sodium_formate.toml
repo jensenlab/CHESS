@@ -1,0 +1,20 @@
+# was formic_acid until 2026-10-13: the lab bought sodium formate, not the acid. Its dissolution is in electrolytes.jl.
+
+display_name = "sodium formate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "Formate⁻", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "247596"
+product_name = "SODIUM FORMATE, 99+%, A.C.S. REAGENT"
+
+[acid_base]
+species = ["FormicAcid", "Formate⁻"]
+pka = [3.75]

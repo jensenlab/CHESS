@@ -1,0 +1,16 @@
+# was lactose, the anhydrous sugar, until 2026-10-13: the lab bought the monohydrate.
+
+display_name = "D-lactose monohydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Lactose", coefficient = 1 },
+  { name = "H2O", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "61341"
+product_name = "D-Lactose monohydrate, tested according to Ph. Eur."
+notes = "Replaced the ordered 61345 (D-LACTOSE MONOHYDRATE >= 98.0% (HPLC)), per the stocklist follow-up sheet"

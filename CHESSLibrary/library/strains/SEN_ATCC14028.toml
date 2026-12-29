@@ -1,0 +1,7 @@
+display_name = "Salmonella enterica ATCC14028"
+taxon = "Salmonella_enterica"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "14028"

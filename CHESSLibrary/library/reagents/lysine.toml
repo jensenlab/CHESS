@@ -1,0 +1,22 @@
+display_name = "L-Lysine monohydrochloride"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "LysineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "L5626"
+product_name = "L-Lysine monohydrochloride"
+grade = ">98%"
+
+# lysine's reagent identity is now the HCl salt (see electrolytes.jl), not the zwitterion, so
+# the zwitterion state uses its own explicit Species rather than _identity
+
+[acid_base]
+species = ["LysineDication", "LysineCation", "LysineZwitterion", "LysineAnion"]
+pka = [2.18, 8.95, 10.5]

@@ -428,8 +428,10 @@ function reconstruct_children!(location::Location,sequence_id::Integer=get_last_
     if location isa CHESSCore.Well 
         return nothing 
     elseif location isa CHESSCore.Labware 
-        for i in eachindex(children(location))
-            location.children[i]=children(parallel_loc)[i]
+        empty!(location.children) # (the labware keeps its wells and occupants in a flat vector now)
+        append!(location.children,children(parallel_loc))
+        for c in location.children
+            c.parent=location
         end
 
     else 
@@ -452,12 +454,14 @@ function fetch_child_cache(location_id::Integer,starting::Integer=0,ending::Inte
         children_id=caches[end,"ChildSetID"]
         childset=query_db("SELECT * FROM CachedChildren WHERE CachedChildSetID= ?",(children_id,))
         if loc isa CHESSCore.Labware
+            layout=CHESSCore._well_layout(CHESSCore.product(loc))
+            loc.children=Vector{Location}(undef,length(layout))
             for i in 1:nrow(childset)
                 child_id=childset[i,"ChildID"]
                 row=childset[i,"RowIdx"]
                 col=childset[i,"ColIdx"]
                 n,t=get_location_info(child_id)
-                loc.children[row,col]=t(child_id,n)
+                loc.children[layout[row,col]]=t(child_id,n)  # (the labware keeps its wells in a flat vector now)
             end 
         else # for other locations 
             for i in 1:nrow(childset)
@@ -2399,7 +2403,7 @@ const _location_state_cte = """
         LEFT JOIN Containment c ON c.WellID = loc.ID)
 """
 
-_kind_name(k::LocationKind) = string(k.name)
+_kind_name(k::CHESSCore.RegistryEntry) = string(k.name)
 _kind_name(k::Symbol) = string(k)
 _kind_name(k::AbstractString) = String(k)
 

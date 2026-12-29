@@ -1,0 +1,8 @@
+# PubChem's canonical entry for this compound is titled "Mesna" (its pharmaceutical name), CID
+
+display_name = "2-Mercaptoethanesulfonate Sodium Salt (Coenzyme M)"
+phase = "solid"
+
+[composition]
+formula = "C2H5NaO3S2"
+pubchemid = 23662354

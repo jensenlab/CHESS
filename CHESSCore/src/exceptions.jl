@@ -48,18 +48,22 @@ end
 
 
 """
-    OccupancyError(val,msg)
+    PlacementError(parent,child,reasons)
 
-The movement would overoccupy the parent, with an occupancy `val` greater than 1
+`child` cannot be placed in `parent`: `reasons` lists the rules of [`fit`](@ref) that failed (the slot does
+not hold the child, the geometry does not clear, the cells are taken, the stack is full, ...).
 """
-struct OccupancyError <: Exception 
-    val::Number
-    msg::AbstractString 
-end 
+struct PlacementError <: Exception
+    parent::Any
+    child::Any
+    reasons::Vector{String}
+end
 
-function Base.showerror(io::IO,e::OccupancyError) 
-    print(io,"Occupancy Error: (",e.val,")")
-    print(io,"\n",e.msg)
+function Base.showerror(io::IO,e::PlacementError)
+    print(io,"Placement Error: ",e.child," cannot be placed in ",e.parent)
+    for r in e.reasons
+        print(io,"\n  - ",r)
+    end
     nothing
 end
 
@@ -92,25 +96,6 @@ end
 function Base.showerror(io::IO,e::FixedMembershipError)
     print(io,"Fixed Membership Error with ",e.loc)
     print(io,"\n",e.msg)
-    nothing
-end
-
-
-"""
-    AmbiguousOccupancyRuleError(parent_kind,child_kind,matches)
-
-More than one category-based occupancy rule matches `parent_kind`/`child_kind` with no exact-kind
-rule to break the tie. Add an explicit exact-kind rule to resolve the ambiguity.
-"""
-struct AmbiguousOccupancyRuleError <: Exception
-    parent_kind::Any
-    child_kind::Any
-    matches::Any
-end
-
-function Base.showerror(io::IO,e::AmbiguousOccupancyRuleError)
-    print(io,"Ambiguous Occupancy Rule Error: multiple category rules match (",e.parent_kind,", ",e.child_kind,"): ",e.matches)
-    print(io,"\nAdd an explicit exact-kind occupancy rule to resolve this.")
     nothing
 end
 

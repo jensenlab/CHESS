@@ -1,0 +1,16 @@
+display_name = "Oxalic Acid"
+phase = "solid"
+density = "1.9 g/mL"
+
+[composition]
+formula = "C2H2O4"
+pubchemid = 971
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "75688"
+product_name = "OXALIC ACID ANHYDROUS"
+
+[acid_base]
+species = ["@identity", "HOxalate⁻", "Oxalate²⁻"]
+pka = [1.25, 4.14]

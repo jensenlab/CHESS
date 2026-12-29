@@ -3,11 +3,9 @@
 ## Creating Labware from Tables
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
-To plan liquid handling workflows, Pourfecto needs to know how `Stock`s are held in physical labware. As for stocks, Pourfecto uses CHESSCore to create `Labware` objects.
-
-Pourfecto creates populated labware from stock tables with added labware columns. This suits source plates, destination plates, tubes, reservoirs, and other labware described in CSV files, spreadsheets, or `DataFrame`s.
+To plan liquid-handling workflows, Pourfecto needs to know how `Stock`s are held in labware. It uses CHESSCore to create `Labware` objects from stock tables with added labware columns. This suits source plates, destination plates, tubes, reservoirs, and other labware described in CSV files, spreadsheets, or `DataFrame`s.
 
 ```@docs
 df_to_labware
@@ -40,7 +38,7 @@ The input dataframe must include:
 
 | Column | Description |
 |---|---|
-| `labware` | Name of a `LocationKind` registered in `location_kinds`, such as `WP96`. The plate kinds used on this page come from `CHESSLabConstants`, which is loaded with CHESS. See [Registering Lab Constants](https://jensenlab.github.io/CHESS/dev/manual/registering-lab-constants/). |
+| `labware` | Name of a labware product registered in the CHESSCore registry, such as `WP96`. The plate kinds used on this page come from `CHESSLibrary`, which is loaded with CHESS. See [Library Data Files](@extref CHESSLibrary :doc:`manual/library-data`). |
 | `name` | Name of the labware instance |
 | `well` | Well identifier, such as `"A1"`, `"B12"`, or `"H2"` |
 
@@ -58,17 +56,17 @@ DataFrame(
 )
 ```
 
-The columns `labware`, `name`, and `well` give the location of each stock. The remaining columns describe the stock in that well.
+The columns `labware`, `name`, and `well` give the location of each stock. The remaining columns describe the stock.
 
 ### Labware codes
 
-The `labware` column holds the name of a `LocationKind` that CHESSCore knows. The available names are the keys of `location_kinds`:
+The `labware` column holds the name of a labware product that CHESSCore knows. The available names are the registered labware products:
 
 ```julia
-keys(location_kinds)
+sort(collect(keys(registry(LabwareProduct).entries)))
 ```
 
-For each unique `(labware, name)` pair, Pourfecto builds one labware object with `build_location(location_kinds[Symbol(labware_code)], name)`. Rows with the same labware code and name, such as `"WP96"` and `"source_plate"`, are placed on the same object.
+For each unique `(labware, name)` pair, Pourfecto builds one labware object with `build_location(lookup_product(labware_code), name)`. Rows with the same labware code and name, such as `"WP96"` and `"source_plate"`, are placed on the same object.
 
 ### Example: create labware from a volume/concentration table
 
@@ -98,11 +96,11 @@ source_labware = df_to_labware(df, units)
 
 The stock data includes a `volume` column, so the stock portion is read as the `"vc"` volume/concentration format.
 
-The result is a vector of labware objects. Here it holds one 96-well plate named "source_plate" with stocks in wells `A1`, `A2`, and `A3`.
+The result is a vector of labware objects, here one 96-well plate named "source_plate" with stocks in wells `A1`, `A2`, and `A3`.
 
 ### Example: multiple labware objects in one table
 
-A single dataframe can describe multiple pieces of labware.
+A dataframe can describe several pieces of labware.
 
 ```julia
 df = DataFrame(
@@ -123,16 +121,11 @@ units = DataFrame(
 lws = df_to_labware(df, units)
 ```
 
-This creates two labware objects:
-
-- `source_plate_1`
-- `source_plate_2`
-
-Rows with the same `(labware, name)` pair are placed on the same labware object.
+This creates two labware objects, `source_plate_1` and `source_plate_2`.
 
 ### How `df_to_labware` works
 
-[`df_to_labware`](@ref) performs these steps:
+[`df_to_labware`](@ref) does the following:
 
 1. Splits the table into labware metadata columns and stock columns.
 2. Creates one labware object for each unique `(labware, name)` pair.
@@ -140,7 +133,7 @@ Rows with the same `(labware, name)` pair are placed on the same labware object.
 4. Converts each `well` label, such as `"A1"`, into a well index.
 5. Deposits each parsed stock into the corresponding well.
 
-Only the stock columns should appear in the `units` dataframe. The `units` dataframe should not include `labware`, `name`, or `well`.
+The `units` dataframe holds only the stock columns, not `labware`, `name`, or `well`.
 
 ### Exporting labware to dataframes
 
@@ -166,18 +159,18 @@ The output dataframe contains one row per non-empty well.
 
 ## Creating Labware Manually
 
-Labware can also be built and filled directly with CHESSCore's `build_location`, `location_kinds`, and `add_stock!`. This suits examples, tests, and notebooks where a dataframe is unnecessary:
+Labware can also be built and filled directly with CHESSCore's `build_location`, `lookup_product`, and `add_stock!`. This suits examples, tests, and notebooks where a dataframe is unnecessary:
 
 ```julia
 using Pourfecto, CHESSCore, Unitful
 
-plate = build_location(location_kinds[:DeepWP96], "source_plate")
+plate = build_location(loc"DeepWP96", "source_plate")
 water_stock = 1u"mL" * string_to_component("water", Liquid)
 
 add_stock!(plate, water_stock, 1, 1)  # adds stock to row 1, column 1; well A1
 ```
 
-CHESSCore's [Locations](https://jensenlab.github.io/CHESS/dev/manual/core-concepts/) page describes location kinds, wells, and `deposit!`, which `add_stock!` uses.
+CHESSCore's [Locations](@extref CHESSCore :doc:`manual/core-concepts`) page describes location types, products, wells, and `deposit!`, which `add_stock!` uses.
 
 !!! note
-    Some Pourfecto examples set `.stock` directly, as in `children(plate)[row, col].stock = ...`, or add to it, as in `well.stock += ...`, instead of calling `add_stock!` or `deposit!`. This shortcut skips the well-capacity check of `deposit!`. It is appropriate when building a target composition that is known to fit. Use `deposit!` for labware whose existing contents are not known.
+    Some Pourfecto examples set `.stock` directly, as in `wells(plate)[row, col].stock = ...`, or add to it, as in `well.stock += ...`, instead of calling `add_stock!` or `deposit!`. This shortcut skips the well-capacity check of `deposit!`. It is appropriate when building a target composition that is known to fit. Use `deposit!` for labware whose existing contents are not known.

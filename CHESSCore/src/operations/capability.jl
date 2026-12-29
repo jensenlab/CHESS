@@ -10,7 +10,7 @@ the mutation logic of the operation itself, it only validates.
 
 Checks only the coarse "can this instrument perform this operation at all" axis --
 `actuatable_attributes`/`readable_types` (the finer, per-argument axes) are deliberately not consulted
-here; they remain descriptive `LocationKind` data for a possible future planning/scheduling feature.
+here; they remain descriptive head data for a possible future planning/scheduling feature.
 """
 function _check_capability(instrument::Union{Location,Nothing},fun::Function)
     isnothing(instrument) && return nothing

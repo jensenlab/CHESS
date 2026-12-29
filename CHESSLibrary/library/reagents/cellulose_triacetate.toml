@@ -1,0 +1,12 @@
+# Thermo Scientific/Acros AC177822500 (CAS 9012-09-3, repeat unit (C24H32O16)n) -- lab_id/name
+
+display_name = "Cellulose Triacetate"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Thermo Scientific"
+catalog_number = "AC177822500"
+notes = "Acros Organics, CAS 9012-09-3"

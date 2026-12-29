@@ -38,24 +38,27 @@ Pourfecto's goal is to abstract all of the logistical details of converting desi
 
 ## Installation
 
-Pourfecto is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the Pourfecto environment:
+Pourfecto is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=Pourfecto
+```julia
+using Pkg
+Pkg.add("Pourfecto")
 ```
 
-and load the package:
+and load it:
 
 ```julia
 using Pourfecto
 ```
+
+`Pourfecto` loads and re-exports `PourfectoCore` (the algorithms) and `PourfectoLibrary` (the liquid-handler heads, instruments, decks, labware entries and the `_default` configurations). A lab that keeps its own instrument data in a library package can load `PourfectoCore` alone.
 
 > [!NOTE]
 > Pourfecto's default optimizer, Gurobi, requires an active [Gurobi](https://www.gurobi.com) license (free for academic users as of the time of writing). See [Solver requirements](#solver-requirements) below for license-free alternatives.
 
 ---
 
-Most workflows also utilize the [CHESSCore](https://jensenlab.github.io/CHESS/dev/api/core/), [Unitful](https://github.com/JuliaPhysics/Unitful.jl), and [DataFrames](https://github.com/JuliaData/DataFrames.jl) Julia packages.
+Most workflows also utilize the [CHESSCore](https://jensenlab.github.io/CHESS/chesscore/dev/api/core/), [Unitful](https://github.com/JuliaPhysics/Unitful.jl), and [DataFrames](https://github.com/JuliaData/DataFrames.jl) Julia packages, which `Pkg.add(["CHESSCore", "Unitful", "DataFrames"])` installs.
 
 ```julia
 using CHESSCore
@@ -67,7 +70,7 @@ using DataFrames
 
 ## Solver requirements
 
-Pourfecto builds combinatorial optimization models with JuMP. By default it solves with Gurobi, but any JuMP-compatible solver can be used instead via the `optimizer` keyword — including the free, open-source `HiGHS` and `SCIP`, both already Pourfecto dependencies:
+Pourfecto builds combinatorial optimization models with JuMP. By default it solves with Gurobi, but any JuMP-compatible solver can be used instead via the `optimizer` keyword — including the free, open-source `HiGHS` and `SCIP`, both already Pourfecto dependencies. A solver is loaded by name, which needs it in the active environment (`Pkg.add("HiGHS")`):
 
 ```julia
 using HiGHS

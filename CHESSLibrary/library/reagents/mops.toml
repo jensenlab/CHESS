@@ -1,0 +1,10 @@
+display_name = "MOPS"
+phase = "solid"
+
+[composition]
+formula = "C7H15NO4S"
+pubchemid = 70807
+
+[acid_base]
+species = ["@identity", "MOPS⁻"]
+pka = [7.2]

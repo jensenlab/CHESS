@@ -1,0 +1,14 @@
+vendor = "Hamilton"
+catalog_number = "n/a"
+product_name = "Nimbus plate carrier"
+notes = "Takes an SBS plate or a MagPlate."
+interfaces = ["NimbusRackFootprint"]
+[layout]
+[[layout.slots]]
+name = "plate"
+x = "63.88 mm"
+y = "42.74 mm"
+accepts = ["SBSFootprint"]
+[layout.source]
+kind = "estimate"
+origin = "one plate position at the centre of the standard footprint"

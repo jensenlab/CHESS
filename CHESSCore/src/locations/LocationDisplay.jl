@@ -3,28 +3,9 @@
 # between a one-line Base.show(io,x) (kept as-is, see Location.jl) and a richer
 # Base.show(io,::MIME"text/plain",x) for REPL/display(x) use.
 
-"""
-    _present_children(x::Location)
-
-Return `x`'s children as a plain `Vector{Location}`, skipping any unassigned slots. `GenericLocation`
-stores children in a `Vector` (always fully assigned); `Labware` stores them in a `Matrix` that can
-contain unassigned slots before every socket is populated.
-"""
-_present_children(x::GenericLocation) = children(x)
-function _present_children(x::Labware)
-    ch = children(x)
-    out = Location[]
-    for i in eachindex(ch)
-        isassigned(ch,i) && push!(out,ch[i])
-    end
-    return out
-end
-
 function _location_header(io::IO,x::Location)
     printstyled(io,name(x);bold=true)
-    cats = kind(x).categories
-    catstr = isempty(cats) ? "" : " ($(join(cats,", ")))"
-    println(io," [",kind(x).name,catstr,"]")
+    println(io,x isa Labware ? " ["*product(x).name*"]" : "")
     idstr = is_committed(x) ? string(location_id(x)) : "N/A"
     println(io,"  id: ",idstr,"   locked: ",is_locked(x),"   active: ",is_active(x))
     p = AbstractTrees.parent(x)
@@ -34,19 +15,24 @@ end
 """
     _children_summary(io::IO,x::Location)
 
-Print a summary (count, occupancy, breakdown by child kind) of `x`'s children -- never enumerates
-every child. Prints nothing if `x` has no children.
+Print a summary (count, occupancy of a labware, breakdown by child product) of `x`'s children -- never
+enumerates every child. Prints nothing if `x` has no children.
 """
 function _children_summary(io::IO,x::Location)
-    kids = _present_children(x)
+    kids = children(x)
     isempty(kids) && return nothing
     println(io)
     printstyled(io,"Children: ";bold=true)
-    occpct = round(Float64(occupancy(x))*100;digits=1)
-    println(io,length(kids)," total, ",occpct,"% occupied")
-    bykind = Dict{Symbol,Int}()
+    if x isa Labware
+        occpct = round(Float64(occupancy(x))*100;digits=1)
+        println(io,length(kids)," total, ",occpct,"% of open slots occupied")
+    else
+        println(io,length(kids)," total")
+    end
+    bykind = Dict{String,Int}()
     for c in kids
-        bykind[kind(c).name] = get(bykind,kind(c).name,0)+1
+        k = c isa Labware ? product(c).name : string(nameof(typeof(c)))
+        bykind[k] = get(bykind,k,0)+1
     end
     for k in sort(collect(keys(bykind)))
         println(io,"  ",k,": ",bykind[k])
@@ -135,9 +121,7 @@ function Base.show(io::IO,::MIME"text/plain",x::Labware)
     _location_header(io,x)
     println(io)
     printstyled(io,"Labware:";bold=true)
-    print(io," shape ",shape(x))
-    isnothing(vendor(x)) || print(io,", vendor ",vendor(x))
-    isnothing(catalog(x)) || print(io,", catalog ",catalog(x))
+    print(io," shape ",shape(x),", vendor ",vendor(x),", catalog ",catalog(x))
     println(io)
     _capabilities_summary(io,x)
     _children_summary(io,x)
@@ -148,9 +132,8 @@ end
 function Base.show(io::IO,::MIME"text/plain",x::Well)
     _location_header(io,x)
     println(io)
-    cap = wellcapacity(x)
     printstyled(io,"Well:";bold=true)
-    println(io," capacity ",isnothing(cap) ? "none" : cap)
+    println(io," capacity ",wellcapacity(x))
     println(io)
     show(io,MIME("text/plain"),stock(x))
     println(io)

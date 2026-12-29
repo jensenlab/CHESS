@@ -48,6 +48,7 @@ the transaction that writes the operation, as [`upload`](@ref) and [`update`](@r
 transaction fails, the row is rolled back with it.
 """
 function append_ledger()
+    log_libraries!()
     now_time=db_time(Dates.now())
     execute_db("""
     INSERT INTO Ledger(SequenceID,Time)
@@ -157,6 +158,12 @@ function get_sequence_id(ledger_id::Integer)
 end
 
 
+"""
+    get_all_ledger_ids(sequence_id::Integer, time=Dates.now()) -> Vector
+
+The ID of every revision of the slot `sequence_id` recorded no later than `time`, oldest first. The last one is
+the current revision (see [`get_last_ledger_id`](@ref)).
+"""
 function get_all_ledger_ids(sequence_id::Integer,time::DateTime=Dates.now())
     ledger_time=db_time(time)
     x="SELECT ID FROM Ledger WHERE SequenceID = ? AND Time <= ? ORDER BY ID"

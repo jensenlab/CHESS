@@ -1,0 +1,52 @@
+vendor = "Thermo"
+catalog_number = "339652"
+product_name = "Nunc 50 mL conical sterile polypropylene centrifuge tube, bulk"
+notes = "The vendor states an overall length of 98.6 mm; the tube measures 114.12 mm."
+interfaces = ["Conical50Bore"]
+[body]
+[body.shape]
+kind = "cylinder"
+diameter = "30 mm"
+height = "114.12 mm"
+[body.source]
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
+[layout]
+[[layout.slots]]
+name = "A1"
+x = "15 mm"
+y = "15 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well on the axis of the tube"
+[well]
+capacity = "50000 µL"
+[well.shape]
+kind = "composite"
+[[well.shape.parts]]
+kind = "frustum"
+bottom_diameter = "7 mm"
+top_diameter = "27.5 mm"
+height = "16.75 mm"
+[[well.shape.parts]]
+kind = "cylinder"
+diameter = "27.5 mm"
+height = "96.35 mm"
+z = "16.75 mm"
+[well.source]
+kind = "estimate"
+origin = "capacity from the vendor page; mouth diameter 27.5 mm, inside depth 113.1 mm and cone height 16.75 mm measured (Ben David, 2026-12-08); the 7 mm tip diameter is estimated"
+[materials.body]
+material = "polypropylene"
+[materials.body.source]
+kind = "document"
+document = "Thermo Fisher product page 339652 (polypropylene)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Thermo Fisher product page 339652 (sterile, SAL 10-6)"
+revision = "retrieved 2026-11"

@@ -1,0 +1,17 @@
+display_name = "glycine"
+phase = "solid"
+density = "1.1607 g/mL"
+
+[composition]
+formula = "C2H5NO2"
+pubchemid = 750
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "G7126"
+product_name = "GLYCINE, REAGENTPLUS™, >= 99% (HPLC)"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["GlycineCation", "@identity", "GlycineAnion"]
+pka = [2.34, 9.6]

@@ -1,0 +1,11 @@
+display_name = "Arbutin"
+phase = "solid"
+
+[composition]
+formula = "C12H16O7"
+pubchemid = 440936
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAL1494506"
+notes = "Manufacturer: Thermo Scientific"

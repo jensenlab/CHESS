@@ -1,0 +1,7 @@
+display_name = "Acetobacter aceti ATCC15973"
+taxon = "Acetobacter_aceti"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "15973"

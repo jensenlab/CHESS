@@ -1,0 +1,19 @@
+description = "Tempest with an input stack holder and an output stack."
+configuration = "tempest_default"
+
+[deck]
+size = [2, 1]
+
+[[position]]
+name = "Tempest Input Slots"
+slots = ["holder"]
+role = "source"
+shape = "circle"
+cell = [1, 1]
+
+[[position]]
+name = "Output Stack"
+slots = ["output_stack"]
+role = "destination"
+shape = "rectangle"
+cell = [2, 1]

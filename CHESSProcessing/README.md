@@ -1,6 +1,6 @@
 # CHESSProcessing.jl
 
-[![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/dev/manual/processing/)
+[![Documentation (dev)](https://img.shields.io/badge/docs-dev-blue.svg)](https://jensenlab.github.io/CHESS/chessprocessing/dev/manual/processing/)
 
 `CHESSProcessing` turns plate readings into one value for each row of an experimental design. It
 provides six composable operations: `resolve`, `aggregate`, `normalize`, `correct`, `flag`, and
@@ -11,14 +11,14 @@ or skipped.
 
 ## Installation
 
-CHESSProcessing is a package of the [CHESS](https://github.com/jensenlab/CHESS) repository and is installed with it. Follow the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation), then, in the clone, start Julia with the CHESSProcessing environment:
+CHESSProcessing is registered in the Jensen Lab registry. Add the registry as the [CHESS installation instructions](https://jensenlab.github.io/CHESS/dev/#Installation) describe, then install the package:
 
-```bash
-julia --project=CHESSProcessing
+```julia
+using Pkg
+Pkg.add(["CHESSProcessing", "CHESSExperiments", "RunMaps", "PlateMaps", "CHESSParsers", "DataFrames"])
 ```
 
-The example below also uses `CHESSExperiments`, `RunMaps`, `PlateMaps`, and `CHESSParsers`, which
-are in the same repository.
+The example below also uses [`CHESSExperiments`](https://jensenlab.github.io/CHESS/chessexperiments/dev/), [`RunMaps`](https://jensenlab.github.io/CHESS/runmaps/dev/), [`PlateMaps`](https://jensenlab.github.io/CHESS/platemaps/dev/), `CHESSParsers` and `DataFrames`, which the command above adds.
 
 ## Example
 
@@ -50,6 +50,6 @@ merge(experiment, rm, plates, :normalized => normalized)   # one row for each de
 
 ## Documentation
 
-The [manual page](https://jensenlab.github.io/CHESS/dev/manual/processing/) describes the
+The [manual page](https://jensenlab.github.io/CHESS/chessprocessing/dev/manual/processing/) describes the
 operations, missing data, and corrections. The
-[API reference](https://jensenlab.github.io/CHESS/dev/api/processing/) lists every function.
+[API reference](https://jensenlab.github.io/CHESS/chessprocessing/dev/api/processing/) lists every function.

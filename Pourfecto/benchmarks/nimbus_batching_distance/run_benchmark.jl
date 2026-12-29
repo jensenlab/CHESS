@@ -5,7 +5,7 @@
 #       [results_csv]
 #
 # Unlike the other benchmarks in this folder, this one exercises only the compile-stage batching
-# logic (Pourfecto.cluster_batches/order_greedy/order_exact/polish_batches, src/compiler/batching.jl)
+# logic (PourfectoCore.cluster_batches/order_greedy/order_exact/polish_batches, src/compiler/batching.jl)
 # directly on synthetic DispenseItems -- no pourfecto() solve, no Gurobi/SCIP/HiGHS license needed.
 # It sweeps three axes per instance: clustering (naive first-fit vs. the real distance-aware
 # cluster_batches, vs. cluster_batches + the polish_batches exchange/local-search pass), and
@@ -17,7 +17,7 @@ using Pourfecto, Unitful, CSV, DataFrames
 include(joinpath(@__DIR__, "naive_batching.jl"))
 include(joinpath(@__DIR__, "generate_instances.jl"))
 
-const CAPACITY = ustrip(u"µL", dispense_channels(head(configurations["nimbus"]))[1].capacity)
+const CAPACITY = ustrip(u"µL", dispense_channels(head(configurations["nimbus_default"]))[1].capacity)
 
 function total_distance(batches::Vector{Vector{DispenseItem}}, method::Symbol)
     total = 0.0
@@ -83,7 +83,7 @@ function main()
     end
 
     CSV.write(out_csv, DataFrame(rows))
-    println("wrote $out_csv")
+    println("wrote ", relpath(out_csv))
 end
 
 main()

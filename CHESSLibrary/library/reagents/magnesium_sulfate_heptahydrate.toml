@@ -1,0 +1,18 @@
+# heptahydrate
+
+display_name = "magnesium sulfate heptahydrate"
+phase = "solid"
+density = "1.68 g/mL"
+
+[composition]
+species = [
+  { name = "Mg²⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 7 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M1880"
+product_name = "MAGNESIUM SULFATE HEPTAHYDRATE, REAGENTP"
+notes = "Product name is cut off in the stocklist"

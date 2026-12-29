@@ -1,0 +1,10 @@
+# Glutathione (reduced): 4 ionizable groups (gamma-Glu carboxyl, Gly carboxyl, Cys thiol, alpha-amino).
+# pKa's are the well-established Rabenstein 1973 values (13C-NMR titration; widely cited in
+# biochemistry references since), same [cation,identity,anion,dianion,trianion] chain shape as
+# aspartic_acid/glutamic_acid above -- identity's net-neutral state is the physiological zwitterion
+# (NH3+, gamma-COO-, SH, Gly-COOH), matching how _identity's charge-0/stored-MW convention is already
+# used for those two-carboxyl amino acids.
+
+display_name = "Glutathione(cation)"
+charge = 1
+formula = "C10H18N3O6S"

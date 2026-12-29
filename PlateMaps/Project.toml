@@ -9,27 +9,26 @@ Gurobi = "2e9cd046-0924-5485-92f1-d5272153d98b"
 Gurobi_jll = "c018c7e6-a5b0-4aea-8f80-9c1ef9991411"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
-LabwarePlotting = "20bf2cea-ffa4-4b33-86bd-147c747af559"
-Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
+CHESSRendering = "20bf2cea-ffa4-4b33-86bd-147c747af559"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+RunMaps = "4727e467-4cb1-465a-9422-666f2dae70b6"
 
 [weakdeps]
 CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
-RunMaps = "4727e467-4cb1-465a-9422-666f2dae70b6"
 
 [extensions]
 PlateMapsCHESSCoreExt = "CHESSCore"
-PlateMapsRunMapsExt = "RunMaps"
 
 [compat]
 CHESSCore = "0.1.0"
-LabwarePlotting = "0.1.0"
+CHESSRendering = "0.1.0"
 RunMaps = "0.1.0"
 DataFrames = "1.8.1"
 Gurobi = "1.9.1"
 Gurobi_jll = "12.0.0, 13"
 JSON = "1.4.0"
 JuMP = "1.29.3"
-Plots = "1.41.3"
+PrecompileTools = "1"
 Random = "1.11.0"
 julia = "1.12.4"

@@ -1,0 +1,14 @@
+display_name = "Streptococcus gordonii DL1.1"
+taxon = "Streptococcus_gordonii"
+
+[[alias]]
+kind = "lab"
+value = "DL1.1"
+
+[[alias]]
+kind = "ATCC"
+value = "49818"
+
+[[marker]]
+kind = "resistance"
+agent = "streptomycin"

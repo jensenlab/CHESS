@@ -1,0 +1,6 @@
+# PubChem has only the stereo-specific record: (R)-Lipoate
+
+display_name = "Lipoate(anion)"
+charge = -1
+formula = "C8H13O2S2"
+pubchemid = 1549144

@@ -1,0 +1,16 @@
+display_name = "Salicin"
+phase = "solid"
+
+[composition]
+formula = "C13H18O7"
+pubchemid = 439503
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S0625"
+product_name = "SALICIN"
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAA1652406"
+notes = "Manufacturer: Thermo Scientific"

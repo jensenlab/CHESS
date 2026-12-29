@@ -1,0 +1,13 @@
+description = "1000x iron stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "50 mL"
+
+[[ingredient]]
+reagent = "iron_nitrate_nonahydrate"
+amount = "50 mg"
+
+[[ingredient]]
+reagent = "iron_sulfate_heptahydrate"
+amount = "250 mg"

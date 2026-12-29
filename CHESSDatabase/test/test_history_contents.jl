@@ -14,8 +14,8 @@ function hc_check(h,id,from,to;tm=Dates.now())
     return bad
 end
 
-hc_lab = generate_location(Lab,"hc lab")
-hc_room = generate_location(Room,"hc room")
+hc_lab = generate_location("hc lab")
+hc_room = generate_location("hc room")
 upload(move_into!,hc_lab,hc_room)
 hc_bottleA = generate_location(Bottle1L,"hc A")
 hc_bottleC = generate_location(Bottle1L,"hc C")

@@ -1,0 +1,16 @@
+# was resazurin, the neutral compound, until 2026-10-13: the lab bought the sodium salt (C12H6NNaO4, 251.17 g/mol).
+
+display_name = "resazurin sodium salt"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "ResazurinAnion", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAB2118706"
+product_name = "Thermo Scientific Chemicals Resazurin sodium salt"
+manufacturer_number = "Thermo B2118706"

@@ -1,0 +1,18 @@
+description = "DeepWP96 on the Cobra"
+model = "Cobra"
+labware = "DeepWP96"
+
+[aspirate]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+v_out = true
+
+[source]
+kind = "estimate"
+origin = "converted from the former geometry rule of the Cobra (channel pitch and well pitch); not reviewed against the instrument"

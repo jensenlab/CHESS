@@ -1,0 +1,11 @@
+display_name = "pyridoxal hydrochloride"
+phase = "solid"
+
+[composition]
+formula = "C8H10ClNO3"
+pubchemid = 6171
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "93759"
+product_name = "PYRIDOXAL HYDROCHLORIDE"

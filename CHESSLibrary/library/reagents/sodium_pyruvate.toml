@@ -1,0 +1,22 @@
+display_name = "Sodium Pyruvate"
+phase = "solid"
+
+[composition]
+molar_mass = "110.04 g/mol"
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "PyruvateAnion", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P5280"
+product_name = "Pyruvic acid sodium, cell culture tested"
+
+# pyruvate/butyrate/tartrate: identity is a real, charged salt component (see the Species
+# definitions' comment above) -- chains are built around that fact, not the assumption that
+# identity is the neutral acid.
+
+[acid_base]
+species = ["PyruvicAcid", "PyruvateAnion"]
+pka = [2.5]

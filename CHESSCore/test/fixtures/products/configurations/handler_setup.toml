@@ -1,0 +1,11 @@
+description = "Fixture handler with a tip rack, the 8-channel head and a 96-well plate"
+instrument = "handler"
+
+[[installed]]
+slot = "plate_position"
+labware = "tip_rack"
+rotation = 180
+
+[[installed]]
+slot = "mount"
+head = "eight_channel"

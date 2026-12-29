@@ -1,0 +1,9 @@
+description = "1000x calcium chloride stock for CDM."
+
+[final_volume]
+diluent = "water"
+volume = "50 mL"
+
+[[ingredient]]
+reagent = "calcium_chloride_dihydrate"
+amount = "338 mg"

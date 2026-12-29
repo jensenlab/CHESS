@@ -17,8 +17,8 @@ import CHESSParsers: _gen5_is_plate_sheet, _gen5_findlabel, _TAKE3TRIO_SAMPLE_SH
 
 const PLACEHOLDER_DATE = Date(2020, 1, 1)
 const PLACEHOLDER_TIME = Dates.Time(9, 0, 0)
-const PLACEHOLDER_EXPERIMENT_PATH = "C:\\Users\\Public\\Documents\\Experiments\\deidentified.xpt"
-const PLACEHOLDER_PROTOCOL_PATH = "C:\\Users\\Public\\Documents\\Protocols\\deidentified.prt"
+const PLACEHOLDER_EXPERIMENT_PATH = "C:\\fixture\\experiment"
+const PLACEHOLDER_PROTOCOL_PATH = "C:\\fixture\\protocol"
 
 _fuzz(rng, v::Integer) = round(Int, abs(v) * (0.3 + 1.4rand(rng)))
 _fuzz(rng, v::AbstractFloat) = round(abs(v) * (0.3 + 1.4rand(rng)), digits=3)

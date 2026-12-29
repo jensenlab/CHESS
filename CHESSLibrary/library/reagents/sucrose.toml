@@ -1,0 +1,12 @@
+display_name = "sucrose"
+phase = "solid"
+density = "1.59 g/mL"
+
+[composition]
+formula = "C12H22O11"
+pubchemid = 5988
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S0389"
+product_name = "D-SUCROSE"

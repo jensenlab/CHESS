@@ -1,0 +1,751 @@
+using CHESSCore, CHESSLibrary, Test, Unitful
+
+include("empirical_measurements.jl")
+include("test_pubchem_audit.jl")
+include("test_apply_species_cids.jl")
+include("test_chemistry_baseline.jl")
+include("test_product_library.jl")
+include("test_well_order.jl")
+
+@testset "CHESSLibrary loads and registers as a lab module" begin
+    @test isdefined(CHESSLibrary, :get_mw_density)
+    @test :get_mw_density in names(CHESSLibrary) # exported
+    @test :get_json_from_url ∉ names(CHESSLibrary) # internal, not exported
+    @test CHESSLibrary in CHESSCore.labmodules
+end
+
+@testset "Reagents resolve" begin
+    @test CHESSLibrary.water isa CHESSCore.Liquid
+    @test CHESSLibrary.glucose isa CHESSCore.Solid
+    @test CHESSCore.molecular_weight(CHESSLibrary.water) == 18.015u"g/mol"
+    @test ismissing(CHESSCore.molecular_weight(CHESSLibrary.yeast_extract))
+end
+
+# The public library holds no strains, so the tests register made-up ones.
+CHESSCore.register!(CHESSCore.Taxon("Examplococcus_alpha";scientific_name="Examplococcus alpha"))
+CHESSCore.register!(CHESSCore.StrainEntry("EAL_01";taxon="Examplococcus_alpha",display_name="Examplococcus alpha 01",
+    aliases=[CHESSCore.Alias("XCC","XCC-0001")]))
+
+@testset "Organisms resolve" begin
+    strain = org"EAL_01"
+    @test strain isa CHESSCore.Strain
+    @test CHESSCore.taxon(strain).scientific_name == "Examplococcus alpha"
+    @test org"XCC-0001" == strain # alias
+    @test CHESSCore.name(strain) == "Examplococcus alpha 01"
+    @test_throws ArgumentError orgparse("not_a_strain")
+    @test CHESSCore.check_organism_registries() === nothing
+end
+
+@testset "Products resolve" begin
+    @test loc"WP96" isa CHESSCore.LabwareProduct
+    @test CHESSCore.lookup_product("Epoch2") isa CHESSCore.InstrumentProduct
+    @test CHESSCore.is_capable(loc"Epoch2") # a fixed head
+    plate = build_location(loc"WP96","plate")
+    @test CHESSCore.shape(plate) == (8,12)
+    @test CHESSCore.wellcapacity(plate["A1"]) == 360u"µL"
+    @test_throws CHESSCore.PlacementError move_into!(build_location(loc"Epoch2","reader"),build_location(loc"Conical15","tube"),false;slot="plate")
+end
+
+@testset "Attribute/Read kind registry resolves and reaches CHESSCore's central registries" begin
+    @test CHESSLibrary.Temperature isa CHESSCore.AttributeKind
+    @test CHESSLibrary.Humidity isa CHESSCore.AttributeKind
+    @test CHESSLibrary.CO2 isa CHESSCore.AttributeKind
+    @test CHESSLibrary.Pressure isa CHESSCore.AttributeKind
+    @test CHESSLibrary.LinearShaking isa CHESSCore.AttributeKind
+
+    @test CHESSLibrary.Absorbance isa CHESSCore.ReadKind
+    @test CHESSLibrary.Fluorescence isa CHESSCore.ReadKind
+    @test CHESSCore.is_quantitative(CHESSLibrary.Absorbance)
+    @test CHESSCore.is_quantitative(CHESSLibrary.Fluorescence)
+
+    @test :Temperature in keys(CHESSCore.attribute_kinds)
+    @test :CO2 in keys(CHESSCore.attribute_kinds)
+    @test :Absorbance in keys(CHESSCore.read_kinds)
+    @test :Fluorescence in keys(CHESSCore.read_kinds)
+
+    @test CHESSLibrary.Temperature(20u"°C") isa CHESSCore.Attribute
+    @test CHESSLibrary.Absorbance(0.5u"OD") isa CHESSCore.Read
+
+    # kinds are not exported -- attr"..."/read"..." are the collision-safe lookup instead
+    @test !(:Temperature in names(CHESSLibrary))
+    @test !(:Absorbance in names(CHESSLibrary))
+    @test attr"Temperature" === CHESSLibrary.Temperature
+    @test read"Absorbance" === CHESSLibrary.Absorbance
+end
+
+@testset "Instrument capabilities come from heads" begin
+    P = CHESSCore.lookup_entry
+    @test CHESSCore.performable_operations(loc"Freezer") == Set([CHESSCore.set_attribute!])
+    @test CHESSCore.actuatable_attributes(loc"Freezer") == Set([:Temperature])
+    @test CHESSCore.actuatable_attributes(loc"Autoclave") == Set([:Temperature,:Pressure])
+    @test CHESSCore.performable_operations(loc"BioSpa") == Set([CHESSCore.set_attribute!,CHESSCore.move_into!])
+    @test CHESSCore.performable_operations(loc"Epoch2") == Set([CHESSCore.record_read!])
+    @test CHESSCore.readable_types(loc"Epoch2") == Set([:Absorbance,:Fluorescence])
+    @test CHESSCore.performable_operations(loc"PlateCrane") == Set([CHESSCore.move_into!])
+    @test CHESSCore.readable_types(loc"pHMeter") == Set([:pH])
+    @test CHESSCore.actuatable_attributes(loc"CO2Incubator") == Set([:Temperature,:Humidity,:CO2])
+    @test CHESSCore.actuatable_attributes(loc"HeatStirPlate") == Set([:Temperature])
+    @test !haskey(CHESSCore.registry(CHESSCore.InstrumentProduct).entries,"LC3")
+end
+
+@testset "Standard stocks compile and compose" begin
+    @test CHESSLibrary.thy_350mL isa CHESSCore.Stock
+    @test CHESSLibrary.cdm_glucose_500mL isa CHESSCore.Stock
+    @test CHESSLibrary.lb_agar_1000mL isa CHESSCore.Stock
+
+    # standard_stocks no longer exports recipes -- stock"..." is the collision-safe lookup instead
+    @test !(:thy_350mL in names(CHESSLibrary))
+    @test !(:cdm_glucose_500mL in names(CHESSLibrary))
+    @test stock"thy_350mL" === CHESSLibrary.thy_350mL
+    @test stock"cdm_glucose_500mL" === CHESSLibrary.cdm_glucose_500mL
+end
+
+@testset "Stock recipes are data files" begin
+    recipes = CHESSCore.entries(CHESSCore.RecipeEntry)
+    @test length(recipes) >= 40
+    @test all(isempty ∘ CHESSCore.recipe_problems,recipes)
+    # a recipe made up to a volume holds that volume of diluent plus the solids' share
+    thy = CHESSCore.lookup_entry(CHESSCore.RecipeEntry,"thy_350mL")
+    @test CHESSCore.recipe_volume(thy) == 350u"mL"
+    @test CHESSCore.recipe_stock(thy) == CHESSCore.recipe_stock(thy,1)
+    @test CHESSCore.recipe_stock(thy,350u"mL") == CHESSLibrary.thy_350mL
+    # recipes refer to other recipes: the agar medium holds one batch of the broth
+    @test CHESSCore.recipe_stock(CHESSCore.lookup_entry(CHESSCore.RecipeEntry,"lb_agar_1000mL")) ≈
+          CHESSLibrary.lb_1000mL + 15u"g"*CHESSLibrary.agar
+    @test isnothing(CHESSCore.check_library(CHESSLibrary;releases = String[]))
+end
+
+@testset "registry_summary picks up CHESSLibrary via labmodules" begin
+    summary = CHESSCore.registry_summary()
+
+    @test any(r -> r.name === :water && r.module_ === CHESSLibrary, summary.reagents)
+    @test any(c -> c.name === Symbol("Na⁺") && c.module_ === CHESSLibrary, summary.species)
+    @test any(s -> s.name === :thy_350mL && s.module_ === CHESSLibrary, summary.stocks)
+    @test any(o -> o.name == "EAL_01" && o.scientific_name == "Examplococcus alpha", summary.organisms)
+    @test any(l -> l.name == "WP96", summary.locations)
+    @test any(a -> a.name === :Temperature && a.unit == u"°C", summary.attributes)
+    @test any(r -> r.name === :Absorbance, summary.reads)
+end
+
+@testset "draft_reagent author-time tools (cache hits, no network)" begin
+    # a cached formula is used in place of the molecular weight (rows from an earlier run are cleared
+    # first, so the test does not depend on the state of the local cache)
+    CHESSLibrary.DBInterface.execute(CHESSLibrary._reagent_cache_db(),"DELETE FROM Reagents WHERE LabID IN ('boric_acid','unknown_broth')")
+    CHESSLibrary._cache_reagent!("boric_acid","Boric Acid",CHESSCore.Solid,61.84,1.435,7628,"BH3O3")
+    line = CHESSLibrary.draft_reagent(CHESSCore.Solid,"boric_acid","Boric Acid",7628)
+    @test line == "display_name = \"Boric Acid\"\nphase = \"solid\"\ndensity = \"1.435 g/mL\"\n\n[composition]\nformula = \"BH3O3\"\npubchemid = 7628\n"
+    # the text is a reagent file: it loads as an entry with that composition
+    dir = mktempdir()
+    write(joinpath(dir,"boric_acid_sample.toml"),line)
+    entry = only(CHESSCore.load_directory(CHESSCore.ReagentEntry,dir))
+    @test entry.composition.formula == "BH3O3" && entry.composition.pubchemid == 7628 && entry.phase === :solid
+
+    # no PubChem ID: unknown chemistry, or opaque on request
+    @test CHESSLibrary.draft_reagent(CHESSCore.Solid,"unknown_broth","Unknown Broth") ==
+        "display_name = \"Unknown Broth\"\nphase = \"solid\"\n"
+    @test CHESSLibrary.draft_reagent(CHESSCore.Solid,"unknown_broth","Unknown Broth";opaque=true) ==
+        "display_name = \"Unknown Broth\"\nphase = \"solid\"\n\n[composition]\nopaque = true\n"
+end
+
+@testset "draft_species author-time tool (cache hit, no network)" begin
+    CHESSLibrary.DBInterface.execute(CHESSLibrary._species_cache_db(),"DELETE FROM Species WHERE LabID = 'Na⁺'")
+    CHESSLibrary._cache_species!("Na⁺","Na+",1,22.9897693,923,"Na")
+    line = CHESSLibrary.draft_species("Na⁺","Na+",1,923)
+    @test line == "display_name = \"Na+\"\ncharge = 1\nformula = \"Na\"\npubchemid = 923\n"
+    # a cache written when the table was called Chemicals keeps its rows
+    db = CHESSLibrary._species_cache_db()
+    CHESSLibrary.DBInterface.execute(db,"ALTER TABLE Species RENAME TO Chemicals")
+    @test CHESSLibrary.draft_species("Na⁺","Na+",1,923) == line
+    tables = CHESSLibrary.DBInterface.execute(CHESSLibrary._species_cache_db(),"SELECT name FROM sqlite_master WHERE type='table'") |> CHESSLibrary.DataFrame
+    @test "Species" in tables.name && !("Chemicals" in tables.name)
+
+    # the formula and ID in the file are the ones CHESS defines for Na⁺
+    @test occursin("formula = \""*CHESSCore.formula_string(CHESSCore.formula(CHESSLibrary.Na⁺))*"\"",line)
+    @test occursin("pubchemid = $(CHESSCore.pubchemid(CHESSLibrary.Na⁺))",line)
+end
+
+@testset "PubChem formulas for the authoring tools" begin
+    split = CHESSLibrary._split_pubchem_charge
+    @test split("C6H12O6") == ("C6H12O6",0)
+    @test split("Na+") == ("Na",1)
+    @test split("Cl-") == ("Cl",-1)
+    @test split("O4S-2") == ("O4S",-2)
+    @test split("Fe+3") == ("Fe",3)
+    @test split("C6H5O7-3") == ("C6H5O7",-3)
+
+    usable = CHESSLibrary._usable_formula
+    @test usable("C6H12O6",0) == "C6H12O6"
+    @test usable("O4S-2",-2) == "O4S"
+    @test usable("H2O",0) == "H2O"
+    @test usable("C6H5O7-3",-3) == "C6H5O7"
+    @test ismissing(usable(missing,0))
+    # a charge that disagrees, or a formula that cannot be read, is not used, with a warning
+    @test_logs (:warn,r"charge") @test ismissing(usable("C5H14NO+",0))
+    @test_logs (:warn,r"charge") @test ismissing(usable("Na+",2))
+    @test_logs (:warn,r"cannot be read") @test ismissing(usable("(C2H4)n",0))
+
+    # the file builders fall back to the stored molar mass when there is no formula
+    @test CHESSLibrary._reagent_toml("x","X",CHESSCore.Solid,100.0,1.0,5) ==
+        "display_name = \"X\"\nphase = \"solid\"\ndensity = \"1.0 g/mL\"\n\n[composition]\nmolar_mass = \"100.0 g/mol\"\npubchemid = 5\n"
+    @test CHESSLibrary._species_toml("Y","Y",1,12.5) == "display_name = \"Y\"\ncharge = 1\nmolar_mass = \"12.5 g/mol\"\n"
+    @test CHESSLibrary._species_toml("Y","Y",1,12.5;pubchemid=77) == "display_name = \"Y\"\ncharge = 1\nmolar_mass = \"12.5 g/mol\"\npubchemid = 77\n"
+
+    # a stored weight that disagrees with the formula's mass is reported
+    @test_logs (:warn,r"disagrees") CHESSLibrary._check_formula_mass("x","H2O",30.0)
+    @test_logs CHESSLibrary._check_formula_mass("x","H2O",18.015)
+    @test_logs CHESSLibrary._check_formula_mass("x","H2O",missing)
+end
+
+@testset "Dissociation chemistry: derived molecular weights, hydrates, recipe/total_concentration" begin
+    # copper_sulfate_pentahydrate is the pentahydrate (fixed 2026-08-14 -- see its reagent file), so its
+    # derived weight includes 5 waters of hydration, not the anhydrous salt's 159.61
+    @test CHESSCore.molecular_weight(CHESSLibrary.copper_sulfate_pentahydrate) ≈ 249.68u"g/mol" atol=0.01u"g/mol" # derived from atomic masses (was hand-entered 249.69)
+
+    # hydrate: waters of hydration keep the derived weight at the hydrate value, not the anhydrous one
+    @test CHESSCore.molecular_weight(CHESSLibrary.calcium_chloride_dihydrate) ≈ 147.01u"g/mol" atol=0.01u"g/mol"
+
+    # pre-existing data bug in the ported PubChem cache (NaCl stored as 214.25u"g/mol", matching the
+    # wrong CID it was linked to -- since fixed in its reagent file) is masked by dissolution-derivation,
+    # which takes precedence over the stored field regardless
+    @test CHESSCore.molecular_weight(CHESSLibrary.sodium_chloride) ≈ 58.44u"g/mol" atol=0.01u"g/mol"
+
+    # composition()/total_concentration() see the real ionic composition
+    stock = 1u"mol" * CHESSLibrary.calcium_chloride_dihydrate
+    r = CHESSCore.composition(stock)
+    @test CHESSCore.molar_amount(r,CHESSLibrary.Ca²⁺) ≈ 1u"mol" atol=1e-6u"mol"
+    @test CHESSCore.molar_amount(r,CHESSLibrary.Cl⁻) ≈ 2u"mol" atol=1e-6u"mol"
+
+    # potassium chloride: simple 1:1 strong electrolyte, no acid/base equilibrium
+    @test CHESSCore.molecular_weight(CHESSLibrary.potassium_chloride) ≈ 74.555u"g/mol" atol=0.01u"g/mol"
+    kcl_stock = 1u"mol" * CHESSLibrary.potassium_chloride
+    kcl_r = CHESSCore.composition(kcl_stock)
+    @test CHESSCore.molar_amount(kcl_r,CHESSLibrary.K⁺) ≈ 1u"mol" atol=1e-6u"mol"
+    @test CHESSCore.molar_amount(kcl_r,CHESSLibrary.Cl⁻) ≈ 1u"mol" atol=1e-6u"mol"
+    @test CHESSCore.acid_base_system(CHESSLibrary.potassium_chloride) === nothing
+end
+
+@testset "Acid/base equilibrium: cysteine and lysine are HCl salts, not free zwitterions" begin
+    # cysteine: L-Cysteine hydrochloride monohydrate (Thermo Fisher BP376, PubChem CID 23462)
+    @test CHESSCore.molecular_weight(CHESSLibrary.cysteine) ≈ 175.63u"g/mol" atol=0.01u"g/mol"
+    cys_r = CHESSCore.composition(1u"mol"*CHESSLibrary.cysteine)
+    @test CHESSCore.molar_amount(cys_r,CHESSLibrary.Cl⁻) ≈ 1u"mol" atol=1e-6u"mol"
+    @test CHESSCore.molar_amount(cys_r,CHESSLibrary.H2O) ≈ 1u"mol" atol=1e-6u"mol"
+    cys_sys = CHESSCore.acid_base_system(CHESSLibrary.cysteine)
+    @test cys_sys.pKa == [1.96,8.3,10.28] # unchanged acid/base chemistry
+
+    # lysine: L-Lysine monohydrochloride (Sigma/Thermo L5626, PubChem CID 69568), anhydrous
+    @test CHESSCore.molecular_weight(CHESSLibrary.lysine) ≈ 182.65u"g/mol" atol=0.01u"g/mol"
+    lys_r = CHESSCore.composition(1u"mol"*CHESSLibrary.lysine)
+    @test CHESSCore.molar_amount(lys_r,CHESSLibrary.Cl⁻) ≈ 1u"mol" atol=1e-6u"mol"
+    @test CHESSCore.molar_amount(lys_r,CHESSLibrary.H2O) == 0u"mol" # anhydrous, unlike cysteine's monohydrate
+    lys_sys = CHESSCore.acid_base_system(CHESSLibrary.lysine)
+    @test lys_sys.pKa == [2.18,8.95,10.5]
+end
+
+@testset "Acid/base equilibrium: phosphate/carbonate pKa data" begin
+    # equimolar mono/dibasic potassium phosphate -> pH ≈ pKa2 (textbook Henderson-Hasselbalch check),
+    # using the real registered lab reagents (not synthetic test doubles)
+    buffer = (0.1u"mol"*CHESSLibrary.potassium_phosphate_mono) +
+             (0.1u"mol"*CHESSLibrary.potassium_phosphate_di) +
+             (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(buffer;ionic_strength_correction=false) ≈ 7.198 atol=1e-3
+
+    results = CHESSCore.speciation(buffer;ionic_strength_correction=false)
+    @test length(results) == 1
+    @test results[1].system.species == [CHESSLibrary.H3PO4,CHESSLibrary.H2PO4⁻,CHESSLibrary.HPO4²⁻,CHESSLibrary.PO4³⁻]
+
+    # sodium phosphate salts share the *same* AcidBaseSystem as the potassium salts (deduplication
+    # across reagents that differ only in counter-ion)
+    na_buffer = (0.1u"mol"*CHESSLibrary.sodium_phosphate_mono_monohydrate) +
+                (0.1u"mol"*CHESSLibrary.sodium_phosphate_di_heptahydrate) +
+                (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(na_buffer;ionic_strength_correction=false) ≈ 7.198 atol=1e-3
+    # the anhydrous salt is a separate reagent on the same phosphate chain
+    @test CHESSCore.molecular_weight(CHESSLibrary.sodium_phosphate_mono_anhydrous) ≈ 119.98u"g/mol" atol=0.01u"g/mol"
+    @test CHESSCore.molecular_weight(CHESSLibrary.sodium_phosphate_mono_monohydrate) ≈ 137.99u"g/mol" atol=0.01u"g/mol"
+    @test CHESSCore.acid_base_system(CHESSLibrary.sodium_phosphate_mono_anhydrous) == CHESSCore.acid_base_system(CHESSLibrary.sodium_phosphate_mono_monohydrate)
+    @test only(CHESSCore.reagent_products(CHESSLibrary.sodium_phosphate_mono_anhydrous)).catalog_number == "S0751"
+    @test only(CHESSCore.reagent_products(CHESSLibrary.sodium_phosphate_mono_monohydrate)).catalog_number == "BP330"
+    @test CHESSCore.acid_base_system(CHESSLibrary.potassium_phosphate_mono) == CHESSCore.acid_base_system(CHESSLibrary.sodium_phosphate_mono_monohydrate)
+
+    # sodium carbonate/bicarbonate share the carbonic acid system
+    carb_buffer = (0.05u"mol"*CHESSLibrary.sodium_bicarbonate) +
+                  (0.05u"mol"*CHESSLibrary.sodium_carbonate) +
+                  (1.0u"L"*CHESSLibrary.water)
+    # atol is looser here than the phosphate/pKa2 check above -- at pH~10.3, [OH-] (~2e-4 M) is no
+    # longer negligible next to this buffer's 0.05 M concentration, so the full charge-balance solver
+    # (which accounts for water autoionization) correctly deviates slightly from naive HH
+    @test CHESSCore.pH(carb_buffer;ionic_strength_correction=false) ≈ 10.329 atol=0.01
+
+    # real standard media recipes: smoke test -- must produce a sane, finite, in-range pH now that
+    # their phosphate/bicarbonate buffering ingredients have real equilibrium data, not NaN/error
+    for medium in (CHESSLibrary.cdm_glucose_500mL, CHESSLibrary.thy_350mL, CHESSLibrary.atcc_thy_1000mL)
+        p = CHESSCore.pH(medium)
+        @test isfinite(p)
+        @test 4.0 < p < 10.0
+    end
+end
+
+@testset "Acid/base equilibrium: acetic acid" begin
+    sys = CHESSCore.acid_base_system(CHESSLibrary.acetic_acid)
+    @test sys isa AcidBaseSystem
+    @test sys.pKa == [4.76]
+    @test sys.species[2] == CHESSLibrary.OAc⁻ # reuses the existing ion, not a new one
+
+    # acetic_acid is a Liquid -- constructed by volume, like LiquidHCl in CHESSCore's own test suite
+    vol = uconvert(u"mL",0.1u"mol"*CHESSCore.molecular_weight(CHESSLibrary.acetic_acid)/CHESSCore.density(CHESSLibrary.acetic_acid))
+    stock = (vol*CHESSLibrary.acetic_acid) + (1.0u"L"*CHESSLibrary.water)
+    Ka = 10.0^(-4.76)
+    # total stock volume is 1L(water) + the acid's own ~5.7mL, not exactly 1L -- use the real
+    # volume_estimate (what pH(::Stock) itself divides by) rather than assuming a round 0.1M
+    C = ustrip(uconvert(u"mol/L",0.1u"mol"/CHESSCore.volume_estimate(stock)))
+    x = (-Ka+sqrt(Ka^2+4*Ka*C))/2 # independent closed-form quadratic solution
+    expected_pH = -log10(x)
+    @test CHESSCore.pH(stock;ionic_strength_correction=false) ≈ expected_pH atol=1e-6
+
+    # sodium acetate salts share the same AcidBaseSystem instance as acetic_acid (regression test
+    # for a real bug: OAc⁻ contributed by these salts was previously treated as an inert strong ion
+    # instead of the genuine weak base it is, found while diagnosing a reported pH discrepancy)
+    @test CHESSCore.acid_base_system(CHESSLibrary.sodium_acetate_anhydrous) == sys
+    @test CHESSCore.acid_base_system(CHESSLibrary.sodium_acetate_trihydrate) == sys
+
+    acetate_stock = (0.1u"mol"*CHESSLibrary.sodium_acetate_anhydrous) + (1.0u"L"*CHESSLibrary.water)
+    acetate_families,_ = CHESSCore._analytical_species(acetate_stock)
+    @test length(acetate_families) == 1 # OAc⁻ now recognized as a family member, not a strong ion
+    @test CHESSCore.pH(acetate_stock;ionic_strength_correction=false) > 7.0 # a weak base, genuinely basic
+end
+
+@testset "Acid/base equilibrium: lactic_acid is the 88% w/w solution (Sigma W261106), not pure acid" begin
+    # molecular_weight is purity-adjusted (90.078/0.88) so mass/MW yields moles of *real* lactic acid
+    # per gram of the 88% product actually weighed out -- regression test for a real reported pH
+    # discrepancy (carbon_sources_20x stock, predicted 4.94 vs measured 10.38)
+    @test CHESSCore.molecular_weight(CHESSLibrary.lactic_acid) ≈ 102.36u"g/mol" atol=0.01u"g/mol"
+    @test CHESSLibrary.lactic_acid isa CHESSCore.Liquid
+    @test CHESSCore.is_opaque(only(keys(CHESSCore.dissolution(CHESSLibrary.lactic_acid).products)))
+
+    # 10 g of the product, dosed by volume through its density
+    lactic_volume = 10u"g"/CHESSCore.density(CHESSLibrary.lactic_acid)
+    stock = (lactic_volume*CHESSLibrary.lactic_acid) + (1.0u"L"*CHESSLibrary.water)
+    families,_ = CHESSCore._analytical_species(stock)
+    @test length(families) == 1
+    expected_moles = 10u"g"/(CHESSCore.formula_mass("C3H6O3")/0.88) # not 10u"g"/90.08u"g/mol" (the pure-acid assumption)
+    @test uconvert(u"mol",families[1].total_concentration*CHESSCore.volume_estimate(stock)) ≈ expected_moles atol=1e-6u"mol"
+end
+
+@testset "Acid/base equilibrium: iron/succinate/ammonium audit" begin
+    # iron_chloride: Fe3+ hydrolysis, shared with iron_nitrate_nonahydrate (same Fe3+ chemistry)
+    fe_sys = CHESSCore.acid_base_system(CHESSLibrary.iron_chloride)
+    @test fe_sys isa AcidBaseSystem
+    @test fe_sys.pKa == [2.2]
+    @test fe_sys == CHESSCore.acid_base_system(CHESSLibrary.iron_nitrate_nonahydrate)
+    fe_stock = (0.01u"mol"*CHESSLibrary.iron_chloride) + (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(fe_stock;ionic_strength_correction=false) < 3.0 # markedly acidic, matches known FeCl3 behavior
+
+    # iron_sulfate_heptahydrate: Fe2+ hydrolysis, much weaker than Fe3+'s (lower charge density)
+    fe2_sys = CHESSCore.acid_base_system(CHESSLibrary.iron_sulfate_heptahydrate)
+    @test fe2_sys isa AcidBaseSystem
+    @test fe2_sys.pKa == [9.5]
+    fe2_stock = (0.01u"mol"*CHESSLibrary.iron_sulfate_heptahydrate) + (1.0u"L"*CHESSLibrary.water)
+    fe2_pH = CHESSCore.pH(fe2_stock;ionic_strength_correction=false)
+    @test 4.0 < fe2_pH < 7.0 # mildly acidic, not markedly so
+    @test fe2_pH > CHESSCore.pH(fe_stock;ionic_strength_correction=false) # less acidic than the Fe3+ salt at the same concentration
+
+    # sodium_succinate_hexahydrate: identity is already the dianion, chain built upward from it
+    succ_sys = CHESSCore.acid_base_system(CHESSLibrary.sodium_succinate_hexahydrate)
+    @test succ_sys isa AcidBaseSystem
+    @test succ_sys.pKa == [4.21,5.64]
+    @test succ_sys.species[3] == CHESSLibrary.C4H4O4²⁻
+    succ_stock = (0.01u"mol"*CHESSLibrary.sodium_succinate_hexahydrate) + (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(succ_stock;ionic_strength_correction=false) > 7.0 # basic, the fully-deprotonated salt of a weak acid
+
+    # ammonium: shared across all three ammonium salts
+    nh4_sys = CHESSCore.acid_base_system(CHESSLibrary.ammonium_sulfate)
+    @test nh4_sys isa AcidBaseSystem
+    @test nh4_sys.pKa == [9.25]
+    @test nh4_sys == CHESSCore.acid_base_system(CHESSLibrary.ammonium_chloride)
+    @test nh4_sys == CHESSCore.acid_base_system(CHESSLibrary.ammonium_nitrate)
+    nh4_stock = (0.01u"mol"*CHESSLibrary.ammonium_sulfate) + (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(nh4_stock;ionic_strength_correction=false) < 7.0 # mildly acidic, textbook ammonium-salt behavior
+end
+
+@testset "Acid/base equilibrium: default water_correction (open-system dissolved atmospheric CO2)" begin
+    spec = CHESSCore.default_water_correction[]
+    @test spec isa CHESSCore.OpenSystemSpecies
+    @test spec.system.pKa == [6.352,10.329]
+    @test spec.system == CHESSCore.acid_base_system(CHESSLibrary.sodium_bicarbonate)
+    @test uconvert(u"mol/L",spec.free_concentration) ≈ 1.7005985e-6u"mol/L" atol=1e-9u"mol/L"
+
+    plain_water_stock = 1u"L"*CHESSLibrary.water
+    @test CHESSCore.pH(plain_water_stock) == 7.0 # unaffected by default (water_correction=false)
+    @test CHESSCore.pH(plain_water_stock;water_correction=true) < 6.5 # measurably acidified
+
+    # the exact empirical calibration point: NaCl has no acid/base chemistry of its own, so this
+    # measurement isolates the water's own background acidity
+    nacl_amt = 20u"g"/CHESSCore.molecular_weight(CHESSLibrary.sodium_chloride)
+    nacl_stock = plain_water_stock + nacl_amt*CHESSLibrary.sodium_chloride
+    @test CHESSCore.pH(nacl_stock;water_correction=true) ≈ 5.93 atol=1e-3
+end
+
+@testset "Truesdell-Jones ion parameters registered from wateq4f.dat / phreeqc.dat" begin
+    expected = Dict(
+        CHESSLibrary.Na⁺=>(4.0,0.075), CHESSLibrary.K⁺=>(3.5,0.015),
+        CHESSLibrary.Ca²⁺=>(5.0,0.165), CHESSLibrary.Mg²⁺=>(5.5,0.2),
+        CHESSLibrary.Fe²⁺=>(6.0,0.0), CHESSLibrary.Fe³⁺=>(9.0,0.0),
+        CHESSLibrary.Cl⁻=>(3.5,0.015), CHESSLibrary.NO3⁻=>(3.0,0.0),
+        CHESSLibrary.SO4²⁻=>(5.0,-0.04), CHESSLibrary.CO3²⁻=>(5.4,0.0),
+        CHESSLibrary.HCO3⁻=>(5.4,0.0),
+        CHESSLibrary.PO4³⁻=>(5.0,0.0), CHESSLibrary.HPO4²⁻=>(5.0,0.0),
+        CHESSLibrary.H2PO4⁻=>(5.4,0.0), CHESSLibrary.HSO4⁻=>(4.5,0.0),
+        CHESSLibrary.F⁻=>(3.5,0.0), CHESSLibrary.Al³⁺=>(9.0,0.0),
+        CHESSLibrary.Mn²⁺=>(6.0,0.0), CHESSLibrary.Cu²⁺=>(6.0,0.0),
+        CHESSLibrary.Zn²⁺=>(6.0,0.0), # wateq4f.dat; phreeqc.dat has 5.0
+        CHESSLibrary.NH4⁺=>(2.5,0.0), # no wateq4f.dat line; phreeqc.dat / minteq.v4.dat
+    )
+    for (chem,params) in expected
+        @test get(CHESSCore.ion_parameters,chem,nothing) == params
+    end
+    # species with no citable parameter in these databases are deliberately left unregistered (Davies
+    # fallback), not guessed: organic ions, and metals with no free-ion entry (Co2+, Ni2+)
+    for chem in (CHESSLibrary.OAc⁻,CHESSLibrary.Citrate³⁻,CHESSLibrary.Co²⁺,CHESSLibrary.Ni²⁺)
+        @test !haskey(CHESSCore.ion_parameters,chem)
+    end
+
+    # the Davies-reliability warning no longer fires for bicarbonate_10x: CO3²⁻/HCO3⁻ now have real
+    # Truesdell-Jones parameters, so they're exempt from the "no citable parameter" check
+    bicarbonate_10x = 12.5u"g"*rgt"sodium_bicarbonate" + 1u"L"*rgt"water"
+    @test_logs CHESSCore.pH(bicarbonate_10x;water_correction=true)
+
+    # but it still fires where genuinely warranted: sodium_succinate_hexahydrate's custom organic
+    # dianion has no registered ion_parameters, so it's still Davies-only
+    succ = 2.06u"g"*rgt"sodium_succinate_hexahydrate" + 10u"mL"*rgt"water"
+    @test_logs (:warn,r"Davies' reliable range") CHESSCore.pH(succ;water_correction=true)
+end
+
+@testset "Acid/base equilibrium: MOPS" begin
+    sys = CHESSCore.acid_base_system(CHESSLibrary.mops)
+    @test sys isa AcidBaseSystem
+    @test sys.pKa == [7.20]
+    @test sys.species[1] == only(keys(CHESSCore.dissolution(CHESSLibrary.mops).products)) # the reagent's own identity species
+
+    # MOPS is a Solid -- constructed by moles directly, like the other organic acid reagents
+    stock = (0.1u"mol"*CHESSLibrary.mops) + (1.0u"L"*CHESSLibrary.water)
+    Ka = 10.0^(-7.20)
+    C = ustrip(uconvert(u"mol/L",0.1u"mol"/CHESSCore.volume_estimate(stock)))
+    x = (-Ka+sqrt(Ka^2+4*Ka*C))/2 # independent closed-form quadratic solution
+    expected_pH = -log10(x)
+    @test CHESSCore.pH(stock;ionic_strength_correction=false) ≈ expected_pH atol=1e-6
+
+    # the free acid (zwitterion) alone, with no counterion, is genuinely acidic -- matches the
+    # quadratic weak-acid math above, and real lab practice: Good's buffers are titrated with NaOH to
+    # reach their working pH, not just dissolved as-is
+    @test CHESSCore.pH(stock;ionic_strength_correction=false) < 5.0
+
+    # half-neutralized with NaOH (the realistic buffer preparation) -> pH ≈ pKa, the actual
+    # "MOPS buffers near neutral pH" behavior
+    buffered = (0.1u"mol"*CHESSLibrary.mops) + (0.05u"mol"*CHESSLibrary.NaOH) + (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(buffered;ionic_strength_correction=false) ≈ 7.20 atol=1e-3
+end
+
+@testset "Acid/base equilibrium: organic acid titration curve (citric acid)" begin
+    sys = CHESSCore.acid_base_system(CHESSLibrary.citric_acid)
+    @test sys isa AcidBaseSystem
+    @test sys.pKa == [3.13,4.76,6.40]
+
+    # at each of its own pKa's, the flanking pair of states should be ~equal (textbook
+    # Henderson-Hasselbalch check, independent of any particular stock/concentration)
+    for (step,pk) in enumerate(sys.pKa)
+        alphas = CHESSCore._alpha_fractions(sys.pKa,pk)
+        @test alphas[step] ≈ alphas[step+1] atol=1e-6
+    end
+
+    # monotonic titration curve: as pH rises, each successive deprotonated state's fraction rises
+    # while the fully-protonated state's fraction falls
+    low = CHESSCore._alpha_fractions(sys.pKa,1.0)
+    mid = CHESSCore._alpha_fractions(sys.pKa,5.0)
+    high = CHESSCore._alpha_fractions(sys.pKa,9.0)
+    @test low[1] > mid[1] > high[1]
+    @test low[4] < mid[4] < high[4]
+end
+
+@testset "Acid/base equilibrium: zwitterion isoelectric point (aspartic_acid, glutamic_acid)" begin
+    for (reagent,expected_pI) in ((CHESSLibrary.aspartic_acid,(1.99+3.90)/2),
+                                   (CHESSLibrary.glutamic_acid,(2.19+4.25)/2))
+        sys = CHESSCore.acid_base_system(reagent)
+        @test sys isa AcidBaseSystem
+        alphas = CHESSCore._alpha_fractions(sys.pKa,expected_pI)
+        z0 = CHESSCore.charge(sys.species[1])
+        net_charge = sum((z0-(j-1))*alphas[j] for j in eachindex(alphas))
+        @test net_charge ≈ 0.0 atol=1e-6 # net charge vanishes at the isoelectric point, by construction
+    end
+
+    # folic_acid/fusidic_acid are deliberately unregistered (documented scope boundary)
+    @test CHESSCore.acid_base_system(CHESSLibrary.folic_acid) === nothing
+    @test CHESSCore.acid_base_system(CHESSLibrary.fusidic_acid) === nothing
+end
+
+@testset "Tier-1 audit pass: smoke test across all 52 newly-registered reagents" begin
+    tier1_reagents = [
+        :alanine,:valine,:leucine,:isoleucine,:glycine,:proline,:serine,:threonine,:methionine,
+        :phenylalanine,:tryptophan,:asparagine,:glutamine,:citruline,:histidine,:cysteine,:tyrosine,
+        :lysine,:arginine,:ornithine_hydrochloride,:cystine,
+        :edta,:ascorbate,:sodium_pyruvate,:sodium_butyrate,:tartrate,:biotin,:lipoic_acid,
+        :sulfadiazine,:sulfamethazine,:sulfathiazole,:ciprofloxacin,:ofloxacin,
+        :penicillin_g,:ampicillin_sodium,:amoxicillin,:carbenicillin,:oxacillin,
+        :tetracycline,:doxycycline,:chlortetracycline,:minocycline,
+        :cycloserine,:erythromycin,:lincomycin,
+        :promethazine,:carnitine_hydrochloride,:taurine,:agmatine_sulfate,:amitrole,:benzamadine,:guanidine,
+    ]
+    @test length(tier1_reagents) == 52
+    for r in tier1_reagents
+        reagent = getfield(CHESSLibrary,r)
+        sys = CHESSCore.acid_base_system(reagent)
+        @test sys isa AcidBaseSystem
+        stock = (0.01u"mol"*reagent) + (1.0u"L"*CHESSLibrary.water)
+        p = pH(stock;ionic_strength_correction=false)
+        @test isfinite(p)
+        @test -2 < p < 16
+    end
+end
+
+@testset "Tier-1 audit pass: representative exact-value checks" begin
+    # simple amino acid: independent isoelectric-point check (net charge vanishes at pI)
+    sys = CHESSCore.acid_base_system(CHESSLibrary.glycine)
+    pI = (sys.pKa[1]+sys.pKa[2])/2
+    alphas = CHESSCore._alpha_fractions(sys.pKa,pI)
+    z0 = CHESSCore.charge(sys.species[1])
+    net_charge = sum((z0-(j-1))*alphas[j] for j in eachindex(alphas))
+    @test net_charge ≈ 0.0 atol=1e-6
+
+    # basic amino acid: pI uses the average of the two *higher* pKa's (textbook convention)
+    lys_sys = CHESSCore.acid_base_system(CHESSLibrary.lysine)
+    lys_pI = (lys_sys.pKa[2]+lys_sys.pKa[3])/2
+    lys_alphas = CHESSCore._alpha_fractions(lys_sys.pKa,lys_pI)
+    lys_z0 = CHESSCore.charge(lys_sys.species[1])
+    lys_net = sum((lys_z0-(j-1))*lys_alphas[j] for j in eachindex(lys_alphas))
+    @test lys_net ≈ 0.0 atol=1e-6
+
+    # histidine: same "extra basic side-chain" dication/cation/zwitterion/anion shape as lysine
+    # (imidazole is basic, not acidic -- regression check for a real bug: histidine was originally
+    # misclassified with the "extra acidic side-chain" shape, putting the zwitterion between the
+    # wrong pair of pKa's and predicting pH ~4.05 for a 0.14g/50mL stock instead of the correct ~7.68,
+    # against an empirically measured 7.86)
+    his_sys = CHESSCore.acid_base_system(CHESSLibrary.histidine)
+    @test his_sys.pKa == [1.80,6.04,9.33]
+    @test CHESSCore.charge(his_sys.species[1]) == 2 # dication, not a simple cation
+    his_pI = (his_sys.pKa[2]+his_sys.pKa[3])/2
+    his_alphas = CHESSCore._alpha_fractions(his_sys.pKa,his_pI)
+    his_z0 = CHESSCore.charge(his_sys.species[1])
+    his_net = sum((his_z0-(j-1))*his_alphas[j] for j in eachindex(his_alphas))
+    @test his_net ≈ 0.0 atol=1e-6
+
+    his_stock = (0.14u"g"*CHESSLibrary.histidine) + (50u"mL"*CHESSLibrary.water)
+    @test CHESSCore.pH(his_stock;ionic_strength_correction=false) ≈ 7.68 atol=0.01
+
+    # pyruvate is real sodium pyruvate (confirmed against Reagent_StockList.xlsx, Sigma P5280) --
+    # its Dissolution dissociates into Na+ and the correctly-charged anion, not a bare ion
+    pyr_products = CHESSCore.dissolution(CHESSLibrary.sodium_pyruvate).products
+    @test pyr_products[CHESSLibrary.PyruvateAnion] == 1
+    @test pyr_products[CHESSLibrary.Na⁺] == 1
+    @test CHESSCore.molecular_weight(CHESSLibrary.sodium_pyruvate) ≈ 110.04u"g/mol" atol=0.01u"g/mol"
+    # dissolving the real salt (Na+ + pyruvate-) is a base-hydrolysis problem, not the free acid's
+    # Henderson-Hasselbalch case -- the conjugate base of a moderately strong acid (pKa=2.5) hydrolyzes
+    # only weakly, giving a mildly basic solution; checked against the base-hydrolysis closed form
+    # (Kb=Kw/Ka) to a loose tolerance (the approximation itself isn't exact here) and a sanity range
+    pyr_stock = (0.1u"mol"*CHESSLibrary.sodium_pyruvate) + (1.0u"L"*CHESSLibrary.water)
+    Ka = 10.0^(-2.5)
+    Kb = 1e-14/Ka
+    C = ustrip(uconvert(u"mol/L",0.1u"mol"/CHESSCore.volume_estimate(pyr_stock)))
+    x = (-Kb+sqrt(Kb^2+4*Kb*C))/2
+    expected_pyr_pH = 14-(-log10(x))
+    @test pH(pyr_stock;ionic_strength_correction=false) ≈ expected_pyr_pH atol=0.01
+    @test 7.0 < pH(pyr_stock;ionic_strength_correction=false) < 8.0
+
+    # butyrate is real sodium butyrate (confirmed: Sigma 303410)
+    but_products = CHESSCore.dissolution(CHESSLibrary.sodium_butyrate).products
+    @test but_products[CHESSLibrary.ButyrateAnion] == 1
+    @test but_products[CHESSLibrary.Na⁺] == 1
+    @test CHESSCore.molecular_weight(CHESSLibrary.sodium_butyrate) ≈ 110.09u"g/mol" atol=0.01u"g/mol"
+
+    # tartrate is real sodium tartrate dihydrate (confirmed against Reagent_StockList.xlsx, catalog
+    # AAA1618730) -- 2 Na+ and 2 waters of hydration, not a bare dianion
+    tart_products = CHESSCore.dissolution(CHESSLibrary.tartrate).products
+    @test tart_products[CHESSLibrary.TartrateDianion] == 1
+    @test tart_products[CHESSLibrary.Na⁺] == 2
+    @test tart_products[CHESSLibrary.H2O] == 2
+    @test CHESSCore.molecular_weight(CHESSLibrary.tartrate) ≈ 230.08u"g/mol" atol=0.01u"g/mol"
+
+    # ascorbate is the plain free acid (both Reagent_StockList.xlsx catalog lines are "L-ASCORBIC
+    # ACID") -- no Dissolution needed, identity is neutral like citric_acid/lactic_acid
+    asc_products = CHESSCore.dissolution(CHESSLibrary.ascorbate).products
+    @test length(asc_products) == 1 && only(values(asc_products)) == 1 && CHESSCore.charge(only(keys(asc_products))) == 0
+    @test CHESSCore.molecular_weight(CHESSLibrary.ascorbate) ≈ 176.12u"g/mol" atol=0.01u"g/mol"
+
+    # tetracycline (HCl-salt case): Dissolution correctly dissociates into Cl- and the cation,
+    # and molecular_weight is now derived (matching the stored HCl-salt mass), not the stale copy
+    r = CHESSCore.composition(0.01u"mol"*CHESSLibrary.tetracycline)
+    @test CHESSCore.molar_amount(r,CHESSLibrary.Cl⁻) ≈ 0.01u"mol" atol=1e-6u"mol"
+    @test CHESSCore.molecular_weight(CHESSLibrary.tetracycline) ≈ 480.9u"g/mol" atol=0.02u"g/mol"
+
+    # EDTA: simplified 4-pKa hexaprotic system produces a sane, acidic pH for a dilute solution
+    edta_stock = (0.01u"mol"*CHESSLibrary.edta) + (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(edta_stock;ionic_strength_correction=false) < 4.0
+
+    # guanidine: a very strong base (pKa=13.6, near the solver's upper bracket) still solves cleanly
+    guan_stock = (0.01u"mol"*CHESSLibrary.guanidine) + (1.0u"L"*CHESSLibrary.water)
+    @test CHESSCore.pH(guan_stock;ionic_strength_correction=false) > 10.0
+end
+
+@testset "Acid/base equilibrium: spermidine" begin
+    L = CHESSLibrary
+    sys = CHESSCore.acid_base_system(L.spermidine)
+    @test !isnothing(sys)
+    # a triamine: three protonation steps from the trication down to the neutral free base that is weighed out
+    @test [CHESSCore.charge(s) for s in sys.species] == [3,2,1,0]
+    @test sys.pKa == [8.25,9.71,10.90]
+    @test sys.species[end] == only(keys(CHESSCore.dissolution(L.spermidine).products))
+    @test CHESSCore.pubchemid(L.SpermidineTrication) == 6992097
+
+    # 10 mM of the free base is strongly basic; the trihydrochloride (three equivalents of HCl) is a weak acid
+    # near the weak-acid estimate, and 1.5 equivalents sits near the middle pKa
+    base = (0.01u"mol"*L.spermidine) + (1.0u"L"*L.water)
+    tri  = (0.01u"mol"*L.spermidine) + (0.03u"mol"*L.HCl) + (1.0u"L"*L.water)
+    mid  = (0.01u"mol"*L.spermidine) + (0.015u"mol"*L.HCl) + (1.0u"L"*L.water)
+    @test 11.0 < CHESSCore.pH(base;ionic_strength_correction=false) < 11.8
+    @test 4.8 < CHESSCore.pH(tri;ionic_strength_correction=false) < 5.5
+    @test 9.5 < CHESSCore.pH(mid;ionic_strength_correction=false) < 9.9
+
+    # the Sigma BioReagent product
+    @test only(CHESSCore.reagent_products(L.spermidine)).catalog_number == "S0266"
+end
+
+@testset "Ion species carry PubChem IDs" begin
+    # every ion species has an ID
+    labels = ["Na⁺", "K⁺", "NH4⁺", "Ca²⁺", "Mg²⁺", "Fe²⁺", "Fe³⁺", "Co²⁺", "Cu²⁺", "Mn²⁺", "Ni²⁺", "Zn²⁺", "Al³⁺", "Ag⁺", "Sn²⁺", "Choline⁺", "Cl⁻", "NO3⁻", "SO4²⁻", "HSO4⁻", "CO3²⁻", "HCO3⁻", "Cr2O7²⁻", "MoO4²⁻", "SeO3²⁻", "WO4²⁻", "F⁻", "HPO4²⁻", "H2PO4⁻", "OAc⁻", "C4H4O4²⁻", "H2O"]
+    @test all(l -> !ismissing(CHESSCore.pubchemid(getfield(CHESSLibrary,Symbol(l)))),labels)
+    @test CHESSCore.pubchemid(CHESSLibrary.Na⁺) == 923
+    @test CHESSCore.pubchemid(CHESSLibrary.SO4²⁻) == 1117
+    @test CHESSCore.pubchemid(CHESSLibrary.H2O) == 962
+    @test CHESSCore.pubchemid(CHESSCore.H⁺) == 1038
+    @test CHESSCore.pubchemid(CHESSCore.OH⁻) == 961
+    # a reagent made of one such species reports its ID
+    @test CHESSCore.pubchemid(CHESSLibrary.water) == 962
+end
+
+@testset "Reagent products" begin
+    L = CHESSLibrary
+    @test CHESSCore.reagent_products(L.urea) == [ReagentProduct("Sigma-Aldrich";catalog_number="U5128",product_name="Urea ACS reagent",grade="ACS reagent")]
+    @test only(CHESSCore.reagent_products(L.lactic_acid)).catalog_number == "W261106"
+    @test only(CHESSCore.reagent_products(L.fusayama_meyer_saliva)).catalog_number == "SAE0148"
+    @test only(CHESSCore.reagent_products(L.beta_methyl_d_glucoside_hemihydrate)).supplier == "Fisher Scientific"
+
+    # every product names its supplier and catalog number, and no catalog number carries a pack size
+    with_products = [r for r in CHESSCore.registry_summary([L]).reagents if !isempty(r.products)]
+    @test length(with_products) >= 26
+    for r in with_products, product in r.products
+        @test !isempty(product.supplier)
+        @test !ismissing(product.catalog_number)
+        @test !occursin(r"-\d+(G|KG|MG|ML|MU)$",product.catalog_number)
+    end
+    # register_lab recorded the products of the library's reagents
+    @test !isempty(CHESSCore.reagent_products(L.urea))
+
+    # a reagent with no registered product has none
+    @test isempty(CHESSCore.reagent_products(L.water))
+end
+
+@testset "Species PubChem IDs from the acid/base data" begin
+    pid = CHESSCore.pubchemid
+    @test pid(CHESSLibrary.Lactate⁻) == 91435 # the ion, not the neutral acid (107689)
+    @test pid(CHESSLibrary.Oxalate²⁻) == 71081
+    @test pid(CHESSLibrary.H3PO4) == 1004
+    @test pid(CHESSLibrary.AlanineCation) == 5237251
+    @test pid(CHESSLibrary.TetracyclineAnion) == 139031622
+    # a species with no PubChem record of its own stays unset
+    @test ismissing(pid(CHESSLibrary.AspartateCation))
+
+    # no two named species share an ID
+    ids = Int[]
+    for n in names(CHESSLibrary;all=true)
+        isdefined(CHESSLibrary,n) || continue
+        v = getfield(CHESSLibrary,n)
+        v isa CHESSCore.Species && !ismissing(pid(v)) && push!(ids,pid(v))
+    end
+    @test length(ids) > 100
+    @test allunique(ids)
+end
+
+@testset "Reagent chemistry: every reagent has a formula or is declared opaque" begin
+    lacking = Symbol[]
+    for sym in sort!(collect(keys(CHESSCore.chemprops)))
+        isdefined(CHESSLibrary,sym) || continue
+        reagent = getfield(CHESSLibrary,sym)
+        reagent isa CHESSCore.Reagent || continue
+        species = keys(CHESSCore.dissolution(reagent).products)
+        any(s->ismissing(CHESSCore.formula(s)),species) && push!(lacking,sym)
+    end
+    @test isempty(lacking)
+end
+
+@testset "atoms: formula-defined lab reagents" begin
+    # a formula reagent
+    glucose_atoms = CHESSCore.atoms(0.5u"mol"*CHESSLibrary.glucose)
+    @test glucose_atoms[:C] ≈ 3u"mol" && glucose_atoms[:H] ≈ 6u"mol" && glucose_atoms[:O] ≈ 3u"mol"
+
+    # a salt: its ions' atoms
+    nacl_atoms = CHESSCore.atoms(0.1u"mol"*CHESSLibrary.sodium_chloride)
+    @test nacl_atoms[:Na] ≈ 0.1u"mol" && nacl_atoms[:Cl] ≈ 0.1u"mol"
+
+    # a hydrate: waters of hydration are counted, and the weight agrees with PubChem's C6H9Na3O9
+    citrate = CHESSLibrary.sodium_citrate_dihydrate
+    @test CHESSCore.molecular_weight(citrate) ≈ 294.098u"g/mol" atol=0.01u"g/mol"
+    citrate_atoms = CHESSCore.atoms(1u"mol"*citrate)
+    @test citrate_atoms[:C] ≈ 6u"mol" && citrate_atoms[:Na] ≈ 3u"mol" && citrate_atoms[:O] ≈ 9u"mol" && citrate_atoms[:H] ≈ 9u"mol"
+
+    # choline is supplied as the chloride
+    choline_atoms = CHESSCore.atoms(1u"mol"*CHESSLibrary.choline_chloride)
+    @test choline_atoms[:Cl] ≈ 1u"mol" && choline_atoms[:N] ≈ 1u"mol" && choline_atoms[:C] ≈ 5u"mol"
+    @test CHESSCore.molecular_weight(CHESSLibrary.choline_chloride) ≈ 139.62u"g/mol" atol=0.01u"g/mol"
+
+    # opaque reagents contribute no atoms and do not warn; lactic acid keeps its weight
+    @test_logs CHESSCore.atoms(10u"g"*CHESSLibrary.yeast_extract)
+    @test isempty(CHESSCore.atoms(10u"g"*CHESSLibrary.yeast_extract))
+    @test_logs CHESSCore.atoms(5u"mL"*CHESSLibrary.lactic_acid)
+
+    # bleomycin sulfate (Sigma BP971): the A2 cation with hydrogen sulfate, C55H85N17O25S4 at 1512.6 g/mol
+    bleo = CHESSLibrary.bleomycin
+    @test CHESSCore.molecular_weight(bleo) ≈ 1512.62u"g/mol" atol=0.1u"g/mol"
+    bleo_atoms = @test_logs CHESSCore.atoms(1u"mol"*bleo)
+    @test bleo_atoms[:C] ≈ 55u"mol" && bleo_atoms[:H] ≈ 85u"mol" && bleo_atoms[:N] ≈ 17u"mol" &&
+        bleo_atoms[:O] ≈ 25u"mol" && bleo_atoms[:S] ≈ 4u"mol"
+    @test CHESSCore.pubchemid(CHESSLibrary.BleomycinA2⁺) == 5460769
+    @test CHESSCore.pubchemid(CHESSLibrary.HSO4⁻) == 61778
+    @test ismissing(CHESSCore.pubchemid(bleo)) # two species: the IDs belong to them
+    @test only(CHESSCore.reagent_products(bleo)).catalog_number == "BP971"
+
+    # a stock mixing formula reagents, opaque reagents, and water has no gap to warn about
+    media = 10u"g"*CHESSLibrary.glucose + 5u"g"*CHESSLibrary.yeast_extract + 1u"L"*CHESSLibrary.water
+    @test_logs CHESSCore.atoms(media)
+
+    # a hemihydrate counts its half water: C7H14O6 + 1/2 H2O
+    hemi = CHESSLibrary.beta_methyl_d_glucoside_hemihydrate
+    @test CHESSCore.molecular_weight(hemi) ≈ 203.19u"g/mol" atol=0.01u"g/mol"
+    hemi_atoms = @test_logs CHESSCore.atoms(2u"mol"*hemi)
+    @test hemi_atoms[:C] ≈ 14u"mol" && hemi_atoms[:H] ≈ 30u"mol" && hemi_atoms[:O] ≈ 13u"mol"
+end
+
+@testset "Species formulas: acid/base chain endpoints" begin
+    # chain species are formula-defined, so their weights track the neutral identity's formula
+    sys = CHESSCore.acid_base_system(CHESSLibrary.citric_acid)
+    masses = [ustrip(u"g/mol",CHESSCore.molecular_weight(s)) for s in sys.species]
+    @test all(diff(masses) .< 0) # each deprotonation lowers the mass
+    @test all(isapprox.(abs.(diff(masses)),1.008;atol=0.001)) # by exactly one proton
+    @test CHESSCore.formula(CHESSLibrary.Citrate³⁻) == Dict(:C=>6,:H=>5,:O=>7)
+end
+
+@testset "lab-structure.md can be seeded" begin
+    include(joinpath(@__DIR__,"..","tools","seed_lab_structure.jl"))
+    rows = read_lab_structure(joinpath(@__DIR__,"..","src","locations","lab-structure.md"))
+    @test length(rows) > 40
+    @test isempty(check_lab_structure(rows))
+    @test !isempty(check_lab_structure([(kind="Room",name="",parent="",notes="")]))
+end

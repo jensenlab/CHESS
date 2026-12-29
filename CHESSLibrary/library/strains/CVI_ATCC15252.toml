@@ -1,0 +1,7 @@
+display_name = "Caulobacter vibrioides ATCC15252"
+taxon = "Caulobacter_vibrioides"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "15252"

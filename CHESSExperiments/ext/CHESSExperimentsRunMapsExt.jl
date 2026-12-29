@@ -23,6 +23,7 @@ using CHESSExperiments, RunMaps, PlateMaps, DataFrames, CHESSCore
 function __init__()
     CHESSExperiments.register_parameter!(:run_map, Vector; default = RunMaps.RunMap[])
     CHESSExperiments.register_parameter!(:plate_maps, Vector; default = Pair[])
+    CHESSExperiments.register_parameter!(:plate_plan, AbstractString; default = "")
 end
 
 _has_role(::Missing, ::Symbol) = false
@@ -76,180 +77,143 @@ end
     schedule_layout(experiment::CHESSExperiments.Experiment, pm::PlateMaps.PlateMap, rm::RunMaps.RunMap;
                      labware=missing) -> CHESSExperiments.Experiment
 
-Single-plate convenience form: schedules `experiment` onto the one plate `pm` (already produced by
-`PlateMaps.schedule_platemap` from `rm`), tagged with `labware`.
+Single-plate form of `schedule_layout`, tagged with `labware`.
 """
 function CHESSExperiments.schedule_layout(experiment::CHESSExperiments.Experiment,
         pm::PlateMaps.PlateMap, rm::RunMaps.RunMap; labware = missing)
     return CHESSExperiments.schedule_layout(experiment, [labware => pm], rm)
 end
 
-"""
-    schedule_layout(experiment::CHESSExperiments.Experiment, rm::RunMaps.RunMap, wells::BitMatrix,
-                     placeable_roles; labware_names=nothing, kwargs...) -> CHESSExperiments.Experiment
+_replicates(design, i) = hasproperty(design, :duplicates) && !ismissing(design[i, :duplicates]) ? design[i, :duplicates] : 1
 
-Convenience form that schedules `rm` itself via `PlateMaps.schedule_platemap` (auto-splitting
-across as many `wells`-shaped plates as needed), then builds the layout. `labware_names`, if given, must
-have one name per plate `schedule_platemap` returns (in order); `nothing` leaves every plate's `labware`
-as `missing` (fine for a single, unnamed plate).
-"""
-function CHESSExperiments.schedule_layout(experiment::CHESSExperiments.Experiment, rm::RunMaps.RunMap,
-        wells::BitMatrix, placeable_roles; labware_names = nothing, kwargs...)
-    pms = PlateMaps.schedule_platemap(wells, rm, placeable_roles; kwargs...)
-    names = labware_names === nothing ? fill(missing, length(pms)) : labware_names
-    length(names) == length(pms) || throw(ArgumentError(
-        "labware_names has $(length(names)) entries but schedule_platemap returned $(length(pms)) plates"))
-    return CHESSExperiments.schedule_layout(experiment, Pair.(names, pms), rm)
-end
+# A control row applies to a sample row when they agree on every `link_by` column that the control fills.
+_applies(design, control, sample, link_by) =
+    all(c -> ismissing(design[control, c]) || isequal(design[control, c], design[sample, c]), link_by)
 
 """
-    _duplicate_count(design, i) -> Int
+    schedule_blocked_layout(experiment::CHESSExperiments.Experiment, strategy::PlateMaps.PlacementStrategy;
+                             link_by=Symbol[], surrounding=Pair[], seed=1,
+                             reagent_context=CHESSCore) -> CHESSExperiments.Experiment
 
-Total physical wells design row `i` should get, including its own anchor well -- `missing`/`1` (or
-`:duplicates` absent entirely) means just the one well.
-"""
-function _duplicate_count(design, i)
-    hasproperty(design, :duplicates) || return 1
-    n = design[i, :duplicates]
-    return ismissing(n) ? 1 : n
-end
+Plan the plates of a design with [`PlateMaps.plan_plates`](@ref).
 
-"""
-    _build_partition_runmap(design, rows) -> RunMaps.RunMap
+Control templates are expanded ([`CHESSExperiments.expand_control_templates`](@ref)) and rows are
+grouped by the blocking factors ([`CHESSExperiments.partition_by_blocking`](@ref)). Groups never share
+a plate. Within a group, each sample links to every control row that applies to it:
 
-Build one blocking-partition's `RunMap` directly from the (already-expanded) design, replacing the
-old `RunMaps.schedule_uniform_controls`-based synthesis. Every row in `rows` (sample or control alike)
-gets its own node, using its plain design-row index -- unchanged from the original node-identity
-convention. A row with `_duplicate_count > 1` gets `n-1` extra auxiliary nodes (a `(row, copy)` named
-tuple -- can never collide with a real `Int` row index), each linked to the row's own node via a
-`:duplicate`-typed edge; `CHESSProcessing.aggregate` already knows how to collapse these
-(`RunMaps.linked_runs(run_map, anchor; type=:duplicate)`), no new grouping mechanism needed.
+- `link_by`: design columns that tie a control to some samples only. A control row with a value in such
+  a column applies to samples with the same value; a `missing` value applies to all.
+- The `:duplicates` column gives the replicates of a sample row, and the wells per plate of a control
+  row.
+- `surrounding`: pairs `role => wells` for control roles that fill wells outside the blocks, such as
+  `:water => :unused`. They are linked to nothing.
 
-Every sample row gets linked *to* every one of a control row's replicate nodes -- the control's own
-anchor *and* every one of its duplicate nodes, not just the anchor -- labeled with the control's own
-role. Both parts of this matter:
-- **Direction**: `RunMaps.linked_runs(map, anchor; type)` returns nodes `anchor` points *to*
-  (`RunMaps/src/query.jl`'s own docstring: "`run` is the subject of the edge"), and
-  `CHESSProcessing.aggregate`/`normalize`/`flag` all query with the *sample* as `anchor` -- so the edge
-  must run sample -> control, not control -> sample, for a sample's control group to be discoverable
-  at all.
-- **Full replicate set, not just the anchor**: if a sample only saw the control's anchor node, its
-  `:positive`/`:negative`-linked "group" would have exactly one member -- `normalize` would then use
-  only one of the control's 12 replicate wells (not their mean) as the control value, and `flag`'s
-  `cv_threshold` rule (which needs >=2 values to compute a CV at all) would see nothing to judge. Every
-  sample must see the whole replicate set directly for both to work as intended.
-
-This is the same dense every-run-to-every-control linking `schedule_uniform_controls` already did,
-just sourced from real, user-designated rows, covering their full duplicate set, and pointed the
-direction `CHESSProcessing` expects.
-"""
-function _build_partition_runmap(design, rows)
-    rm = RunMaps.RunMap{Any}()
-    samples = Int[]
-    control_nodes = Dict{Int,Vector{Any}}() # control row index -> [anchor, dup_node, dup_node, ...]
-    for i in rows
-        RunMaps.add_run!(rm, i)
-        role = CHESSExperiments.control_role(design, i)
-
-        nodes = Any[i]
-        n = _duplicate_count(design, i)
-        for copy_idx in 2:n
-            dup_node = (row = i, copy = copy_idx)
-            RunMaps.add_run!(rm, dup_node)
-            RunMaps.link!(rm, i, dup_node, :duplicate)
-            push!(nodes, dup_node)
-        end
-
-        ismissing(role) ? push!(samples, i) : (control_nodes[i] = nodes)
-    end
-
-    for s in samples, (c, nodes) in control_nodes
-        role = CHESSExperiments.control_role(design, c)
-        for node in nodes
-            RunMaps.link!(rm, s, node, role)
-        end
-    end
-
-    return rm
-end
-
-"""
-    schedule_blocked_layout(experiment::CHESSExperiments.Experiment, wells::BitMatrix, placeable_roles;
-                             plate_solver="greedy", reagent_context=CHESSCore, org_context=CHESSCore,
-                             kwargs...) -> CHESSExperiments.Experiment
-
-Expand every control template (see [`CHESSExperiments.expand_control_templates`](@ref)), partition the
-result by every blocking `Factor` (see [`CHESSExperiments.partition_by_blocking`](@ref)), and schedule
-each blocking-homogeneous group independently -- its own `RunMap` (built directly from the design's
-`:control_role`/`:duplicates` columns, see [`_build_partition_runmap`](@ref)) and its own
-`PlateMaps.schedule_platemap` call, which may itself split one group across multiple physical plates
-on capacity grounds. Since every node (including duplicate/control auxiliary nodes) is already
-identified by its real (expanded) design-row index -- or a `(row, copy)` tuple for a duplicate well --
-no local-to-global renumbering is needed merging groups back together, unlike the old
-`schedule_uniform_controls`-based approach.
-
-Returns a new `Experiment` (built from the *expanded* design, since control templates may have
-produced more rows than the original) with `:layout`, `:plate_conditions` (one entry per resulting
-`labware`, holding that group's shared blocking-factor values), `:run_map`/`:plate_maps` (one `RunMap`
-per partition, one `labware => PlateMap` pair per resulting plate -- persisted rather than discarded,
-since `CHESSProcessing.aggregate` needs the *same* `RunMap` later to know what to average), and
-`:well_conditions` (via [`CHESSExperiments.populate_well_conditions`](@ref)) all set.
-
-A blocking group that can't be scheduled (a control linked to samples spanning more physical wells
-than `wells`' capacity allows even after splitting across plates, say) surfaces as an `ArgumentError`
-naming which group failed, wrapping whatever `RunMaps`/`PlateMaps` raised -- no new feasibility
-pre-check is done; those functions already refuse to silently misplace anything.
+The returned `Experiment` has an expanded design: the sample rows, followed by one row for each control
+or surrounding well. It has `:layout`, `:plate_conditions`, `:well_conditions`, `:run_map` (the planned
+map), `:plate_maps` and `:plate_plan` (see [`CHESSExperiments.plate_plan`](@ref)).
 """
 function CHESSExperiments.schedule_blocked_layout(experiment::CHESSExperiments.Experiment,
-        wells::BitMatrix, placeable_roles; plate_solver::String = "greedy",
-        reagent_context = CHESSCore, org_context = CHESSCore, kwargs...)
+        strategy::PlateMaps.PlacementStrategy; link_by = Symbol[], surrounding = Pair[], seed::Integer = 1,
+        reagent_context = CHESSCore)
     expanded = CHESSExperiments.expand_control_templates(experiment)
     design = expanded.design
-    n_total = DataFrames.nrow(design)
     blocking_cols, groups = CHESSExperiments.partition_by_blocking(expanded)
+    fill_roles = Dict{Symbol,Any}(surrounding)
+    # A role read from a file may be a string.
+    role(i) = (r = CHESSExperiments.control_role(design, i); ismissing(r) ? r : Symbol(r))
 
-    run_maps = RunMaps.RunMap[]
-    plate_maps = Pair[]
-    layouts = DataFrames.DataFrame[]
-    plate_conditions = Dict{Any,Dict{Symbol,Any}}()
+    sample_rows = [i for i in 1:DataFrames.nrow(design) if ismissing(role(i))]
+    index = Dict(row => k for (k, row) in enumerate(sample_rows)) # design row => new run index
 
+    needs = RunMaps.RunMap()
+    plategroup = Dict{Any,Any}()
+    control_copies = Dict{Any,Int}()
     for (gi, group) in enumerate(groups)
-        try
-            rm = _build_partition_runmap(design, group.rows)
-            pms = PlateMaps.schedule_platemap(wells, rm, placeable_roles; plate_solver = plate_solver, kwargs...)
-            names = ["g$(gi)_p$(pi)" for pi in 1:length(pms)]
-
-            for (name, pm) in zip(names, pms)
-                push!(layouts, _layout_from_platemap(pm, rm, n_total, name))
-                push!(plate_maps, name => pm)
+        samples = [i for i in group.rows if ismissing(role(i))]
+        controls = [i for i in group.rows if !ismissing(role(i)) && !haskey(fill_roles, role(i))]
+        for i in samples
+            s = index[i]
+            RunMaps.add_run!(needs, s)
+            plategroup[s] = gi
+            for n in 2:_replicates(design, i)
+                replicate = (row = s, copy = n)
+                RunMaps.link!(needs, s, replicate, :duplicate)
+                plategroup[replicate] = gi
             end
-            push!(run_maps, rm)
-
-            cond = Dict{Symbol,Any}(zip(blocking_cols, group.key))
-            for name in names
-                plate_conditions[name] = cond
-            end
-        catch e
-            throw(ArgumentError("blocking group $gi (key $(group.key)) could not be scheduled: $(sprint(showerror, e))"))
         end
+        for c in controls
+            role(c) in strategy.copied || throw(ArgumentError(
+                "control row $c has role :$(role(c)), which the strategy does not copy onto plates"))
+            linked = [i for i in samples if _applies(design, c, i, link_by)]
+            isempty(linked) && throw(ArgumentError("control row $c applies to no sample row"))
+            node = (control = c,)
+            control_copies[node] = _replicates(design, c)
+            foreach(i -> RunMaps.link!(needs, index[i], node, role(c)), linked)
+        end
+    end
+
+    fillers = Pair[]
+    for (r, wells) in fill_roles
+        row = findfirst(i -> isequal(role(i), r), 1:DataFrames.nrow(design))
+        row === nothing && throw(ArgumentError("no design row has the surrounding role :$r"))
+        node = (surrounding = row,)
+        RunMaps.add_run!(needs, node)
+        push!(fillers, node => wells)
+    end
+
+    sources = Int[] # the design row behind each added run
+    function name_copy(node, plate, k)
+        push!(sources, node isa NamedTuple && haskey(node, :control) ? node.control : node.surrounding)
+        return length(sample_rows) + length(sources)
+    end
+    plan = PlateMaps.plan_plates(needs, strategy; groups = plategroup, control_copies = control_copies,
+        surrounding = fillers, seed = seed, name_copy = name_copy)
+
+    runs = vcat(design[sample_rows, :], design[sources, :])
+    n_total = DataFrames.nrow(runs)
+    plate_conditions = Dict{Any,Dict{Symbol,Any}}()
+    layouts = DataFrames.DataFrame[]
+    for (p, (label, pm)) in enumerate(zip(plan.labels, plan.plates))
+        key = groups[plan.groups[p]].key
+        plate_conditions[label] = Dict{Symbol,Any}(zip(blocking_cols, key))
+        # A surrounding run has the conditions of its plate.
+        for n in PlateMaps.nodes(pm), (c, v) in zip(blocking_cols, key)
+            n isa Int || continue
+            r = CHESSExperiments.control_role(runs, n)
+            !ismissing(r) && haskey(fill_roles, Symbol(r)) && (runs[n, c] = v)
+        end
+        push!(layouts, _layout_from_platemap(pm, plan.planned, n_total, label))
     end
 
     merged = reduce(vcat, layouts)
     merged.location_id = Vector{Union{Int,Missing}}(missing, DataFrames.nrow(merged))
     merged.metadata = [Dict{Symbol,Any}() for _ in 1:DataFrames.nrow(merged)]
 
-    n_placed = count(merged.run)
-    n_placed == n_total || throw(ArgumentError(
-        "scheduled $n_placed run wells across all blocking groups but experiment.design has $n_total rows -- they must match"))
-    assigned = sort(collect(skipmissing(merged.run_index)))
-    assigned == collect(1:n_total) || throw(ArgumentError(
-        "run_index values across all blocking groups must be exactly 1:$(n_total) with no gaps, overlaps, or duplicates -- got $assigned"))
-
-    result = CHESSExperiments.with_parameter(expanded, :layout, merged)
+    result = CHESSExperiments.Experiment(runs, copy(expanded.metadata))
+    result = CHESSExperiments.with_parameter(result, :layout, merged)
     result = CHESSExperiments.with_parameter(result, :plate_conditions, plate_conditions)
-    result = CHESSExperiments.with_parameter(result, :run_map, run_maps)
-    result = CHESSExperiments.with_parameter(result, :plate_maps, plate_maps)
-    return CHESSExperiments.populate_well_conditions(result; reagent_context = reagent_context, org_context = org_context)
+    result = CHESSExperiments.with_parameter(result, :run_map, [plan.planned])
+    result = CHESSExperiments.with_parameter(result, :plate_maps, Pair.(plan.labels, plan.plates))
+    result = CHESSExperiments.with_parameter(result, :plate_plan, PlateMaps.plan_to_json(plan))
+    return CHESSExperiments.populate_well_conditions(result; reagent_context = reagent_context)
+end
+
+function CHESSExperiments.plate_plan(experiment::CHESSExperiments.Experiment)
+    saved = CHESSExperiments.get_parameter(experiment, :plate_plan)
+    isempty(saved) && throw(ArgumentError("this experiment has no plate plan"))
+    return PlateMaps.json_to_plan(saved)
+end
+
+function CHESSExperiments.fill_plates!(plates, experiment::CHESSExperiments.Experiment, stock_for)
+    wells = PlateMaps.DataFrame(CHESSExperiments.plate_plan(experiment))
+    for row in eachrow(wells)
+        # A replicate well holds what the design row of its original describes.
+        i = row.node isa Integer ? row.node : row.node.row
+        stock = stock_for(experiment.design[i, :])
+        (stock === nothing || ismissing(stock)) && continue
+        CHESSCore.deposit!(plates[row.label][row.well], stock)
+    end
+    return plates
 end
 
 end # module CHESSExperimentsRunMapsExt

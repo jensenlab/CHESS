@@ -1,0 +1,26 @@
+# Fisherbrand S279-500. Vendor listing says "citrate buffer solution" but the product is actually
+
+display_name = "Sodium Citrate Dihydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 3 },
+  { name = "Citrate³⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 2 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "S279-500"
+product_name = "Sodium citrate dihydrate"
+notes = "Listed by the vendor as a citrate buffer solution; the product is the salt"
+
+# sodium_citrate_dihydrate is the same conjugate family from the fully-deprotonated end (its
+# Dissolution, electrolytes.jl, already dissociates it straight to Citrate3-) -- shared
+# AcidBaseSystem instance, same pattern as acetic_acid/sodium_acetate below.
+
+[acid_base]
+species = ["@identity:citric_acid", "H2Citrate⁻", "HCitrate²⁻", "Citrate³⁻"]
+pka = [3.13, 4.76, 6.4]

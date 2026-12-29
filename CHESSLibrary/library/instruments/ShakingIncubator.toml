@@ -1,0 +1,15 @@
+vendor = "Thermo"
+catalog_number = "n/a"
+product_name = "Thermo Scientific MaxQ 4450 shaking incubator"
+notes = "Model given by Ben (2026-11-30); no listing was found in search, so no catalog number or specifications are recorded. Only temperature is modelled; orbital shaking is not modelled (the registry has only the LinearShaking attribute)."
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "temperature_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLibrary registry; centres and pitches are placeholders, not measured"

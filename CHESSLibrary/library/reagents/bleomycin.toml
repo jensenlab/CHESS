@@ -1,0 +1,17 @@
+# modeled on Sigma BP971, the British Pharmacopoeia reference standard for bleomycin sulfate (CAS 9041-93-4).
+
+display_name = "bleomycin sulfate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "BleomycinA2⁺", coefficient = 1 },
+  { name = "HSO4⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "BP971"
+product_name = "Bleomycin sulfate, British Pharmacopoeia reference standard"
+grade = "British Pharmacopoeia reference standard"
+notes = "100 mg lyophilized powder. From the ordering sheet, whose 25 g size does not match the 100 mg unit."

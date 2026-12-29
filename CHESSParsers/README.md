@@ -86,7 +86,7 @@ these get added):
 | BioSpa `.SES` session log (chamber-level environmental time series + plate mapping, XML not `.xlsx`) | `biospa_environment_log.SES` |
 | Take3 Trio nucleic-acid quant (`"Blank Read"` well-indexed grid + `"Sample Read #N"` no-well `SPL#`-indexed slides, incl. a captured-not-recomputed ng/µL concentration channel) | `nucleic_acid_read.xlsx` |
 
-Tested against 12 real exports spanning every archetype above, three different BioTek reader-type
+Tested against 12 fixtures, built from the layouts of real exports and filled with invented values, spanning every archetype above, three different BioTek reader-type
 strings (`"Epoch 2"`, `"Cytation5"`, `"CytationC10"`), one BioSpa `.SES` session, and one Take3 Trio
 nucleic-acid quant export.
 
@@ -94,7 +94,7 @@ nucleic-acid quant export.
 environmental log (temperature/O2/CO2/humidity over time, plus a plate slot/barcode mapping), not a
 per-well plate read, so it doesn't fit `LabwareRead`'s shape at all. It doesn't feed into
 `CHESSCore`'s `Read`/`Attribute` system yet either: `Temperature`/`Humidity`/`CO2` are already
-registered in `CHESSLabConstants` as `Attribute`s (single-slot, overwritable), not `ReadKind`s, and
+registered in `CHESSLibrary` as `Attribute`s (single-slot, overwritable), not `ReadKind`s, and
 not time-series-shaped -- recording thousands of timestamped values would need new time-series
 `ReadKind`s and a `record_environment!`-style function, deliberately deferred until there's a real
 need for it (`DataFrame`/JSON output only for now). The same "no well, no ready-made CHESS-object
@@ -123,8 +123,7 @@ rounded A260 yet report different concentrations).
 Instrument exports vary slightly across protocols and software versions, and there will inevitably
 be shapes this parser hasn't seen yet. When one turns up:
 
-1. **Drop the file into `data/`.** This directory is gitignored (`CHESSParsers/.gitignore`, mirroring
-   `Pourfecto/.gitignore`'s own `data/` entry) -- it's your local, private working area for real lab
+1. **Drop the file into `data/`.** This directory is gitignored (`CHESSParsers/.gitignore`) -- it's your local, private working area for real lab
    exports, which often contain unpublished experiment/protocol names and real results. Nothing in
    it is ever committed; never explicitly `git add` a file in there.
 2. **Run the triage script**: `julia --project=CHESSParsers CHESSParsers/dev/triage_fixtures.jl`. It
@@ -148,9 +147,15 @@ be shapes this parser hasn't seen yet. When one turns up:
      stripped, and the ~12000-sample time series is downsampled to a small evenly-spaced subset (see
      the script's header comment).
 
-   Either way, the output is safe to commit -- pick a descriptive filename rather than reusing the
-   original (which may itself hint at real construct/strain names).
-5. **Hand-verify a few values from the de-identified copy** (not the original -- its values are
-   fake) and add a `@testset` to `test/runtests.jl` referencing it by name, following the existing
+   Then run `python3 CHESSParsers/test/make_fixtures.py`. It replaces every measured value in every
+   fixture with a deterministic invented one, resets file paths, instrument names, workbook metadata
+   (creator, last modifier, company, dates) to neutral placeholders, and stops with an error if a known
+   identifying string remains (`--check` runs only that scan). The script is idempotent, so the
+   committed fixtures regenerate to identical bytes.
+
+   Either way, pick a descriptive filename rather than reusing the original (which may itself hint at
+   real construct/strain names).
+5. **Hand-verify a few values from the generated copy** (not the original -- its values are
+   invented) and add a `@testset` to `test/runtests.jl` referencing it by name, following the existing
    fixture testsets as a template. Because it's committed, this one runs in CI for everyone, always --
    no "only works if you have the data locally" caveat.

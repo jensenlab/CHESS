@@ -1,0 +1,11 @@
+display_name = "D-Arabitol"
+phase = "solid"
+
+[composition]
+formula = "C5H12O5"
+pubchemid = 94154
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC302870050"
+notes = "Manufacturer: Thermo Scientific"

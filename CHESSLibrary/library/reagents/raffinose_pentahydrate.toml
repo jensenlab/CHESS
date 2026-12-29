@@ -1,0 +1,10 @@
+# was raffinose, the anhydrous sugar, until 2026-10-13: the lab bought the pentahydrate (Sigma). No product is
+
+display_name = "raffinose pentahydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Raffinose", coefficient = 1 },
+  { name = "H2O", coefficient = 5 },
+]

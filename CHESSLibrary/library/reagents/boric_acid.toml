@@ -1,0 +1,19 @@
+display_name = "Boric Acid"
+phase = "solid"
+density = "1.435 g/mL"
+
+[composition]
+formula = "BH3O3"
+pubchemid = 7628
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "B0252"
+product_name = "BORIC ACID, REAGENTPLUS TM, 99.5%"
+
+# boric acid's mechanism is actually Lewis-acid hydroxide addition (B(OH)3 + H2O ⇌ B(OH)4⁻ + H+),
+# not proton donation -- conventionally modeled with an apparent pKa, as here.
+
+[acid_base]
+species = ["@identity", "Tetrahydroxyborate⁻"]
+pka = [9.24]

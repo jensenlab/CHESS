@@ -1,0 +1,7 @@
+display_name = "Streptococcus sobrinus SL1"
+taxon = "Streptococcus_sobrinus"
+source = "Jensen Lab"
+
+[[alias]]
+kind = "ATCC"
+value = "33478"

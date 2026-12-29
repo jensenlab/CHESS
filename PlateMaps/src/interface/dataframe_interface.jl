@@ -15,22 +15,29 @@ function PlateMap(df::DataFrame)
     extra = setdiff(names(df),required)
     isempty(extra) || @warn("DataFrame includes extra columns. Parsing $(required) columns to build PlateMap")
 
+    # a well goes where its `row` and `col` say, whatever the order of the table
     R = maximum(df.row)
     C = maximum(df.col)
-    wells = BitMatrix(reshape(collect(df.active),R,C))
+    nrow(df) == R*C && length(unique(zip(df.row,df.col))) == R*C ||
+        error("DataFrame must have one row for each of the $(R*C) wells of a $(R) x $(C) plate")
     T = nonmissingtype(eltype(df.occupant))
-    occupant = Matrix{Union{Missing,T}}(reshape(collect(df.occupant),R,C))
+    wells = falses(R,C)
+    occupant = Matrix{Union{Missing,T}}(missing,R,C)
+    for (r,c,active,occ) in zip(df.row,df.col,df.active,df.occupant)
+        wells[r,c] = active
+        occupant[r,c] = occ
+    end
     return PlateMap{T}(wells,occupant)
 end
 
 """
-    DataFrame(pms::Vector{PlateMap}) -> DataFrame
+    DataFrame(pms::AbstractVector{<:PlateMap}) -> DataFrame
 
 Compile a multi-plate schedule into a single `DataFrame`: [`DataFrame(pm)`](@ref) for each plate, stacked
 with a leading `plate` column (1-based, matching `pms`' order) to disambiguate rows across plates (well
 `"A1"` exists on every plate). See [`platemaps_from_dataframe`](@ref) for the reverse.
 """
-function DataFrame(pms::Vector{PlateMap})
+function DataFrame(pms::AbstractVector{<:PlateMap})
     dfs = DataFrame[]
     for (i,pm) in enumerate(pms)
         df = DataFrame(pm)
@@ -43,7 +50,7 @@ end
 """
     platemaps_from_dataframe(df::DataFrame) -> Vector{PlateMap}
 
-Reverse of [`DataFrame(pms::Vector{PlateMap})`](@ref): splits `df` on its required `plate` column
+Reverse of [`DataFrame(pms::AbstractVector{<:PlateMap})`](@ref): splits `df` on its required `plate` column
 (sorted ascending) and reconstructs each plate via the existing [`PlateMap(df)`](@ref) on that group's
 `well,row,col,active,occupant` columns.
 """

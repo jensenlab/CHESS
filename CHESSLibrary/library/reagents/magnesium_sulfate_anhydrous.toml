@@ -1,0 +1,14 @@
+display_name = "magnesium sulfate anhydrous"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Mg²⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AA3333736"
+product_name = "Magnesium sulfate, anhydrous, 99.5% min"
+manufacturer_number = "Thermo 03333736"

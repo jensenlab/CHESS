@@ -28,7 +28,7 @@ dispense into a 384-well plate:
 
 No other bundled config (`single_channel`, `cobra`, `nimbus`, `eight_channel_vertical`,
 `eight_channel_horizontal`, `plate_master`) accepts a bottle as a source, so this problem is
-scheduled with `configs = ["tempest"]`, unlike the original example's 7-config list.
+scheduled with `configs = ["tempest_default"]`, unlike the original example's 7-config list.
 
 ## Why `min_cost_flow` + Gurobi
 

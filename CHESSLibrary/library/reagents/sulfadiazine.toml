@@ -1,0 +1,13 @@
+display_name = "sulfadiazine"
+phase = "solid"
+
+[composition]
+formula = "C10H10N4O2S"
+pubchemid = 5215
+
+# Cluster C: antibiotics.
+# Sulfonamides (aniline-type amine + acidic sulfonamide N-H, same family as paba):
+
+[acid_base]
+species = ["SulfadiazineCation", "@identity", "SulfadiazineAnion"]
+pka = [1.6, 6.5]

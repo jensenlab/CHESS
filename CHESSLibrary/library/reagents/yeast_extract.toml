@@ -1,0 +1,10 @@
+display_name = "yeast_extract"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "BP9727-2"
+product_name = "Fisher BioReagents™ Yeast Extract (Granulated)"

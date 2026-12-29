@@ -1,10 +1,10 @@
 """
-    struct PlacementError <: Exception
+    struct PlateMapError <: Exception
 
 Thrown when a `PlateMap`'s `occupant` field is invalid: a node assigned to an inactive well, or the
 same node assigned to more than one well.
 """
-struct PlacementError <: Exception
+struct PlateMapError <: Exception
     msg::AbstractString
 end
 
@@ -31,9 +31,9 @@ struct PlateMap{T}
         occupant = Matrix{Union{Missing,T}}(occupant)
         size(wells) == size(occupant) || throw(DimensionMismatch("wells and occupant must have the same size"))
         assigned = .!ismissing.(occupant)
-        any(assigned .&& .!wells) && throw(PlacementError("occupant can only be assigned at active wells"))
+        any(assigned .&& .!wells) && throw(PlateMapError("occupant can only be assigned at active wells"))
         vals = collect(skipmissing(occupant))
-        length(vals) == length(unique(vals)) || throw(PlacementError("each node may occupy at most one well"))
+        length(vals) == length(unique(vals)) || throw(PlateMapError("each node may occupy at most one well"))
         return new{T}(wells,occupant)
     end
 end
@@ -52,19 +52,19 @@ Base.size(pm::PlateMap) = size(pm.wells)
 Base.:(==)(a::PlateMap,b::PlateMap) = a.wells == b.wells && isequal(a.occupant,b.occupant)
 
 """
-    describe(pm::PlateMap, cm, node)
+    describe_node(pm::PlateMap, cm, node)
 
 Resolve what `node` (or the occupant at a given well) actually *is*, using whatever produced the
 schedule -- e.g. a `RunMaps.RunMap` (what relation_types touch it? what metadata?). `PlateMap`
 itself stores none of this; it's provided by the `RunMaps` package extension (`using RunMaps`
 activates it) rather than the core, since it needs both structures at once.
 """
-function describe end
+function describe_node end
 
 """
-    wells_from_locationkind(kind)
+    wells_from_product(product)
 
-Derive an active-well `BitMatrix` from a registered plate kind's shape. Provided by the `CHESSCore`
+Derive an active-well `BitMatrix` from the well grid of a labware product. Provided by the `CHESSCore`
 package extension (`using CHESSCore` activates it).
 """
-function wells_from_locationkind end
+function wells_from_product end

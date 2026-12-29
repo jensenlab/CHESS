@@ -1,0 +1,16 @@
+display_name = "L-valine"
+phase = "solid"
+density = "1.23 g/mL"
+
+[composition]
+formula = "C5H11NO2"
+pubchemid = 6287
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "V0500"
+product_name = "L-VALINE, REAGENT GRADE, >=98% (HPLC)"
+
+[acid_base]
+species = ["ValineCation", "@identity", "ValineAnion"]
+pka = [2.32, 9.62]

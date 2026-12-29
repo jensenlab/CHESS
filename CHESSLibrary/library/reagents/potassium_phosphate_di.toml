@@ -1,0 +1,18 @@
+display_name = "potassium phosphate dibasic"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "K⁺", coefficient = 2 },
+  { name = "HPO4²⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P3786"
+product_name = "POTASSIUM PHOSPHATE DIBASIC, ACS REAGENT"
+notes = "Product name is cut off in the stocklist"
+
+[acid_base]
+species = ["H3PO4", "H2PO4⁻", "HPO4²⁻", "PO4³⁻"]
+pka = [2.148, 7.198, 12.375]

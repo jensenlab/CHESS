@@ -1,0 +1,11 @@
+display_name = "Potassium D-Gluconate"
+phase = "solid"
+
+[composition]
+formula = "C6H11KO7"
+pubchemid = 16760467
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAB2513518"
+notes = "Manufacturer: Thermo Scientific"

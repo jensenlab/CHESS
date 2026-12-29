@@ -1,0 +1,12 @@
+display_name = "Acetamide"
+phase = "solid"
+density = "1.159 g/mL"
+
+[composition]
+formula = "C2H5NO"
+pubchemid = 178
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A0500"
+product_name = "ACETAMIDE"

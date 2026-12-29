@@ -1,0 +1,6 @@
+# 4-aminobenzoic acid + H+ (protonated anilinium)
+
+display_name = "PABA(cation)"
+charge = 1
+formula = "C7H8NO2"
+pubchemid = 4465519

@@ -50,7 +50,7 @@ cache(cr_x)
 update( set_attribute!,cr_a,Temperature(42u"°C"); ledger_id= insert_ledger(11))
 update( set_attribute!,cr_a,Temperature(200u"°C"); ledger_id= replace_ledger(11))
 @testset "activity repair only rewrites caches that changed" begin
-    room = generate_location(Room,"activity repair room")
+    room = generate_location("activity repair room")
     id = location_id(room)
     lock_activity_rows() = nrow(query_db("SELECT 1 FROM CachedLockActivity WHERE LocationID = ?",(id,)))
     off_ledger = upload(deactivate!,room)

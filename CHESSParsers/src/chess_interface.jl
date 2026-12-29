@@ -6,13 +6,13 @@ Record every row of `lr.data` (or every `LabwareRead` in `lrs`, e.g. the result 
 [`parse_instrument_file`](@ref)) onto `labware` as a `CHESSCore.Read`, via `CHESSCore.record_read!`.
 `lr.data` has `well`, `time`, and `value` columns; `lr.metadata["read_kind"]` (constant for the whole
 `LabwareRead`) must already be a registered `ReadKind` (see `CHESSCore.read_kinds`, populated by
-e.g. `CHESSLabConstants`).
+e.g. `CHESSLibrary`).
 
 `well_map` converts a row's `well` value to the well name used in `labware` (identity by default,
 e.g. pass a function if the instrument's well-naming convention differs from `labware`'s).
 `instrument` is forwarded to `record_read!` for capability checking.
 
-`layout`, if given, is a `CHESSExperiments.Experiment`'s `:layout` metadata DataFrame (one row per
+`layout`, if given, is an experiment's `:layout` metadata DataFrame (one row per
 well, with a `well` column and a per-well `metadata::Dict{Symbol,Any}` column). The rest of
 `lr.metadata` (everything but `"read_kind"`, which is already consumed structurally as a `ReadKind`)
 is merged into the matching row's `metadata`, namespaced under `"chessparsers."` -- otherwise this
@@ -31,7 +31,7 @@ Returns `labware`.
 Provided by the `CHESSCore` package extension (`using CHESSCore` activates it) -- CHESSParsers itself
 has no dependency on `CHESSCore`, so this function has no methods until then. Recording also needs
 `CHESSCore.read_kinds` to already contain whatever `lr.metadata["read_kind"]` names, which is the
-caller's responsibility (typically via `using CHESSLabConstants` or another package that registers
+caller's responsibility (typically via `using CHESSLibrary` or another package that registers
 the relevant `ReadKind`s) -- CHESSParsers doesn't register any itself.
 """
 function record_reads! end

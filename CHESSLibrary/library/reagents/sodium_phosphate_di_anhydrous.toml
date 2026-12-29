@@ -1,0 +1,25 @@
+# anhydrous (e.g. Sigma S9763)
+
+display_name = "sodium phosphate dibasic anhydrous"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "HPO4²⁻", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S9763"
+product_name = "Sodium phosphate dibasic"
+grade = "ACS reagent"
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "S375-212"
+product_name = "Sodium Phosphate Dibasic Anhydrous (USP), Fisher Chemical™"
+
+[acid_base]
+species = ["H3PO4", "H2PO4⁻", "HPO4²⁻", "PO4³⁻"]
+pka = [2.148, 7.198, 12.375]

@@ -1,0 +1,25 @@
+# both products in the lab are the sodium salt (Sigma-Aldrich A8351 and Fisher BP1760, "Ampicillin Sodium Salt"). Its
+
+display_name = "ampicillin sodium"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "AmpicillinAnion", coefficient = 1 },
+]
+store_molar_mass = false
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A8351"
+product_name = "Ampicillin Sodium Salt"
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "BP1760"
+product_name = "Ampicillin Sodium Salt"
+
+[acid_base]
+species = ["AmpicillinCation", "AmpicillinNeutral", "AmpicillinAnion"]
+pka = [2.5, 7.3]

@@ -1,0 +1,12 @@
+display_name = "erythromycin"
+phase = "solid"
+
+[composition]
+formula = "C37H67NO13"
+pubchemid = 12560
+
+# simple monoprotic bases (no acid group at all):
+
+[acid_base]
+species = ["ErythromycinCation", "@identity"]
+pka = [8.8]

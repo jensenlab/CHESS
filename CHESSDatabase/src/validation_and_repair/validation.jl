@@ -1,7 +1,7 @@
 # The validation of each kind of operation an entry can hold (see `operation_classes`). Reads and instrument
 # settings change nothing that is replayed, so they have none.
 function validate_operation_types(ledger_id::Integer)
-    classes=operation_classes(ledger_id)
+    classes=_live_classes(ledger_id) # a void is validated as the operation it voids: the replay without it must still hold
     isempty(classes) && error("validate operation not supported")
     return [_validator(c) for c in classes]
 end
@@ -13,13 +13,14 @@ function _validator(class::Symbol)
     class === :attribute && return validate_environment_attribute
     class === :lock && return validate_lock
     class === :activity && return validate_activity
+    class === :rename && return (ledger_id;encumbrances=false) -> nothing # a name is a last-value lookup: nothing to replay
     class === :observation && return validate_observation
     return (ledger_id;encumbrances=false) -> nothing # :read, :setting
 end
 
 function validate(ledger_id::Integer;encumbrances=false)
     for validation in validate_operation_types(ledger_id)
-        validation(ledger_id;encumbrances=encumbrances)
+        validation(_operation_ledger_id(ledger_id);encumbrances=encumbrances)
     end
     return nothing
 end

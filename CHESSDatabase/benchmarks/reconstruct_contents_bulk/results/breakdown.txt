@@ -1,0 +1,16 @@
+N=10000 E=10000 encumbrances=false
+  get_transfer_ancestors (one query for all 10000 wells):    0.026s  (10000 rows)
+  get_content_observations:                              0.045s
+  get_sterility_observations:                            0.038s
+  _fetch_content_cache, one call per requested well:     0.536s
+  whole reconstruct_contents call:                       1.785s
+  remainder (replay, bootstrap, bookkeeping):            1.140s
+
+N=10000 E=10000 encumbrances=true
+  get_transfer_ancestors (one query for all 10000 wells):    0.070s  (20000 rows)
+  get_content_observations:                              0.012s
+  get_sterility_observations:                            0.048s
+  _fetch_content_cache, one call per requested well:    14.793s
+  whole reconstruct_contents call:                      16.198s
+  remainder (replay, bootstrap, bookkeeping):            1.275s
+

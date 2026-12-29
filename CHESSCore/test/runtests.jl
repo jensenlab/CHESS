@@ -1,8 +1,14 @@
-using CHESSCore, Test, Unitful, AbstractTrees, DataFrames, Dates, LabwarePlotting
-import Plots
+using CHESSCore, Test, Unitful, AbstractTrees, DataFrames, Dates, CHESSRendering
 
 include("core_fixtures.jl")
 include("elemental_formula.jl")
+include("registry.jl")
+include("geometry.jl")
+include("products.jl")
+include("chemistry.jl")
+include("recipes.jl")
+include("organisms.jl")
+include("dna.jl")
 
 # test new unit parsing
 @testset "NewUnitParsing" begin
@@ -12,14 +18,14 @@ include("elemental_formula.jl")
 end
 
 x="water"
-y="SMU_UA159"
+y="EAL_01"
 @testset "ChemicalTypes" begin
     @test rgt"paba" isa Solid
     @test rgt"water" isa Liquid
     @test reagentparse(x,reagent_context=[CHESSCore,TestChemOrg]) == rgt"water"
-    @test org"SMU_UA159" isa Organism
-    @test orgparse(y,org_context=[CHESSCore,TestChemOrg]) == org"SMU_UA159"
-    @test loc"TestWellKind" === TestChemOrg.TestWellKind # loc"..." mirrors rgt"..."'s lab-module search
+    @test org"EAL_01" isa Strain
+    @test orgparse(y,org_context=[CHESSCore,TestChemOrg]) == org"EAL_01"
+    @test loc"TPlate96" === TPlate96 # loc"..." looks a product up in the registry
     @test attr"TestHumidity" === TestChemOrg.TestHumidity # attr"..." mirrors loc"..."'s lab-module search
     @test read"TestpH" === TestChemOrg.TestpH # read"..." mirrors loc"..."'s lab-module search
     @test stock"test_stock_recipe" === TestChemOrg.test_stock_recipe # stock"..." mirrors loc"..."'s lab-module search
@@ -28,32 +34,36 @@ end
 module StockRegistryTest
 using CHESSCore, Unitful
 using Main: TestChemOrg
-const unregistered_intermediate = 1u"mL" * TestChemOrg.water # a bare const, never registered via @stock
-@stock registered_recipe 2u"mL" * TestChemOrg.water
+const bound_stock = 1u"mL" * TestChemOrg.water # a bare const, which register_lab registers under its name
+const registered_recipe = add_stock!(:registered_recipe, 2u"mL" * TestChemOrg.water)
 end
 CHESSCore.register_lab(StockRegistryTest)
 
-# @stock's `const` declaration is only valid at top-level scope, so the duplicate-registration
-# attempt has to happen here (not inside a @testset body) -- the haskey check is against the
-# already-merged central registry, so re-using the same name from anywhere throws.
 stock_duplicate_error = try
-    @eval @stock registered_recipe 1u"mL" * TestChemOrg.water
+    add_stock!(:registered_recipe, 1u"mL" * TestChemOrg.water)
     nothing
 catch e
     e
 end
 
-@testset "@stock registers a recipe; a bare const Stock does not" begin
+@testset "add_stock! registers a recipe; a Stock constant of a lab module is registered too" begin
     @test haskey(stock_recipes, :registered_recipe)
     @test stock_recipes[:registered_recipe] === StockRegistryTest.registered_recipe
     @test stock"registered_recipe" === StockRegistryTest.registered_recipe
 
-    # a plain `const` Stock binding, never passed through @stock, is NOT reachable via stock"..."
-    @test !haskey(stock_recipes, :unregistered_intermediate)
-    @test_throws ArgumentError stock"unregistered_intermediate"
+    # a plain `const` Stock of a registered lab module is registered under the name of the constant
+    @test stock_recipes[:bound_stock] === StockRegistryTest.bound_stock
+    @test stock"bound_stock" === StockRegistryTest.bound_stock
+    @test add_stock!(:registered_recipe, StockRegistryTest.registered_recipe) === StockRegistryTest.registered_recipe
 
     # duplicate registration under the same name throws
-    @test stock_duplicate_error isa ArgumentError
+    @test stock_duplicate_error isa DuplicateEntryError
+end
+
+@testset "registry entries print as their type and name" begin
+    @test repr(TPlate96) == "LabwareProduct(\"TPlate96\")"
+    @test repr(ThermostatHead) == "HeadProduct(\"ThermostatHead\")"
+    @test repr(THotel) == "InstrumentProduct(\"THotel\")"
 end
 
 @testset "registry_summary assembles all categories from a lab module" begin
@@ -62,17 +72,37 @@ end
     @test any(r -> r.name === :water && r.module_ === TestChemOrg, summary.reagents)
     @test any(c -> c.name === Symbol("TestNa⁺") && c.module_ === TestChemOrg, summary.species)
     @test any(s -> s.name === :test_stock_recipe && s.module_ === TestChemOrg, summary.stocks)
-    @test any(o -> o.name === :SMU_UA159 && o.genus == "Streptococcus", summary.organisms)
-    @test any(l -> l.name === :TestWellKind, summary.locations)
+    @test any(o -> o.name == "EAL_01" && o.scientific_name == "Examplococcus alpha", summary.organisms)
+    @test any(l -> l.name == "TPlate96" && l.kind == :labware, summary.locations)
+    @test any(l -> l.name == "THotel" && l.kind == :instrument && l.is_instrument, summary.locations)
     @test any(a -> a.name === :TestHumidity && a.unit == u"percent", summary.attributes)
     @test any(r -> r.name === :TestpH, summary.reads)
 end
 
-@testset "@attribute/@read no longer export -- attr_str/read_str are the collision-safe lookup" begin
+@testset "Kinds are not exported -- attr_str/read_str are the collision-safe lookup" begin
     @test !(:TestHumidity in names(TestChemOrg))
     @test !(:TestpH in names(TestChemOrg))
     @test isdefined(TestChemOrg,:TestHumidity) # still a real const binding, just not exported
     @test isdefined(TestChemOrg,:TestpH)
+end
+
+const FnKindLookup = add_attribute_kind!(:FnKindLookup, u"°C")
+@testset "add_attribute_kind! and add_read_kind!" begin
+    @test attr"FnKindLookup" === FnKindLookup
+    k = add_attribute_kind!(:FnKindTemp, u"°C")
+    @test k isa AttributeKind && attribute_kinds[:FnKindTemp] === k
+    @test add_attribute_kind!("FnKindTemp", u"°C") === k
+    @test_throws DuplicateEntryError add_attribute_kind!(:FnKindTemp, u"K")
+    @test k(10u"°C") isa Attribute
+
+    r = add_read_kind!(:FnKindAbs; unit=u"percent")
+    @test is_quantitative(r) && read_kinds[:FnKindAbs] === r
+    q = add_read_kind!(:FnKindResult; allowed_values=["Positive","Negative"])
+    @test is_qualitative(q) && q("Positive") isa Read
+    @test_throws ArgumentError q("Maybe")
+    @test add_read_kind!(:FnKindResult; allowed_values=["Negative","Positive"]) === q
+    @test_throws DuplicateEntryError add_read_kind!(:FnKindResult)
+    @test_throws ArgumentError add_read_kind!(:FnKindBad; unit=u"percent", allowed_values=["a"])
 end
 
 
@@ -82,7 +112,7 @@ a=100u"mL"*rgt"water" #solution
 b=10u"g"*rgt"paba" # mixture
 c=5u"g"*rgt"iron_nitrate" #mixture
 d=10u"mL"*rgt"glycerol" #solution
-e=1u"OD*mL"*org"SMU_UA159"
+e=1u"OD*mL"*org"EAL_01"
 
 @testset "Stocks" begin
     @test a isa Solution
@@ -165,20 +195,18 @@ end
 
 
 @testset "Locations" begin
-    @test CHESSCore.kind(jensen_lab) === Lab
-    @test occupancy(jensen_lab) == 0//1
-    @test occupancy(biospa1)==1//1
-    @test_throws CHESSCore.OccupancyError can_move_into(biospa1,jensen_lab)
+    @test CHESSCore.slot(l1) == "A1"
+    @test occupancy(hotel1)==1//1 # four drawers in the four drawer seats
+    @test occupancy(dr1)==1//1 # two plates in the two plate seats
+    @test_throws CHESSCore.PlacementError can_move_into(hotel1,main_room)
     @test_throws CHESSCore.LockedLocationError can_move_into(main_room,dr1)
-    @test_throws CHESSCore.AlreadyLocatedInError can_move_into(jensen_lab,main_room)
-    @test in(main_room, jensen_lab) == true
-    @test in(plate1, jensen_lab) == true
-    @test CHESSCore.softequal(jensen_lab,deepcopy(jensen_lab)) ==true
+    @test_throws CHESSCore.AlreadyLocatedInError can_move_into(test_lab,main_room)
+    @test in(main_room, test_lab) == true
+    @test in(plate1, test_lab) == true
+    @test CHESSCore.softequal(test_lab,deepcopy(test_lab)) ==true
     @test CHESSCore.softequal(l1,deepcopy(l1)) == true
 end
 
-
-@location_kind Well10000 Symbol[] nothing nothing 10000u"µL" nothing nothing
 
 w1=Well(1,"testwell1",Well1000000;stock=a)
 w2=Well(2,"testwell2",Well10000;stock=b)
@@ -221,101 +249,258 @@ end
 @testset "Environments" begin
     @test Temperature(10u"°C") == Temperature(10u"°C")
     @test Temperature(10u"°C") != Temperature(1u"°C")
-    @test environment(jensen_lab)==environment(main_room)
-    @test environment(biospa1)==environment(dr1)
+    @test environment(test_lab)==environment(main_room)
+    @test environment(hotel1)==environment(dr1)
 end
 
 
-@testset "LocationKind sharing" begin
-    # every WP96 instance shares the SAME LocationKind object -- the whole point of the redesign
-    @test CHESSCore.kind(plate1) === WP96
-    @test CHESSCore.kind(st2) === WP96
-    @test CHESSCore.kind(plate1) === CHESSCore.kind(st2)
-    @test CHESSCore.location_kinds[:WP96] === WP96 # loc"WP96" itself is exercised in the ChemicalTypes-style
-                                                # lab-module search context; WP96 here is a plain
-                                                # top-level binding (like the test script's chemicals),
-                                                # not inside a registered lab module, so loc"..." (which
-                                                # mirrors spc"..."'s lab-module search) wouldn't find it.
-    @test CHESSCore.concretetype(WP96) === Labware
-    @test CHESSCore.concretetype(Well200) === Well
-    @test CHESSCore.concretetype(Room) === CHESSCore.GenericLocation
+@testset "Products are shared" begin
+    # every TPlate96 instance holds the same product entry
+    @test CHESSCore.product(plate1) === TPlate96
+    @test CHESSCore.product(st2) === TPlate96
+    @test CHESSCore.lookup_product("TPlate96") === TPlate96
+    @test loc"TPlate96" === TPlate96
+    @test_throws UnknownEntryError CHESSCore.lookup_product("NoSuchProduct")
+    @test build_location(TPlate96,"another") isa Labware
+    @test build_location("a room") isa CHESSCore.GenericLocation
+    @test CHESSCore.wellcapacity(TPlate96) == 200u"µL"
+    @test CHESSCore.wellcapacity(plate1[1,1]) == 200u"µL"
+    @test CHESSCore.wellcapacity(TTubeBox) === missing
 end
 
-@location_kind ShapelessInstrumentKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
-@location_kind ShapedInstrumentKind Symbol[] (2,3) :Bench nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
-
-@testset "concretetype is purely structural -- is_instrument no longer overrides shape" begin
-    # a capability-bearing kind with no shape/capacity still concretizes as GenericLocation ...
-    @test CHESSCore.concretetype(ShapelessInstrumentKind) === CHESSCore.GenericLocation
-    @test CHESSCore.is_capable(ShapelessInstrumentKind)
-    # ... but a capability-bearing kind WITH shape now concretizes as Labware (grid-addressable
-    # children), not a 4th "Instrument" type -- this is the concrete regression test for the
-    # BioSpa/Cobra/Nimbus/etc. fix: their real shape data used to be silently discarded.
-    @test CHESSCore.concretetype(ShapedInstrumentKind) === Labware
-    @test CHESSCore.is_capable(ShapedInstrumentKind)
-    shaped_inst = build_location(ShapedInstrumentKind,"Shaped Instrument")
-    @test shaped_inst isa Labware
-    @test size(shaped_inst) == (2,3)
-    @test is_capable(shaped_inst)
+@testset "Capability comes from the heads of a product" begin
+    inst = build_location(CapableInstrumentKind,"capable instrument")
+    @test inst isa Labware
+    @test is_capable(inst)
+    @test CHESSCore.performable_operations(inst) == Set([move_into!,transfer!,set_attribute!,record_read!])
+    @test !is_capable(build_location(IncapableInstrumentKind,"incapable instrument"))
+    @test isempty(CHESSCore.performable_operations(build_location(IncapableInstrumentKind,"i")))
+    @test CHESSCore.actuatable_attributes(build_location(IncubatorModelX,"x")) == Set([:Temperature])
+    @test !is_capable(plate1)
+    @test !is_capable(test_lab)
+    @test isempty(CHESSCore.actuatable_attributes(test_lab))
+    @test isnothing(CHESSCore.configuration(inst))
 end
 
-@location_kind CatA [:Shared] nothing nothing nothing nothing nothing
-@location_kind CatB [:Shared] nothing nothing nothing nothing nothing
-@location_kind CatC Symbol[] nothing nothing nothing nothing nothing
-CHESSCore.set_occupancy_cost!(:CatA,:CatC,1//2)
-CHESSCore.set_occupancy_cost!(:Shared,:CatC,1//3)
+@testset "Placement into open slots" begin
+    drawer = build_location(TDrawer,"placement drawer")
+    p1 = build_location(TPlate96,"placed 1")
+    p2 = build_location(TPlate96,"placed 2")
+    @test_throws ArgumentError can_move_into(drawer,p1;slot="Z9")
+    @test can_move_into(drawer,p1).name == "A1" # no slot named: the first that takes it
+    move_into!(drawer,p1;slot="A2")
+    @test CHESSCore.slot(p1) == "A2"
+    @test can_move_into(drawer,p2).name == "A1"
+    move_into!(drawer,p2) # first free slot
+    @test CHESSCore.slot(p2) == "A1"
+    @test_throws PlacementError move_into!(drawer,build_location(TPlate96,"placed 3")) # both slots taken
+    @test_throws PlacementError move_into!(p1,p2) # a plate has no open slots
+    remove_from_parent!(p1); remove_from_parent!(p2)
+    move_into!(drawer,p1;slot="A1")
+    @test CHESSCore.slot(p1) == "A1"
+    @test CHESSCore.placement(p1) == CHESSCore.Placement()
+    @test p1.parent === drawer
+    @test occupancy(drawer) == 1//2
+    @test_throws CHESSCore.PlacementError move_into!(drawer,p2;slot="A1") # taken
+    move_into!(drawer,p2;slot="A2")
+    @test occupancy(drawer) == 1//1
+    msg = sprint(showerror,CHESSCore.PlacementError(drawer,p2,["slot A1 is taken"]))
+    @test occursin("Placement Error",msg) && occursin("slot A1 is taken",msg)
+    # a slot holds only what it declares: the drawer fits plates, not a bottle
+    @test_throws CHESSCore.PlacementError can_move_into(drawer,build_location(TBottle1L,"bottle");slot="A1")
+    # leaving the drawer frees the slot and forgets the placement
+    CHESSCore.remove_from_parent!(p1)
+    @test isnothing(CHESSCore.slot(p1)) && isnothing(CHESSCore.placement(p1))
+    @test occupancy(drawer) == 1//2
+    move_into!(drawer,p1;slot="A1")
+    @test occupancy(drawer) == 1//1
+    # moving to another labware releases the old slot
+    other = build_location(TDrawer,"other drawer")
+    move_into!(other,p1;slot="A2")
+    @test p1.parent === other && CHESSCore.slot(p1) == "A2"
+    @test occupancy(drawer) == 1//2
+    # a non-labware child has no slot to take
+    @test_throws CHESSCore.PlacementError can_move_into(drawer,build_location("a room");slot="A1")
+    # a generic location takes any child, with no limit
+    room = build_location("capacity-free room")
+    for i in 1:30
+        move_into!(room,build_location("child $i"))
+    end
+    @test length(children(room)) == 30
+end
 
-@testset "Structural vs policy movement errors" begin
-    @test_throws FixedMembershipError CHESSCore.add_to!(plate1,CHESSCore.GenericLocation(nothing,"x",Room))
-    @test_throws FixedMembershipError CHESSCore.add_to!(w1,CHESSCore.GenericLocation(nothing,"x",Room))
+@testset "Many open slots" begin
+    box = build_location(TTubeBox,"cell box")
+    tube = build_location(TRackTube,"tube")
+    @test CHESSCore.slots(box) == CHESSCore.slots(TTubeBox)
+    @test occupancy(box) == 0//1
+    @test can_move_into(box,tube).name == "A1" # first of the 96 open slots
+    move_into!(box,tube;slot="A1")
+    @test occupancy(box) == 1//96
+end
 
-    # remove! mirrors add_to! -- Labware's own docstring already claimed this, but only add_to! had
-    # the override; without it, remove!(plate1,...) would throw a bare MethodError (filter! has no
-    # method for a Matrix) and remove!(w1,...) a field-access error (Well has no `children` field),
-    # instead of the documented, structural FixedMembershipError
-    @test_throws FixedMembershipError CHESSCore.remove!(plate1,children(plate1)[1,1])
-    @test_throws FixedMembershipError CHESSCore.remove!(w1,CHESSCore.GenericLocation(nothing,"x",Room))
+@testset "Stack slots are reached at their ends" begin
+    magazine = fixture_entry(InstrumentProduct,"TStackMagazine","""
+vendor = "Test"
+catalog_number = "TStackMagazine"
+product_name = "TStackMagazine"
+[layout]
+[[layout.slots]]
+name = "pile"
+x = "0 mm"
+y = "0 mm"
+form = "stack"
+capacity = 2
+ends = ["top"]
+accepts = ["TFootprint"]
+[layout.slots.envelope]
+kind = "box"
+length = "140 mm"
+width = "95 mm"
+height = "40 mm"
+[layout.source]
+$_est
+""")
+    stack = build_location(magazine,"magazine")
+    a, b, c = (build_location(TPlate96,"stacked $i") for i in 1:3)
+    move_into!(stack,a;slot="pile")
+    move_into!(stack,b;slot="pile")
+    @test occupancy(stack) == 1//1
+    @test_throws CHESSCore.PlacementError move_into!(stack,c;slot="pile") # full
+    # only the top of the pile can leave
+    @test_throws FixedMembershipError CHESSCore.remove_from_parent!(a)
+    @test_throws FixedMembershipError move_into!(main_room,a)
+    CHESSCore.remove_from_parent!(b)
+    @test occupancy(stack) == 1//2
+    CHESSCore.remove_from_parent!(a)
+    @test occupancy(stack) == 0//1
+    @test_throws CHESSCore.PlacementError move_into!(stack,c;slot="pile",placement=CHESSCore.Placement(stack_end=:bottom)) # not reached at the bottom
+end
 
-    p=CHESSCore.GenericLocation(nothing,"p",CatA)
-    ch=CHESSCore.GenericLocation(nothing,"ch",CatC)
-    @test CHESSCore.occupancy_cost(p,ch) == 1//2 # exact kind rule wins over category rule
+@testset "Cell-grid slots take a block of cells" begin
+    block = fixture_entry(InstrumentProduct,"TCellBlock","""
+vendor = "Test"
+catalog_number = "TCellBlock"
+product_name = "TCellBlock"
+[layout]
+[[layout.slots]]
+name = "block"
+x = "0 mm"
+y = "0 mm"
+form = "cell_grid"
+rows = 2
+cols = 4
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["TRackBore"]
+[layout.slots.envelope]
+kind = "box"
+length = "40 mm"
+width = "20 mm"
+height = "40 mm"
+[layout.source]
+$_est
+""")
+    bk = build_location(block,"block")
+    t1, t2, t3 = (build_location(TRackTube,"cell tube $i") for i in 1:3)
+    @test occupancy(bk) == 0//1
+    move_into!(bk,t1;placement=CHESSCore.Placement(anchor=(1,1)))
+    @test occupancy(bk) == 1//8
+    @test_throws CHESSCore.PlacementError move_into!(bk,t2;placement=CHESSCore.Placement(anchor=(1,1))) # taken
+    @test_throws CHESSCore.PlacementError move_into!(bk,t2;placement=CHESSCore.Placement(anchor=(3,1))) # outside the grid
+    move_into!(bk,t2;placement=CHESSCore.Placement(anchor=(2,4)))
+    @test occupancy(bk) == 2//8
+    CHESSCore.remove_from_parent!(t1)
+    @test occupancy(bk) == 1//8
+    move_into!(bk,t3;placement=CHESSCore.Placement(anchor=(1,1)))
+    @test occupancy(bk) == 2//8
+end
 
-    p2=CHESSCore.GenericLocation(nothing,"p2",CatB)
-    @test CHESSCore.occupancy_cost(p2,ch) == 1//3 # single category-rule match resolves without ambiguity
+@testset "Mounted heads come from the configuration" begin
+    register!(HoldingInterface("TMount","core test head mount",missing,missing,(;)))
+    fixture_entry(HeadProduct,"TMountedHead","""
+vendor = "Test"
+catalog_number = "TMountedHead"
+product_name = "TMountedHead"
+interfaces = ["TMount"]
+[body]
+[body.shape]
+kind = "box"
+length = "50 mm"
+width = "50 mm"
+height = "50 mm"
+[body.source]
+$_est
+[capabilities]
+performable_operations = ["transfer!"]
+actuatable_attributes = ["Temperature"]
+[capabilities.source]
+$_est
+""")
+    bare = fixture_entry(InstrumentProduct,"TBareInstrument","""
+vendor = "Test"
+catalog_number = "TBareInstrument"
+product_name = "TBareInstrument"
+[layout]
+[[layout.slots]]
+name = "mount"
+x = "0 mm"
+y = "0 mm"
+accepts = ["TMount"]
+[layout.slots.envelope]
+kind = "box"
+length = "60 mm"
+width = "60 mm"
+height = "60 mm"
+[layout.source]
+$_est
+""")
+    config = fixture_entry(InstrumentConfiguration,"TMountedConfig","""
+description = "bare instrument with a mounted head"
+instrument = "TBareInstrument"
+[[installed]]
+slot = "mount"
+head = "TMountedHead"
+""")
+    plain = build_location(bare,"no head")
+    @test !is_capable(plain)
+    @test isempty(CHESSCore.performable_operations(plain))
+    mounted = build_location(config,"with head")
+    @test CHESSCore.product(mounted) === bare
+    @test CHESSCore.configuration(mounted) === config
+    @test is_capable(mounted)
+    @test CHESSCore.performable_operations(mounted) == Set([transfer!])
+    @test CHESSCore.actuatable_attributes(mounted) == Set([:Temperature])
+    # the configuration survives the dict interchange and deepcopy
+    mounted2 = dict_to_location(location_to_dict(mounted))
+    @test CHESSCore.configuration(mounted2) === config
+    @test CHESSCore.performable_operations(mounted2) == Set([transfer!])
+    @test CHESSCore.configuration(deepcopy(mounted)) === config
+end
 
-    # a Well can never be independently relocated -- unconditional, even into a plain Room with no
-    # occupancy rules configured at all (regression: this used to be enforced only as a side effect
-    # of a parent_cost/child_cost hack that also corrupted occupancy() reporting for every Labware)
-    real_well = children(plate1)[1,1]
+@testset "Structural movement errors" begin
+    @test_throws CHESSCore.PlacementError CHESSCore.add_to!(plate1,CHESSCore.GenericLocation(nothing,"x")) # a plate has no open slot
+    @test_throws FixedMembershipError CHESSCore.add_to!(w1,CHESSCore.GenericLocation(nothing,"x"))
+
+    # remove! mirrors add_to!: the wells of a labware are fixed, a well holds no children
+    @test_throws FixedMembershipError CHESSCore.remove!(plate1,plate1[1,1])
+    @test_throws FixedMembershipError CHESSCore.remove!(w1,CHESSCore.GenericLocation(nothing,"x"))
+
+    # a Well can never be independently relocated, even into a plain room with nothing configured
+    real_well = plate1[1,1]
     @test_throws FixedMembershipError can_move_into(main_room,real_well)
     @test_throws FixedMembershipError move_into!(main_room,real_well)
 
-    # a populated Labware is always considered 100% occupied -- its wells are fixed at construction
-    # and can never be gained or lost, so there's no "how full" question the way there is for a
-    # GenericLocation/Instrument (mirrors occupancy(::Well), also always 1//1)
-    @test occupancy(plate1) == 1//1
-
-    # occupancy doesn't fluctuate with well contents -- use a disposable plate, not the shared
-    # plate1 fixture (later testsets deposit into plate1's own wells and rely on them starting Empty)
-    occ_check_plate = build_location(WP96,"occupancy check plate")
-    @test occupancy(occ_check_plate) == 1//1
+    # a plate has no open slots, so its occupancy is 0 and does not change with well contents
+    occ_check_plate = build_location(TPlate96,"occupancy check plate")
+    @test occupancy(occ_check_plate) == 0//1
     deposit!(occ_check_plate[1,1],1u"µL"*rgt"water")
-    @test occupancy(occ_check_plate) == 1//1
-end
-
-@location_kind AmbA [:Tag1,:Tag2] nothing nothing nothing nothing nothing
-@location_kind AmbChild Symbol[] nothing nothing nothing nothing nothing
-CHESSCore.set_occupancy_cost!(:Tag1,:AmbChild,1//2)
-CHESSCore.set_occupancy_cost!(:Tag2,:AmbChild,1//3)
-
-@testset "Ambiguous occupancy rules" begin
-    p=CHESSCore.GenericLocation(nothing,"p",AmbA)
-    ch=CHESSCore.GenericLocation(nothing,"ch",AmbChild)
-    @test_throws AmbiguousOccupancyRuleError CHESSCore.occupancy_cost(p,ch)
+    @test occupancy(occ_check_plate) == 0//1
+    @test occupancy(real_well) == 1//1
 end
 
 @testset "Uncommitted locations" begin
-    eph=build_location(WP96,"test plate")
+    eph=build_location(TPlate96,"test plate")
     @test !CHESSCore.is_committed(eph)
     @test isnothing(CHESSCore.location_id(eph))
     @test_throws UncommittedLocationError CHESSCore.assert_all_committed(eph)
@@ -325,14 +510,13 @@ end
 
     # the check also now walks the subtree, not just the root: a committed-looking root with an
     # uncommitted child is rejected too, instead of silently writing a `nothing` child id
-    eph_child=build_location(WP96,"test child")
+    eph_child=build_location(TPlate96,"test child")
     @test_throws UncommittedLocationError CHESSCore.assert_all_committed(eph, eph_child)
 end
 
 @testset "Environment caching and Unknown" begin
-    room=CHESSCore.GenericLocation(nothing,"room",Room)
-    shelf=CHESSCore.GenericLocation(nothing,"shelf",Bench)
-    CHESSCore.set_occupancy_cost!(:Room,:Bench,1//1)
+    room=CHESSCore.GenericLocation(nothing,"room")
+    shelf=CHESSCore.GenericLocation(nothing,"shelf")
     move_into!(room,shelf)
     set_attribute!(room,Temperature(20u"°C"))
     @test environment(shelf)[:Temperature] == Temperature(20u"°C")
@@ -348,8 +532,15 @@ end
 end
 
 @testset "Labware indexing" begin
-    @test plate1[1,1] === children(plate1)[1,1]
-    @test plate1[5] === children(plate1)[5]
+    @test plate1[1,1] === CHESSCore.wells(plate1)[1,1]
+    @test plate1[5] === CHESSCore.wells(plate1)[5] # linear indexing follows the well matrix, column by column
+    # children are the same matrix: column by column, so index 2 and [2,1] are B1 and [1,2] is A2
+    @test size(children(plate1)) == (8,12)
+    @test children(plate1)[2] === children(plate1)[2,1] === plate1[2,1]
+    @test children(plate1)[1,2] === children(plate1)[9] === plate1[1,2]
+    @test name.(children(plate1)[[1,2,9,96]]) == ["A1","B1","A2","H12"]
+    @test name.(vec(children(plate1))) == [plate_namer(r,c) for c in 1:12 for r in 1:8]
+    @test all(w -> w isa Well,children(plate1))
     @test size(plate1) == (8,12)
     @test length(plate1) == 96
     @test length(collect(plate1)) == 96
@@ -360,40 +551,35 @@ end
     @test dr1["Right"] === r1
     @test_throws ChildNotFoundError dr1["Nope"]
 
-    dup_parent=CHESSCore.GenericLocation(nothing,"dup",BioSpaDrawer)
-    dup1=CHESSCore.GenericLocation(nothing,"Left",BioSpaSlot)
-    dup2=CHESSCore.GenericLocation(nothing,"Left",BioSpaSlot)
+    dup_parent=CHESSCore.GenericLocation(nothing,"dup")
+    dup1=CHESSCore.GenericLocation(nothing,"Left")
+    dup2=CHESSCore.GenericLocation(nothing,"Left")
     move_into!(dup_parent,dup1)
     move_into!(dup_parent,dup2)
     @test_throws AmbiguousChildNameError dup_parent["Left"]
     @test length(children_named(dup_parent,"Left")) == 2
 end
 
-@location_kind IncubatorModelX Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set([:Temperature]) Set{Function}() Set{Symbol}() true
-
 @testset "Instrument: set_attribute! via any Location; capability gate" begin
-    inc=CHESSCore.GenericLocation(nothing,"Inc X",IncubatorModelX)
+    inc=CHESSCore.build_location(IncubatorModelX,"Inc X")
     set_attribute!(inc,Temperature(37u"°C")) # any Location can have attributes set -- no instrument-specific mechanism needed
     @test environment(inc)[:Temperature] == Temperature(37u"°C")
     set_attribute!(inc,Humidity(40u"percent")) # not in actuatable_attributes, but that's descriptive-only now -- still succeeds
     @test environment(inc)[:Humidity] == Humidity(40u"percent")
 end
 
-@read TestAbsorbance u"percent"
-@read TestFluorescence u"percent"
-
-@location_kind CapableInstrumentKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set([move_into!,transfer!,set_attribute!,record_read!]) Set{Symbol}() true
-@location_kind IncapableInstrumentKind Symbol[] nothing nothing nothing nothing nothing 0//1 0//1 Set{Symbol}() Set{Function}() Set{Symbol}() true
+const TestAbsorbance = add_read_kind!(:TestAbsorbance; unit=u"percent")
+const TestFluorescence = add_read_kind!(:TestFluorescence; unit=u"percent")
 
 @testset "Capability gate: move_into!/transfer!/set_attribute!/record_read!" begin
-    capable=CHESSCore.GenericLocation(nothing,"Capable",CapableInstrumentKind)
-    incapable=CHESSCore.GenericLocation(nothing,"Incapable",IncapableInstrumentKind)
+    capable=CHESSCore.build_location(CapableInstrumentKind,"Capable")
+    incapable=CHESSCore.build_location(IncapableInstrumentKind,"Incapable")
 
-    parent=GenericLocation(nothing,"gate parent",Room)
-    child=GenericLocation(nothing,"gate child",Room)
+    parent=GenericLocation(nothing,"gate parent")
+    child=GenericLocation(nothing,"gate child")
     @test_nowarn move_into!(parent,child;instrument=capable)
-    @test_throws ArgumentError move_into!(parent,GenericLocation(nothing,"gate child 2",Room);instrument=incapable)
-    @test_nowarn move_into!(parent,GenericLocation(nothing,"gate child 3",Room)) # instrument=nothing never gates
+    @test_throws ArgumentError move_into!(parent,GenericLocation(nothing,"gate child 2");instrument=incapable)
+    @test_nowarn move_into!(parent,GenericLocation(nothing,"gate child 3")) # instrument=nothing never gates
 
     @test_nowarn set_attribute!(child,Temperature(20u"°C");instrument=capable)
     @test_throws ArgumentError set_attribute!(child,Temperature(21u"°C");instrument=incapable)
@@ -411,7 +597,7 @@ end
     # a plain, non-capable Location (Room has no performable_operations) is a valid `instrument=`
     # *type* now -- it's rejected by the capability check (ArgumentError), not by Julia dispatch
     # (TypeError), regardless of concrete type.
-    non_instrument=GenericLocation(nothing,"not an instrument",Room)
+    non_instrument=GenericLocation(nothing,"not an instrument")
     @test !is_capable(non_instrument)
     @test_throws ArgumentError set_attribute!(child,Temperature(22u"°C");instrument=non_instrument)
 end
@@ -432,7 +618,7 @@ end
     @test ismissing(CHESSCore.value(r_missing))
     @test isnothing(read_time(r3))
 
-    loc = GenericLocation(nothing,"reads test loc",Room)
+    loc = GenericLocation(nothing,"reads test loc")
     @test isempty(reads(loc))
     record_read!(loc,r2)
     record_read!(loc,r1) # recorded out of chronological order -- reads(loc,kind) must still sort by read_time
@@ -444,8 +630,8 @@ end
     @test reads(loc,:TestFluorescence) == [r3]
 end
 
-@read TestColorimetric nothing Set(["Positive","Negative"])
-@read TestObservation
+const TestColorimetric = add_read_kind!(:TestColorimetric; allowed_values=["Positive","Negative"])
+const TestObservation = add_read_kind!(:TestObservation)
 
 @testset "Read/ReadKind: qualitative values (constrained and free-text)" begin
     @test is_qualitative(TestColorimetric)
@@ -469,13 +655,13 @@ end
     @test ismissing(CHESSCore.value(ms))
 end
 
-@reagent HydrochloricAcid "hydrochloric acid" Solid 36.46u"g/mol" 1.0u"g/mL" missing
-@reagent SodiumHydroxide "sodium hydroxide" Solid 40.0u"g/mol" 1.0u"g/mL" missing
-@reagent PotassiumChloride "potassium chloride" Solid 74.55u"g/mol" 1.0u"g/mL" missing
+const HydrochloricAcid = add_reagent!("HydrochloricAcid"; phase = :solid, display_name = "hydrochloric acid", molar_mass = 36.46u"g/mol", density = 1.0u"g/mL")
+const SodiumHydroxide = add_reagent!("SodiumHydroxide"; phase = :solid, display_name = "sodium hydroxide", molar_mass = 40.0u"g/mol", density = 1.0u"g/mL")
+const PotassiumChloride = add_reagent!("PotassiumChloride"; phase = :solid, display_name = "potassium chloride", molar_mass = 74.55u"g/mol", density = 1.0u"g/mL")
 
-const Cl⁻=CHESSCore.Species("Cl-",-1,35.45u"g/mol")
-const Na⁺=CHESSCore.Species("Na+",1,22.99u"g/mol")
-const K⁺=CHESSCore.Species("K+",1,39.10u"g/mol")
+const Cl⁻ = add_species!("Cl⁻"; display_name = "Cl-", charge = -1, molar_mass = 35.45u"g/mol")
+const Na⁺ = add_species!("Na⁺"; display_name = "Na+", charge = 1, molar_mass = 22.99u"g/mol")
+const K⁺ = add_species!("K⁺"; display_name = "K+", charge = 1, molar_mass = 39.10u"g/mol")
 
 set_dissolution!(HydrochloricAcid,Dissolution(Dict(H⁺=>1,Cl⁻=>1)))
 set_dissolution!(SodiumHydroxide,Dissolution(Dict(Na⁺=>1,OH⁻=>1)))
@@ -506,7 +692,7 @@ set_dissolution!(PotassiumChloride,Dissolution(Dict(K⁺=>1,Cl⁻=>1)))
     @test_throws ArgumentError Dissolution(Dict(H⁺=>-1))
 end
 
-@reagent LiquidHCl "liquid hydrochloric acid" Liquid 36.46u"g/mol" 1.20u"g/mL" missing
+const LiquidHCl = add_reagent!("LiquidHCl"; phase = :liquid, display_name = "liquid hydrochloric acid", molar_mass = 36.46u"g/mol", density = 1.20u"g/mL")
 set_dissolution!(LiquidHCl,Dissolution(Dict(H⁺=>1,Cl⁻=>1)))
 
 @testset "composition(::Stock) includes liquids; dissolution reserved for Reagent" begin
@@ -607,8 +793,8 @@ end
     @test_logs pH(acidic)
 end
 
-@reagent TestWeakAcid "test weak acid" Solid 60.0u"g/mol" missing missing
-@reagent TestWeakAcidNa "test sodium weak-acid salt" Solid missing missing missing
+const TestWeakAcid = add_reagent!("TestWeakAcid"; phase = :solid, display_name = "test weak acid", molar_mass = 60.0u"g/mol")
+const TestWeakAcidNa = add_reagent!("TestWeakAcidNa"; phase = :solid, display_name = "test sodium weak-acid salt")
 const TestHA = CHESSCore.Species("TestHA",0,60.0u"g/mol")
 const TestAMinus = CHESSCore.Species("TestA-",-1,59.0u"g/mol")
 set_dissolution!(TestWeakAcid,Dissolution(Dict(TestHA=>1)))
@@ -635,9 +821,9 @@ set_acid_base_system!(TestWeakAcidNa,test_weak_acid_system)
     @test_logs pH(stock;ionic_strength_correction=false)
 end
 
-@reagent TestH3A "test triprotic acid" Solid 98.0u"g/mol" missing missing
-@reagent TestKH2A "test monobasic salt" Solid missing missing missing
-@reagent TestK2HA "test dibasic salt" Solid missing missing missing
+const TestH3A = add_reagent!("TestH3A"; phase = :solid, display_name = "test triprotic acid", molar_mass = 98.0u"g/mol")
+const TestKH2A = add_reagent!("TestKH2A"; phase = :solid, display_name = "test monobasic salt")
+const TestK2HA = add_reagent!("TestK2HA"; phase = :solid, display_name = "test dibasic salt")
 const TestH3A_chem = CHESSCore.Species("TestH3A",0,98.0u"g/mol")
 const TestH2AMinus = CHESSCore.Species("TestH2A-",-1,97.0u"g/mol")
 const TestHAMinus2 = CHESSCore.Species("TestHA2-",-2,96.0u"g/mol")
@@ -732,7 +918,7 @@ end
 end
 
 # a stand-in atmospheric-CO2-style correction for this package's own tests -- CHESSCore has no
-# CHESSLabConstants dependency, so this mirrors (not reuses) CHESSLabConstants's registered default
+# CHESSLibrary dependency, so this mirrors (not reuses) CHESSLibrary's registered default
 set_default_water_correction!(OpenSystemSpecies(test_weak_acid_system,0.01u"mol/L"))
 
 @testset "pH: water_correction" begin
@@ -800,8 +986,8 @@ end
 end
 
 @testset "Dissolution with fractional coefficients" begin
-    water_spc = CHESSCore.Species("test water",0,18.015u"g/mol")
-    sugar_spc = CHESSCore.Species("test sugar",0,194.18u"g/mol")
+    water_spc = add_species!("test_water"; display_name = "test water", molar_mass = 18.015u"g/mol")
+    sugar_spc = add_species!("test_sugar"; display_name = "test sugar", molar_mass = 194.18u"g/mol")
 
     # a hemihydrate is the compound plus half a water, per mole of compound
     hemi = sugar_spc + 0.5*water_spc
@@ -812,7 +998,7 @@ end
     @test Dissolution(Dict(sugar_spc=>1,water_spc=>1//2)) == hemi
     @test hash(Dissolution(Dict(sugar_spc=>1,water_spc=>1//2))) == hash(hemi)
 
-    @reagent TestHemihydrate "test hemihydrate" Solid hemi missing missing
+    const global TestHemihydrate = add_reagent!("TestHemihydrate"; phase = :solid, display_name = "test hemihydrate", species = hemi)
     @test molecular_weight(TestHemihydrate) ≈ (194.18+0.5*18.015)u"g/mol"
     r = composition(2u"mol"*TestHemihydrate)
     @test molar_amount(r,sugar_spc) ≈ 2u"mol"
@@ -829,15 +1015,15 @@ end
 end
 
 @testset "by_mass" begin
-    acid = CHESSCore.Species("test lactic acid",0,90.078u"g/mol")
-    solvent = CHESSCore.Species("test solvent water",0,18.015u"g/mol")
+    acid = add_species!("test_lactic_acid"; display_name = "test lactic acid", molar_mass = 90.078u"g/mol")
+    solvent = add_species!("test_solvent_water"; display_name = "test solvent water", molar_mass = 18.015u"g/mol")
     d = by_mass(acid=>0.88, solvent=>0.12)
     @test d.products[acid] == 1
     @test d.products[solvent] ≈ (0.12/18.015)/(0.88/90.078)
     @test by_mass(acid=>88, solvent=>12).products[solvent] ≈ d.products[solvent] # only the proportions matter
 
     # the reagent's molecular weight is the product mass per mole of the first species
-    @reagent TestAssayAcid "test 88% acid" Liquid d 1.2u"g/mL" missing
+    const global TestAssayAcid = add_reagent!("TestAssayAcid"; phase = :liquid, display_name = "test 88% acid", species = d, density = 1.2u"g/mL")
     @test molecular_weight(TestAssayAcid) ≈ 90.078u"g/mol"/0.88
     # 10 mL at 1.2 g/mL is 12 g of product, 88% of it acid and 12% of it solvent
     r = composition(10u"mL"*TestAssayAcid)
@@ -888,23 +1074,23 @@ end
 
 module ProductLab
 using CHESSCore, Unitful
-@reagent widget "widget" Solid "C2H6O" missing missing
-@reagent_product widget "Acme Chemical" catalog_number="W-100" product_name="Widget, reagent grade" grade="reagent grade"
-@reagent_product widget "Beta Supply" catalog_number="B9" manufacturer_number="M-77" notes="second source"
-@reagent bare "bare" Solid "CH4" missing missing
+const widget = add_reagent!("widget"; phase = :solid, formula = "C2H6O")
+add_product!("widget","Acme Chemical";catalog_number="W-100",product_name="Widget, reagent grade",grade="reagent grade")
+add_product!("widget","Beta Supply";catalog_number="B9",manufacturer_number="M-77",notes="second source")
+const bare = add_reagent!("bare"; phase = :solid, formula = "CH4")
 end
 
 @testset "ReagentProduct" begin
-    p = ReagentProduct("Sigma-Aldrich";catalog_number="U5128",product_name="Urea ACS reagent",grade="ACS reagent")
-    @test p.supplier == "Sigma-Aldrich" && p.catalog_number == "U5128" && p.grade == "ACS reagent"
+    p = ReagentProduct("Gamma Supply";catalog_number="G100",product_name="Urea, reagent grade",grade="ACS reagent")
+    @test p.supplier == "Gamma Supply" && p.catalog_number == "G100" && p.grade == "ACS reagent"
     @test ismissing(p.manufacturer_number) && ismissing(p.notes)
-    @test sprint(show,p) == "Sigma-Aldrich U5128"
+    @test sprint(show,p) == "Gamma Supply G100"
     @test sprint(show,ReagentProduct("in-house";product_name="deionized water")) == "in-house"
 
     # value equality, with missing fields comparing equal
-    @test p == ReagentProduct("Sigma-Aldrich";catalog_number="U5128",product_name="Urea ACS reagent",grade="ACS reagent")
-    @test hash(p) == hash(ReagentProduct("Sigma-Aldrich";catalog_number="U5128",product_name="Urea ACS reagent",grade="ACS reagent"))
-    @test p != ReagentProduct("Sigma-Aldrich";catalog_number="U5129",product_name="Urea ACS reagent",grade="ACS reagent")
+    @test p == ReagentProduct("Gamma Supply";catalog_number="G100",product_name="Urea, reagent grade",grade="ACS reagent")
+    @test hash(p) == hash(ReagentProduct("Gamma Supply";catalog_number="G100",product_name="Urea, reagent grade",grade="ACS reagent"))
+    @test p != ReagentProduct("Gamma Supply";catalog_number="G101",product_name="Urea, reagent grade",grade="ACS reagent")
     @test ReagentProduct("a") == ReagentProduct("a")
     @test ReagentProduct(SubString("Acme Co",1,4);catalog_number=SubString("X123",1,2)).catalog_number == "X1"
 
@@ -915,29 +1101,24 @@ end
     reagent = Solid("product test reagent",missing,missing)
     @test isempty(reagent_products(reagent))
     add_reagent_product!(reagent,p)
-    add_reagent_product!(reagent,ReagentProduct("Fisher";catalog_number="A1"))
+    add_reagent_product!(reagent,ReagentProduct("Delta";catalog_number="A1"))
     add_reagent_product!(reagent,p) # already registered
-    @test reagent_products(reagent) == [p,ReagentProduct("Fisher";catalog_number="A1")]
+    @test reagent_products(reagent) == [p,ReagentProduct("Delta";catalog_number="A1")]
     push!(reagent_products(reagent),ReagentProduct("Elsewhere")) # a copy: the registry is unchanged
     @test length(reagent_products(reagent)) == 2
     # a product belongs to the reagent it was added to
     @test isempty(reagent_products(Solid("another reagent",missing,missing)))
 end
 
-@testset "@reagent_product" begin
-    # the macro registers the product in CHESSCore and keeps it with the calling module
+@testset "add_product!" begin
+    # add_product! registers the product with the reagent
     products = reagent_products(ProductLab.widget)
     @test length(products) == 2
     @test products[1] == ReagentProduct("Acme Chemical";catalog_number="W-100",product_name="Widget, reagent grade",grade="reagent grade")
     @test products[2] == ReagentProduct("Beta Supply";catalog_number="B9",manufacturer_number="M-77",notes="second source")
     @test isempty(reagent_products(ProductLab.bare))
-    @test length(CHESSCore._reagent_products(ProductLab)[ProductLab.widget]) == 2
-
-    # register_lab restores a module's products from the module's own copy
-    delete!(CHESSCore.product_registry,ProductLab.widget)
-    @test isempty(reagent_products(ProductLab.widget))
-    CHESSCore.register_lab(ProductLab)
-    @test reagent_products(ProductLab.widget) == products
+    @test add_product!("widget","Beta Supply";catalog_number="B9",manufacturer_number="M-77",notes="second source") in products
+    @test length(reagent_products(ProductLab.widget)) == 2 # adding a product the reagent has changes nothing
 
     # the registry summary lists them
     summary = CHESSCore.registry_summary(ProductLab)
@@ -945,8 +1126,8 @@ end
     @test isempty(only(r.products for r in summary.reagents if r.name === :bare))
 
     # options are written name=value, and only the known options are accepted
-    expansion_error(ex) = try macroexpand(@__MODULE__,ex); nothing catch e e isa LoadError ? e.error : e end
-    @test expansion_error(:(@reagent_product widget "Acme" 5)) isa ArgumentError
+    @test_throws MethodError add_product!("widget","Acme";price=3)
+    @test_throws ArgumentError add_product!("widget","")
     @test_throws MethodError ReagentProduct("Acme";price=3)
 end
 
@@ -971,9 +1152,9 @@ end
     @test_throws ArgumentError CHESSCore.Species("pc bad",0,"H2O";pubchemid=0)
     @test_throws ArgumentError CHESSCore.Species("pc bad",0,"H2O";pubchemid=-3)
 
-    # @species takes the ID as an optional fifth argument
-    @species PcSodium "pc Na+" 1 "Na" 923
-    @species PcNoId "pc no id" 0 "H2O"
+    # add_species! takes the ID as a keyword
+    const global PcSodium = add_species!("PcSodium"; display_name = "pc Na+", charge = 1, formula = "Na", pubchemid = 923)
+    const global PcNoId = add_species!("PcNoId"; display_name = "pc no id", formula = "H2O")
     @test pubchemid(PcSodium) == 923
     @test ismissing(pubchemid(PcNoId))
 
@@ -981,11 +1162,11 @@ end
     @test any(c -> c.name === :PcSodium && c.pubchemid == 923, summary.species)
 end
 
-const Mg²⁺=CHESSCore.Species("Mg2+",2,24.305u"g/mol")
+const Mg²⁺ = add_species!("Mg²⁺"; display_name = "Mg2+", charge = 2, molar_mass = 24.305u"g/mol")
 
-@reagent MgCl2 "magnesium chloride" Solid (Mg²⁺+2*Cl⁻) missing missing
+const MgCl2 = add_reagent!("MgCl2"; phase = :solid, display_name = "magnesium chloride", species = (Mg²⁺+2*Cl⁻))
 
-@testset "@reagent with a Dissolution" begin
+@testset "add_reagent! with a Dissolution" begin
     @test molecular_weight(MgCl2) ≈ (24.305+2*35.45)u"g/mol"
     @test CHESSCore.dissolution(MgCl2).products == Dict(Mg²⁺=>1,Cl⁻=>2)
     @test MgCl2.molecular_weight ≈ molecular_weight(MgCl2) # the stored weight is the derived one
@@ -1013,8 +1194,8 @@ end
 
 module AsciiIonLab
 using CHESSCore, Unitful
-@species var"Na+" "Na+" 1 22.99u"g/mol"
-@species var"Cl-" "Cl-" -1 35.45u"g/mol"
+const var"Na+" = add_species!("Na+"; charge = 1, molar_mass = 22.99u"g/mol")
+const var"Cl-" = add_species!("Cl-"; charge = -1, molar_mass = 35.45u"g/mol")
 end
 CHESSCore.register_lab(AsciiIonLab)
 
@@ -1024,7 +1205,7 @@ CHESSCore.register_lab(AsciiIonLab)
     f = spc"Na+" + spc"Cl-"
     @test f.products == Dict(spc"Na+"=>1, spc"Cl-"=>1)
     # the non-macro function form still supports compound expressions (unchanged, still Meta.parse-based)
-    @test orgparse("(SMU_UA159)",org_context=[CHESSCore,TestChemOrg]) == org"SMU_UA159"
+    @test orgparse("(EAL_01)",org_context=[CHESSCore,TestChemOrg]) == org"EAL_01"
 end
 
 @testset "spc_str ASCII charge-symbol normalization" begin
@@ -1061,7 +1242,6 @@ end
     @test symbol(H⁺) != Symbol(name(H⁺))
     @test symbol(rgt"water") == :water
     @test symbol(spc"Na+") == Symbol("Na+")
-    @test symbol(org"SMU_UA159") == :SMU_UA159
 
     # show now prints the recoverable symbol, not the display name
     @test sprint(show,H⁺) == "H⁺"
@@ -1103,30 +1283,30 @@ end
 
     # labware_to_df / df_to_labware round-trip, "q" format -- build_location, not generate_location:
     # this exercises exactly the fix df_to_labware itself relies on (no database needed)
-    bottle = build_location(Bottle1L,"df interop test bottle")
-    deposit!(bottle.children[1,1],10u"g"*rgt"paba")
+    bottle = build_location(TBottle1L,"df interop test bottle")
+    deposit!(bottle[1,1],10u"g"*rgt"paba")
     df_q,units_q = labware_to_df(bottle,"q";reagent_context=[CHESSCore,TestChemOrg])
-    @test df_q.labware[1] == string(kind(bottle).name) # kind-based, not typeof(lw)
+    @test df_q.labware[1] == CHESSCore.product(bottle).name # product-based, not typeof(lw)
     lws_q = df_to_labware(df_q,units_q;reagent_context=[CHESSCore,TestChemOrg])
-    @test kind(lws_q[1]) == kind(bottle)
-    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle.children[1,1])
+    @test CHESSCore.product(lws_q[1]) === CHESSCore.product(bottle)
+    @test stock(lws_q[1][df_q.well[1]]) == stock(bottle[1,1])
     @test !CHESSCore.is_committed(lws_q[1]) # df_to_labware never commits to a database by design
 
     # "vc" format round-trip on a Solution-derived stock (fits vc's volume/concentration model)
-    bottle2 = build_location(Bottle1L,"df interop test bottle vc")
-    deposit!(bottle2.children[1,1],100u"mL"*rgt"water")
+    bottle2 = build_location(TBottle1L,"df interop test bottle vc")
+    deposit!(bottle2[1,1],100u"mL"*rgt"water")
     df_vc,units_vc = labware_to_df(bottle2,"vc";reagent_context=[CHESSCore,TestChemOrg])
     lws_vc = df_to_labware(df_vc,units_vc;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2.children[1,1])
+    @test stock(lws_vc[1][df_vc.well[1]]) == stock(bottle2[1,1])
     @test !CHESSCore.is_committed(lws_vc[1])
 
     # "vc" format also works on a Mixture-derived stock (cross-dimension branch: mass/volume)
-    bottle3 = build_location(Bottle1L,"df interop test bottle vc mixture")
-    deposit!(bottle3.children[1,1],10u"g"*rgt"paba")
+    bottle3 = build_location(TBottle1L,"df interop test bottle vc mixture")
+    deposit!(bottle3[1,1],10u"g"*rgt"paba")
     df_vc3,units_vc3 = labware_to_df(bottle3,"vc";reagent_context=[CHESSCore,TestChemOrg])
     @test units_vc3[1,"paba"] == "%"
     lws_vc3 = df_to_labware(df_vc3,units_vc3;reagent_context=[CHESSCore,TestChemOrg])
-    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3.children[1,1])
+    @test stock(lws_vc3[1][df_vc3.well[1]]) == stock(bottle3[1,1])
 
     # df_to_stock / stock_to_df auto-detect format via the "volume" column (stock columns only --
     # df_to_labware strips the labware/name/well columns before calling df_to_stock internally)
@@ -1158,25 +1338,24 @@ end
     @test occursin("Well Capacity Error",sprint(showerror,WellCapacityError(10u"mL",5u"mL")))
     @test occursin("Mixing Error",sprint(showerror,MixingError(rgt"paba","too little")))
     @test occursin("Already-Located-In Error",sprint(showerror,AlreadyLocatedInError()))
-    @test occursin("Occupancy Error",sprint(showerror,OccupancyError(3//2,"over capacity")))
-    @test occursin("Locked Location Error",sprint(showerror,LockedLocationError(jensen_lab)))
+    @test occursin("Locked Location Error",sprint(showerror,LockedLocationError(test_lab)))
     @test occursin("Fixed Membership Error",sprint(showerror,FixedMembershipError(plate1,"fixed slots")))
-    @test occursin("Ambiguous Occupancy Rule Error",sprint(showerror,AmbiguousOccupancyRuleError(:A,:B,[:r1,:r2])))
-    @test occursin("Child Not Found Error",sprint(showerror,ChildNotFoundError(jensen_lab,"nope")))
-    @test occursin("Ambiguous Child Name Error",sprint(showerror,AmbiguousChildNameError(jensen_lab,"dup",[l1,l2])))
-    @test occursin("Uncommitted Location Error",sprint(showerror,UncommittedLocationError(build_location(WP96,"x"))))
+    @test occursin("Placement Error",sprint(showerror,PlacementError(dr1,plate1,["the slot is taken"])))
+    @test occursin("Child Not Found Error",sprint(showerror,ChildNotFoundError(test_lab,"nope")))
+    @test occursin("Ambiguous Child Name Error",sprint(showerror,AmbiguousChildNameError(test_lab,"dup",[l1,l2])))
+    @test occursin("Uncommitted Location Error",sprint(showerror,UncommittedLocationError(build_location(TPlate96,"x"))))
 end
 
 @testset "Labware misc accessors" begin
-    @test CHESSCore.childtype(plate1) === Well # WP96's :Well200 socket
     @test CHESSCore.wells(plate1) == children(plate1)
-    @test CHESSCore.parent_cost(plate1) == kind(plate1).default_parent_cost # no Labware-specific override -- purely kind-data-driven
-    @test collect(eachindex(plate1)) == collect(eachindex(children(plate1)))
+    @test CHESSCore.vendor(plate1) == "Test"
+    @test CHESSCore.catalog(plate1) == "TPlate96"
+    @test collect(eachindex(plate1)) == collect(eachindex(CHESSCore.wells(plate1)))
 end
 
 @testset "stock() is Well-only, no misleading Location fallback" begin
     @test_throws MethodError stock(plate1) # Labware can't hold a Stock at all
-    generic = GenericLocation(nothing,"generic loc",Room)
+    generic = GenericLocation(nothing,"generic loc")
     @test_throws MethodError stock(generic)
 end
 
@@ -1198,13 +1377,13 @@ end
     @test !(rgt"iron_nitrate" in b)
     @test rgt"water" in a
     @test !(rgt"glycerol" in a)
-    @test org"SMU_UA159" in e
-    @test !(org"SSA_SK36" in e)
+    @test org"EAL_01" in e
+    @test !(org"EBE_01" in e)
 
     # reagent_display(::Culture) -- currently-untested three-tuple path with organisms populated
     out_solids,out_liquids,out_organisms = reagent_display(e)
     @test isempty(out_solids) && isempty(out_liquids)
-    @test out_organisms["Streptococcus mutans UA159"]["Amount"] == (1.0,"mL*OD")
+    @test out_organisms["Examplococcus alpha 01"]["Amount"] == (1.0,"mL*OD")
 
     # show variants not covered by the Mixture-only check in "reagent_display / show consolidation"
     for x in (a, e, Empty())
@@ -1227,7 +1406,7 @@ end
 
     # hint branch 1: symbol found in a globally-registered lab module, but not in the given context
     err1 = try
-        reagentparse("water";reagent_context=[CHESSCore])
+        reagentparse("hint_only";reagent_context=[CHESSCore])
         nothing
     catch e
         e
@@ -1272,7 +1451,7 @@ end
 
 @testset "Location primitives: lock/activity/re-parenting" begin
     # lock!/unlock!/toggle_lock! directly, on a standalone (non-shared) fixture
-    standalone = build_location(Room,"lock test room")
+    standalone = build_location("lock test room")
     @test !is_locked(standalone)
     lock!(standalone)
     @test is_locked(standalone)
@@ -1294,10 +1473,30 @@ end
     toggle_activity!(standalone)
     @test is_active(standalone)
 
+    # rename!: any location but a well, to any non-empty name (a sibling's name included)
+    rn_parent = build_location("rename parent")
+    rn_child = build_location("rename child")
+    rn_sibling = build_location("rename sibling")
+    move_into!(rn_parent,rn_child)
+    move_into!(rn_parent,rn_sibling)
+    rename!(rn_child,"renamed child")
+    @test name(rn_child) == "renamed child"
+    @test length(children_named(rn_parent,"renamed child")) == 1
+    rename!(rn_child,"rename sibling")
+    @test name(rn_child) == name(rn_sibling)
+    @test length(children_named(rn_parent,"rename sibling")) == 2
+    @test_throws ArgumentError rename!(rn_child,"")
+    @test_throws ArgumentError rename!(rn_child,"   ")
+    @test name(rn_child) == "rename sibling"
+    rn_plate = build_location(TPlate96,"rename plate")
+    rename!(rn_plate,"renamed plate")
+    @test name(rn_plate) == "renamed plate"
+    @test_throws ArgumentError rename!(children(rn_plate)[1,1],"Z9")
+
     # re-parenting: move_into! removes the child from its OLD parent, not just adds it to the new one
-    parentA = build_location(Room,"parent A")
-    parentB = build_location(Room,"parent B")
-    child = build_location(Room,"reparented child")
+    parentA = build_location("parent A")
+    parentB = build_location("parent B")
+    child = build_location("reparented child")
     move_into!(parentA,child)
     @test child in children(parentA)
     @test CHESSCore.parent(child) === parentA
@@ -1311,15 +1510,15 @@ end
     @test CHESSCore.parent(child) === nothing
 
     # softequal's type-mismatch branch (existing tests only compare same-typed locations)
-    @test !CHESSCore.softequal(build_location(Room,"x"),build_location(WP96,"y"))
+    @test !CHESSCore.softequal(build_location("x"),build_location(TPlate96,"y"))
     @test CHESSCore.softequal(nothing,nothing)
 
     # ancestors(...;rev=true) -- read-only against the shared core_fixtures.jl tree
-    real_well = children(plate1)[1,1]
+    real_well = plate1[1,1]
     @test ancestors(real_well;rev=true) == reverse(ancestors(real_well))
 
-    # get_all_within -- plate1 (96 wells) is already moved into main_room, itself in jensen_lab
-    @test length(get_all_within(jensen_lab,Well)) == 96
+    # get_all_within -- plate1 (96 wells) is already moved into main_room, itself in test_lab
+    @test length(get_all_within(test_lab,Well)) == 9*96 # plate1 and the eight plates in the THotel drawers
 
     # Nothing-argument defensive overloads (root locations have no parent)
     @test location_id(nothing) === nothing
@@ -1327,49 +1526,35 @@ end
     @test is_locked(nothing) == false
 end
 
-@testset "Organism accessors and display" begin
-    @test genus(org"SMU_UA159") == "Streptococcus"
-    @test species(org"SMU_UA159") == "mutans"
-    @test strain(org"SMU_UA159") == "UA159"
-    @test name(org"SMU_UA159") == "Streptococcus mutans UA159"
-
-    # ad hoc, unregistered Organism -- show falls back to name() via the ArgumentError-catch branch,
-    # mirroring the existing Reagent/Species show-fallback tests in "symbol(x) reverse lookup"
-    transient_org = Organism("Genus","species","strain")
-    @test_throws ArgumentError symbol(transient_org)
-    @test sprint(show,transient_org) == name(transient_org)
-end
-
 @testset "Detailed MIME\"text/plain\" Location reports" begin
     # compact show is untouched -- still just the name
-    @test sprint(show,jensen_lab) == "Jensen Lab"
+    @test sprint(show,test_lab) == "Test Lab"
 
-    # GenericLocation: jensen_lab has children and inherited+own attributes
-    generic_report = sprint(show,MIME("text/plain"),jensen_lab)
-    @test occursin("Jensen Lab",generic_report)
-    @test occursin("Lab",generic_report)
+    # GenericLocation: test_lab has children and inherited+own attributes
+    generic_report = sprint(show,MIME("text/plain"),test_lab)
+    @test occursin("Test Lab",generic_report)
     @test occursin("Children:",generic_report)
     @test occursin("Attributes:",generic_report)
     @test occursin("Temperature",generic_report)
-    @test occursin("Room: 3",generic_report) # 3 direct Room children (main/culture/robot)
+    @test occursin("GenericLocation: 3",generic_report) # 3 direct children (main/culture/robot room)
 
     # Labware: plate1 has 96 wells -- must summarize, never enumerate every well's own name
     labware_report = sprint(show,MIME("text/plain"),plate1)
     @test occursin("Labware:",labware_report)
     @test occursin("Children:",labware_report)
     @test occursin("96 total",labware_report)
-    @test !occursin(name(children(plate1)[1,1]),labware_report)
+    @test !occursin(name(plate1[1,1]),labware_report)
 
     # Well: delegates to Stock's own detailed display
-    well = children(plate1)[1,1]
+    well = plate1[1,1]
     deposit!(well,1u"µL"*rgt"water")
     well_report = sprint(show,MIME("text/plain"),well)
     @test occursin("Well:",well_report)
     @test occursin("capacity",well_report)
     @test occursin("water",well_report) # delegated Stock report shows its reagent table
 
-    # Instrument: capability data from kind(x), plus a read grouped-by-kind/most-recent-few summary
-    inst = CHESSCore.GenericLocation(nothing,"Test Incubator",IncubatorModelX)
+    # Instrument: capability data from its heads, plus a read grouped-by-kind/most-recent-few summary
+    inst = CHESSCore.build_location(IncubatorModelX,"Test Incubator")
     record_read!(inst,read"TestpH"("5.0",DateTime(2024,1,1)))
     record_read!(inst,read"TestpH"("6.0",DateTime(2024,1,2)))
     record_read!(inst,read"TestpH"("7.0",DateTime(2024,1,3)))
@@ -1421,8 +1606,8 @@ end
     @test d_r_unknown["state"] == "unknown" && isunknown(CHESSCore.value(dict_to_read(d_r_unknown)))
 
     # Location <-> Dict: GenericLocation tree with nested children + attributes + reads
-    root = CHESSCore.GenericLocation(nothing,"interchange root",Room)
-    child = CHESSCore.GenericLocation(nothing,"interchange child",Bench)
+    root = CHESSCore.GenericLocation(nothing,"interchange root")
+    child = CHESSCore.GenericLocation(nothing,"interchange child")
     move_into!(root,child)
     set_attribute!(root,Temperature(22u"°C"))
     set_attribute!(child,Humidity(30u"percent")) # a `missing`-valued Attribute makes Attribute's own
@@ -1435,16 +1620,36 @@ end
     root2 = dict_to_location(d_root)
     @test CHESSCore.softequal(root,root2)
 
-    # Instrument, with a locked child to exercise the deferred is_locked application
-    inst2 = CHESSCore.GenericLocation(nothing,"interchange instrument",IncubatorModelX)
-    locked_child = CHESSCore.GenericLocation(nothing,"locked child",Room)
-    move_into!(inst2,locked_child,true) # lock=true
+    # a generic location with a locked child exercises the deferred is_locked application
+    locked_root = CHESSCore.GenericLocation(nothing,"locked root")
+    move_into!(locked_root,CHESSCore.GenericLocation(nothing,"locked child"),true) # lock=true
+    locked_root2 = dict_to_location(location_to_dict(locked_root))
+    @test CHESSCore.softequal(locked_root,locked_root2)
+    @test is_locked(children(locked_root2)[1]) # the deferred-lock reconstruction actually took effect
+
+    # Instrument: capabilities in the dict are informational; the product decides on the way back
+    inst2 = CHESSCore.build_location(IncubatorModelX,"interchange instrument")
     record_read!(inst2,r_qual)
     d_inst = location_to_dict(inst2)
     @test d_inst["actuatable_attributes"] == ["Temperature"]
+    @test d_inst["product"] == "IncubatorModelX"
     inst2b = dict_to_location(d_inst)
     @test CHESSCore.softequal(inst2,inst2b)
-    @test is_locked(children(inst2b)[1]) # the deferred-lock reconstruction actually took effect
+    @test CHESSCore.actuatable_attributes(inst2b) == Set([:Temperature])
+
+    # Occupants round-trip with their slot and placement
+    bs = build_location(THotel,"interchange hotel")
+    dr = build_location(TDrawer,"interchange drawer")
+    pl = build_location(TPlate96,"interchange plate")
+    move_into!(bs,dr;slot="C1")
+    move_into!(dr,pl;slot="A2",placement=CHESSCore.Placement(rotation=180))
+    bs2 = dict_to_location(location_to_dict(bs))
+    dr2b = only(filter(c -> c isa Labware,children(bs2)))
+    pl2 = only(filter(c -> c isa Labware,children(dr2b)))
+    @test CHESSCore.slot(dr2b) == "C1"
+    @test CHESSCore.slot(pl2) == "A2"
+    @test CHESSCore.placement(pl2).rotation == 180
+    @test occupancy(bs2) == occupancy(bs) == 1//4
 
     # standalone Well (not attached to any Labware)
     standalone_well = CHESSCore.Well(nothing,"standalone",Well1000000;stock=b)
@@ -1459,21 +1664,27 @@ end
     @test _is_json_safe(d_plate)
     @test length(d_plate["wells"]) == shape(plate1)[1] && length(d_plate["wells"][1]) == shape(plate1)[2]
     plate2 = dict_to_location(d_plate; reagent_context=[CHESSCore,TestChemOrg])
-    @test kind(plate2) === kind(plate1)
+    @test CHESSCore.product(plate2) === CHESSCore.product(plate1)
     @test name(plate2) == name(plate1)
     for row in 1:shape(plate1)[1], col in 1:shape(plate1)[2]
         @test stock(plate2[row,col]) == stock(plate1[row,col])
     end
 end
 
-@testset "CHESSCoreLabwarePlottingExt: plot(l::Labware)" begin
-    plate = build_location(WP96,"Plotting Test Plate")
-    plt = Plots.plot(plate)
-    @test plt isa Plots.Plot
+@testset "CHESSCoreCHESSRenderingExt: labware_scene" begin
+    plate = build_location(TPlate96,"Plotting Test Plate")
+    sc = labware_scene(plate)
+    @test sc isa CHESSRendering.Scene
+    @test count(p -> p.role === :well, sc.prims) == prod(shape(plate))
+    @test any(p -> p isa CHESSRendering.Label && p.text == "Plotting Test Plate", sc.prims)
+    @test well_grid(plate) isa CHESSRendering.WellGrid
 
     deposit!(plate[1,1],10u"µL"*rgt"water")
-    plt2 = plot_well_heatmap!(Plots.plot(plate),plate)
-    @test plt2 isa Plots.Plot
+    sc2 = labware_scene(plate; well_heatmap=true)
+    @test any(p -> p.role === :colorbar, sc2.prims)
+    wells = Dict(p.ref => p for p in sc2.prims if p.role === :well)
+    @test wells["A1"].fill != wells["A2"].fill     # the filled well is coloured, an empty one is the lowest value
+    @test startswith(CHESSRendering.to_svg(sc2), "<svg ")
 end
 
 @testset "observe!: declare state without history" begin
@@ -1492,7 +1703,7 @@ end
     # zero asserts absence, and a new component can appear out of nowhere
     observe!(w,rgt"paba",0u"mg")
     @test !haskey(solids(stock(w)),rgt"paba")
-    observe!(w,org"SMU_UA159",0.1u"OD*mL")
+    observe!(w,org"EAL_01",0.1u"OD*mL")
     @test stock(w) isa Culture
 
     @test_throws ArgumentError observe!(w,rgt"paba",1u"µL") # wrong dimension for a solid
@@ -1511,8 +1722,8 @@ end
     @test_throws ArgumentError observe!(w,:cost,1.0) # cost is a property of the lots that went in, not of a well
 
     # attributes are own attributes; missing defers to the parent
-    room=GenericLocation(nothing,"observed room",Room)
-    bench=GenericLocation(nothing,"observed bench",Bench)
+    room=GenericLocation(nothing,"observed room")
+    bench=GenericLocation(nothing,"observed bench")
     move_into!(room,bench)
     set_attribute!(room,Temperature(37u"°C"))
     observe!(bench,Temperature(30u"°C"))
@@ -1521,7 +1732,7 @@ end
     @test environment(bench)[:Temperature] == Temperature(37u"°C")
 
     # position: moves like move_into!, ignores the child's lock, and is a no-op if already there
-    bench2=GenericLocation(nothing,"other bench",Bench)
+    bench2=GenericLocation(nothing,"other bench")
     lock!(bench)
     observe!(bench,bench2)
     @test parent(bench) === bench2
@@ -1535,37 +1746,164 @@ end
 end
 
 @testset "Lot" begin
-    product = ReagentProduct("Sigma-Aldrich";catalog_number="258148")
-    l = Lot(product,"MKCS9055";gtin="04061837736162",quantity=2.5u"L",cost=61.5,received=Date(2026,10,14))
-    @test l == Lot("Sigma-Aldrich","258148","MKCS9055";gtin="04061837736162",quantity=2.5u"L",cost=61.5,received=Date(2026,10,14))
-    @test hash(l) == hash(Lot("Sigma-Aldrich","258148","MKCS9055";gtin="04061837736162",quantity=2.5u"L",cost=61.5,received=Date(2026,10,14)))
-    @test sprint(show,l) == "Sigma-Aldrich 258148 lot MKCS9055"
-    @test_throws ArgumentError Lot("Sigma-Aldrich","258148","")
-    @test_throws ArgumentError Lot("Sigma-Aldrich","258148","X";quantity=1u"s")
-    @test_throws DomainError Lot("Sigma-Aldrich","258148","X";quantity=-1u"g")
-    @test_throws DomainError Lot("Sigma-Aldrich","258148","X";cost=-1)
+    product = ReagentProduct("Gamma Supply";catalog_number="G200")
+    l = Lot(product,"LOT0001";gtin="00000000000000",quantity=2.5u"L",cost=61.5,received=Date(2026,10,14))
+    @test l == Lot("Gamma Supply","G200","LOT0001";gtin="00000000000000",quantity=2.5u"L",cost=61.5,received=Date(2026,10,14))
+    @test hash(l) == hash(Lot("Gamma Supply","G200","LOT0001";gtin="00000000000000",quantity=2.5u"L",cost=61.5,received=Date(2026,10,14)))
+    @test sprint(show,l) == "Gamma Supply G200 lot LOT0001"
+    @test_throws ArgumentError Lot("Gamma Supply","G200","")
+    @test_throws ArgumentError Lot("Gamma Supply","G200","X";quantity=1u"s")
+    @test_throws DomainError Lot("Gamma Supply","G200","X";quantity=-1u"g")
+    @test_throws DomainError Lot("Gamma Supply","G200","X";cost=-1)
     @test_throws ArgumentError Lot(ReagentProduct("in-house"),"X")
 
-    bottle = build_location(Bottle1L,"HCl bottle")
+    expiring = Lot(product,"LOT0001";expires=Date(2027,3,1))
+    @test expiring.expires == Date(2027,3,1)
+    @test ismissing(Lot(product,"LOT0001").expires)
+    @test expiring == Lot(product,"LOT0001") # the expiry is not part of a lot's identity
+    @test expiring == Lot(product,"LOT0001";expires=Date(2027,4,1))
+    @test hash(expiring) == hash(Lot(product,"LOT0001"))
+    @test hash(expiring) == hash(Lot(product,"LOT0001";expires=Date(2027,3,1)))
+    @test dict_to_lot(lot_to_dict(expiring)) == expiring
+    @test !haskey(lot_to_dict(Lot(product,"LOT0001")),"expires") # older records have none
+
+    @test is_untraced(untraced_lot)
+    @test !is_untraced(l) && !is_untraced(nothing) && !is_untraced(missing)
+    @test_throws ArgumentError Lot("<untraced>","untraced","untraced")
+    @test dict_to_lot(lot_to_dict(untraced_lot)) === untraced_lot
+    @test_throws ArgumentError observe!(build_location(TBottle1L,"untraced bottle"),untraced_lot)
+
+    bottle = build_location(TBottle1L,"HCl bottle")
     @test isnothing(lot(bottle))
     @test isnothing(observe!(bottle,l))
     @test lot(bottle) == l
-    other = Lot("Sigma-Aldrich","258148","MKCS9056")
+    other = Lot("Gamma Supply","G200","MKCS9056")
     observe!(bottle,other)
     @test lot(bottle) == other # a new lot replaces the earlier one
-    @test isnothing(lot(bottle.children[1,1]))
-    @test_throws ArgumentError observe!(bottle.children[1,1],l) # only labware is received as a lot
+    @test isnothing(lot(bottle[1,1]))
+    @test_throws ArgumentError observe!(bottle[1,1],l) # only labware is received as a lot
 
     d = location_to_dict(bottle)
     @test dict_to_lot(d["lot"]) == other
     observe!(bottle,l)
     @test lot(dict_to_location(location_to_dict(bottle))) == l
-    @test !haskey(location_to_dict(build_location(Bottle1L,"plain")),"lot")
+    @test !haskey(location_to_dict(build_location(TBottle1L,"plain")),"lot")
 end
 
 @testset "withdraw!: an empty well" begin
-    empty_plate=build_location(WP96)
+    empty_plate=build_location(TPlate96)
     err=try; CHESSCore.withdraw!(empty_plate["A1"],1u"μL"); nothing; catch e; e; end
     @test err isa ErrorException
     @test occursin("empty well",err.msg)
+end
+
+@testset "withdraw!/transfer!/discard!: component class" begin
+    org=org"EAL_01"
+    mk()=Well(nothing,"c",Well1000000;stock=(2u"OD*mL"*org)+(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
+    # Liquid: only the liquid volume changes, solids and organisms stay
+    w=mk(); out=CHESSCore.withdraw!(w,25u"mL";class=Liquid)
+    @test liquids(out)[rgt"water"] ≈ 25u"mL" && isempty(solids(out)) && isempty(organisms(out))
+    @test liquids(stock(w))[rgt"water"] ≈ 75u"mL"
+    @test solids(stock(w))[rgt"paba"] ≈ 10u"g" && organisms(stock(w))[org] ≈ 2u"OD*mL"
+    # Solid
+    w=mk(); out=CHESSCore.withdraw!(w,4u"g";class=Solid)
+    @test out isa Mixture && solids(out)[rgt"paba"] ≈ 4u"g"
+    @test solids(stock(w))[rgt"paba"] ≈ 6u"g" && liquids(stock(w))[rgt"water"] ≈ 100u"mL"
+    # Organism, widened signature takes a Biomass
+    w=mk(); out=CHESSCore.withdraw!(w,0.5u"OD*mL";class=Strain)
+    @test organisms(out)[org] ≈ 0.5u"OD*mL" && isempty(liquids(out)) && isempty(solids(out))
+    @test organisms(stock(w))[org] ≈ 1.5u"OD*mL" && liquids(stock(w))[rgt"water"] ≈ 100u"mL"
+    # Solution: the liquid phase, solutes in proportion, organisms stay
+    w=mk(); out=CHESSCore.withdraw!(w,50u"mL";class=Solution)
+    @test out isa Solution && liquids(out)[rgt"water"] ≈ 50u"mL" && solids(out)[rgt"paba"] ≈ 5u"g"
+    @test solids(stock(w))[rgt"paba"] ≈ 5u"g" && organisms(stock(w))[org] ≈ 2u"OD*mL"
+    # removing a whole class changes the stock type
+    w=mk(); CHESSCore.withdraw!(w,2u"OD*mL";class=Strain); @test stock(w) isa Solution
+    w=mk(); CHESSCore.withdraw!(w,100u"mL";class=Liquid); @test stock(w) isa Culture # organisms and solids remain
+    w=Well(nothing,"s",Well1000000;stock=(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
+    CHESSCore.withdraw!(w,100u"mL";class=Solution); @test stock(w) isa Empty
+    w=Well(nothing,"s",Well1000000;stock=(10u"g"*rgt"paba")+(100u"mL"*rgt"water"))
+    CHESSCore.withdraw!(w,100u"mL";class=Liquid); @test stock(w) isa Mixture
+    # errors
+    w=mk()
+    @test_throws MixingError CHESSCore.withdraw!(w,11u"g";class=Solid)
+    @test_throws MixingError CHESSCore.withdraw!(w,101u"mL";class=Solution)
+    @test_throws ErrorException CHESSCore.withdraw!(w,1u"mL";class=Solid) # wrong dimension
+    @test_throws ErrorException CHESSCore.withdraw!(w,1u"g";class=Strain)
+    @test_throws ArgumentError CHESSCore.withdraw!(w,1u"mL";class=Gas)
+    @test_throws ArgumentError CHESSCore.withdraw!(w,1u"mL";class=Mixture)
+    @test stock(w)==stock(mk()) # failed withdrawals leave the well untouched
+    m=Well(nothing,"m",Well1000000;stock=10u"g"*rgt"paba")
+    err=try; CHESSCore.withdraw!(m,1u"mL";class=Liquid); nothing; catch e; e; end
+    @test err isa ErrorException && occursin("no liquid",err.msg)
+    @test_throws ErrorException CHESSCore.withdraw!(Well(nothing,"e",Well1000000),1u"mL";class=Liquid)
+    # class=nothing is the proportional behavior
+    a=mk(); b=mk()
+    CHESSCore.withdraw!(a,50u"mL"); CHESSCore.withdraw!(b,50u"mL";class=nothing)
+    @test stock(a)==stock(b) && liquids(stock(a))[rgt"water"] ≈ 50u"mL" && solids(stock(a))[rgt"paba"] ≈ 5u"g"
+    # transfer! and discard! carry the class; aseptic handling is unchanged
+    D=mk(); R=Well(nothing,"r",Well1000000)
+    transfer!(D,R,1u"OD*mL";class=Strain)
+    @test organisms(stock(R))[org] ≈ 1u"OD*mL" && isempty(liquids(stock(R)))
+    @test organisms(stock(D))[org] ≈ 1u"OD*mL"
+    discard!(D,20u"mL";class=Liquid)
+    @test liquids(stock(D))[rgt"water"] ≈ 80u"mL" && solids(stock(D))[rgt"paba"] ≈ 10u"g"
+    S=Well(nothing,"S",Well1000000;stock=(10u"g"*rgt"paba")+(10u"mL"*rgt"water")); T=Well(nothing,"T",Well1000000)
+    observe!(S,:sterile,true); observe!(T,:sterile,true)
+    transfer!(S,T,5u"mL";class=Liquid); @test is_sterile(S) && is_sterile(T)
+    transfer!(S,T,1u"g";class=Solid); @test is_sterile(S) && is_sterile(T)
+    transfer!(S,T,5u"mL";class=Liquid,aseptic=false); @test !is_sterile(S) && !is_sterile(T)
+    # drain!, sterilize!, empty! are unaffected
+    w=mk(); drain!(w); @test stock(w) isa Culture && isempty(liquids(stock(w))) && isempty(solids(stock(w)))
+    w=mk(); sterilize!(w); @test stock(w) isa Solution || stock(w) isa Mixture || stock(w) isa Empty
+    w=mk(); empty!(w); @test stock(w) isa Empty
+end
+
+@testset "Sterility flag and rule" begin
+    sw()=Well(nothing,"w",Well1000000;stock=100u"mL"*rgt"water")
+    @test !is_sterile(Well(nothing,"new",Well1000000)) # a new well is not sterile
+    S=sw(); W=Well(nothing,"W",Well1000000)
+    observe!(S,:sterile,true); observe!(W,:sterile,true)
+    @test is_sterile(S) && is_sterile(W)
+    transfer!(S,W,10u"mL") # aseptic by default: sterile into sterile
+    @test is_sterile(W) && is_sterile(S)
+    P=Well(nothing,"P",Well50000;stock=5u"g"*rgt"paba")
+    transfer!(P,W,5u"g";aseptic=false) # a non-aseptic transfer taints both ends
+    @test !is_sterile(W) && !is_sterile(P)
+    observe!(W,:sterile,true) # an observation sets it again
+    @test is_sterile(W)
+    C=Well(nothing,"C",Well1000000)
+    transfer!(S,C,5u"mL";aseptic=false) # open source from a sterile bottle
+    @test !is_sterile(S) && !is_sterile(C)
+    # aseptic into a non-sterile destination, and from a non-sterile source, stays non-sterile
+    observe!(S,:sterile,true)
+    transfer!(S,C,1u"mL"); @test !is_sterile(C) && is_sterile(S)
+    # organisms win on read
+    cult=Well(nothing,"cult",Well1000000;stock=(2u"OD*mL"*org"EAL_01")+100u"mL"*rgt"water")
+    observe!(cult,:sterile,true)
+    @test cult.sterile && !is_sterile(cult)
+    observe!(W,:sterile,true); observe!(cult,:sterile,true)
+    transfer!(cult,W,1u"mL")
+    @test !is_sterile(W)
+    # discard
+    D=sw(); observe!(D,:sterile,true)
+    discard!(D,1u"mL"); @test is_sterile(D)
+    discard!(D,1u"mL";aseptic=false); @test !is_sterile(D)
+    # labware observation sets every well
+    plate=build_location(TPlate96)
+    observe!(plate,:sterile,true)
+    @test all(is_sterile,get_all_within(plate,Well))
+    @test_throws ArgumentError observe!(Well(nothing,"x",Well200),:bogus,true)
+    @test_throws ArgumentError observe!(GenericLocation(nothing,"g"),:sterile,true)
+end
+
+@testset "volume_estimate warns once per reagent" begin
+    a = Solid("warn-once solid a",100.0u"g/mol",missing)
+    b = Solid("warn-once solid b",100.0u"g/mol",missing)
+    ma, mb = 1u"g"*a, 1u"g"*b
+    @test_logs (:warn,r"warn-once solid a") volume_estimate(ma)
+    @test_logs volume_estimate(ma)
+    @test volume_estimate(ma) == 0u"mL" # the estimate is unchanged
+    @test_logs (:warn,r"warn-once solid b") volume_estimate(mb)
+    @test_logs volume_estimate(mb)
 end

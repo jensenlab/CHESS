@@ -1,0 +1,10 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# Modeled as the hydrochloride with its formula, like pyridoxal and pyridoxamine.
+# No acid_base: a pKa of 5.00 is listed as "uncertain" and no second value was confirmed
+# (pyridoxal and pyridoxamine have no acid_base either).
+display_name = "pyridoxine hydrochloride"
+phase = "solid"
+
+[composition]
+formula = "C8H12ClNO3"
+pubchemid = 6019

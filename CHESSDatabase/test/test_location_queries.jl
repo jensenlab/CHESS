@@ -1,7 +1,7 @@
 # Bulk location queries. Every location is new (prefixed `lq`).
 
-lq_room = generate_location(Room,"lq room")
-lq_bench = generate_location(Bench,"lq bench")
+lq_room = generate_location("lq room")
+lq_bench = generate_location("lq bench")
 lq_b1 = generate_location(Bottle1L,"lq bottle 1")
 lq_b2 = generate_location(Bottle1L,"LQ Bottle 2")
 lq_plate = generate_location(WP96,"lq plate")
@@ -24,7 +24,7 @@ lq_ids(df) = Set(df.ID)
     @test all(kids.Kind .!= "")
     @test lq_ids(find_locations(parent=location_id(lq_bench),kind=:Bottle1L)) == Set(location_id.([lq_b1,lq_b2]))
     @test lq_ids(find_locations(barcode=barcode(lq_bc))) == Set([location_id(lq_b1)])
-    @test location_id(lq_room) in find_locations(parent=nothing,kind=:Room).ID
+    @test location_id(lq_room) in find_locations(parent=nothing,kind=:GenericLocation).ID
     # wells are the children of their labware
     @test nrow(find_locations(parent=location_id(lq_plate))) == 96
     @test lq_ids(find_locations(parent=location_id(lq_plate),limit=5)) |> length == 5
@@ -79,11 +79,11 @@ end
         (kind=:Bottle1L,active=true),
         (kind=:Bottle1L,active=false),
         (kind=:WP96,),
-        (kind=:Room,),
+        (kind=:GenericLocation,),
         (parent=parent,),
         (parent=parent,kind=:Bottle1L),
         (parent=parent,active=true),
-        (parent=nothing,kind=:Room),
+        (parent=nothing,kind=:GenericLocation),
         (name="lq plate",),
         (name="lq plate",kind=:WP96),
         (name="lq bottle 1",ignorecase=true),

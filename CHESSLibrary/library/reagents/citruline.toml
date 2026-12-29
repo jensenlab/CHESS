@@ -1,0 +1,15 @@
+display_name = "L-citruline"
+phase = "solid"
+
+[composition]
+formula = "C6H13N3O3"
+pubchemid = 9750
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "C7629"
+product_name = "L-CITRULLINE"
+
+[acid_base]
+species = ["CitrulineCation", "@identity", "CitrulineAnion"]
+pka = [2.43, 9.41]

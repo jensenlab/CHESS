@@ -18,7 +18,8 @@ include("design/blocking.jl")
 Schedule `experiment`'s design-matrix rows onto a solved plate layout, returning a new `Experiment`
 with `:layout` metadata populated. Only available once `RunMaps` and `PlateMaps` are also loaded
 (implemented in the `CHESSExperimentsRunMapsExt` package extension) -- neither `RunMaps` nor `PlateMaps`
-has any dependency on `CHESSExperiments`.
+has any dependency on `CHESSExperiments`. See [PlateMaps](@extref PlateMaps :doc:`index`) and
+[RunMaps](@extref RunMaps :doc:`index`).
 """
 function schedule_layout end
 
@@ -36,6 +37,6 @@ export is_registered_reagent, factor_destination, classify_columns, resolve_stoc
 export populate_well_conditions
 export parse_design
 export control_role, expand_control_templates
-export partition_by_blocking, schedule_blocked_layout
+export partition_by_blocking, schedule_blocked_layout, plate_plan, fill_plates!
 
 end # module CHESSExperiments

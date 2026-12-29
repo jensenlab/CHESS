@@ -1,0 +1,7 @@
+display_name = "Pseudomonas putida ATCC47054"
+taxon = "Pseudomonas_putida"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "47054"

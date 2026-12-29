@@ -1,0 +1,11 @@
+display_name = "sulfamethazine"
+phase = "solid"
+density = "1.4655 g/mL"
+
+[composition]
+formula = "C12H14N4O2S"
+pubchemid = 5327
+
+[acid_base]
+species = ["SulfamethazineCation", "@identity", "SulfamethazineAnion"]
+pka = [2.3, 7.4]

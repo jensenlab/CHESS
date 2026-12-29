@@ -1,0 +1,12 @@
+# A ready-made multi-component solution. Its composition was not confirmed, so
+
+display_name = "Fusayama/Meyer Artificial Saliva"
+phase = "liquid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "SAE0148"
+product_name = "Fusayama/Meyer artificial saliva"

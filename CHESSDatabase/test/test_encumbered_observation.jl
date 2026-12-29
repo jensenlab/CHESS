@@ -2,7 +2,7 @@
 # well holds a component at an amount. Encumbered reconstruction applies it in encumbrance order, as it applies an
 # encumbered transfer. Every location here is new (prefixed `eo_`).
 
-eo_room = generate_location(Room,"eo room")
+eo_room = generate_location("eo room")
 eo_bottle(name) = (b = generate_location(Bottle1L,name); upload(move_into!,eo_room,b); b[1,1])
 eo_contents(w;kw...) = stock(reconstruct_location(location_id(w);kw...))
 eo_liquid(w,r;kw...) = get(liquids(eo_contents(w;kw...)),r,0u"mL")
@@ -113,11 +113,13 @@ end
     @test eo_liquid(w,rgt"water";encumbrances=true) ≈ 150u"mL"
     # a planned observation is not in the ledger, so the trace does not see it
     @test trace_contents(location_id(w)) == before
-    # recording the observation later is a real observed increase (CHESS request 16): the existing share is scaled, so
-    # all 150 mL are credited to the bottle's lot
+    # recording the observation later is a real observed increase (CHESS request 16): the lot keeps the 100 mL it
+    # supplied and the 50 mL more are credited to the untraced lot
     observe(w,rgt"water",150u"mL")
     after = trace_contents(location_id(w))
-    @test nrow(after) == 1 && only(after).Lot == lot && only(after).Quantity ≈ 150u"mL"
+    @test nrow(after) == 2
+    @test only(filter(r->r.Lot==lot,eachrow(after))).Quantity ≈ 100u"mL"
+    @test only(filter(r->is_untraced(r.Lot),eachrow(after))).Quantity ≈ 50u"mL"
 end
 
 @testset "the cache does not hide a planned observation" begin
@@ -167,4 +169,75 @@ end
     encumber(eo_protocol("eo late draw"),transfer!,w,sink,60u"mL")
     @test quantity(eo_contents(sink;encumbrances=true)) ≈ 60u"mL"
     @test quantity(eo_contents(w;encumbrances=true)) ≈ 40u"mL"
+end
+
+# Planned facets (CHESS request 29, decision 16): `encumber(p,observe!,loc,:sterile|:locked|:active,value)`.
+ef_sterile(w;kw...) = is_sterile(reconstruct_contents(location_id(w);kw...))
+
+@testset "a planned sterility observation: applied in memory, recorded, replayed only with encumbrances" begin
+    w = eo_bottle("ef sterile")
+    observe(w,rgt"water",100u"mL")
+    @test !ef_sterile(w)
+    p = eo_protocol("ef sterile")
+    e = encumber(p,observe!,w,:sterile,true)
+    @test is_sterile(w) # applied in memory
+    row = CHESSDatabase.get_encumbered_observation(e)
+    @test nrow(row) == 1 && row.Facet[1] == "sterile" && row.Value[1] == 1 && ismissing(row.ComponentID[1])
+    @test only(CHESSDatabase.get_encumbrance_status(p).Operation) == "Observation"
+    @test !ef_sterile(w) # nothing recorded in the ledger
+    @test ef_sterile(w;encumbrances=true)
+    # the component query does not see the facet row
+    @test nrow(CHESSDatabase.get_encumbered_observations([location_id(w)])) == 0
+    # enforcement turns it on and off
+    CHESSDatabase.upload_protocol_enforcement(p,false)
+    @test !ef_sterile(w;encumbrances=true)
+    CHESSDatabase.upload_protocol_enforcement(p,true)
+    @test ef_sterile(w;encumbrances=true)
+end
+
+@testset "a planned sterility observation is carried by later planned transfers, and a planned not-sterile clears it" begin
+    src = eo_bottle("ef src"); dst = eo_bottle("ef dst")
+    observe(src,rgt"water",100u"mL"); observe(dst,:sterile,true)
+    p = eo_protocol("ef carry")
+    encumber(p,observe!,src,:sterile,true)
+    encumber(p,transfer!,src,dst,20u"mL")
+    @test ef_sterile(dst;encumbrances=true) && ef_sterile(src;encumbrances=true)
+    @test !ef_sterile(src)
+    p2 = eo_protocol("ef unsterile")
+    encumber(p2,observe!,src,:sterile,false)
+    @test !ef_sterile(src;encumbrances=true)
+    h = reconstruct_history(location_id(src),:contents;from=0,encumbrances=true)
+    @test h isa DataFrame
+end
+
+@testset "a planned sterility observation needs a Well" begin
+    b = generate_location(Bottle1L,"ef labware")
+    p = eo_protocol("ef labware")
+    @test_throws ArgumentError encumber(p,observe!,b,:sterile,true)
+    @test_throws ArgumentError encumber(p,observe!,b[1,1],:bogus,true)
+end
+
+@testset "planned :locked and :active observations replay as a planned lock and activation" begin
+    b = generate_location(Bottle1L,"ef lock") # a well has no lock
+    w = b[1,1]
+    id = location_id(b)
+    p = eo_protocol("ef lock")
+    e1 = encumber(p,observe!,b,:locked,true)
+    e2 = encumber(p,observe!,w,:active,false)
+    @test CHESSDatabase.get_encumbrance_operation(e1) === CHESSDatabase.get_encumbered_lock
+    @test CHESSDatabase.get_encumbrance_operation(e2) === CHESSDatabase.get_encumbered_activity
+    @test CHESSCore.is_locked(reconstruct_lock(id;encumbrances=true))
+    @test !CHESSCore.is_locked(reconstruct_lock(id))
+    @test !CHESSCore.is_active(reconstruct_activity(location_id(w);encumbrances=true))
+    @test CHESSCore.is_active(reconstruct_activity(location_id(w)))
+end
+
+@testset "a database from before facets gains the Facet and Value columns on connect" begin
+    execute_db("DROP TABLE EncumberedObservations")
+    execute_db("CREATE TABLE EncumberedObservations(ID INTEGER PRIMARY KEY NOT NULL, EncumbranceID INTEGER, LocationID INTEGER, ComponentID INTEGER, Quantity REAL, Unit TEXT)")
+    @test !CHESSDatabase._column_exists("EncumberedObservations","Facet")
+    @test nrow(CHESSDatabase.get_encumbered_sterility_observations([1])) == 0 # reads cope with the old table
+    CHESSDatabase._ensure_encumbered_observation_table!()
+    @test CHESSDatabase._column_exists("EncumberedObservations","Facet") && CHESSDatabase._column_exists("EncumberedObservations","Value")
+    @test nrow(CHESSDatabase.get_encumbered_observations([1])) == 0
 end

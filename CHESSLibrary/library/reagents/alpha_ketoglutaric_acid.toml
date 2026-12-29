@@ -1,0 +1,19 @@
+display_name = "Alpha Ketoglutaric Acid (2-Oxoglutaric Acid)"
+phase = "solid"
+
+[composition]
+formula = "C5H6O5"
+pubchemid = 51
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "75890"
+product_name = "A-KETOGLUTARIC ACID >= 99.0% (T)"
+
+# alpha-ketoglutaric (2-oxoglutaric) acid: literature pKa1 varies somewhat across sources
+# (roughly 1.8-2.5) due to the adjacent keto group; values here are representative, not a single
+# universally-agreed constant.
+
+[acid_base]
+species = ["@identity", "HAlphaKetoglutarate⁻", "AlphaKetoglutarate²⁻"]
+pka = [1.85, 4.68]

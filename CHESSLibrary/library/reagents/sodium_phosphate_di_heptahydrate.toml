@@ -1,0 +1,15 @@
+# heptahydrate
+
+display_name = "sodium phosphate dibasic heptahydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "HPO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 7 },
+]
+
+[acid_base]
+species = ["H3PO4", "H2PO4⁻", "HPO4²⁻", "PO4³⁻"]
+pka = [2.148, 7.198, 12.375]

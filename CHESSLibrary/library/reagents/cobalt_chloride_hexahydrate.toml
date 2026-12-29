@@ -1,0 +1,19 @@
+# hexahydrate
+# fixed 2026-08-14: was registered anhydrous (CID 3032536, real anhydrous density ~3.35 g/mL) but
+
+display_name = "Cobalt (II) Chloride Hexahydrate"
+phase = "solid"
+density = "1.924 g/mL"
+
+[composition]
+species = [
+  { name = "Co²⁺", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 2 },
+  { name = "H2O", coefficient = 6 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "202185"
+product_name = "COBALT(II) CHLORIDE HEXAHYDRATE, REAGEN"
+notes = "Product name is cut off in the stocklist"

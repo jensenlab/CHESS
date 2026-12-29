@@ -1,0 +1,25 @@
+vendor = "Hudson Robotics"
+catalog_number = "Cobra"
+product_name = "ARI Cobra nano dispenser, 4-channel"
+notes = "The ARI Cobra liquid handling nano dispenser, sold by Hudson Robotics (formerly the ARI line); non-contact dispensing of about 300 nL to 5 µL, in 1-channel and 4-channel versions (the registry head is the 4-channel). Not the Art Robbins Instruments COBRA 148. No catalog number was found, and the lab has none on the instrument."
+[layout]
+[[layout.slots]]
+name = "head"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[[layout.slots]]
+name = "source"
+x = "200 mm"
+y = "100 mm"
+accepts = ["SBSFootprint"]
+[[layout.slots]]
+name = "destination"
+x = "200 mm"
+y = "300 mm"
+accepts = ["SBSFootprint"]
+[layout.fixed_heads]
+head = "cobra_head"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLibrary registry; centres and pitches are placeholders, not measured"

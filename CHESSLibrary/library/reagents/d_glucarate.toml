@@ -1,0 +1,13 @@
+# Thermo AAJ6694714 is "listed as calcium D-saccharate tetrahydrate" -- CID 11954337 (320.26 =
+
+display_name = "Calcium D-Glucarate Tetrahydrate (Calcium Saccharate)"
+phase = "solid"
+
+[composition]
+formula = "C6H16CaO12"
+pubchemid = 11954337
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAJ6694714"
+notes = "Manufacturer: Thermo Scientific"

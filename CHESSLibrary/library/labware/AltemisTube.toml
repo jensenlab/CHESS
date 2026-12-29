@@ -1,0 +1,29 @@
+vendor = "Altemis"
+# Altemis AlteTube 1.4 mL 2D barcoded external-thread storage tube, precapped with screw cap, sterile (catalog 201067-1,
+# Ben, 2026-11-30). Stated by distributor listings (Thomas Scientific): 1.4 mL, external thread, sterile, -196 to 121 C
+# for the rack family. No tube dimensions, material or bottom shape were found, so the entry has no body and no well
+# shape.
+catalog_number = "201067-1"
+product_name = "Altemis AlteTube 1.4 mL 2D barcoded external-thread tube, with cap"
+interfaces = ["CryoTubeBore"]
+[layout]
+[[layout.slots]]
+name = "A1"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well, centre at the origin of the body by convention; body not modelled"
+[well]
+capacity = "1400 µL"
+[well.source]
+kind = "document"
+document = "Thomas Scientific listing for Altemis 201067-1 (1.4 mL)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Thomas Scientific listing for Altemis 201067-1 (sterile)"
+revision = "retrieved 2026-11"

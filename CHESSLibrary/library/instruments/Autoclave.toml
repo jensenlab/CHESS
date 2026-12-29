@@ -1,0 +1,14 @@
+vendor = "n/a"
+catalog_number = "n/a"
+product_name = "Autoclave"
+[layout]
+[[layout.slots]]
+name = "controller"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.fixed_heads]
+controller = "autoclave_controller"
+[layout.source]
+kind = "estimate"
+origin = "nominal layout: slot names and counts from the former CHESSLibrary registry; centres and pitches are placeholders, not measured"

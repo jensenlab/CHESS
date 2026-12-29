@@ -1,0 +1,19 @@
+# note 2026-08-14: the lab's actual stocklist (Reagent_StockList.xlsx) shows l-glutamine purchased
+
+display_name = "L-glutamine"
+phase = "solid"
+density = "1.364 g/mL"
+
+[composition]
+formula = "C5H10N2O3"
+pubchemid = 5961
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "G3126"
+product_name = "L-Glutamine, ReagentPlus"
+grade = "≥99%"
+
+[acid_base]
+species = ["GlutamineCation", "@identity", "GlutamineAnion"]
+pka = [2.17, 9.13]

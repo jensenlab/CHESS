@@ -1,0 +1,7 @@
+display_name = "Kocuria rhizophila ATCC9341"
+taxon = "Kocuria_rhizophila"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "9341"

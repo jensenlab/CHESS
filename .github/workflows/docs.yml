@@ -1,5 +1,7 @@
 name: Documentation
 
+# Builds the CHESS home site and one site per package, checks their links, and deploys them (docs/sites.jl).
+
 on:
   push:
     branches: [main]
@@ -24,8 +26,11 @@ jobs:
           version: '1'
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
-      - uses: julia-actions/julia-docdeploy@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           project: docs
+      - name: Build the sites and check their links
+        run: julia --color=yes --project=docs docs/build_all.jl
+      - name: Deploy the sites
+        run: julia --color=yes --project=docs docs/deploy.jl
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

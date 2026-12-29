@@ -1,0 +1,23 @@
+vendor = "Thermo"
+# Rack of 96 Thermo Scientific Matrix 1.0 mL tubes (catalog 3741 is the prefilled rack, Ben, 2026-11-30): 8 rows by 12
+# columns at the 9 mm pitch. No rack dimensions were read.
+catalog_number = "3741"
+product_name = "Thermo Scientific Matrix latch rack of 96 tubes, 8 x 12"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "0 mm"
+origin_y = "0 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+accepts = ["CryoTubeBore"]
+[layout.slots.envelope]
+kind = "box"
+length = "8 mm"
+width = "8 mm"
+height = "30 mm"
+[layout.source]
+kind = "estimate"
+origin = "8 x 12 cell grid from the former registry; pitch is the standard 9 mm well pitch, not a vendor drawing; the tube sockets are square (Ben, 2026-12-03) and the 8 mm by 8 mm by 30 mm socket size is an estimate"

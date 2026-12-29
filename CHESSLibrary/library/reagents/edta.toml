@@ -1,0 +1,22 @@
+display_name = "EDTA"
+phase = "solid"
+density = "0.86 g/mL"
+
+[composition]
+formula = "C10H16N2O8"
+pubchemid = 6049
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "EDS"
+product_name = "ETHYLENEDIAMINETETRAACETIC ACID FREE ACI"
+notes = "Product name is cut off in the stocklist"
+
+# Cluster B: common acids.
+# EDTA: 4 of its 6 ionizable protons (2 carboxyls + 2 amines) are well-established/commonly
+# tabulated; the remaining 2 carboxyl pKa's are very low and not well-resolved/agreed upon in the
+# literature, so this is a documented simplification (same spirit as boric acid's).
+
+[acid_base]
+species = ["@identity", "EDTAAnion", "EDTADianion", "EDTATrianion", "EDTATetraanion"]
+pka = [2, 2.68, 6.11, 10.17]

@@ -1,39 +1,48 @@
+# the reagent a design column names; `dna:<name>` is a DNA, which needs no registration
+function _design_reagent(name::AbstractString; reagent_context)
+    startswith(name, "dna:") && return CHESSCore.DNA(chopprefix(name, "dna:"))
+    CHESSCore.reagentparse(name; reagent_context = reagent_context)
+end
+
 """
     is_registered_reagent(name::Symbol; reagent_context=CHESSCore) -> Bool
 
 Structural check: is `name` a reagent CHESSCore already knows about (via
 `CHESSCore.reagentparse`/`reagent_context`)? This is how a `:reagent`-destination column is
 recognized -- by looking it up against whatever's already registered, not by registering a
-`Factor` per reagent (there could be hundreds).
+`Factor` per reagent (there could be hundreds). A `dna:<name>` column is a `DNA`, which counts as one.
 """
 function is_registered_reagent(name::Symbol; reagent_context = CHESSCore)
     try
-        CHESSCore.reagentparse(string(name); reagent_context = reagent_context)
+        _design_reagent(string(name); reagent_context = reagent_context)
         return true
-    catch
+    catch err
+        # a name with several meanings is a mistake of the design, not a column that is something else
+        err isa CHESSCore.AmbiguousEntryError && rethrow()
         return false
     end
 end
 
 """
-    is_registered_organism(name::Symbol; org_context=CHESSCore) -> Bool
+    is_registered_organism(name::Symbol) -> Bool
 
-Structural check: is `name` an organism CHESSCore already knows about (via
-`CHESSCore.orgparse`/`org_context`)? Mirrors [`is_registered_reagent`](@ref) -- this is how an
+Structural check: is `name` the internal name or an alias of a strain in the CHESSCore registry
+(looked up with `CHESSCore.find_strain`)? Mirrors [`is_registered_reagent`](@ref) -- this is how an
 `:organism`-destination column is recognized, by the *column name* itself identifying the
 organism/strain, not by a registered `Factor`.
 """
-function is_registered_organism(name::Symbol; org_context = CHESSCore)
+function is_registered_organism(name::Symbol)
     try
-        CHESSCore.orgparse(string(name); org_context = org_context)
+        CHESSCore.find_strain(string(name))
         return true
-    catch
+    catch err
+        err isa CHESSCore.AmbiguousEntryError && rethrow()
         return false
     end
 end
 
 """
-    factor_destination(name::Symbol; reagent_context=CHESSCore, org_context=CHESSCore) -> Symbol
+    factor_destination(name::Symbol; reagent_context=CHESSCore) -> Symbol
 
 Resolution order for a canonical column name: is it one of [`RESERVED_DESIGN_COLUMNS`](@ref) (returns
 `:reserved`)? else is it a reagent CHESSCore already knows (`:reagent`)? else is it an organism
@@ -42,27 +51,27 @@ CHESSCore already knows (`:organism`)? else is it a registered [`Factor`](@ref)?
 [`ParameterKind`](@ref)'s lenient "unregistered keys are just a raw lookup" stance, since a design
 has to be fully understood before it's usable.
 """
-function factor_destination(name::Symbol; reagent_context = CHESSCore, org_context = CHESSCore)
+function factor_destination(name::Symbol; reagent_context = CHESSCore)
     name in RESERVED_DESIGN_COLUMNS && return :reserved
     is_registered_reagent(name; reagent_context = reagent_context) && return :reagent
-    is_registered_organism(name; org_context = org_context) && return :organism
+    is_registered_organism(name) && return :organism
     haskey(factor_registry, name) && return destination(factor_registry[name])
     throw(ArgumentError("column :$name is not a registered reagent, organism, or Factor"))
 end
 
 """
-    classify_columns(names::Vector{Symbol}; reagent_context=CHESSCore, org_context=CHESSCore)
+    classify_columns(names::Vector{Symbol}; reagent_context=CHESSCore)
         -> (reagent=Vector{Symbol}, organism=Vector{Symbol}, condition=Vector{Symbol})
 
 Group a design's (already-canonicalized) column names by [`factor_destination`](@ref).
 [`RESERVED_DESIGN_COLUMNS`](@ref) are recognized (don't error) but land in none of these three lists.
 """
-function classify_columns(names::AbstractVector{Symbol}; reagent_context = CHESSCore, org_context = CHESSCore)
+function classify_columns(names::AbstractVector{Symbol}; reagent_context = CHESSCore)
     reagent = Symbol[]
     organism = Symbol[]
     condition = Symbol[]
     for n in names
-        d = factor_destination(n; reagent_context = reagent_context, org_context = org_context)
+        d = factor_destination(n; reagent_context = reagent_context)
         d === :reagent && push!(reagent, n)
         d === :organism && push!(organism, n)
         d === :condition && push!(condition, n)
@@ -106,7 +115,7 @@ end
 
 """
     resolve_stock(row, reagent_names, organism_names;
-                  units, reagent_context=CHESSCore, org_context=CHESSCore,
+                  units, reagent_context=CHESSCore,
                   total_volume=missing, solvent=nothing)
         -> (stock::CHESSCore.Stock, organisms::Dict{Symbol,Any})
 
@@ -126,7 +135,7 @@ just to "bring to volume." If a reagent factor needs a total volume (a concentra
 amount) and none is supplied, resolution errors rather than silently failing.
 
 Organism factors work like reagent factors: `oname` (an entry of `organism_names`) IS the
-organism/strain identity (resolved via `orgparse`), and `row[oname]` is a `CHESSCore.Biomass`
+organism/strain identity (resolved via `find_strain`), and `row[oname]` is a `CHESSCore.Biomass`
 magnitude (paired with `units[oname]`) fed into `CHESSCore`'s `Biomass * Organism` constructor --
 `missing` means no inoculum for that organism in this row.
 
@@ -141,7 +150,6 @@ function resolve_stock(
     organism_names::AbstractVector{Symbol};
     units::AbstractDict{Symbol,String} = Dict{Symbol,String}(),
     reagent_context = CHESSCore,
-    org_context = CHESSCore,
     total_volume::Union{Unitful.Volume,Missing} = missing,
     solvent::Union{Symbol,Nothing} = nothing,
 )
@@ -149,7 +157,7 @@ function resolve_stock(
     liquid_volume_used = 0u"mL"
     for rname in reagent_names
         haskey(units, rname) || throw(ArgumentError("no unit specified for reagent factor :$rname"))
-        reagent = CHESSCore.reagentparse(string(rname); reagent_context = reagent_context)
+        reagent = _design_reagent(string(rname); reagent_context = reagent_context)
         qty = row[rname] * Unitful.uparse(units[rname])
         contribution, consumed = _reagent_contribution(qty, reagent, total_volume)
         stock += contribution
@@ -174,7 +182,7 @@ function resolve_stock(
             continue
         end
         haskey(units, oname) || throw(ArgumentError("no unit specified for organism factor :$oname"))
-        organism = CHESSCore.orgparse(string(oname); org_context = org_context)
+        organism = CHESSCore.find_strain(string(oname))
         # unit_context has to include JensenLabUnits explicitly for Biomass units like "OD*mL" --
         # Unitful.uparse (the function form, unlike the u"..." macro) doesn't search globally
         # registered unit modules automatically.
@@ -212,7 +220,7 @@ register_parameter!(:plate_conditions, Dict; default = Dict{Any,Dict{Symbol,Any}
 register_parameter!(:well_conditions, Dict; default = Dict{Any,Dict{Symbol,Any}}())
 
 """
-    populate_well_conditions(experiment; reagent_context=CHESSCore, org_context=CHESSCore) -> Experiment
+    populate_well_conditions(experiment; reagent_context=CHESSCore) -> Experiment
 
 Populate `:well_conditions` from an already-scheduled `experiment` (one with `:layout` set, via
 [`schedule_layout`](@ref) or [`schedule_blocked_layout`](@ref)) -- keyed by `(labware, well)`, holding
@@ -220,15 +228,15 @@ each placed row's `:organism`-destination values (reusing [`resolve_stock`](@ref
 resolution, without building a `Stock`) and every **non-blocking** `:condition`-destination value
 (a blocking `:condition` factor is guaranteed uniform per plate and belongs in `:plate_conditions`
 instead -- see [`schedule_blocked_layout`](@ref)). Works on any scheduled `Experiment` regardless of
-how it was scheduled, since it only reads `:layout` and `experiment.design`, never `RunMaps`/
-`PlateMaps` directly.
+how it was scheduled, since it only reads `:layout` and `experiment.design`, never a run map or
+plate map directly.
 """
-function populate_well_conditions(experiment::Experiment; reagent_context = CHESSCore, org_context = CHESSCore)
+function populate_well_conditions(experiment::Experiment; reagent_context = CHESSCore)
     lay = layout(experiment)
     lay === nothing && throw(ArgumentError("experiment has no :layout yet -- schedule it first"))
 
     design = experiment.design
-    cols = classify_columns(propertynames(design); reagent_context = reagent_context, org_context = org_context)
+    cols = classify_columns(propertynames(design); reagent_context = reagent_context)
     non_blocking_conditions = [c for c in cols.condition if !is_blocking(get_factor(c))]
     # only touch :column_map (a required parameter with no default) when there's actually an
     # organism column to resolve -- most experiments have none.
@@ -240,7 +248,7 @@ function populate_well_conditions(experiment::Experiment; reagent_context = CHES
         i = row.run_index
         record = Dict{Symbol,Any}()
         if !isempty(cols.organism)
-            _, organism_record = resolve_stock(design[i, :], Symbol[], cols.organism; units = units, org_context = org_context)
+            _, organism_record = resolve_stock(design[i, :], Symbol[], cols.organism; units = units)
             merge!(record, organism_record)
         end
         isempty(non_blocking_conditions) || merge!(record, resolve_conditions(design[i, :], non_blocking_conditions))

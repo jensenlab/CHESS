@@ -1,0 +1,12 @@
+display_name = "penicillin_g"
+phase = "solid"
+
+[composition]
+formula = "C16H18N2O4S"
+pubchemid = 5904
+
+# Penicillins:
+
+[acid_base]
+species = ["@identity", "PenicillinGAnion"]
+pka = [2.75]

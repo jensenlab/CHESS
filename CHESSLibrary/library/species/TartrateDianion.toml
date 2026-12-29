@@ -1,0 +1,6 @@
+# == tartrate's stored MW, now correctly charged
+
+display_name = "Tartrate(dianion)"
+charge = -2
+formula = "C4H4O6"
+pubchemid = 119400

@@ -1,0 +1,12 @@
+display_name = "inosine"
+phase = "solid"
+
+[composition]
+formula = "C10H12N4O5"
+pubchemid = 135398641
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "I4125"
+product_name = "INOSINE, >=99% (HPLC)"
+notes = "Manufacturer: ChemImpex"

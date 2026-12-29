@@ -1,0 +1,7 @@
+display_name = "Streptococcus pyogenes ATCC 19615"
+taxon = "Streptococcus_pyogenes"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "19615"

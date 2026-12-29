@@ -1,0 +1,12 @@
+display_name = "D-(+)-trehalose dihydrate"
+phase = "solid"
+
+[composition]
+formula = "C12H26O13"
+pubchemid = 181978
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T0167"
+product_name = "D(+)TREHALOSE DIHYDRATE CELL CULTURE TES"
+notes = "Product name is cut off in the stocklist"

@@ -5,19 +5,20 @@ DocTestSetup = :(using CHESS)
 ```
 
 This page builds a small lab, sets its temperature, fills a well, and reads the temperature that the
-well inherits. It assumes that CHESS is installed, as described under
-[Installation](index.md#Installation). The [Tutorial](tutorial.md) describes a full experiment.
+well inherits. It requires CHESS to be installed, as described under
+[Installation](index.md#Installation). The [Tutorial](tutorial.md) covers a full experiment.
 
 ## Build a lab
 
-[`build_location`](@ref) creates a location from a registered kind and a name. CHESS already
-includes the kinds `Room` and `WP96`, a 96-well plate. [`move_into!`](@ref) places the plate in the
-room:
+[`build_location`](@ref) creates a location from a name, or from a registered product and a name. A
+location built from a name alone has no product, so it suits rooms, benches and other places that hold
+things. CHESS already includes the product `WP96`, a 96-well plate. [`move_into!`](@ref) places the plate
+in the room:
 
 ```jldoctest quickstart
 julia> using CHESS
 
-julia> room = build_location(loc"Room", "Main Room");
+julia> room = build_location("Main Room");
 
 julia> plate = build_location(loc"WP96", "Plate 1");
 
@@ -44,5 +45,5 @@ julia> environment(plate["A1"])[:Temperature]
 25.0 °C
 ```
 
-[Locations](manual/core-concepts.md) describes the objects used here, and
-[Environmental Attributes & Inheritance](manual/attributes.md) describes inheritance.
+[Locations](@extref CHESSCore :doc:`manual/core-concepts`) describes the objects used here, and
+[Environmental Attributes & Inheritance](@extref CHESSCore :doc:`manual/attributes`) describes inheritance.

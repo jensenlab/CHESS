@@ -1,23 +1,23 @@
 
 # internal constants and methods 
 const roundtolerance=4
-prefquantunits(::Solid)=u"g"
+prefquantunits(::AbstractSolid)=u"g"
 prefquantunits(::Liquid)=u"mL"
 
-SolidDict=Dict{Solid,Unitful.Mass}
+SolidDict=Dict{AbstractSolid,Unitful.Mass}
 LiquidDict=Dict{Liquid,Unitful.Volume}
 
 """
     const Biomass
 
-Quantity type for tracking how much of an [`Organism`](@ref) is present in a [`Culture`](@ref).
+Quantity type for tracking how much of a [`Strain`](@ref) is present in a [`Culture`](@ref).
 Dimensionally `OD * Volume` (reusing `JensenLabUnits.AbsorbanceVolume`), so `biomass/volume`
 recovers an OD reading by construction. `Biomass` is an absolute, conserved quantity -- like
 `Unitful.Mass` for a [`Solid`](@ref) -- not a value derived from a Culture's current liquid volume.
 """
 const Biomass = JensenLabUnits.AbsorbanceVolume
 
-OrganismDict=Dict{Organism,Biomass}
+OrganismDict=Dict{Strain,Biomass}
 
 
 """
@@ -84,7 +84,7 @@ end
 """
     struct Culture <: Stock
 
-`Culture` objects are stocks that contain at least one [`Organism`](@ref), each carrying a
+`Culture` objects are stocks that contain at least one [`Strain`](@ref), each carrying a
 [`Biomass`](@ref) quantity. Cultures may contain any number of [`Solid`](@ref) or [`Liquid`](@ref)
 components, and may have zero liquid volume (biomass is an absolute quantity, not derived from the
 Culture's current volume).
@@ -170,7 +170,7 @@ end
 """
     organisms(::Stock)
 return the `organisms` property of a Stock (an `OrganismDict`, a `Dict` mapping each present
-[`Organism`](@ref) to its [`Biomass`](@ref)). If no organisms are present, return `OrganismDict()`.
+[`Strain`](@ref) to its [`Biomass`](@ref)). If no organisms are present, return `OrganismDict()`.
 """
 organisms(c::Stock)=OrganismDict()
 organisms(c::Culture)=c.organisms
@@ -224,20 +224,20 @@ end
 
 
 """
-    *(quantity::Unitful.Amount,chemical::Solid)
+    *(quantity::Unitful.Amount,chemical::AbstractSolid)
 
 Overload the `*` operator to construct a Mixture from a molar quantity of a solid. 
 """
-function *(quantity::Unitful.Amount,chemical::Solid)
+function *(quantity::Unitful.Amount,chemical::AbstractSolid)
     return Stock(OrganismDict(),SolidDict(chemical => convert(prefquantunits(chemical),quantity,chemical)),LiquidDict())
 end
 
 """
-    *(quantity::Unitful.Mass,chemical::Solid)
+    *(quantity::Unitful.Mass,chemical::AbstractSolid)
 
 Overload the `*` operator to construct a Mixture from a mass of a solid.
 """
-function *(quantity::Unitful.Mass,chemical::Solid)
+function *(quantity::Unitful.Mass,chemical::AbstractSolid)
     return Stock(OrganismDict(),SolidDict(chemical => uconvert(prefquantunits(chemical),quantity)),LiquidDict())
 end
 """
@@ -271,12 +271,12 @@ function *(quantity::Unitful.Amount,chemical::Liquid)
 end
 
 """
-    *(quantity::Biomass,organism::Organism)
+    *(quantity::Biomass,organism::Strain)
 
 Overload the `*` operator to construct a Culture from a [`Biomass`](@ref) quantity of an
-[`Organism`](@ref). This is the standard way to write an inoculum, e.g. `5u"OD*mL" * ecoli`.
+[`Strain`](@ref). This is the standard way to write an inoculum, e.g. `5u"OD*mL" * ecoli`.
 """
-function *(quantity::Biomass,organism::Organism)
+function *(quantity::Biomass,organism::Strain)
     return Stock(OrganismDict(organism=>quantity),SolidDict(),LiquidDict())
 end
 
@@ -288,7 +288,7 @@ end
 Overload the `*` operator to multiply the chemicals and organisms of a Stock by a scalar. Returns a new Stock with all chemical/biomass quantities scaled by a factor of `num`.
 """
 function *(num::Real,stock::Stock)
-    new_solids=Dict{Solid,Unitful.Mass}()
+    new_solids=Dict{AbstractSolid,Unitful.Mass}()
     new_liquids=Dict{Liquid,Unitful.Volume}()
     new_organisms=OrganismDict()
     for solid in reagents(solids(stock))
@@ -353,16 +353,19 @@ Return the estimated volume of a Stock `s`
 - *Empty* returns a value of `0u"mL"`
 - *Mixture* approximates the volume based on the density of each reagent. Reagents with a missing
   density are excluded from the sum (rather than propagating `missing` and zeroing out the whole
-  estimate) -- the result is therefore a lower bound, and a warning is emitted when this happens.
+  estimate) -- the result is therefore a lower bound, and a warning is emitted the first time each such reagent is seen.
 - *Solution* returns `quantity(s)`
 """
 volume_estimate(s::Stock) = quantity(s)
 volume_estimate(s::Empty)=0u"mL"
 
+# reagents whose missing density has already been warned about; `volume_estimate` warns once per reagent
+const _density_warned=Set{Any}()
+
 function volume_estimate(m::Mixture)
     vol=0u"mL"
     sols=solids(m)
-    unknown=Solid[]
+    unknown=AbstractSolid[]
     for sol in reagents(sols)
         d=density(sol)
         if ismissing(d)
@@ -371,7 +374,11 @@ function volume_estimate(m::Mixture)
             vol+=sols[sol]/d
         end
     end
-    isempty(unknown) || @warn "volume_estimate: density unknown for $(join(name.(unknown),", ")); excluded from the estimate (result is a lower bound)"
+    fresh=filter(r->!(r in _density_warned),unknown)
+    if !isempty(fresh)
+        union!(_density_warned,fresh)
+        @warn "volume_estimate: density unknown for $(join(name.(fresh),", ")); excluded from the estimate (result is a lower bound; warned once per reagent)"
+    end
     return vol
 end
 
@@ -386,11 +393,11 @@ function Base.hash(s::Stock, h::UInt)
 end 
 
 
-function Base.in(str::Organism,stock::Stock)
+function Base.in(str::Strain,stock::Stock)
     return haskey(organisms(stock),str)
 end
 
-function Base.in(sol::Solid,stock::Stock)
+function Base.in(sol::AbstractSolid,stock::Stock)
     return sol in reagents(solids(stock))
 end 
 
@@ -428,69 +435,47 @@ function isapprox(a::Stock,b::Stock;kwargs...)
     return true
 end
 
-function _stockrecipes(m::Module)
-    sn = Symbol("#JLIMS_stockrecipes")
-    if isdefined(m,sn)
-        getproperty(m,sn)
-    else
-        Core.eval(m,:(const $sn = Dict{Symbol,Stock}()))
-    end
-end
+"""
+    const stock_recipes::Dict{Symbol,Stock}
+
+Registry mapping a name to a [`Stock`](@ref), filled by [`add_stock!`](@ref) and by [`register_lab`](@ref), which adds
+every `Stock` constant that a lab module binds, including the recipes of its data files. [`@stock_str`](@ref)
+recalls a stock by name.
+"""
+const stock_recipes = Dict{Symbol,Stock}()
 
 """
-    const stock_recipes
+    add_stock!(name, stock) -> Stock
 
-Registry mapping a name to a [`Stock`](@ref) recipe registered via [`@stock`](@ref). Unlike a bare
-`const` binding of a `Stock` value, only recipes registered this way are reachable via
-[`@stock_str`](@ref) -- an intermediate `Stock` (e.g. a concentrated stock solution used only as an
-ingredient in a larger recipe) never accidentally becomes discoverable.
-"""
-const stock_recipes = _stockrecipes(CHESSCore)
+Register `stock` under `name` in [`stock_recipes`](@ref), so that `stock"name"` recalls it, and return it. A script
+binds the result to a name of its own:
 
-function stockrecipe_expr(m::Module,n,st)
-    if m === CHESSCore
-        :($(_stockrecipes(CHESSCore))[$n] = $st)
-    else
-        quote
-            $(_stockrecipes(m))[$n] = $st
-            $(_stockrecipes(CHESSCore))[$n] = $st
-        end
-    end
-end
-
-"""
-    @stock name expr
-
-Register `expr` (a [`Stock`](@ref)-producing expression) under `name`, both as a `const` binding
-and in the [`stock_recipes`](@ref) registry -- mirrors [`@location_kind`](@ref). This is what makes
-a recipe reachable via [`@stock_str`](@ref); a plain `const` binding of a `Stock` is not.
-
-Example:
 ```julia-repl
-julia> @stock saline_recipe 1u"mL" * water + 5u"g" * NaCl
-saline_recipe
+julia> const saline_recipe = add_stock!(:saline_recipe, 1u"mL" * water + 5u"g" * NaCl);
 
 julia> stock"saline_recipe"
 ```
+
+Registering a name again with the same stock returns the stock already registered. Another stock under the name
+throws `DuplicateEntryError`. A lab module needs no call: [`register_lab`](@ref) registers every `Stock` constant of
+the module under the name of the constant.
 """
-macro stock(name,expr)
+function add_stock!(name::Union{Symbol,AbstractString},stock::Stock)
     n = Symbol(name)
-    ln = Meta.quot(n)
-    esc(quote
-        haskey(CHESSCore.stock_recipes,$ln) && throw(ArgumentError("Stock recipe $($ln) already exists"))
-        const $n = $expr
-        $(stockrecipe_expr(__module__,ln,n))
-        $n
-    end)
+    old = get(stock_recipes,n,nothing)
+    if old !== nothing
+        _same_definition(old,stock) || throw(DuplicateEntryError(:stock_recipes,string(n),"","",
+            _definers(_stock_constants,n,Main),"the session"))
+        return old
+    end
+    stock_recipes[n] = stock
 end
 
 """
     @stock_str(kind)
 
-String macro to recall a `Stock` recipe registered with [`@stock`](@ref), by name -- mirrors
-[`@loc_str`](@ref)/[`@attr_str`](@ref)/[`@rgt_str`](@ref)/[`@spc_str`](@ref)/[`@org_str`](@ref), but
-looks up [`stock_recipes`](@ref) directly rather than scanning for any correctly-typed `const`
-binding: only recipes registered via [`@stock`](@ref) are reachable this way.
+String macro to recall a [`Stock`](@ref) registered with [`add_stock!`](@ref) or bound as a constant in a registered
+lab module, by name. It looks up [`stock_recipes`](@ref) when the code runs.
 
 Example:
 ```julia-repl

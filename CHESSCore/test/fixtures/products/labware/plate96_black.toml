@@ -1,0 +1,40 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-96-BK"
+product_name = "96-well black flat-bottom plate"
+family = "sbs_plate"
+
+[family_args]
+document = "Fixture specification sheet"
+revision = "1"
+height = "14.35 mm"
+corner_radius = "3 mm"
+well_diameter = "6.8 mm"
+well_depth = "10.7 mm"
+capacity = "360 µL"
+working_volume = "200 µL"
+material = "polystyrene"
+
+[optics]
+wall_colour = "black"
+bottom = "clear"
+uv_transparent = false
+bottom_thickness = "0.19 mm"
+[optics.source]
+kind = "document"
+document = "Fixture specification sheet"
+revision = "1"
+
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Fixture specification sheet"
+revision = "1"
+
+[[materials.body.overrides]]
+property = "max_temperature"
+value = "60 °C"
+[materials.body.overrides.source]
+kind = "measured"
+by = "Fixture Lab"
+date = 2025-03-01

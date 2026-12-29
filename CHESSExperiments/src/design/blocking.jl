@@ -136,9 +136,25 @@ end
 """
     schedule_blocked_layout end
 
-Partition `experiment` into blocking-homogeneous groups (see [`partition_by_blocking`](@ref)),
-schedule each group independently, and merge the results into one `:layout` -- plus `:plate_conditions`
-and `:well_conditions` metadata. Only available once `RunMaps` and `PlateMaps` are also loaded
-(implemented in the `CHESSExperimentsRunMapsExt` package extension), same as [`schedule_layout`](@ref).
+Plan the plates of `experiment` from a `PlateMaps.PlacementStrategy`, keeping blocking groups on
+separate plates. Only available once `RunMaps` and `PlateMaps` are also loaded (implemented in the
+`CHESSExperimentsRunMapsExt` package extension), same as [`schedule_layout`](@ref). See [PlateMaps](@extref PlateMaps :doc:`index`).
 """
 function schedule_blocked_layout end
+
+"""
+    plate_plan(experiment)
+
+The `PlateMaps.PlatePlan` behind a layout made by [`schedule_blocked_layout`](@ref), including one
+reloaded from the database.
+"""
+function plate_plan end
+
+"""
+    fill_plates!(plates, experiment, stock_for)
+
+Deposit stocks into the wells of a layout made by [`schedule_blocked_layout`](@ref). `plates` maps each
+plate label to its `CHESSCore.Labware`, and `stock_for` takes a design row and returns the stock of its
+wells, or `nothing` to leave them empty. Wells are addressed by name.
+"""
+function fill_plates! end

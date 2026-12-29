@@ -1,0 +1,15 @@
+description = "Polypropylene homopolymer"
+
+[temperature]
+max = "121 °C"
+min = "-20 °C"
+[temperature.source]
+kind = "document"
+document = "Fixture material data sheet"
+revision = "B"
+
+[optics]
+short_wavelength_cutoff = "300 nm"
+[optics.source]
+kind = "estimate"
+origin = "typical transmission edge of clear polypropylene"

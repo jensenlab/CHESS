@@ -31,8 +31,14 @@ function cache_parent(loc::Location,ledger_id::Integer,time::DateTime=Dates.now(
     return nothing
 end
 
+# The children a cache records: the wells of a labware, as the matrix that gives each its row and column, with the
+# occupants of its open slots and where they sit (see `cache_children_helper(::Labware)`), and the children of any other location.
+_cached_wells(loc::Labware) = prod(shape(loc)) == 0 ? Location[] : wells(loc)
+_cached_children(loc::Labware) = loc
+_cached_children(loc::Location) = children(loc)
+
 function cache_children(loc::Location,ledger_id::Integer,time::DateTime=Dates.now())
-    child_set_id=cache_children_helper(children(loc))
+    child_set_id=cache_children_helper(_cached_children(loc))
     upload_time=db_time(time)
     execute_db("INSERT INTO CachedDescendants(LocationID,ChildSetID,LedgerID,Time) Values(?,?,?,?)",
         (location_id(loc),child_set_id,ledger_id,upload_time))
@@ -85,6 +91,32 @@ function cache_children_helper(c::Vector{<:Location})
     return id
 end
 
+cache_children_helper(loc::Labware) = _cache_labware_children(loc,_cached_wells(loc),Location[c for c in children(loc) if !(c isa Well)])
+
+# A labware with no occupants is cached as its wells alone. Occupants are recorded after the wells in the order
+# the labware holds them, each with its slot and placement, and the child set is identified by all of it.
+function _cache_labware_children(loc::Labware,ws,occupants::Vector{Location})
+    isempty(occupants) && return cache_children_helper(ws)
+    key=(location_id.(ws),[(location_id(c),_placement_values(c)...) for c in occupants])
+    h=hash_bytes(key)
+    existing=query_db("SELECT ID FROM CachedChildSets WHERE ChildSetHash = ?",(h,))
+    nrow(existing)==1 && return existing[1,1]
+    execute_db("INSERT OR IGNORE INTO CachedChildSets(ChildSetHash) Values(?)",(h,))
+    id=query_db("SELECT ID FROM CachedChildSets WHERE ChildSetHash = ?",(h,))[1,1]
+    if ws isa Matrix
+        rows,cols=size(ws)
+        for col in 1:cols, row in 1:rows
+            execute_db("INSERT OR IGNORE INTO CachedChildren(CachedChildSetID,ChildID,RowIdx,ColIdx) Values(?,?,?,?)",
+                (id,location_id(ws[row,col]),row,col))
+        end
+    end
+    for c in occupants
+        execute_db("INSERT OR IGNORE INTO CachedChildren(CachedChildSetID,ChildID,Slot,AnchorRow,AnchorCol,Rotation,StackEnd) Values(?,?,?,?,?,?,?)",
+            (id,location_id(c),_placement_values(c)...))
+    end
+    return id
+end
+
 function cache_children_helper(c::Tuple{})
     loc_ids=location_id.(c)
     id=get_child_set_id(c)
@@ -102,8 +134,8 @@ end
 function cache_contents(loc::Well,ledger_id::Integer,time::DateTime=Dates.now())
     stock_id=cache(stock(loc))
     upload_time=db_time(time)
-    execute_db("INSERT OR IGNORE INTO CachedContents(LocationID,StockID,LedgerID,Time) Values(?,?,?,?)",
-        (location_id(loc),stock_id,ledger_id,upload_time))
+    execute_db("INSERT OR IGNORE INTO CachedContents(LocationID,StockID,LedgerID,Time,IsSterile) Values(?,?,?,?,?)",
+        (location_id(loc),stock_id,ledger_id,upload_time,Int(loc.sterile)))
     return nothing
 end
 
@@ -142,7 +174,7 @@ function cache(s::Stock)
         end
         orgs=organisms(s)
         for org in reagents(orgs)
-            org_id=get_component_id(org)  # uploads a new organism if necessary
+            org_id=get_component_id(org)  # uploads a new strain if necessary
             quant=orgs[org]
             execute_db("INSERT OR IGNORE INTO CachedComponents(StockID,ComponentID,Quantity,Unit) Values(?,?,?,?)",
                 (id,org_id,Float64(ustrip(quant)),string(unit(quant))))

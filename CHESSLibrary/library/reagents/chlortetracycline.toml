@@ -1,0 +1,13 @@
+display_name = "chlortetracycline"
+phase = "solid"
+
+[composition]
+molar_mass = "515.3 g/mol"
+species = [
+  { name = "ChlortetracyclineCation", coefficient = 1 },
+  { name = "Cl⁻", coefficient = 1 },
+]
+
+[acid_base]
+species = ["ChlortetracyclineCation", "ChlortetracyclineZwitterion", "ChlortetracyclineAnion", "ChlortetracyclineDianion"]
+pka = [3.3, 7.7, 9.7]

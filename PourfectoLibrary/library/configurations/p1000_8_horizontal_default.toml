@@ -1,0 +1,7 @@
+description = "Benchtop with the p1000_8 8-channel head turned a quarter turn (1 x 8)."
+instrument = "BenchDeck"
+
+[[installed]]
+slot = "pipette"
+head = "p1000_8"
+rotation = 90

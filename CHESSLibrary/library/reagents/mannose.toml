@@ -1,0 +1,12 @@
+display_name = "D-mannose"
+phase = "solid"
+
+[composition]
+formula = "C6H12O6"
+pubchemid = 18950
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "M6020"
+product_name = "D-(+)-MANNOSE BIOREAGENT, SUITABLE FOR"
+notes = "Product name is cut off in the stocklist"

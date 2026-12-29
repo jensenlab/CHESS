@@ -1,0 +1,9 @@
+vendor = "Generic"
+catalog_number = "n/a"
+product_name = "Weighing cell"
+notes = "Reads GrossMass, a read kind registered by CHESSInventoryConstants and not known to CHESSLibrary, so it is not declared here."
+[capabilities]
+performable_operations = ["record_read!"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLibrary registry (instruments.jl)"

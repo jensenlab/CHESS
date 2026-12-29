@@ -1,0 +1,11 @@
+display_name = "thiamine hydrochloride"
+phase = "solid"
+
+[composition]
+formula = "C12H18Cl2N4OS"
+pubchemid = 6202
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T4625"
+product_name = "THIAMINE HYDROCHLORIDE REAGENT GRADE"

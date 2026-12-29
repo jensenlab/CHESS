@@ -1,0 +1,20 @@
+# dodecahydrate
+# fixed 2026-08-14: was registered anhydrous (CID 24856), but the stored density (1.725) is
+
+display_name = "Potassium Aluminum Sulfate Dodecahydrate"
+phase = "solid"
+density = "1.725 g/mL"
+
+[composition]
+species = [
+  { name = "K⁺", coefficient = 1 },
+  { name = "Al³⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 2 },
+  { name = "H2O", coefficient = 12 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "237086"
+product_name = "ALUMINUM POTASSIUM SULFATE DODECAHYDRATE"
+notes = "Product name is cut off in the stocklist"

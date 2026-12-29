@@ -3,14 +3,23 @@ using Test, CHESSExperiments, PlateMaps, RunMaps, DataFrames, Random, CHESSCore,
 #### minimal test lab for factor-parsing tests (mirrors CHESSCore/test/core_fixtures.jl's TestChemOrg)
 module TestFactorLab
 using CHESSCore, Unitful
-@reagent water "water" Liquid 18.015u"g/mol" 1.00u"g/mL" 962
-@reagent dmso "DMSO" Liquid 78.13u"g/mol" 1.1u"g/mL" 679
-@reagent alanine "alanine" Solid 89.09u"g/mol" missing 5950
-@organism SMU_UA159 "Streptococcus" "mutans" "UA159"
+const water = add_reagent!("water"; phase = :liquid, molar_mass = 18.015u"g/mol", density = 1.00u"g/mL", pubchemid = 962)
+const dmso = add_reagent!("dmso"; phase = :liquid, display_name = "DMSO", molar_mass = 78.13u"g/mol", density = 1.1u"g/mL", pubchemid = 679)
+const alanine = add_reagent!("alanine"; phase = :solid, molar_mass = 89.09u"g/mol", pubchemid = 5950)
 end
 CHESSCore.register_lab(TestFactorLab)
 const test_reagent_context = [CHESSCore, TestFactorLab]
-const test_org_context = [CHESSCore, TestFactorLab]
+# Strains are registry entries looked up by internal name or alias.
+CHESSCore.register!(Taxon("Examplococcus_alpha"; scientific_name = "Examplococcus alpha"))
+CHESSCore.register!(StrainEntry("EAL_01"; taxon = "Examplococcus_alpha", display_name = "Examplococcus alpha 01"))
+
+# A plate holding every run of `rm` in random wells.
+function mock_platemap(wells, rm; rng = Xoshiro(1))
+    occupant = Matrix{Union{Missing,Any}}(missing, size(wells))
+    placed = collect(RunMaps.runs(rm))
+    occupant[shuffle(rng, findall(wells))[1:length(placed)]] = placed
+    return PlateMap{Any}(wells, occupant)
+end
 
 """
     mock_runmap(n_runs, n_pos, n_neg) -> RunMap
@@ -109,7 +118,7 @@ end
 
     wells = trues(2, 2)
     rm = mock_runmap(2, 1, 1)
-    pm = only(schedule_platemap(wells, rm, (:positive, :negative)))
+    pm = mock_platemap(wells, rm)
 
     scheduled = schedule_layout(experiment, pm, rm; labware = "plate1")
     @test get_parameter(scheduled, :name) == get_parameter(experiment, :name)
@@ -141,8 +150,8 @@ end
     wells = trues(2, 3)
     rm = mock_runmap(6, 0, 0)
 
-    scheduled_a = schedule_layout(experiment, only(schedule_platemap(wells, rm, Symbol[]; rng = Xoshiro(1))), rm)
-    scheduled_b = schedule_layout(experiment, only(schedule_platemap(wells, rm, Symbol[]; rng = Xoshiro(2))), rm)
+    scheduled_a = schedule_layout(experiment, mock_platemap(wells, rm; rng = Xoshiro(1)), rm)
+    scheduled_b = schedule_layout(experiment, mock_platemap(wells, rm; rng = Xoshiro(2)), rm)
 
     for scheduled in (scheduled_a, scheduled_b)
         lay = layout(scheduled)
@@ -151,23 +160,17 @@ end
 end
 
 @testset "schedule_layout across multiple plates" begin
-    # unlike mock_runmap's single shared control pool (one giant connected component, can't split --
-    # components are atomic), a real multi-plate schedule needs each plate's own dedicated controls, since
-    # a physical control well can't be shared across separate physical plates. schedule_uniform_controls
-    # gives every capacity-bounded group (here, capped at one plate's well count) its own controls, so the
-    # resulting components are naturally small enough to distribute across plates.
-    matrix = DataFrame(x = 1:10)
-    experiment = Experiment(matrix; name = "multiplate_test", metadata = Dict(:positive_controls => 1, :negative_controls => 1))
+    experiment = Experiment(DataFrame(x = 1:10); name = "multiplate_test")
+    rm = mock_runmap(10, 0, 0)
+    first_, second = RunMap{Any}(), RunMap{Any}()
+    foreach(i -> add_run!(first_, i), 1:6)
+    foreach(i -> add_run!(second, i), 7:10)
+    wells = trues(2, 4)
 
-    wells = trues(2, 4) # 8 wells/plate; capped groups force a split across >=2 plates
-    rm = RunMaps.schedule_uniform_controls(collect(1:10), Dict(:positive => 1, :negative => 1), 8)
-
-    scheduled = schedule_layout(experiment, rm, wells, (:positive, :negative);
-        labware_names = nothing, plate_solver = "greedy")
+    scheduled = schedule_layout(experiment, ["a" => mock_platemap(wells, first_), "b" => mock_platemap(wells, second)], rm)
     lay = layout(scheduled)
     @test count(lay.run) == 10
     @test sort(collect(skipmissing(lay.run_index))) == collect(1:10)
-    @test length(unique(skipmissing(lay.run_index))) == 10 # no duplicates across plates
 
     @test_throws ArgumentError schedule_layout(experiment, Pair{Missing,PlateMap}[], rm)
 end
@@ -192,13 +195,13 @@ end
 @testset "factor classification" begin
     @test factor_destination(:alanine; reagent_context = test_reagent_context) == :reagent
     @test factor_destination(:atmosphere_test; reagent_context = test_reagent_context) == :condition
-    @test factor_destination(:SMU_UA159; org_context = test_org_context) == :organism
-    @test_throws ArgumentError factor_destination(:never_a_factor_or_reagent; reagent_context = test_reagent_context, org_context = test_org_context)
+    @test factor_destination(:EAL_01) == :organism
+    @test_throws ArgumentError factor_destination(:never_a_factor_or_reagent; reagent_context = test_reagent_context)
 
-    cols = classify_columns([:alanine, :atmosphere_test, :SMU_UA159]; reagent_context = test_reagent_context, org_context = test_org_context)
+    cols = classify_columns([:alanine, :atmosphere_test, :EAL_01]; reagent_context = test_reagent_context)
     @test cols.reagent == [:alanine]
     @test cols.condition == [:atmosphere_test]
-    @test cols.organism == [:SMU_UA159]
+    @test cols.organism == [:EAL_01]
 end
 
 @testset "resolve_stock: absolute mass/volume/molarity" begin
@@ -236,21 +239,56 @@ end
 end
 
 @testset "resolve_stock: organism promotes to Culture" begin
-    # organism factors work like reagent factors now: the column name (:SMU_UA159) IS the organism,
+    # organism factors work like reagent factors now: the column name (:EAL_01) IS the organism,
     # and the cell value is a Biomass magnitude (paired with a unit), not a strain-name string.
-    row = (alanine = 10.0, SMU_UA159 = 0.5)
-    stock, orgs = resolve_stock(row, [:alanine], [:SMU_UA159];
-        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context, org_context = test_org_context)
+    row = (alanine = 10.0, EAL_01 = 0.5)
+    stock, orgs = resolve_stock(row, [:alanine], [:EAL_01];
+        units = Dict(:alanine => "g", :EAL_01 => "OD*mL"), reagent_context = test_reagent_context)
     @test stock isa CHESSCore.Culture
-    @test haskey(CHESSCore.organisms(stock), TestFactorLab.SMU_UA159)
-    @test CHESSCore.organisms(stock)[TestFactorLab.SMU_UA159] == 0.5u"OD*mL"
-    @test orgs[:SMU_UA159] == 0.5
+    @test haskey(CHESSCore.organisms(stock), Strain("EAL_01"))
+    @test CHESSCore.organisms(stock)[Strain("EAL_01")] == 0.5u"OD*mL"
+    @test orgs[:EAL_01] == 0.5
 
-    row_missing = (alanine = 10.0, SMU_UA159 = missing)
-    stock_no_org, orgs2 = resolve_stock(row_missing, [:alanine], [:SMU_UA159];
-        units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"), reagent_context = test_reagent_context, org_context = test_org_context)
+    row_missing = (alanine = 10.0, EAL_01 = missing)
+    stock_no_org, orgs2 = resolve_stock(row_missing, [:alanine], [:EAL_01];
+        units = Dict(:alanine => "g", :EAL_01 => "OD*mL"), reagent_context = test_reagent_context)
     @test stock_no_org isa CHESSCore.Mixture
-    @test ismissing(orgs2[:SMU_UA159])
+    @test ismissing(orgs2[:EAL_01])
+end
+
+@testset "names with several meanings in a design" begin
+    # two libraries that define one strain name differently, as library/name
+    function strain_library(name, display)
+        dir = mktempdir()
+        write(joinpath(dir, "Project.toml"), "name = \"$name\"\nlibrary_schema = 1\n")
+        mkpath(joinpath(dir, "library", "strains"))
+        write(joinpath(dir, "library", "strains", "AMB_01.toml"), "display_name = \"$display\"\ntaxon = \"Examplococcus_alpha\"\n")
+        CHESSCore.load_library(joinpath(dir, "library"))
+    end
+    strain_library("DesignLibA", "Ambiguous strain from A")
+    strain_library("DesignLibB", "Ambiguous strain from B")
+    @test_throws CHESSCore.AmbiguousEntryError CHESSCore.find_strain("AMB_01")
+    @test_throws CHESSCore.AmbiguousEntryError factor_destination(:AMB_01; reagent_context = test_reagent_context)
+    err = try factor_destination(:AMB_01; reagent_context = test_reagent_context); nothing catch e e end
+    @test occursin("DesignLibA/AMB_01", sprint(showerror, err)) && occursin("DesignLibB/AMB_01", sprint(showerror, err))
+    # library/name picks one
+    @test factor_destination(Symbol("DesignLibB/AMB_01"); reagent_context = test_reagent_context) == :organism
+    @test classify_columns([Symbol("DesignLibA/AMB_01"), :alanine]; reagent_context = test_reagent_context).organism == [Symbol("DesignLibA/AMB_01")]
+    stock, _ = resolve_stock(NamedTuple{(:alanine, Symbol("DesignLibA/AMB_01"))}((10.0, 0.5)), [:alanine], [Symbol("DesignLibA/AMB_01")];
+        units = Dict(:alanine => "g", Symbol("DesignLibA/AMB_01") => "OD*mL"), reagent_context = test_reagent_context)
+    @test only(keys(CHESSCore.organisms(stock))).name == "DesignLibA/AMB_01"
+    # a reagent two modules define differently (constants without registry entries)
+    @eval module AmbiguousReagentsA
+        using CHESSCore, Unitful
+        const global amb_reagent = CHESSCore.Solid("Amb reagent",100.0u"g/mol",missing)
+    end
+    @eval module AmbiguousReagentsB
+        using CHESSCore, Unitful
+        const global amb_reagent = CHESSCore.Solid("Amb reagent",200.0u"g/mol",missing)
+    end
+    context = [CHESSCore, AmbiguousReagentsA, AmbiguousReagentsB]
+    @test_throws CHESSCore.AmbiguousEntryError factor_destination(:amb_reagent; reagent_context = context)
+    @test factor_destination(Symbol("AmbiguousReagentsB/amb_reagent"); reagent_context = context) == :reagent
 end
 
 @testset "resolve_conditions" begin
@@ -266,23 +304,23 @@ end
 @testset "parse_design" begin
     mktempdir() do dir
         path = joinpath(dir, "design.csv")
-        write(path, "Ala (g),SMU_UA159 (OD*mL)\n10,0.5\n5,1.0\n")
+        write(path, "Ala (g),EAL_01 (OD*mL)\n10,0.5\n5,1.0\n")
 
         # organism columns are resolved structurally now (like reagents): the column name IS the
         # organism, and its unit lives in `units` rather than a `values` string-translation.
         cmap = DesignColumnMap(
-            columns = Dict("Ala (g)" => :alanine, "SMU_UA159 (OD*mL)" => :SMU_UA159),
-            units = Dict(:alanine => "g", :SMU_UA159 => "OD*mL"),
+            columns = Dict("Ala (g)" => :alanine, "EAL_01 (OD*mL)" => :EAL_01),
+            units = Dict(:alanine => "g", :EAL_01 => "OD*mL"),
         )
-        expt = parse_design(path; column_map = cmap, reagent_context = test_reagent_context, org_context = test_org_context)
-        @test Set(propertynames(expt.design)) == Set([:alanine, :SMU_UA159])
+        expt = parse_design(path; column_map = cmap, reagent_context = test_reagent_context)
+        @test Set(propertynames(expt.design)) == Set([:alanine, :EAL_01])
         @test expt.design.alanine == [10, 5]
-        @test expt.design.SMU_UA159 == [0.5, 1.0]
+        @test expt.design.EAL_01 == [0.5, 1.0]
         @test get_parameter(expt, :column_map) === cmap
 
         bad_path = joinpath(dir, "bad.csv")
         write(bad_path, "Mystery,Ala (g)\nfoo,10\n")
-        @test_throws ArgumentError parse_design(bad_path; column_map = cmap, reagent_context = test_reagent_context, org_context = test_org_context)
+        @test_throws ArgumentError parse_design(bad_path; column_map = cmap, reagent_context = test_reagent_context)
     end
 end
 
@@ -290,7 +328,7 @@ end
     matrix = DataFrame(
         atmosphere_test = [:aerobic, :aerobic, :anaerobic, :anaerobic],
         temperature_test = [37.0, 37.0, 37.0, 30.0],
-        strain_test = fill("SMU_UA159", 4),
+        strain_test = fill("EAL_01", 4),
     )
     experiment = Experiment(matrix)
     blocking_cols, groups = partition_by_blocking(experiment)
@@ -310,16 +348,16 @@ end
 @testset "schedule_blocked_layout" begin
     matrix = DataFrame(
         atmosphere_test = [:aerobic, :aerobic, :anaerobic, :anaerobic],
-        SMU_UA159 = [0.5, 0.5, 0.5, missing],
+        EAL_01 = [0.5, 0.5, 0.5, missing],
     )
     experiment = Experiment(matrix; metadata = Dict(
         :positive_controls => 1, :negative_controls => 1,
-        :column_map => DesignColumnMap(units = Dict(:SMU_UA159 => "OD*mL")),
+        :column_map => DesignColumnMap(units = Dict(:EAL_01 => "OD*mL")),
     ))
 
-    wells = trues(2, 4) # 8 wells/plate
-    scheduled = schedule_blocked_layout(experiment, wells, (:positive, :negative);
-        org_context = test_org_context, reagent_context = test_reagent_context)
+    strategy = PlacementStrategy(allowed = trues(2, 4)) # 8 wells/plate
+    scheduled = schedule_blocked_layout(experiment, strategy;
+        reagent_context = test_reagent_context)
 
     lay = layout(scheduled)
     @test count(lay.run) == 4
@@ -332,17 +370,21 @@ end
 
     wcond = get_parameter(scheduled, :well_conditions)
     @test length(wcond) == 4
-    @test all(haskey(v, :SMU_UA159) for v in values(wcond))
+    @test all(haskey(v, :EAL_01) for v in values(wcond))
 
     row4 = only(filter(r -> !ismissing(r.run_index) && r.run_index == 4, eachrow(lay)))
-    @test ismissing(wcond[(row4.labware, row4.well)][:SMU_UA159])
+    @test ismissing(wcond[(row4.labware, row4.well)][:EAL_01])
 
     row1 = only(filter(r -> !ismissing(r.run_index) && r.run_index == 1, eachrow(lay)))
-    @test wcond[(row1.labware, row1.well)][:SMU_UA159] == 0.5
+    @test wcond[(row1.labware, row1.well)][:EAL_01] == 0.5
 
     # an infeasible group (zero usable wells, but rows to place) errors clearly, naming the group
     huge = Experiment(DataFrame(atmosphere_test = fill(:aerobic, 20)); metadata = Dict(:positive_controls => 0, :negative_controls => 0))
-    @test_throws ArgumentError schedule_blocked_layout(huge, falses(1, 1), Symbol[])
+    @test length(layout(schedule_blocked_layout(huge, strategy)).run) == 24 # three 8-well plates
+
+    # a control role that the strategy does not copy is an error
+    uncopied = Experiment(DataFrame(atmosphere_test = [:aerobic, :aerobic], control_role = [missing, :positive]))
+    @test_throws ArgumentError schedule_blocked_layout(uncopied, strategy)
 end
 
 @testset "expand_control_templates" begin
@@ -415,9 +457,10 @@ end
     )
     experiment = Experiment(matrix)
 
-    wells = trues(2, 2) # exactly 4 wells: 2 samples + 1 control + 1 duplicate well
-    scheduled = schedule_blocked_layout(experiment, wells, (:positive,);
-        org_context = test_org_context, reagent_context = test_reagent_context)
+    # exactly 4 wells: 2 samples + 1 control + 1 duplicate well
+    strategy = controls_then_random([:positive]; allowed = trues(2, 2))
+    scheduled = schedule_blocked_layout(experiment, strategy;
+        reagent_context = test_reagent_context)
 
     lay = layout(scheduled)
     @test count(lay.run) == 3 # samples 1,2 + the expanded control row, each placed exactly once
@@ -431,8 +474,96 @@ end
     # linked_runs with the SAMPLE as anchor to find its control group
     @test RunMaps.linked_runs(rm, 1; type = :positive) == [3]
     @test RunMaps.linked_runs(rm, 2; type = :positive) == [3]
-    @test length(RunMaps.linking_runs(rm, 3; type = :positive)) == 2 # control row 3 is linked-to by both samples
+    @test length(RunMaps.linking_runs(rm, 3; type = :positive)) == 3 # both samples and the replicate well
 
     pms = get_parameter(scheduled, :plate_maps)
     @test length(pms) == 1
+end
+
+@testset "dna: design columns" begin
+    name = Symbol("dna:pDesign")
+    @test CHESSExperiments.factor_destination(name) == :reagent
+    stock, _ = CHESSExperiments.resolve_stock(Dict(name => 2.0), [name], Symbol[]; units = Dict(name => "µg"))
+    @test stock ≈ 2u"µg" * DNA("pDesign")
+end
+
+@testset "schedule_blocked_layout: controls per strain, per plate, and water" begin
+    register_factor!(CategoricalFactor(:strain_link_test; levels = () -> ("a", "b"), destination = :condition))
+    matrix = DataFrame(
+        strain_link_test = ["a", "a", "b", "b", "a", "b", missing],
+        control_role = [missing, missing, missing, missing, "positive", :positive, :water],
+        duplicates = [missing, missing, missing, missing, 3, 3, missing],
+    )
+    experiment = Experiment(matrix)
+    strategy = controls_then_random([:positive]; allowed = inner_wells(8, 12))
+    scheduled = schedule_blocked_layout(experiment, strategy; link_by = [:strain_link_test],
+        surrounding = [:water => :unused], reagent_context = test_reagent_context)
+
+    design = scheduled.design
+    @test count(r -> !ismissing(r) && Symbol(r) == :positive, design.control_role) == 6  # one row per control well
+    @test count(isequal(:water), design.control_role) == 96 - 10
+    lay = layout(scheduled)
+    @test count(lay.run) == nrow(design)
+
+    rm = only(get_parameter(scheduled, :run_map))
+    for s in 1:4
+        linked = RunMaps.linked_runs(rm, s; type = :positive)
+        @test length(linked) == 3
+        @test all(design.strain_link_test[c] == design.strain_link_test[s] for c in linked)
+    end
+
+    plan = plate_plan(scheduled)
+    @test plan.plates == last.(get_parameter(scheduled, :plate_maps))
+    @test maximum(only(plan.blocks)) == 2 # one block per strain
+end
+
+# A labware product with a fused `rows` x `cols` well grid, or no wells (`rows == 0`).
+function test_plate_product(name,rows,cols)
+    estimate = "kind = \"estimate\"\norigin = \"CHESSExperiments test fixture\"\n"
+    slots = rows == 0 ? "" : """
+[[layout.slots]]
+builder = "grid"
+origin_x = "10 mm"
+origin_y = "10 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = $rows
+cols = $cols
+fused = true
+"""
+    layout = rows == 0 ? "" : "[layout]\n$slots\n[layout.source]\n$estimate"
+    well = rows == 0 ? "" : "[well]\ncapacity = \"200 µL\"\n[well.source]\n$estimate"
+    mktempdir() do dir
+        file = joinpath(dir,name*".toml")
+        write(file,"""
+vendor = "Test"
+catalog_number = "$name"
+product_name = "$name"
+[body]
+[body.shape]
+kind = "box"
+length = "127 mm"
+width = "85 mm"
+height = "14 mm"
+[body.source]
+$estimate
+$layout
+$well
+""")
+        return CHESSCore.register!(CHESSCore.load_entry(CHESSCore.LabwareProduct,file))
+    end
+end
+
+@testset "fill_plates!" begin
+    register_factor!(ContinuousFactor(:fill_volume_test; destination = :condition))
+    experiment = Experiment(DataFrame(fill_volume_test = [10.0, 20.0], duplicates = [2, 1]))
+    scheduled = schedule_blocked_layout(experiment, PlacementStrategy(allowed = trues(2, 2));
+        reagent_context = test_reagent_context)
+    product = test_plate_product("CEFillPlate", 2, 2)
+    plates = Dict(label => CHESSCore.build_location(product, label)
+                  for label in first.(get_parameter(scheduled, :plate_maps)))
+    fill_plates!(plates, scheduled, row -> row.fill_volume_test * u"µL" * TestFactorLab.water)
+    volumes = [CHESSCore.quantity(CHESSCore.stock(w), TestFactorLab.water) for w in CHESSCore.wells(only(values(plates)))
+               if !(CHESSCore.stock(w) isa CHESSCore.Empty)]
+    @test sort(volumes) == [10u"µL", 10u"µL", 20u"µL"]
 end

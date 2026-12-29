@@ -1,0 +1,19 @@
+# dihydrate
+# fixed 2026-08-14: was registered anhydrous (CID 61424, density 3.78) -- corrected to dihydrate
+
+display_name = "Sodium Molybdate Dihydrate"
+phase = "solid"
+density = "3.5 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 2 },
+  { name = "MoO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 2 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "243655"
+product_name = "Sodium molybdate dihydrate"
+grade = "98+%"

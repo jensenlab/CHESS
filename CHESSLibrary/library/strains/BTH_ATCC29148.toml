@@ -1,0 +1,7 @@
+display_name = "Bacteroides thetaiotaomicron ATCC29148"
+taxon = "Bacteroides_thetaiotaomicron"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "29148"

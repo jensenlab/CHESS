@@ -1,0 +1,7 @@
+# Ammonium: NH4⁺ (already in ions.jl, shared by ammonium_chloride/ammonium_nitrate/ammonium_sulfate)
+# is one of the most well-established weak acids in aqueous chemistry (conjugate acid of ammonia).
+
+display_name = "NH3"
+charge = 0
+formula = "NH3"
+pubchemid = 222

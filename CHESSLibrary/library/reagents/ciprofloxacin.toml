@@ -1,0 +1,12 @@
+display_name = "ciprofloxacin"
+phase = "solid"
+
+[composition]
+formula = "C17H18FN3O3"
+pubchemid = 2764
+
+# Fluoroquinolones (carboxyl + piperazine amine zwitterions):
+
+[acid_base]
+species = ["CiprofloxacinCation", "@identity", "CiprofloxacinAnion"]
+pka = [6.1, 8.7]

@@ -1,0 +1,11 @@
+display_name = "MRS broth"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "69966"
+product_name = "MRS Broth"
+notes = "Manufacturer: Millipore"

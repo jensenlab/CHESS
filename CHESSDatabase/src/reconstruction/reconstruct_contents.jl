@@ -14,10 +14,10 @@ here specifically because `src`/`dest` in this context are always standalone rec
 (`parent === nothing`, no children) built directly by `t(loc_id,n)` a few lines up — never part of a
 live connected tree — so `deepcopy` has nothing extra to copy.
 """
-function _reconstruction_transfer(donor,recipient,quantity,configuration::String="")
+function _reconstruction_transfer(donor,recipient,quantity,configuration::String="";aseptic::Bool=true,class=nothing)
     d=deepcopy(donor)
     r=deepcopy(recipient)
-    transfer!(d,r,quantity,configuration)
+    transfer!(d,r,quantity,configuration;aseptic=aseptic,class=class)
     return d,r
 end
 
@@ -39,7 +39,10 @@ struct UnfilledDrawError <: Exception
     destination::Union{Int,Missing}
     quantity::Any
     available::Any
+    class::Any
 end
+
+UnfilledDrawError(ledger_id,encumbrance_id,source,destination,quantity,available) = UnfilledDrawError(ledger_id,encumbrance_id,source,destination,quantity,available,nothing)
 
 shortfall(e::UnfilledDrawError) = e.quantity - e.available
 
@@ -47,7 +50,8 @@ function Base.showerror(io::IO,e::UnfilledDrawError)
     what = e.encumbrance_id > 0 ? "planned transfer (encumbrance $(e.encumbrance_id))" : (ismissing(e.destination) ? "discard (ledger entry $(e.ledger_id))" : "transfer (ledger entry $(e.ledger_id))")
     print(io,"Unfilled Draw Error: the ",what," draws ",e.quantity," from well ",e.source)
     ismissing(e.destination) || print(io," into well ",e.destination)
-    print(io,", but that well holds ",e.available," at that point (short by ",shortfall(e),"). ",
+    isnothing(e.class) || print(io," (only its ",_CLASS_TEXT[e.class]," components)")
+    print(io,", but that well holds ",e.available,isnothing(e.class) ? "" : " of them"," at that point (short by ",shortfall(e),"). ",
           "Whatever fills well ",e.source," is not part of this reconstruction, for example a protocol that is no longer enforced.")
     nothing
 end
@@ -55,7 +59,8 @@ end
 # Throws UnfilledDrawError when `src` holds less than `quant`. A quantity in a different dimension from the well's is left to the
 # transfer itself to report.
 function _check_draw(src,quant,row)
-    avail = CHESSCore.quantity(CHESSCore.stock(src))
+    class = _row_class(row)
+    avail = isnothing(class) ? CHESSCore.quantity(CHESSCore.stock(src)) : _class_total(CHESSCore.stock(src),class)
     if ismissing(avail)
         avail = zero(quant)
     elseif Unitful.dimension(avail) != Unitful.dimension(quant)
@@ -63,28 +68,24 @@ function _check_draw(src,quant,row)
     end
     (avail < quant && !isapprox(avail,quant)) || return nothing
     throw(UnfilledDrawError(Int(row.LedgerID),hasproperty(row,:EncumbranceID) ? Int(row.EncumbranceID) : 0,Int(row.Source),
-                            ismissing(row.Destination) ? missing : Int(row.Destination),quant,avail))
+                            ismissing(row.Destination) ? missing : Int(row.Destination),quant,avail,class))
 end
 
 """
     get_species(id::Integer)
 
-Reconstruct a bare [`Species`](@ref) from the `Species` table by `ID` -- the direct, standalone
-counterpart of `get_component` for `Reagent`/`Organism`. `Species` reconstruction otherwise
+Reconstruct a bare [`Species`](@ref) by `ID` as its definition stood at `time` (default: now) -- the direct,
+standalone counterpart of `get_component` for `Reagent`/`Strain`. `Species` reconstruction otherwise
 only happens inline inside [`restore_dissolution!`](@ref) as part of rebuilding a `Reagent`'s
 `Dissolution`; this gives it the same testable, direct path.
 """
-function get_species(id::Integer)
+function get_species(id::Integer;time::DateTime=_current_definition_time())
+    snapshot = _definition_at("Species",id,time)
+    isnothing(snapshot) || return _species_from_definition(snapshot)
     row = query_db("SELECT Name, Charge, Formula, MolecularWeight, CID FROM Species WHERE ID = ?",(id,))
     nrow(row)==0 && error("species $id does not exist in the database")
     row = row[1,:]
-    if isequal(row["Formula"],"opaque")
-        ismissing(row["MolecularWeight"]) && return Species(row["Name"],row["Charge"],CHESSCore.opaque;pubchemid=row["CID"])
-        return Species(row["Name"],row["Charge"],CHESSCore.opaque(row["MolecularWeight"]*u"g/mol");pubchemid=row["CID"])
-    end
-    ismissing(row["Formula"]) || return Species(row["Name"],row["Charge"],row["Formula"];pubchemid=row["CID"])
-    mw = ismissing(row["MolecularWeight"]) ? missing : row["MolecularWeight"]*u"g/mol"
-    return Species(row["Name"],row["Charge"],mw;pubchemid=row["CID"])
+    return _species_from_row(row["Name"],row["Charge"],row["Formula"],row["MolecularWeight"],row["CID"])
 end
 
 """
@@ -108,7 +109,7 @@ function restore_dissolution!(reagent::Reagent,component_id::Integer)
     return nothing
 end
 
-function get_component(id::Integer)
+function get_component(id::Integer;time::DateTime=_current_definition_time())
     comp_type=query_db("SELECT Type FROM Components WHERE ID=?",(id,))
     if nrow(comp_type)==0
         error("component $id does not exist in the database")
@@ -117,6 +118,8 @@ function get_component(id::Integer)
     end
 
     if comp_type == "Reagent"
+        snapshot = _definition_at("Reagent",id,time)
+        isnothing(snapshot) || return _reagent_from_definition(snapshot)
         c = query_db("SELECT Name, Type,MolecularWeight,Density FROM Reagents WHERE ComponentID = ?",(id,))[1,:]
         # stored as the bare type name; older databases may hold the module-qualified form ("CHESSCore.Liquid")
         typ=getfield(CHESSCore,Symbol(last(split(c["Type"],'.'))))
@@ -124,9 +127,10 @@ function get_component(id::Integer)
         restore_dissolution!(reagent,id)
         return reagent
 
-    elseif comp_type =="Organism"
-        c= query_db("SELECT Genus, Species, Strain FROM Organisms WHERE ComponentID = ?",(id,))[1,:]
-        return Organism(c["Genus"],c["Species"],c["Strain"])
+    elseif comp_type =="Strain"
+        c= query_db("SELECT Name FROM Strains WHERE ComponentID = ?",(id,))[1,:]
+        # the identity only: the registered entry (if any) supplies taxon, lineage and properties
+        return Strain(c["Name"])
     else
         error("component $id not found in the database")
         return nothing
@@ -167,7 +171,7 @@ function _get_content_caches_global(location_id::Integer, starting::Integer=0, e
 
                     encumbrance_subset (EncumbranceID)
         AS(SELECT e.ID
-            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
 
         ),
         
@@ -218,7 +222,7 @@ correctly zeroing out a core well's balance), but no collateral destination ever
 expensive reconstruction.
 """
 # the rows of Transfers and Discards, each with the ID of the row and its table (0 a transfer, 1 a discard)
-const _transfer_rows = "(SELECT LedgerID,Source,Destination,Quantity,Unit,ID AS RowID,0 AS Kind FROM Transfers UNION ALL SELECT LedgerID,Source,NULL AS Destination,Quantity,Unit,ID AS RowID,1 AS Kind FROM Discards)"
+const _transfer_rows = "(SELECT LedgerID,Source,Destination,Quantity,Unit,ID AS RowID,0 AS Kind,Aseptic,ComponentClass FROM Transfers UNION ALL SELECT LedgerID,Source,NULL AS Destination,Quantity,Unit,ID AS RowID,1 AS Kind,Aseptic,ComponentClass FROM Discards)"
 
 function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false,enforced_through::Integer=ending)  # find all transfers for a set of locations betweeen `starting` and `ending` ledger ids
     ledger_time= db_time(time)
@@ -236,33 +240,36 @@ function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Intege
 
         encumbrance_subset (EncumbranceID)
         AS(SELECT e.ID
-            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
 
         ),
 
-         y (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit)
-        AS(SELECT 0,$(get_last_sequence_id())+c.EncumbranceID, c.EncumbranceID, c.Source,c.Destination,c.Quantity,c.Unit
+         y (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass)
+        AS(SELECT 0,$(get_last_sequence_id())+c.EncumbranceID, c.EncumbranceID, c.Source,c.Destination,c.Quantity,c.Unit,c.Aseptic,c.ComponentClass
             FROM encumbrance_subset e INNER JOIN EncumberedTransfers c ON e.EncumbranceID = c.EncumbranceID
         UNION ALL
-            SELECT t.LedgerID,l.SequenceID,0,t.Source, t.Destination, t.Quantity, t.Unit
+        SELECT 0,$(get_last_sequence_id())+c.EncumbranceID, c.EncumbranceID, c.Source,NULL,c.Quantity,c.Unit,c.Aseptic,c.ComponentClass
+            FROM encumbrance_subset e INNER JOIN EncumberedDiscards c ON e.EncumbranceID = c.EncumbranceID
+        UNION ALL
+            SELECT t.LedgerID,l.SequenceID,0,t.Source, t.Destination, t.Quantity, t.Unit, t.Aseptic, t.ComponentClass
             FROM $(transfer_events) t INNER JOIN ledger_subset l ON t.LedgerID = l.ID ) ,
-        x (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit)
+        x (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass)
         AS(
-         SELECT y.LedgerID,y.SequenceID,y.EncumbranceID, Source,Destination,y.Quantity,y.Unit
+         SELECT y.LedgerID,y.SequenceID,y.EncumbranceID, Source,Destination,y.Quantity,y.Unit,y.Aseptic,y.ComponentClass
             FROM y
             WHERE Destination in $entry OR Source in $entry
         UNION
-        SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit
+        SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit,y.Aseptic,y.ComponentClass
             FROM y  ,x
             WHERE x.Source = y.Destination
         ),
         ancestor_wells (LocationID) AS (
             SELECT Source FROM x UNION SELECT Destination FROM x
         ),
-        full_set (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Core) AS (
+        full_set (LedgerID,SequenceID,EncumbranceID,Source,Destination,Quantity,Unit,Aseptic,ComponentClass,Core) AS (
             SELECT *, 1 FROM x
             UNION
-            SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit, 0
+            SELECT y.LedgerID,y.SequenceID,y.EncumbranceID,y.Source,y.Destination,y.Quantity,y.Unit,y.Aseptic,y.ComponentClass, 0
                 FROM y INNER JOIN ancestor_wells ON y.Source = ancestor_wells.LocationID
                 WHERE NOT EXISTS (SELECT 1 FROM x WHERE x.LedgerID = y.LedgerID AND x.EncumbranceID = y.EncumbranceID)
         )
@@ -282,31 +289,31 @@ function _get_transfer_ancestors_global(locs::Vector{<:Integer},starting::Intege
          -- for a well that was never bootstrapped.
          -- RowID and Kind identify the row itself (a ledger entry can hold several transfers), so that
          -- the result keeps every row of a tick instead of one per ledger entry
-         y (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind)
-        AS(SELECT t.LedgerID,t.Source,t.Destination,t.Quantity,t.Unit,t.RowID,t.Kind
+         y (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,ComponentClass)
+        AS(SELECT t.LedgerID,t.Source,t.Destination,t.Quantity,t.Unit,t.RowID,t.Kind,t.Aseptic,t.ComponentClass
             FROM $(_transfer_rows) t INNER JOIN ledger_subset l ON t.LedgerID = l.ID),
 
-         x (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind)
+         x (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,ComponentClass)
         AS(
-        SELECT y.LedgerID, Source,Destination,y.Quantity,y.Unit,y.RowID,y.Kind
+        SELECT y.LedgerID, Source,Destination,y.Quantity,y.Unit,y.RowID,y.Kind,y.Aseptic,y.ComponentClass
             FROM y
             WHERE Destination in $entry OR Source in $entry
         UNION
-        SELECT y.LedgerID,y.Source,y.Destination,y.Quantity,y.Unit,y.RowID,y.Kind
+        SELECT y.LedgerID,y.Source,y.Destination,y.Quantity,y.Unit,y.RowID,y.Kind,y.Aseptic,y.ComponentClass
             FROM y ,x
             WHERE x.Source = y.Destination
         ),
         ancestor_wells (LocationID) AS (
             SELECT Source FROM x UNION SELECT Destination FROM x
         ),
-        full_set (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Core) AS (
+        full_set (LedgerID,Source,Destination,Quantity,Unit,RowID,Kind,Aseptic,ComponentClass,Core) AS (
             SELECT *, 1 FROM x
             UNION
-            SELECT y.LedgerID, Source, Destination, y.Quantity, y.Unit, y.RowID, y.Kind, 0
+            SELECT y.LedgerID, Source, Destination, y.Quantity, y.Unit, y.RowID, y.Kind, y.Aseptic, y.ComponentClass, 0
                 FROM y INNER JOIN ancestor_wells ON y.Source = ancestor_wells.LocationID
                 WHERE NOT EXISTS (SELECT 1 FROM x WHERE x.RowID = y.RowID AND x.Kind = y.Kind)
         )
-        SELECT full_set.LedgerID,Source,Destination,Quantity,Unit,Max(Core) AS Core,ledger_subset.SequenceID
+        SELECT full_set.LedgerID,Source,Destination,Quantity,Unit,Max(Core) AS Core,ledger_subset.SequenceID,Aseptic,ComponentClass
             FROM full_set INNER JOIN ledger_subset ON full_set.LedgerID = ledger_subset.ID
             GROUP BY full_set.Kind, full_set.RowID ORDER BY ledger_subset.SequenceID, full_set.LedgerID, full_set.Kind, full_set.RowID
         """
@@ -331,7 +338,7 @@ function _get_transfer_descendents_global(locs::Vector{<:Integer},starting::Inte
 
         encumbrance_subset (EncumbranceID)
         AS(SELECT e.ID
-            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1
+            FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
 
         ),
 
@@ -417,8 +424,14 @@ actually know this location's content here, go reconstruct it," while `Empty()` 
 empty as of this cache point."
 """
 function fetch_content_cache(location_id::Integer,starting::Integer,ending::Integer,time::DateTime=Dates.now();encumbrances=false)
+    stock,foot,_=_fetch_content_cache(location_id,starting,ending,time;encumbrances=encumbrances)
+    return stock,foot
+end
+
+# `fetch_content_cache` with the cached sterile flag as a third value (`false` when there is no cache)
+function _fetch_content_cache(location_id::Integer,starting::Integer,ending::Integer,time::DateTime=Dates.now();encumbrances=false)
     caches=get_content_caches(location_id,starting,ending,time;encumbrances=encumbrances)
-    nrow(caches) == 0 && return nothing, 0
+    nrow(caches) == 0 && return nothing, 0, false
 
     row=caches[end,:]
     stock_id=row.StockID
@@ -429,7 +442,122 @@ function fetch_content_cache(location_id::Integer,starting::Integer,ending::Inte
         stock=get_stock(stock_id)
     end
 
-    return stock, foot
+    # the cache row itself (`ID`) holds the flag; a planned cache (`EncumbranceID` > 0) keeps it in its own table
+    flag = row.EncumbranceID > 0 ?
+        query_db("SELECT IsSterile FROM EncumberedCachedContents WHERE EncumbranceID = ? AND LocationID = ?",(row.EncumbranceID,location_id)) :
+        query_db("SELECT IsSterile FROM CachedContents WHERE ID = ?",(row.ID,))
+    sterile = nrow(flag) > 0 && !ismissing(flag[1,1]) && flag[1,1] == 1
+
+    return stock, foot, sterile
+end
+
+# ids written into one statement of the planned cache query
+const _global_id_chunk = Ref(5000)
+
+# The cache rows of `ids` in `starting..ending`, ordered by location and then as `get_content_caches` orders one location's
+# rows (the last row of a location is the one `_fetch_content_cache` uses). Besides the columns of `get_content_caches` the
+# rows carry the `IsSterile` flag of the row's own table.
+#
+# The recorded caches are read key first, as `get_content_caches` does without encumbrances; the visibility rule is the
+# membership in `ledger_subset` of the whole-ledger query (visibility.jl). With `encumbrances=true` the planned caches of the
+# enforced protocols are added, which that query takes from `encumbrance_subset`: the enforcement entries are read once for
+# all of `ids` instead of once per well, and a planned cache sorts after the recorded ones.
+function _content_cache_rows(ids::Vector{Int},starting::Integer,ending::Integer,time::DateTime;encumbrances::Bool=false)
+    t=db_time(time)
+    frames=DataFrame[]
+    pred=_visible_predicate("vl","?","?","?")
+    for chunk in Iterators.partition(ids,_id_chunk)
+        push!(frames,query_db("""
+            SELECT Max(c.ID) AS ID, c.LedgerID AS LedgerID, vl.SequenceID AS SequenceID, 0 AS EncumbranceID, c.LocationID AS LocationID, c.StockID AS StockID, c.IsSterile AS IsSterile
+            FROM CachedContents c INNER JOIN Ledger vl ON vl.ID = c.LedgerID AND $pred
+            WHERE c.LocationID IN $(_marks(length(chunk))) AND c.Time <= ?
+            GROUP BY c.LocationID, c.LedgerID""",(starting,ending,t,t,chunk...,t)))
+    end
+    if encumbrances
+        enforced_through=ending
+        # the ids are written into the statement, so the chunk is limited by statement length and not by the variable limit
+        for chunk in Iterators.partition(ids,_global_id_chunk[])
+            entry=query_join_vector(collect(chunk))
+            push!(frames,query_db("
+            WITH enforcement_subset (ID,SequenceID)
+            AS(SELECT Max(ID),SequenceID FROM Ledger WHERE Time <= $t AND SequenceID <= $enforced_through GROUP BY SequenceID),
+
+            encumbrance_subset (EncumbranceID)
+            AS(SELECT e.ID
+                FROM (Select ProtocolID, Max(SequenceID), LedgerID, IsEnforced FROM ProtocolEnforcement INNER JOIN enforcement_subset ON ProtocolEnforcement.LedgerID = enforcement_subset.ID  GROUP BY ProtocolID)  p INNER JOIN Encumbrances e on e.ProtocolID = p.ProtocolID  WHERE IsEnforced = 1 AND $(_encumbrance_pending("e.ID",enforced_through,time))
+            )
+            SELECT e.EncumbranceID AS ID,0 AS LedgerID,0 AS SequenceID,e.EncumbranceID AS EncumbranceID,v.LocationID AS LocationID,v.StockID AS StockID,v.IsSterile AS IsSterile
+                FROM encumbrance_subset e INNER JOIN EncumberedCachedContents v ON e.EncumbranceID = v.EncumbranceID WHERE v.LocationID IN $entry"))
+        end
+    end
+    rows=reduce(vcat,frames;cols=:union)
+    # the stable sort keeps the order of the planned rows of one encumbrance and slot as the queries returned them
+    return sort!(rows,[:LocationID,:EncumbranceID,:SequenceID];alg=MergeSort)
+end
+
+# The stocks stored under `stock_ids`, read in a few queries. Components are reconstructed once each.
+function _get_stocks(stock_ids::Vector{Int})
+    entries=Dict{Int,Vector{Any}}(id => Any[] for id in stock_ids)
+    for chunk in Iterators.partition(stock_ids,_id_chunk)
+        rows=query_db("SELECT StockID, ComponentID, Quantity, Unit FROM CachedComponents WHERE StockID IN $(_marks(length(chunk))) ORDER BY StockID, ID",Tuple(chunk))
+        for r in eachrow(rows)
+            push!(entries[r.StockID],(r.ComponentID,r.Quantity,r.Unit))
+        end
+    end
+    components=Dict{Int,Any}()
+    stocks=Dict{Int,Any}()
+    for (id,rows) in entries
+        stock=Empty()
+        for (component_id,quantity,unit) in rows
+            component=get!(() -> get_component(component_id),components,component_id)
+            stock += ismissing(quantity) ? component : (quantity * _parse_unit(unit)) * component
+        end
+        stocks[id]=stock
+    end
+    return stocks
+end
+
+# `_fetch_content_cache` for several locations at once: a `Dict` from each location id to `(stock, foot, sterile)`, chosen
+# and returned exactly as the one-location function does (`nothing` stock, foot 0 and `false` when there is no cache).
+# The cache rows, their sterile flags and their stocks are read in a few queries for all of `location_ids`.
+function _fetch_content_caches(location_ids::AbstractVector{<:Integer},starting::Integer,ending::Integer,time::DateTime=Dates.now();encumbrances=false)
+    ids=unique(Int.(location_ids))
+    out=Dict{Int,Tuple{Any,Int,Bool}}()
+    isempty(ids) && return out
+    if !encumbrances && reconstruction_mode[] === :legacy
+        for id in ids
+            out[id]=_fetch_content_cache(id,starting,ending,time;encumbrances=false)
+        end
+        return out
+    end
+    rows=_content_cache_rows(ids,starting,ending,time;encumbrances=encumbrances)
+    chosen=Dict{Int,Int}()
+    for (i,loc) in enumerate(rows.LocationID)
+        chosen[loc]=i
+    end
+    stock_ids=Int[]
+    for i in values(chosen)
+        ismissing(rows.StockID[i]) || push!(stock_ids,rows.StockID[i])
+    end
+    stocks=_get_stocks(unique!(stock_ids))
+    given=Set{Int}()
+    for id in ids
+        i=get(chosen,id,0)
+        if i == 0
+            out[id]=(nothing,0,false)
+            continue
+        end
+        stock_id=rows.StockID[i]
+        stock=Empty()
+        if !ismissing(stock_id)
+            # a stock shared by several wells is copied for the later ones, so no two wells hold the same object
+            stock=stock_id in given ? deepcopy(stocks[stock_id]) : stocks[stock_id]
+            push!(given,stock_id)
+        end
+        flag=rows.IsSterile[i]
+        out[id]=(stock,Int(rows.SequenceID[i]),!ismissing(flag) && flag == 1)
+    end
+    return out
 end
 
 """
@@ -455,19 +583,28 @@ end
 
 # The replay behind `reconstruct_contents`: the index of every location it reconstructed, each with one entry per slot at
 # which its state changed. `trace`, when given, receives `(location id, slot) => (event, LedgerID)` for each change to a location.
-function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};encumbrances=false,trace=nothing,enforced_through::Integer=sequence_id)
+# Components are read as their definitions stood at `time`.
+function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};kwargs...)
+    Base.ScopedValues.with(_definition_time => time) do
+        _replay_contents_index(location_ids,sequence_id,time,max_cache,loc_index;kwargs...)
+    end
+end
+
+function _replay_contents_index(location_ids::Vector{<:Integer}, sequence_id::Integer, time::DateTime, max_cache::Integer, loc_index::Dict{<:Integer,<:Vector};encumbrances=false,trace=nothing,enforced_through::Integer=sequence_id)
     all_locs=deepcopy(loc_index)
     cache_feet=[]
-    for loc_id in location_ids
-        n,t=get_location_info(loc_id)
-        loc=t(loc_id,n)
+    infos=[get_location_info(loc_id) for loc_id in location_ids]
+    locs=[t(loc_id,n) for (loc_id,(n,t)) in zip(location_ids,infos)]
+    caches=_fetch_content_caches([loc_id for (loc_id,loc) in zip(location_ids,locs) if loc isa CHESSCore.Well],0,max_cache,time;encumbrances=encumbrances)
+    for (loc_id,loc) in zip(location_ids,locs)
         if !(loc isa CHESSCore.Well)
             push_location!(all_locs,loc_id,0,loc)
             continue
         end
-        stock,cache_foot = fetch_content_cache(loc_id,0,max_cache,time;encumbrances=encumbrances)
+        stock,cache_foot,cache_sterile = caches[loc_id]
         if !isnothing(stock)
             deposit!(loc,stock)
+            loc.sterile=cache_sterile
         end
 
         push_location!(all_locs,CHESSCore.location_id(loc),cache_foot,loc)
@@ -512,6 +649,7 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
     # requested wells plus the core ancestor closure. Collateral destinations never need them.
     target_wells=filter(id -> find_most_recent_location(all_locs,id) isa CHESSCore.Well,location_ids)
     observations=get_content_observations(collect(union(core_locs,target_wells)),foot+1,sequence_id,time;encumbrances=encumbrances,enforced_through=enforced_through)
+    sterility=get_sterility_observations(collect(union(core_locs,target_wells)),foot+1,sequence_id,time;encumbrances=encumbrances,enforced_through=enforced_through)
 
     # grab the sequence id of each location we need to complete this set of transfers
     cache_dict=Dict{Integer,Integer}()
@@ -530,6 +668,11 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
         seq_id=min(row.SequenceID-1,sequence_id)
         cache_dict[row.LocationID]=min(get(cache_dict,row.LocationID,seq_id),seq_id)
     end
+    for row in eachrow(sterility)
+        row.LocationID in core_locs || continue
+        seq_id=min(row.SequenceID-1,sequence_id)
+        cache_dict[row.LocationID]=min(get(cache_dict,row.LocationID,seq_id),seq_id)
+    end
     reconstructions_needed=Set{Integer}()
     for loc_id in keys(cache_dict)
 
@@ -539,11 +682,12 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
             continue
         end
 
-        new_stock,new_foot=fetch_content_cache(loc_id,foot,cache_dict[loc_id],time;encumbrances=false)
+        new_stock,new_foot,new_sterile=_fetch_content_cache(loc_id,foot,cache_dict[loc_id],time;encumbrances=false)
         n,t=get_location_info(loc_id)
         new_loc=t(loc_id,n)
         if !isnothing(new_stock)
             deposit!(new_loc,new_stock)
+            new_loc.sterile=new_sterile
             push_location!(all_locs,loc_id,new_foot,new_loc)
         else
             push!(reconstructions_needed,loc_id)
@@ -563,13 +707,20 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
     # order the closure returns them (the order they were recorded in), each on the result of the one before, so
     # none is lost. The sort is stable, so transfers come before the observations of the same slot.
     events=vcat([(row.SequenceID,row) for row in eachrow(transfers)],
-                [(key.SequenceID,rows) for (key,rows) in pairs(groupby(observations,[:LocationID,:SequenceID];sort=false))])
+                [(key.SequenceID,rows) for (key,rows) in pairs(groupby(observations,[:LocationID,:SequenceID];sort=false))],
+                [(key.SequenceID,(:sterility,rows)) for (key,rows) in pairs(groupby(sterility,[:LocationID,:SequenceID];sort=false))])
     sort!(events;by=first,alg=MergeSort)
 
     # (location, slot) pairs that an event of this replay has already changed: a later event of the same slot
     # continues from that state instead of the state before the slot
     touched=Set{Tuple{Int,Int}}()
     for (_,row) in events
+        if row isa Tuple # a sterility observation: (:sterility, rows)
+            rows=row[2]
+            isnothing(trace) || (trace[(Int(rows[1,:LocationID]),Int(rows[1,:SequenceID]))] = ("observe_sterile",Int(rows[1,:LedgerID])))
+            _apply_sterility_observations!(all_locs,rows;touched=touched)
+            continue
+        end
         if !(row isa DataFrameRow)
             isnothing(trace) || (trace[(Int(row[1,:LocationID]),Int(row[1,:SequenceID]))] = ("observe_components",Int(row[1,:LedgerID])))
             _apply_content_observations!(all_locs,row;touched=touched)
@@ -589,7 +740,8 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
             # track it at all. Just withdraw from a copy of the source and discard the rest.
             _check_draw(src,quant,row)
             new_src = deepcopy(src)
-            withdraw!(new_src,quant)
+            withdraw!(new_src,quant;class=_row_class(row))
+            _is_aseptic(row) || (new_src.sterile=false)
             push_location!(all_locs,CHESSCore.location_id(src),seq_id+1,new_src)
             push!(touched,(Int(row.Source),Int(row.SequenceID)))
             isnothing(trace) || (trace[(Int(row.Source),Int(row.SequenceID))] = (ismissing(row.Destination) ? "discard" : "transfer out",Int(row.LedgerID)))
@@ -598,7 +750,7 @@ function _reconstruct_contents_index(location_ids::Vector{<:Integer}, sequence_i
 
         dest = find_most_recent_location(all_locs,row.Destination,(Int(row.Destination),Int(row.SequenceID)) in touched ? row.SequenceID : seq_id)
         _check_draw(src,quant,row)
-        new_src,new_dest=_reconstruction_transfer(src,dest,quant)
+        new_src,new_dest=_reconstruction_transfer(src,dest,quant;aseptic=_is_aseptic(row),class=_row_class(row))
         push_location!(all_locs,CHESSCore.location_id(dest),seq_id+1,new_dest)
         push_location!(all_locs,CHESSCore.location_id(src),seq_id+1,new_src)
         push!(touched,(Int(row.Destination),Int(row.SequenceID)),(Int(row.Source),Int(row.SequenceID)))
@@ -630,6 +782,7 @@ function reconstruct_contents!(locations::Vector{<:Location},sequence_id::Intege
     for i in eachindex(locations)
         if locations[i] isa CHESSCore.Well
             locations[i].stock=CHESSCore.stock(parallel_locs[i])
+            locations[i].sterile=parallel_locs[i].sterile
         else
             continue 
         end 
@@ -641,6 +794,7 @@ function reconstruct_contents!(location::Location,sequence_id::Integer=get_last_
     parallel_loc=reconstruct_contents(location_id(location),sequence_id,time,max_cache,loc_index,encumbrances=encumbrances)
     if location isa CHESSCore.Well
         location.stock=CHESSCore.stock(parallel_loc)
+        location.sterile=parallel_loc.sterile
     end 
     return nothing 
 end 

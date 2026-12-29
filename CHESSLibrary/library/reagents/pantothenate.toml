@@ -1,0 +1,11 @@
+display_name = "calcium pantothenate"
+phase = "solid"
+
+[composition]
+formula = "C18H32CaN2O10"
+pubchemid = 443753
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "21210"
+product_name = "D-PANTOTHENIC ACID CALCIUM SALT"

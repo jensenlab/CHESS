@@ -1,0 +1,21 @@
+# monohydrate
+
+display_name = "sodium phosphate monobasic monohydrate"
+phase = "solid"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "H2PO4⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 1 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "BP330"
+product_name = "Sodium phosphate monobasic monohydrate, Fisher BioReagents"
+notes = "Supplied by the lab; not in the stocklist. Pack size not recorded."
+
+[acid_base]
+species = ["H3PO4", "H2PO4⁻", "HPO4²⁻", "PO4³⁻"]
+pka = [2.148, 7.198, 12.375]

@@ -1,0 +1,13 @@
+# eMolecules 50-222-8418 is "listed as calcium d-galactonate hydrate" -- CID 129700926's formula
+
+display_name = "Calcium D-Galactonate Monohydrate"
+phase = "solid"
+
+[composition]
+formula = "C12H24CaO15"
+pubchemid = 129700926
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "50-222-8418"
+notes = "Manufacturer: eMolecules"

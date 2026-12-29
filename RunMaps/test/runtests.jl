@@ -1,8 +1,6 @@
-using Test, RunMaps, DataFrames, JSON, HiGHS
+using Test, RunMaps, DataFrames, JSON
 
-import RunMaps: assign_groups_greedy, assign_groups_MILP
 
-RunMaps._default_optimizer[] = HiGHS.Optimizer
 
 @testset "Construction" begin
     map = RunMap()
@@ -316,280 +314,6 @@ end
     end
 end
 
-@testset "scheduling" begin
-    @testset "greedy/MILP group-count agreement" begin
-        for (n, capacity) in [(10, 3), (9, 3), (1, 5), (7, 1)]
-            g_greedy = assign_groups_greedy(n, capacity)
-            g_milp = assign_groups_MILP(n, capacity)
-            expected = cld(n, capacity)
-            @test length(unique(g_greedy)) == expected
-            @test length(unique(g_milp)) == expected
-            @test all(count(==(g), g_greedy) <= capacity for g in unique(g_greedy))
-            @test all(count(==(g), g_milp) <= capacity for g in unique(g_milp))
-            @test length(g_greedy) == n && length(g_milp) == n
-        end
-    end
-
-    @testset "weighted bin-packing (FFD and MILP)" begin
-        weights = [4, 3, 3, 2, 2, 1]
-        capacity = 5
-        for solver_fun in (assign_groups_greedy, assign_groups_MILP)
-            g = solver_fun(weights, capacity)
-            @test length(g) == length(weights)
-            for grp in unique(g)
-                total = sum(weights[i] for i in eachindex(weights) if g[i] == grp)
-                @test total <= capacity
-            end
-        end
-
-        # MILP should never need more groups than greedy's warm bound
-        g_greedy = assign_groups_greedy(weights, capacity)
-        g_milp = assign_groups_MILP(weights, capacity)
-        @test length(unique(g_milp)) <= length(unique(g_greedy))
-
-        # weight exceeding capacity throws
-        @test_throws ArgumentError assign_groups_greedy([10], 5)
-        @test_throws ArgumentError assign_groups_MILP([10], 5)
-
-        # empty weights
-        @test assign_groups_greedy(Int[], 5) == Int[]
-        @test assign_groups_MILP(Int[], 5) == Int[]
-    end
-
-    @testset "schedule_uniform_controls: components/sizes" begin
-        runs_list = collect(1:10)
-        role_counts = Dict(:positive => 1, :negative => 1)
-        cap = 5 # group_capacity = 5 - 2 = 3 -> ceil(10/3) = 4 groups
-        for solver in ("greedy", "MILP")
-            map = schedule_uniform_controls(runs_list, role_counts, cap; solver=solver)
-            @test n_components(map) == cld(10, 3)
-            @test all(<=(cap), component_sizes(map))
-            @test Set(runs_list) ⊆ Set(runs(map))
-            @test n_runs(map) - length(runs_list) == n_components(map) * 2
-        end
-    end
-
-    @testset "dense linking within each group" begin
-        runs_list = collect(1:6)
-        role_counts = Dict(:positive => 2, :negative => 1)
-        cap = 8 # C_count=3, group_capacity=5
-        map = schedule_uniform_controls(runs_list, role_counts, cap; solver="greedy")
-        for comp in components(map)
-            comp_runs = filter(n -> n in runs_list, runs(comp))
-            comp_controls = filter(n -> !(n in runs_list), runs(comp))
-            for r in comp_runs, c in comp_controls
-                @test has_link(comp, r, c)
-            end
-            for c in comp_controls
-                @test Set(roles(comp, c)) ⊆ Set([:positive, :negative])
-            end
-            @test count(c -> :positive in roles(comp, c), comp_controls) == 2
-            @test count(c -> :negative in roles(comp, c), comp_controls) == 1
-        end
-    end
-
-    @testset "default linked-run id factory format" begin
-        ids = [default_linked_run_id_factory(g, r, i) for g in 1:2 for r in (:positive, :negative) for i in 1:2]
-        @test length(ids) == length(unique(ids))
-        @test default_linked_run_id_factory(1, :positive, 1) == :positive_g1_1
-        @test default_linked_run_id_factory(3, :negative, 2) == :negative_g3_2
-    end
-
-    @testset "custom linked_run_id_factory and type resolution" begin
-        runs_list = collect(1:4)
-        role_counts = Dict(:blank => 1)
-        cap = 4
-
-        # types differ (Int runs, String ids) -> falls back to RunMap{Any}
-        factory(g, r, i) = "custom_$(g)_$(r)_$(i)"
-        map = schedule_uniform_controls(runs_list, role_counts, cap; linked_run_id_factory=factory)
-        @test map isa RunMap{Any}
-        @test all(x -> x isa String, filter(n -> !(n in runs_list), runs(map)))
-
-        # types coincide (Symbol runs, default Symbol-returning factory) -> concrete RunMap{Symbol}
-        sym_runs = [:r1, :r2, :r3, :r4]
-        map2 = schedule_uniform_controls(sym_runs, role_counts, cap)
-        @test map2 isa RunMap{Symbol}
-    end
-
-    @testset "validation errors" begin
-        @test_throws ArgumentError schedule_uniform_controls([1, 2], Dict{Symbol,Int}(), 5)
-        @test_throws ArgumentError schedule_uniform_controls([1, 2], Dict(:positive => 0), 5)
-        @test_throws ArgumentError schedule_uniform_controls([1, 2], Dict(:positive => 1, :negative => 1), 2)
-        @test_throws ArgumentError schedule_uniform_controls([1, 2], Dict(:positive => 1, "positive" => 1), 5)
-    end
-
-    @testset "empty runs short-circuits without invoking a solver" begin
-        map = schedule_uniform_controls(Int[], Dict(:positive => 1), 5)
-        @test map isa RunMap{Int}
-        @test n_runs(map) == 0
-
-        # bogus solver name would KeyError if ever invoked -- confirms short-circuit truly skips dispatch
-        @test schedule_uniform_controls(Int[], Dict(:positive => 1), 5; solver="not_a_real_solver") isa RunMap
-    end
-
-    @testset "solver kwargs forwarding (MILP optimizer/timelimit)" begin
-        runs_list = collect(1:6)
-        map = schedule_uniform_controls(runs_list, Dict(:positive => 1), 4;
-                                         solver="MILP", timelimit=10)
-        @test n_components(map) == cld(6, 3)
-    end
-end
-
-@testset "schedule_duplicates" begin
-    @testset "basic construction" begin
-        map = schedule_duplicates([:A, :B], 2)
-        @test Set(linked_runs(map, :A)) == Set([:A_dup1, :A_dup2])
-        @test Set(relation_types(map, :A)) == Set([:duplicate])
-        @test linking_runs(map, :A_dup1) == [:A]
-        @test n_runs(map) == 6 # 2 runs + 4 duplicates
-    end
-
-    @testset "default id factory format" begin
-        @test default_duplicate_id_factory(:A, 1) == :A_dup1
-        @test default_duplicate_id_factory("run1", 3) == Symbol("run1_dup3")
-    end
-
-    @testset "custom factory and type resolution" begin
-        factory(run, i) = "$(run)_copy$(i)"
-        map = schedule_duplicates([:A, :B], 1; duplicate_id_factory=factory)
-        @test map isa RunMap{Any} # Symbol runs, String ids -> promote_type(Symbol,String)==Any
-
-        map2 = schedule_duplicates(["A", "B"], 1; duplicate_id_factory=factory)
-        @test map2 isa RunMap{String} # String runs, String ids coincide
-    end
-
-    @testset "n_duplicates == 0 still registers runs" begin
-        map = schedule_duplicates([1, 2, 3], 0)
-        @test map isa RunMap{Int}
-        @test Set(runs(map)) == Set([1, 2, 3])
-        @test n_edges(map) == 0
-    end
-
-    @testset "empty runs" begin
-        map = schedule_duplicates(Int[], 2)
-        @test map isa RunMap{Int}
-        @test n_runs(map) == 0
-    end
-end
-
-@testset "schedule_controls!" begin
-    @testset "extends an existing map" begin
-        map = schedule_duplicates([:A, :B], 1)
-        pre_edges = Set(edges(map))
-
-        pools = Dict(:positive => [:X1, :X2], :negative => [:Y1, :Y2])
-        schedule_controls!(map, runs(map), pools, Dict(:positive => 1, :negative => 1), 4)
-
-        @test pre_edges ⊆ Set(edges(map)) # original edges survive
-        @test n_edges(map) > length(pre_edges)
-    end
-
-    @testset "dense linking and pool exclusivity" begin
-        map = RunMap{Symbol}()
-        for r in [:r1, :r2, :r3, :r4]
-            add_run!(map, r)
-        end
-        pools = Dict(:positive => [:X1, :X2], :negative => [:Y1, :Y2])
-        schedule_controls!(map, [:r1, :r2, :r3, :r4], pools, Dict(:positive => 1, :negative => 1), 4)
-
-        @test n_components(map) == 2
-        used_controls = Set{Symbol}()
-        for comp in components(map)
-            comp_runs = filter(n -> n in [:r1, :r2, :r3, :r4], runs(comp))
-            comp_controls = filter(n -> !(n in [:r1, :r2, :r3, :r4]), runs(comp))
-            @test length(comp_controls) == 2
-            for r in comp_runs, c in comp_controls
-                @test has_link(comp, r, c)
-            end
-            for c in comp_controls
-                @test c ∉ used_controls # exclusivity: never claimed by another group
-                push!(used_controls, c)
-            end
-        end
-        @test used_controls == Set([:X1, :X2, :Y1, :Y2])
-    end
-
-    @testset "insufficient supply throws" begin
-        map = RunMap{Symbol}()
-        for r in [:r1, :r2, :r3, :r4]
-            add_run!(map, r)
-        end
-        pools = Dict(:positive => [:X1]) # only 1 available, but 2 groups need 1 each -> insufficient? actually need 2
-        @test_throws ArgumentError schedule_controls!(map, [:r1, :r2, :r3, :r4], pools, Dict(:positive => 1), 3)
-    end
-
-    @testset "missing role in pool throws" begin
-        map = RunMap{Symbol}()
-        add_run!(map, :r1)
-        pools = Dict(:positive => [:X1, :X2])
-        @test_throws ArgumentError schedule_controls!(map, [:r1], pools, Dict(:positive => 1, :negative => 1), 4)
-    end
-
-    @testset "empty active_runs is a no-op" begin
-        map = schedule_duplicates([:A], 1)
-        before = Set(edges(map))
-        schedule_controls!(map, Symbol[], Dict(:positive => [:X1]), Dict(:positive => 1), 4)
-        @test Set(edges(map)) == before
-    end
-
-    @testset "cluster-aware: existing cluster never split across groups" begin
-        # A has 1 duplicate (cluster size 2); B, C, D are orphans (cluster size 1 each).
-        map = schedule_duplicates([:A], 1)
-        add_run!(map, :B)
-        add_run!(map, :C)
-        add_run!(map, :D)
-        active = [:A, :A_dup1, :B, :C, :D]
-
-        pools = Dict(:positive => [:X1, :X2, :X3])
-        schedule_controls!(map, active, pools, Dict(:positive => 1), 3) # group_capacity=2
-
-        # A and A_dup1 (already linked) must be in the same component.
-        a_comp = only(filter(c -> :A in runs(c), components(map)))
-        @test :A_dup1 in runs(a_comp)
-        @test all(<=(3), component_sizes(map))
-    end
-
-    @testset "cluster larger than group_capacity throws" begin
-        map = schedule_duplicates([:A], 3) # cluster {A, A_dup1, A_dup2, A_dup3} has size 4
-        pools = Dict(:positive => [:X1, :X2])
-        @test_throws ArgumentError schedule_controls!(map, runs(map), pools, Dict(:positive => 1), 4) # group_capacity=3 < 4
-    end
-end
-
-@testset "two-stage pipeline integration" begin
-    map = schedule_duplicates([:A, :B, :C], 2) # 3 originals + 6 duplicates = 9 active runs
-    active = runs(map)
-    @test length(active) == 9
-
-    pools = Dict(:positive => [Symbol("X$i") for i in 1:6], :negative => [Symbol("Y$i") for i in 1:6])
-    schedule_controls!(map, active, pools, Dict(:positive => 1, :negative => 1), 5) # group_capacity = 5-2 = 3
-
-    # Every active run gets exactly one positive and one negative control -- guaranteed
-    # regardless of how the partitioner grouped nodes.
-    for r in active
-        @test count(c -> :positive in roles(map, c), linked_runs(map, r)) == 1
-        @test count(c -> :negative in roles(map, c), linked_runs(map, r)) == 1
-    end
-
-    # Cluster-aware partitioning: A/A_dup1/A_dup2 form one pre-existing cluster of
-    # weight 3 (== group_capacity), so it lands in its own group exactly, and the
-    # partitioner still uses exactly cld(9,3)=3 groups overall.
-    used_positive = Set(c for r in active for c in linked_runs(map, r) if :positive in roles(map, c))
-    used_negative = Set(c for r in active for c in linked_runs(map, r) if :negative in roles(map, c))
-    @test length(used_positive) == cld(9, 3)
-    @test length(used_negative) == cld(9, 3)
-
-    # Components/cap guarantees now hold exactly, since clusters are never split
-    # across groups.
-    @test n_components(map) == cld(9, 3)
-    @test all(<=(5), component_sizes(map))
-
-    # A and both its duplicates always end up in the same final component.
-    a_component = only(filter(c -> :A in runs(c), components(map)))
-    @test Set([:A, :A_dup1, :A_dup2]) ⊆ Set(runs(a_component))
-end
-
 @testset "JSON round-trip" begin
     map = RunMap()
     add_run!(map, 3) # orphan node
@@ -624,4 +348,22 @@ end
     map4b = json_to_runmap(runmap_to_json(map4))
     @test all(r -> r isa NamedTuple, runs(map4b))
     @test linked_runs(map4b, (row=1, copy=1); type=:duplicate) == [(row=1, copy=2)]
+
+    # the file does not record node types: symbols come back as strings unless `node_type` says otherwise
+    sym = RunMap{Symbol}()
+    add_run!(sym, :lonely)
+    link!(sym, :s1, :pos, :positive; metadata=Dict(:note => "x"))
+    plain = json_to_runmap(runmap_to_json(sym))
+    @test Set(runs(plain)) == Set(["s1", "pos", "lonely"])
+    typed = json_to_runmap(runmap_to_json(sym); node_type=Symbol)
+    @test typed isa RunMap{Symbol}
+    @test Set(runs(typed)) == Set(runs(sym))
+    @test edge_metadata(typed, :s1, :pos, :positive) == Dict(:note => "x")
+    ints = RunMap{Int}(); link!(ints, 1, 2, :positive)
+    @test json_to_runmap(runmap_to_json(ints); node_type=Int) isa RunMap{Int}
+    mktempdir() do dir
+        path = joinpath(dir, "sym.json")
+        write_json(path, sym)
+        @test Set(runs(read_runmap_json(path; node_type=Symbol))) == Set(runs(sym))
+    end
 end

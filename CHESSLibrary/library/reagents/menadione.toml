@@ -1,0 +1,8 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# Free menadione assumed (not the sodium bisulfite adduct). Neutral, no acid_base.
+display_name = "menadione (vitamin K3)"
+phase = "solid"
+
+[composition]
+formula = "C11H8O2"
+pubchemid = 4055

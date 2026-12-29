@@ -21,15 +21,15 @@ _create_containment_table!(db) = foreach(s->DBInterface.execute(db,s),_containme
 
 # the wells in a labware's children, with their positions
 function _well_positions(labware::Labware)
-    cs=children(labware)
-    wells=Tuple{Int,Union{Int,Missing},Union{Int,Missing}}[]
+    out=Tuple{Int,Union{Int,Missing},Union{Int,Missing}}[]
+    prod(shape(labware)) == 0 && return out
+    cs=wells(labware)
     for idx in CartesianIndices(cs)
         c=cs[idx]
-        c isa Well || continue
         isnothing(location_id(c)) && continue
-        push!(wells,(location_id(c),idx[1],cs isa AbstractMatrix ? idx[2] : missing))
+        push!(out,(location_id(c),idx[1],idx[2]))
     end
-    return wells
+    return out
 end
 
 """
@@ -46,11 +46,9 @@ function upload_containment(labware::Labware)
     return nothing
 end
 
-# the kind of a stored location type name, or nothing if the type is not loaded
-function _stored_kind(type_name)
-    k=get(location_kinds,Symbol(type_name),nothing)
-    return k
-end
+_is_well_type(type_name) = startswith(String(type_name),"Well:")
+# a stored type name that is neither a well nor generic is the name of a labware product
+_is_labware_type(type_name) = !_is_well_type(type_name) && String(type_name) != "GenericLocation" && haskey(registry(LabwareProduct).entries,String(type_name))
 
 """
     rebuild_containment!() -> Integer
@@ -72,10 +70,7 @@ function rebuild_containment!()
     added=0
     sql_transaction() do
         for r in eachrow(rows)
-            wk=_stored_kind(r.WellType)
-            ck=_stored_kind(r.ContainerType)
-            (isnothing(wk) || isnothing(ck)) && continue
-            (concretetype(wk) <: Well && concretetype(ck) <: Labware) || continue
+            (_is_well_type(r.WellType) && _is_labware_type(r.ContainerType)) || continue
             pos=query_db("SELECT RowIdx, ColIdx FROM CachedChildren WHERE ChildID = ? ORDER BY ID LIMIT 1",(r.WellID,))
             row,col = nrow(pos)==0 ? (missing,missing) : (pos[1,:RowIdx],pos[1,:ColIdx])
             execute_db("INSERT OR IGNORE INTO Containment(WellID,ContainerID,RowIdx,ColIdx) Values(?,?,?,?)",

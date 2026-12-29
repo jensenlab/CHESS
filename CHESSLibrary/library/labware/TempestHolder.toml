@@ -1,0 +1,34 @@
+# Formulatrix Tempest input holder: a flat arm with six round openings in a row, each sized for a 50 mL
+# conical tube. Smaller tubes (15 mL conicals, culture tubes, cryo tubes) are not compatible (Ben,
+# 2026-11-27). Larger bottles are loaded too, but they are not held: a bottle stays on the bench with tubing
+# to the instrument, and placing it in a position is the instruction to connect the tubing (the model
+# treats a bottle like a conical there). No vendor drawing was available; the geometry is estimated from the
+# size of a 50 mL conical (about 30 mm across): openings at a 33 mm pitch, an 8 mm margin around the outer
+# openings, a flat arm of about 6 mm.
+vendor = "Formulatrix"
+catalog_number = "Tempest"
+product_name = "Tempest bottle and conical holder, 6 positions"
+notes = "Holds six 50 mL conicals in a row; bottles are tubing-connected from the bench. The slots carry no envelope, so no size check applies to a bottle. Dimensions are estimates from the conical size, not from a Formulatrix drawing."
+interfaces = ["TempestHolderSeat"]
+[body]
+[body.shape]
+kind = "box"
+length = "211 mm"
+width = "46 mm"
+height = "6 mm"
+[body.source]
+kind = "estimate"
+origin = "six openings of about 30 mm (a 50 mL conical) at a 33 mm pitch plus an 8 mm margin at each end; the 6 mm arm thickness is carried over from the Mantis holder estimate; no Formulatrix drawing"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "23 mm"
+origin_y = "23 mm"
+pitch_x = "33 mm"
+pitch_y = "33 mm"
+rows = 1
+cols = 6
+accepts = ["Conical50Bore", "BottleSeat"]
+[layout.source]
+kind = "estimate"
+origin = "single row of six openings (Ben, 2026-11-27), each sized for a 50 mL conical (about 30 mm); pitch is that size plus a 3 mm web; no Formulatrix drawing"

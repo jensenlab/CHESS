@@ -10,9 +10,9 @@ he_tick() = sleep(0.02)
 he_id(x) = location_id(x)
 he_time(lid) = CHESSDatabase.julia_time(query_db("SELECT Time FROM Ledger WHERE ID = ?",(lid,)).Time[1])
 
-he_lab = generate_location(Lab,"he lab")
-he_a = generate_location(Room,"he room a")
-he_b = generate_location(Room,"he room b")
+he_lab = generate_location("he lab")
+he_a = generate_location("he room a")
+he_b = generate_location("he room b")
 upload(move_into!,he_lab,he_a); upload(move_into!,he_lab,he_b)
 he_plate = generate_location(WP96,"he plate")
 he_well = he_plate[1,1]
@@ -199,7 +199,7 @@ end
 # Reduced from a random ledger: a planned attribute on a location that has no real value, switched off again by an entry that
 # is not a row of any source of the key. The blank after the planned value has to be a row of the frame (the entry's ledger id).
 @testset "history encumbrances: the blank after a planned value is a row of the enforcement entry that switched it off" begin
-    room = generate_location(Room,"he blank room")
+    room = generate_location("he blank room")
     box = generate_location(WP96,"he blank plate")
     upload(move_into!,room,box)
     exp2 = upload_experiment("he experiment 2","he")

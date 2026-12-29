@@ -1,0 +1,17 @@
+vendor = "n/a"
+catalog_number = "n/a"
+product_name = "PCR tube rack, 96 positions"
+[layout]
+[[layout.slots]]
+form = "cell_grid"
+name = "grid"
+x = "54.0 mm"
+y = "36.0 mm"
+rows = 8
+cols = 12
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+accepts = ["PCRBlockWell"]
+[layout.source]
+kind = "estimate"
+origin = "96 cells from the former occupancy rules (tube 1/96, strip 1/12, wafer 1/3, plate 1); 9 mm well pitch, not a vendor drawing"

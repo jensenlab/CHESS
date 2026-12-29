@@ -1,0 +1,8 @@
+# Added 2026-11-17 for the Bifido AA / CAMO recipe (from a collaborator's sheet): no vendor product given, so none registered.
+# Neutral, no acid_base.
+display_name = "menaquinone-4 (vitamin K2, menatetrenone)"
+phase = "solid"
+
+[composition]
+formula = "C31H40O2"
+pubchemid = 5282367

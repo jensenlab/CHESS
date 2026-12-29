@@ -1,0 +1,11 @@
+display_name = "thymine"
+phase = "solid"
+
+[composition]
+formula = "C5H6N2O2"
+pubchemid = 1135
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "T0376"
+product_name = "THYMINE"

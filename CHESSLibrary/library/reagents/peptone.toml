@@ -1,0 +1,5 @@
+display_name = "Peptone"
+phase = "solid"
+
+[composition]
+opaque = true

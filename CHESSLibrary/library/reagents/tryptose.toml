@@ -1,0 +1,11 @@
+display_name = "Tryptose"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0124-17-2"
+product_name = "Gibco™ Bacto™ Tryptose"
+manufacturer_number = "BD Gibco 211713"

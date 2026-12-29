@@ -1,0 +1,7 @@
+display_name = "Azotobacter vinelandii ATCC478"
+taxon = "Azotobacter_vinelandii"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "478"

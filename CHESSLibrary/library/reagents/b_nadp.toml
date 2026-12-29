@@ -1,0 +1,14 @@
+# corrected 2026-10-13: this was registered as b_nadph, NADPH, but it is NADP, the oxidized form. The
+
+display_name = "β-NADP (β-nicotinamide adenine dinucleotide phosphate)"
+phase = "solid"
+
+[composition]
+formula = "C21H28N7O17P3"
+pubchemid = 5885
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "N5755"
+product_name = "β-Nicotinamide adenine dinucleotide phosphate"
+notes = "Manufactured by CombiBlocks. The product name is cut off in the order record."

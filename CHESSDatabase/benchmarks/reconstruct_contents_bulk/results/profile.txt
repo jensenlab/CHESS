@@ -1,0 +1,155 @@
+=== N=10000 E=10000 encumbrances=false: flat profile, sorted by count (inclusive samples) ===
+ Count  Overhead File                                                                    Line Function
+ =====  ======== ====                                                                    ==== ========
+    20         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               140 get_stock(stock_id::Int64)
+    22         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               435 _fetch_content_cache(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bo…
+    22         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               439 _fetch_content_cache(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bo…
+    23         0 @SQLite/src/tables.jl                                                   166 execute(stmt::SQLite.Stmt, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64}; allowduplicates…
+    23         0 @SQLite/src/SQLite.jl                                                   775 execute
+    23         0 @SQLite/src/SQLite.jl                                                   758 execute(db::SQLite.DB, stmt::SQLite.Stmt, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64})
+    24         5 @Base/ntuple.jl                                                          19 ntuple(f::Tables.var"#add_or_widen!##0#add_or_widen!##1"{Int64, Base.RefValue{Any}, Vector{Int64}}, n::In…
+    28         0 @CHESSDatabase/src/reconstruction/reconstruction_utils.jl                10 get_location_info(id::Int64)
+    31         7 @Tables/src/fallbacks.jl                                                163 add_or_widen!(val::Int64, col::Int64, nm::Symbol, dest::Tables.EmptyVector, row::Int64, updated::Base.Ref…
+    34         0 @Tables/src/fallbacks.jl                                                197 _buildcolumns(rowitr::SQLite.Query{false}, row::SQLite.Row{false}, st::Int64, sch::Tables.Schema{(:ID, :L…
+    34         1 @Tables/src/utils.jl                                                    127 eachcolumns
+    34         0 @Base/lock.jl                                                           376 macro expansion
+    39         4 @Tables/src/fallbacks.jl                                                227 buildcolumns
+    43         0 @DBInterface/src/DBInterface.jl                                         194 execute(conn::SQLite.DB, sql::String, params::Tuple{Int64})
+    43         0 @SQLite/src/tables.jl                                                   160 execute
+    50         0 @CHESSDatabase/src/db_utils.jl                                           92 query_db
+    53         0 @SQLite/src/SQLite.jl                                                   236 prepare_stmt_wrapper(db::SQLite.DB, sql::String)
+    53         0 @SQLite/src/SQLite.jl                                                   229 prepare_next
+    53        53 @SQLite/src/capi.jl                                                     442 sqlite3_prepare_v2
+    56         0 @DBInterface/src/DBInterface.jl                                         192 execute(conn::SQLite.DB, sql::String, params::Tuple{Int64})
+    56         0 @SQLite/src/SQLite.jl                                                   339 prepare
+    56         0 @SQLite/src/SQLite.jl                                                   294 Stmt
+    56         0 @SQLite/src/SQLite.jl                                                   294 #Stmt#7
+    56         0 @SQLite/src/base.jl                                                       9 macro expansion
+    65         0 @DataFrames/src/other/tables.jl                                          57 DataFrame(x::SQLite.Query{false}; copycols::Nothing)
+    65         0 @Tables/src/fallbacks.jl                                                258 columns
+    65         3 @Tables/src/fallbacks.jl                                                265 _columns
+    71         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               480 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+    71         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               425 _fetch_content_cache
+    73         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               425 kwcall(::@NamedTuple{encumbrances::Bool}, ::typeof(CHESSDatabase._fetch_content_cache), location_id::Int6…
+    74         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               561 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+    81         0 @DataFrames/src/other/tables.jl                                          48 DataFrame(x::SQLite.Query{false})
+    82         1 @CHESSDatabase/src/db_utils.jl                                           70 _query_frame(db::SQLite.DB, query::String, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64})
+    96         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       47 _local_cache_rows(table::String, column::String, location_id::Int64, starting::Int64, ending::Int64, time…
+    97         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               426 _fetch_content_cache(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bo…
+    97         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       60 get_content_caches
+    97         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       63 get_content_caches(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bool)
+    97         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       36 _local_cache_rows
+    99         0 @CHESSDatabase/src/db_utils.jl                                           68 _query_frame(db::SQLite.DB, query::String, params::Tuple{Int64})
+   132         0 @CHESSDatabase/src/db_utils.jl                                           92 query_db(query::String, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64})
+   228         0 @CHESSDatabase/benchmarks/reconstruct_contents_bulk/run.jl              120 main()
+   228         0 @CHESSDatabase/benchmarks/reconstruct_contents_bulk/run.jl              154 breakdown(ids::Vector{Int64}, N::Int64, E::Int64)
+   228         0 @Profile/src/Profile.jl                                                  60 macro expansion
+   228         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               463 kwcall(::@NamedTuple{encumbrances::Bool}, ::typeof(reconstruct_contents), location_ids::Vector{Int64})
+   228         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               463 reconstruct_contents
+   228         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               464 reconstruct_contents(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::Int64, l…
+   228         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               470 _reconstruct_contents_index
+   234         0 @Base/client.jl                                                         550 _start()
+   234         0 @Base/client.jl                                                         317 exec_options(opts::Base.JLOptions)
+   234         0 @Base/Base.jl                                                           306 include(mod::Module, _path::String)
+   234         0 @Base/loading.jl                                                       2930 _include(mapexpr::Function, mod::Module, _path::String)
+   234         0 @Base/loading.jl                                                       2870 include_string(mapexpr::typeof(identity), mod::Module, code::String, filename::String)
+   234         6 @Base/boot.jl                                                           489 eval(m::Module, e::Any)
+Total snapshots: 636. Utilization: 50% across all threads and tasks. Use the `groupby` kwarg to break down by thread and/or task.
+
+=== N=10000 E=10000 encumbrances=true: flat profile, sorted by count (inclusive samples) ===
+ Count  Overhead File                                                                    Line Function
+ =====  ======== ====                                                                    ==== ========
+    21         0 @DataFrames/src/other/tables.jl                                          45 kwcall(::@NamedTuple{copycols::Nothing}, ::typeof(DataFrames.fromcolumns), x::Tables.CopiedColumns{@Named…
+    21         0 @DataFrames/src/other/tables.jl                                          45 #fromcolumns#908
+    21         0 @DataFrames/src/other/tables.jl                                          36 fromcolumns
+    21         0 @DataFrames/src/other/tables.jl                                          36 fromcolumns(x::@NamedTuple{IsSterile::Vector{Int64}}, names::Vector{Symbol}; copycols::Bool)
+    22         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               562 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+    24         3 @DataFrames/src/other/tables.jl                                          59 DataFrame(x::SQLite.Query{false}; copycols::Nothing)
+    30        28 @Tables/src/fallbacks.jl                                                163 (::Tables.var"#add_or_widen!##0#add_or_widen!##1"{Int64, Base.RefValue{Any}, Vector{Int64}})(i::Int64)
+    36         6 @Base/ntuple.jl                                                          19 ntuple(f::Tables.var"#add_or_widen!##0#add_or_widen!##1"{Int64, Base.RefValue{Any}, Vector{Int64}}, n::In…
+    37         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               474 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+    40         3 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               439 _fetch_content_cache(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bo…
+    40         4 @Tables/src/fallbacks.jl                                                163 add_or_widen!(val::Int64, col::Int64, nm::Symbol, dest::Tables.EmptyVector, row::Int64, updated::Base.Ref…
+    45         0 @CHESSCore/src/stocks/Stocks.jl                                         191 Stock(organisms::Dict{Organism, Union{Quantity{T, 𝐀b 𝐋³, U}, Level{L, S, Quantity{T, 𝐀b 𝐋³, U}} where {L,…
+    45         1 @Base/abstractdict.jl                                                   486 filter(f::CHESSCore.var"#Stock##2#Stock##3", d::Dict{Liquid, Union{Quantity{T, 𝐋³, U}, Level{L, S, Quanti…
+    45         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               140 get_stock(stock_id::Int64)
+    47         0 @Base/dict.jl                                                           269 ht_keyindex2_shorthash!(h::Dict{Liquid, Union{Quantity{T, 𝐋³, U}, Level{L, S, Quantity{T, 𝐋³, U}} where {…
+    47         2 @CHESSCore/src/operations/mixing.jl                                      48 +(c1::Solution, c2::Solution)
+    47         0 @Tables/src/fallbacks.jl                                                197 _buildcolumns(rowitr::SQLite.Query{false}, row::SQLite.Row{false}, st::Int64, sch::Tables.Schema{(:IsSter…
+    47         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               435 _fetch_content_cache(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bo…
+    48         3 @Tables/src/utils.jl                                                    127 eachcolumns
+    49         0 @Base/hashing.jl                                                         28 hash
+    49        48 @CHESSCore/src/stocks/Chemicals.jl                                      131 hash(a::Liquid, h::UInt64)
+    50         0 @Base/dict.jl                                                           128 hashindex
+    50         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       63 get_content_caches(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bool)
+    50         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       36 _local_cache_rows
+    50         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       47 _local_cache_rows(table::String, column::String, location_id::Int64, starting::Int64, ending::Int64, time…
+    52         0 @Base/dict.jl                                                           356 setindex!(h::Dict{Liquid, Union{Quantity{T, 𝐋³, U}, Level{L, S, Quantity{T, 𝐋³, U}} where {L, S}} where {…
+    55         0 @CHESSDatabase/src/reconstruction/reconstruction_utils.jl                10 get_location_info(id::Int64)
+    59         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl                20 #_reconstruction_transfer#62
+    59         0 @CHESSCore/src/operations/transfer.jl                                    15 transfer!
+    59         0 @CHESSCore/src/operations/transfer.jl                                    18 transfer!(donor::Well, recipient::Well, quantity::Quantity{Float64, 𝐋³, Unitful.FreeUnits{(μL,), 𝐋³, noth…
+    64         1 @CHESSCore/src/locations/Well.jl                                        199 deposit!(recipient::Well, stock::Solution)
+    64         0 @Base/strings/io.jl                                                      35 print(io::IOBuffer, x::Float64)
+    64         0 @Base/ryu/Ryu.jl                                                        113 show
+    64         0 @Base/ryu/Ryu.jl                                                        114 show(io::IOBuffer, x::Float64, forceuntyped::Bool, fromprint::Bool)
+    64        63 @Base/strings/string.jl                                                 120 unsafe_wrap
+    65         1 @Base/strings/io.jl                                                     151 print_to_string(::String, ::Float64, ::String, ::Int64, ::String, ::Int64, ::String, ::Float64, ::String,…
+    66         0 @Base/iobuffer.jl                                                       168 StringVector
+    66         0 @Base/iobuffer.jl                                                       167 StringMemory
+    66         0 @Base/strings/io.jl                                                     193 string
+    67        14 @Tables/src/fallbacks.jl                                                227 buildcolumns
+    72         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl                17 kwcall(::@NamedTuple{aseptic::Bool}, ::typeof(CHESSDatabase._reconstruction_transfer), donor::Well, recip…
+    72         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl                17 _reconstruction_transfer
+    74         1 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               629 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+    84         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               425 kwcall(::@NamedTuple{encumbrances::Bool}, ::typeof(CHESSDatabase._fetch_content_cache), location_id::Int6…
+    85         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               561 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+    92         0 @CHESSDatabase/src/db_utils.jl                                           92 query_db(query::String, params::Tuple{Int64})
+   101         1 @CHESSDatabase/src/db_utils.jl                                           92 query_db
+   105         0 @DataFrames/src/other/tables.jl                                          57 DataFrame(x::SQLite.Query{false}; copycols::Nothing)
+   105         0 @Tables/src/fallbacks.jl                                                258 columns
+   105         5 @Tables/src/fallbacks.jl                                                265 _columns
+   136         0 @DataFrames/src/other/tables.jl                                          48 DataFrame(x::SQLite.Query{false})
+   137         1 @CHESSDatabase/src/db_utils.jl                                           70 _query_frame(db::SQLite.DB, query::String, params::Tuple{Int64})
+   160         0 @SQLite/src/SQLite.jl                                                   236 prepare_stmt_wrapper(db::SQLite.DB, sql::String)
+   160         0 @SQLite/src/SQLite.jl                                                   229 prepare_next
+   160       160 @SQLite/src/capi.jl                                                     442 sqlite3_prepare_v2
+   161         0 @SQLite/src/base.jl                                                       9 macro expansion
+   166         0 @DBInterface/src/DBInterface.jl                                         192 execute(conn::SQLite.DB, sql::String, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64})
+   166         0 @SQLite/src/SQLite.jl                                                   339 prepare
+   166         0 @SQLite/src/SQLite.jl                                                   294 Stmt
+   166         0 @SQLite/src/SQLite.jl                                                   294 #Stmt#7
+  2253         0 @SQLite/src/SQLite.jl                                                   762 macro expansion
+  2257      2256 @SQLite/src/capi.jl                                                     737 sqlite3_step
+  2263         0 @SQLite/src/tables.jl                                                   166 execute(stmt::SQLite.Stmt, params::Tuple{Int64}; allowduplicates::Bool, strict::Bool)
+  2263         0 @SQLite/src/SQLite.jl                                                   775 execute
+  2263         0 @SQLite/src/SQLite.jl                                                   758 execute(db::SQLite.DB, stmt::SQLite.Stmt, params::Tuple{Int64})
+  2285         0 @Base/lock.jl                                                           376 macro expansion
+  2294         0 @DBInterface/src/DBInterface.jl                                         194 execute(conn::SQLite.DB, sql::String, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64})
+  2294         0 @SQLite/src/tables.jl                                                   160 execute
+  2365         0 @DBInterface/src/DBInterface.jl                                         221 execute
+  2365         0 @DBInterface/src/DBInterface.jl                                         221 #execute#5
+  2414         0 @CHESSDatabase/src/db_utils.jl                                           85 query_db
+  2460         0 @CHESSDatabase/src/db_utils.jl                                           68 _query_frame(db::SQLite.DB, query::String, params::Tuple{Int64, Int64, Float64, Float64, Int64, Float64})
+  2471         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       61 get_content_caches(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bool)
+  2471         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               156 _get_content_caches_global
+  2471         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               160 #_get_content_caches_global#64
+  2521         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               426 _fetch_content_cache(location_id::Int64, starting::Int64, ending::Int64, time::DateTime; encumbrances::Bo…
+  2521         0 @CHESSDatabase/src/reconstruction/local_queries.jl                       60 get_content_caches
+  2527         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               480 _reconstruct_contents_index(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::I…
+  2527         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               425 _fetch_content_cache
+  2812         0 @CHESSDatabase/benchmarks/reconstruct_contents_bulk/run.jl              120 main()
+  2812         0 @CHESSDatabase/benchmarks/reconstruct_contents_bulk/run.jl              154 breakdown(ids::Vector{Int64}, N::Int64, E::Int64)
+  2812         0 @Profile/src/Profile.jl                                                  60 macro expansion
+  2812         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               463 kwcall(::@NamedTuple{encumbrances::Bool}, ::typeof(reconstruct_contents), location_ids::Vector{Int64})
+  2812         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               463 reconstruct_contents
+  2812         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               464 reconstruct_contents(location_ids::Vector{Int64}, sequence_id::Int64, time::DateTime, max_cache::Int64, l…
+  2812         0 @CHESSDatabase/src/reconstruction/reconstruct_contents.jl               470 _reconstruct_contents_index
+  2826         0 @Base/client.jl                                                         550 _start()
+  2826         0 @Base/client.jl                                                         317 exec_options(opts::Base.JLOptions)
+  2826         0 @Base/Base.jl                                                           306 include(mod::Module, _path::String)
+  2826         0 @Base/loading.jl                                                       2930 _include(mapexpr::Function, mod::Module, _path::String)
+  2826         0 @Base/loading.jl                                                       2870 include_string(mapexpr::typeof(identity), mod::Module, code::String, filename::String)
+  2826        14 @Base/boot.jl                                                           489 eval(m::Module, e::Any)
+Total snapshots: 6034. Utilization: 50% across all threads and tasks. Use the `groupby` kwarg to break down by thread and/or task.
+

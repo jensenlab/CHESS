@@ -1,0 +1,66 @@
+# Corning 3370: 96-well clear flat-bottom polystyrene microplate, not treated.
+# Stated by the Corning e-catalog page (Corning e-catalog product page 3370, retrieved 2026-11): volumes, colour, material, sterility.
+# Estimated: plate height and well shape. The page gives no dimensions and the Corning dimension drawing could
+# not be read; the estimates are Corning's family figures for this plate format, taken from search-result
+# summaries of Corning's sheets, not from a sheet for this part. Replace them when the sheet is read.
+vendor = "Corning"
+catalog_number = "3370"
+product_name = "Corning 96-well clear flat bottom polystyrene microplate, not treated, with lid, sterile (20 per bag, 100 per case)"
+notes = "Not tissue-culture treated. Recommended working volume is 75 to 200 µL; the entry records the upper end. The well grid is the ANSI/SLAS standard layout, not a Corning drawing of this part."
+interfaces = ["SBSFootprint"]
+[body]
+[body.shape]
+kind = "rounded_box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "14.2 mm"
+corner_radius = "3 mm"
+a1_chamfer = "6 mm"
+[body.source]
+kind = "estimate"
+origin = "length 127.76, width 85.48 and height 14.2 mm measured (Ben David, 2026-12-08); corner radius 3 mm and the chamfer leg length are estimates; that the plate has the chamfer is stated by Ben (2026-12-02)"
+[layout]
+[[layout.slots]]
+builder = "grid"
+origin_x = "14.38 mm"
+origin_y = "11.24 mm"
+pitch_x = "9 mm"
+pitch_y = "9 mm"
+rows = 8
+cols = 12
+fused = true
+[layout.source]
+kind = "document"
+document = "ANSI/SLAS 4-2004 Microplates: Well Positions"
+revision = "2004"
+[well]
+capacity = "360 µL"
+working_volume = "200 µL"
+[well.shape]
+kind = "frustum"
+bottom_diameter = "6.35 mm"
+top_diameter = "6.86 mm"
+height = "10.67 mm"
+[well.source]
+kind = "estimate"
+origin = "capacity 360 µL and working volume 75-200 µL are stated on the Corning e-catalog product page 3370; round well, 6.86 mm top diameter and 10.67 mm depth measured (Ben David, 2026-12-08); the 6.35 mm bottom diameter could not be measured and is Corning's family figure"
+[materials.body]
+material = "polystyrene"
+[materials.body.source]
+kind = "document"
+document = "Corning e-catalog product page 3370 (product name: polystyrene)"
+revision = "retrieved 2026-11"
+[supply]
+sterile = true
+[supply.source]
+kind = "document"
+document = "Corning e-catalog product page 3370 (Sterile: Yes; Lids Included: Yes)"
+revision = "retrieved 2026-11"
+[optics]
+wall_colour = "clear"
+bottom = "clear"
+bottom_material = "polystyrene"
+[optics.source]
+kind = "document"
+document = "Corning e-catalog product page 3370 (Plate Color: Clear; Well Bottom: Flat, Clear)"
+revision = "retrieved 2026-11"

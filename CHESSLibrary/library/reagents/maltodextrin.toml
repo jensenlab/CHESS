@@ -1,0 +1,11 @@
+display_name = "maltodextrin"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "419672"
+product_name = "MALTODEXTRIN, DEXTROSE EQUIVALENT 4.0-7"
+notes = "Product name is cut off in the stocklist"

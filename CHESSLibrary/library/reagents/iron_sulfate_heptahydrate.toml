@@ -1,0 +1,24 @@
+# heptahydrate
+
+display_name = "iron (II) sulfate heptahydrate"
+phase = "solid"
+density = "1.895 g/mL"
+
+[composition]
+species = [
+  { name = "Fe²⁺", coefficient = 1 },
+  { name = "SO4²⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 7 },
+]
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "F7002"
+product_name = "IRON(II) SULFATE HEPTAHYDRATE, REAGENTP"
+notes = "Product name is cut off in the stocklist"
+
+# Fe2+ hydrolysis (much weaker than Fe3+'s, see the Species definitions' comment above):
+
+[acid_base]
+species = ["Fe²⁺", "FeOH⁺"]
+pka = [9.5]

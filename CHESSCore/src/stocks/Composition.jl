@@ -234,7 +234,7 @@ should leave it `false` (the default). Modeled as an [`OpenSystemSpecies`](@ref)
 concentration, not a fixed total dose) so its contribution grows correctly with pH -- important for
 poorly-buffered basic solutions (e.g. a pure conjugate-base salt), which real atmospheric CO2 shifts
 much more than a fixed dose would. With no `water_correction_source` given, this uses
-[`default_water_correction`](@ref) (registered by a lab module, e.g. CHESSLabConstants's atmospheric-CO2
+[`default_water_correction`](@ref) (registered by a lab module, such as an atmospheric-CO2
 correction, via [`set_default_water_correction!`](@ref)); pass `water_correction_source` explicitly to
 use a different [`OpenSystemSpecies`](@ref) instead.
 
@@ -247,7 +247,7 @@ function pH(s::Stock;ionic_strength_correction::Bool=true,
     if water_correction
         spec = water_correction_source === nothing ? default_water_correction[] : water_correction_source
         spec === nothing && throw(ArgumentError(
-            "water_correction=true requires either water_correction_source, or a lab module registering a default via set_default_water_correction! (e.g. CHESSLabConstants)"))
+            "water_correction=true requires either water_correction_source, or a lab module registering a default via set_default_water_correction! (e.g. CHESSLibrary)"))
         push!(families,spec)
     end
     if isempty(families)

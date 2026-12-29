@@ -1,0 +1,21 @@
+config,tested,source_kind,target_kind,requested_uL,max_dispense_uL,shots_needed,compiled_aspirate,compiled_dispense,compiled_table_rows,max_dispensed_uL,max_number_in_text_files,files,note
+cobra,false,none,none,NaN,800,0,-1,-1,-1,NaN,NaN,,no tried target holds more than one shot of this configuration
+eight_channel_horizontal,true,DeepReservoir,DeepReservoir,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+eight_channel_vertical,true,DeepReservoir,DeepReservoir,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+mantis,false,none,none,NaN,100000,0,-1,-1,-1,NaN,NaN,,no tried target holds more than one shot of this configuration
+nimbus,true,Conical50,Conical50,2500.0,1000,3,3,3,0,979.9,0.0,gigantically_multiplying.csv,
+nimbus_four_channel,false,none,none,NaN,1000,0,-1,-1,-1,NaN,NaN,,no tried target holds more than one shot of this configuration
+p1000,true,Conical50,Conical50,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+p1000_8_horizontal,true,DeepReservoir,DeepReservoir,250.0,100,3,0,0,1,250.0,0.0,transfer_table.csv,
+p1000_8_vertical,true,DeepReservoir,DeepReservoir,250.0,100,3,0,0,1,250.0,0.0,transfer_table.csv,
+p100_8_horizontal,true,DeepReservoir,DeepReservoir,250.0,100,3,0,0,1,250.0,0.0,transfer_table.csv,
+p100_8_vertical,true,DeepReservoir,DeepReservoir,250.0,100,3,0,0,1,250.0,0.0,transfer_table.csv,
+p10_8_horizontal,true,DeepReservoir,DeepReservoir,25.0,10,3,0,0,1,25.0,0.0,transfer_table.csv,
+p10_8_vertical,true,DeepReservoir,DeepReservoir,25.0,10,3,0,0,1,25.0,0.0,transfer_table.csv,
+p2,true,Conical50,Conical50,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+p20,true,Conical50,Conical50,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+p200,true,Conical50,Conical50,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+plate_master,true,DeepReservoir,DeepReservoir,550.0,220,3,0,0,1,550.0,0.0,transfer_table.csv,
+single_channel,true,Conical50,Conical50,2500.0,1000,3,0,0,1,2500.0,0.0,transfer_table.csv,
+tempest,false,none,none,NaN,100000,0,-1,-1,-1,NaN,NaN,,no tried target holds more than one shot of this configuration
+p200 (true 200 uL head),true,Conical50,Conical50,500.0,200,3,0,0,1,500.0,0.0,transfer_table.csv,

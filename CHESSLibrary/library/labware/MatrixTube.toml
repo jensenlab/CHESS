@@ -1,0 +1,23 @@
+vendor = "Thermo"
+# Thermo Scientific Matrix 1.0 mL screw-top tube, 2D barcoded, V-bottom (catalog 3741), supplied prefilled in a rack of 96
+# (Ben, 2026-11-30). Stated by the Thermo Fisher listings and spec sheet: 1.0 mL, working volume 940 µL, V-bottom, -196 to
+# 121 C. No tube dimensions or material were read, so the entry has no body and no well shape.
+catalog_number = "3741"
+product_name = "Thermo Scientific Matrix 1.0 mL screw-top 2D tube, V-bottom"
+interfaces = ["CryoTubeBore"]
+[layout]
+[[layout.slots]]
+name = "A1"
+x = "0 mm"
+y = "0 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well, centre at the origin of the body by convention; body not modelled"
+[well]
+capacity = "1000 µL"
+working_volume = "940 µL"
+[well.source]
+kind = "document"
+document = "Thermo Fisher listing and spec sheet for Matrix 1.0 mL screw-top tubes 3741 (1.0 mL, maximum working volume 940 µL)"
+revision = "retrieved 2026-11"

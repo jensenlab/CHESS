@@ -1,0 +1,8 @@
+display_name = "Lactobacillus casei ATCC393"
+taxon = "Lactobacillus_casei"
+source = "ATCC"
+notes = "Obtained through Shannon Sirk."
+
+[[alias]]
+kind = "ATCC"
+value = "393"

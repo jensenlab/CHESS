@@ -4,82 +4,121 @@ CurrentModule = PlateMaps
 
 # Quick Start
 
-## Standalone scheduling
+## Set up an environment
 
-[`mkedge`](@ref) builds an edge from `(node1, node2, role, metadata)`. [`schedule_platemap`](@ref)
-takes the edges, the nodes to place first (typically runs), and a mask of the active wells:
-
-```julia
-using PlateMaps
-
-wells = trues(4, 4)
-run_nodes = [Symbol("run$i") for i in 1:4]
-edges = [mkedge(Symbol("run$i"), :pos1, :positive) for i in 1:4]
-append!(edges, [mkedge(Symbol("run$i"), :neg1, :negative) for i in 1:4])
-
-pms = schedule_platemap(wells, edges, run_nodes)
-```
-
-`schedule_platemap` returns a `Vector{PlateMap}` with one entry for each plate used. A set of
-nodes connected by edges is never split across plates. If everything fits on one plate, the vector
-has one element.
+The examples on this page use packages that `PlateMaps` does not load, such as `RunMaps`,
+`CHESSCore` and `HiGHS`. After adding the Jensen Lab registry as the
+[CHESS installation instructions](@extref CHESS `Installation`) describe, install them with `PlateMaps`, in one environment:
 
 ```julia
-pm = only(pms)
-well_position(pm, :run1)   # CartesianIndex of run1's well
-nodes(pm)                  # every placed node
+using Pkg
+Pkg.add(["PlateMaps", "RunMaps", "CHESSCore", "CHESSLibrary", "DataFrames", "HiGHS"])
 ```
 
-The `solver` keyword selects the control-placement algorithm: `"exchange"` is the default heuristic,
-and `"MILP"` is exact and supports only `objective=:distance`. The `plate_solver` keyword selects how
-connected sets are assigned to plates when more than one plate is needed: `"greedy"` is the default,
-and `"MILP"` is the alternative.
-
-## With RunMaps
-
-`RunMaps.RunMap` models run and control relationships as a graph whose edges have a `relation_type`.
-It does not distinguish runs from controls. The relation types passed to `schedule_platemap` mark
-which nodes are placeable, meaning optimized, instead of fixed:
+## A first plan
 
 ```julia
 using PlateMaps, RunMaps
 
-rm = RunMap{Symbol}()
-for i in 1:4
-    link!(rm, Symbol("run$i"), :pos1, :positive)
-    link!(rm, Symbol("run$i"), :neg1, :negative)
+needs = RunMap{Symbol}()
+for i in 1:72
+    link!(needs, Symbol("s", i), :pos, :positive)
+    link!(needs, Symbol("s", i), :neg, :negative)
 end
 
-pms = schedule_platemap(wells, rm, (:positive, :negative))
-pm = only(pms)
-
-describe(pm, rm, :run1)   # (registered=true, outgoing_roles=[...], incoming_roles=[...], ...)
-plot(pm, rm)              # role-colored layout
-DataFrame(pm, rm)         # joined well + role/metadata view
+plan = plan_plates(needs, controls_then_random([:positive, :negative]); control_copies = 12)
+DataFrame(plan)        # plate, label, well, row, col, node, source, role, block
+plate_scene(plan, 1)   # a drawing of the first plate
 ```
 
-A node that is an endpoint of an edge whose `relation_type` is in `placeable_roles` is placed by the
-control-placement stage. Every other node is placed first by `place_runs`.
+`control_copies` is the number of wells per plate for each control, as one number or a `Dict` keyed
+by control or role. A control copy is named `(control, plate, k)`, for example `(:pos, 1, 3)`.
+
+Splitting blocks over plates solves an integer program with Gurobi. `using HiGHS` and
+`set_optimizer!(HiGHS.Optimizer)` use another solver instead.
+
+## Strategies
+
+A strategy has the wells that blocks may use, the roles that are copied onto plates, and steps that
+are applied in order. Runs that are not controls have the role `:sample`.
+
+```julia
+strategy = PlacementStrategy(
+    allowed = inner_wells(8, 12, margin = 1),
+    copied  = [:positive, :negative],
+    steps   = [spread([:positive, :negative], Hybrid()),
+               randomly(:sample)],
+)
+```
+
+| Method | Behavior |
+|---|---|
+| `RandomFill()` | Random free wells. |
+| `Coverage()` | Smallest farthest distance from a well of the block to a run of the role, then smallest average. |
+| `MeanDistance()` | Smallest average distance from a well of the block to a run of the role. |
+| `Maximin()` | Largest smallest distance between runs of the role. It favors the edges of the block. |
+| `LatinHypercube()` | Balance over the rows and columns of the block. |
+| `Hybrid(alpha)` | The average distance of `MeanDistance`, weighed against the balance of `LatinHypercube`. The default, with `alpha = 0.5`. |
+
+Each role is scored on its own, so a positive and a negative control may be neighbors. Distances are
+straight-line distances between wells. `Coverage` and `MeanDistance` also have an exact solver,
+`spread(roles, MeanDistance(); solver = IntegerProgram())`, which is much slower than the default search.
+
+A new method is a subtype of `PlacementMethod` with a [`role_score`](@ref) method.
+
+## Blocks
+
+Runs that share a control, directly or through other runs, form one block. Two strains, each linked
+only to its own controls, give two blocks. Runs with no control form one block. Every block is
+contiguous and compact, and the blocks of a plate are centered in the allowed wells, with a gap
+between them when spare wells allow.
+
+## Groups, replicates and surrounding wells
+
+```julia
+# runs with different keys never share a plate
+plan_plates(needs, strategy; groups = Dict(:s1 => "aerobic", :s2 => "anaerobic"))
+
+# replicates are linked from the run, and share its block
+link!(needs, :s1, :s1_again, :duplicate)
+
+# or each plate is made once for each replicate, with the same layout
+controls_then_random([:positive]; replicates = ReplicatePlates())
+
+# water in every unused well
+add_run!(needs, :water)
+plan_plates(needs, strategy; surrounding = [:water => :unused])
+```
+
+## Saving a plan
+
+A plan records the input map, the planned map, the plates, the strategy, the seed and the package
+version. The same input and seed give the same plan. A later version may give a different layout for
+the same seed, so keep the saved plan.
+
+```julia
+json = plan_to_json(plan)
+json_to_plan(json).plates == plan.plates
+```
+
+Run names must be integers, strings, symbols, or tuples of these.
 
 ## With CHESSCore
 
-A registered plate `LocationKind` replaces a hand-built `wells::BitMatrix`:
-
 ```julia
-using PlateMaps, CHESSCore
+using CHESSCore, CHESSLibrary
 
-kind = CHESSCore.LocationKind(:MyPlate; shape=(8, 12))
-pms = schedule_platemap(kind, edges, run_nodes)
+strategy = controls_then_random([:positive]; allowed = wells_from_product(loc"WP96"))
 ```
 
-This combines with the `RunMaps` extension when both are loaded, so
-`schedule_platemap(kind, rm, placeable_roles; kwargs...)` works without extra code.
+With `CHESSExperiments`, `schedule_blocked_layout` makes a plan from a design table.
 
 ## DataFrame and JSON interfaces
 
-A single plate:
+A single plate, here the first plate of the plan:
 
 ```julia
+pm = plan.plates[1]
 df = DataFrame(pm)
 PlateMap(df) == pm
 
@@ -90,10 +129,10 @@ A batch of several plates converts to one table or one JSON document. The table 
 `plate` column, and the JSON is wrapped with a `"PlateMapBatch"` tag:
 
 ```julia
-df = DataFrame(pms)                    # one "plate" column, stacked rows
-platemaps_from_dataframe(df) == pms
+df = DataFrame(plan.plates)            # one "plate" column, stacked rows
+platemaps_from_dataframe(df) == plan.plates
 
-json_to_platemaps(platemaps_to_json(pms)) == pms
+json_to_platemaps(platemaps_to_json(plan.plates)) == plan.plates
 ```
 
-`DataFrame(pms::Vector{PlateMap}, rm::RunMap)` returns the same table joined with the `RunMap`.
+`DataFrame(pm, rm::RunMap)` returns the table of a plate joined with a `RunMap`.

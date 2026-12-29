@@ -8,8 +8,10 @@ function encumber_operation(fun::Function)
         toggle_lock! => encumber_lock,
         move_into! => encumber_movement,
         transfer! => encumber_transfer,
+        discard! => encumber_discard,
         observe! => encumber_observation,
-        set_attribute! => encumber_environment_attribute
+        set_attribute! => encumber_environment_attribute,
+        plan_read! => encumber_read
     )
     return opfun_dict[fun]
 end 
@@ -24,14 +26,17 @@ end
 Reserve a planned operation under protocol `protocol_id` without writing it to the ledger. `fun` is
 applied to `args` in memory immediately, and the reservation is recorded in the matching
 `Encumbered*` table. Returns the new encumbrance's ID. Nothing marks the encumbrance complete when
-the real operation later happens; see [`upload_encumbrance_completion`](@ref).
+the real operation later happens; see [`upload_encumbrance_completion`](@ref). `aseptic` and `class` (for `transfer!` and `discard!`) are
+recorded with the planned operation.
 """
-function encumber(protocol_id::Integer,fun::Function,args...)
+function encumber(protocol_id::Integer,fun::Function,args...;aseptic::Union{Bool,Nothing}=nothing,class=nothing,slot=nothing,placement=nothing)
     encumber_op=encumber_operation(fun) 
+    op_kwargs=_operation_kwargs(aseptic,class)
+    place_kwargs=_placement_kwargs(slot,placement)
     function encumber_transaction()
-    fun(args...)
+    fun(args...;op_kwargs...,place_kwargs...)
     e_id=upload_encumbrance(protocol_id)
-    encumber_op(e_id,args...)
+    encumber_op(e_id,args...;op_kwargs...)
     end 
     sql_transaction(encumber_transaction)
     return get_last_encumbrance_id(protocol_id)
@@ -154,7 +159,9 @@ end
     upload_encumbrance_completion(encumbrance_id::Integer, ledger_id::Integer)
 
 Mark encumbrance `encumbrance_id` as completed by the operation recorded at `ledger_id`. This is
-always an explicit call: performing the real operation does not complete an encumbrance by itself.
+always an explicit call: performing the real operation does not complete an encumbrance by itself. A
+completion counts only while the operation at `ledger_id` is not void (see [`void!`](@ref)): voiding the
+operation makes the encumbrance read as incomplete, and restoring it makes the encumbrance complete again.
 """
 function upload_encumbrance_completion(encumbrance_id::Integer,ledger_id::Integer) # pair an encumbrance to a ledger operation
     execute_db("""
@@ -163,10 +170,17 @@ function upload_encumbrance_completion(encumbrance_id::Integer,ledger_id::Intege
 end
 
 
-function encumber_transfer(encumberid::Integer, source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume},configuration::AbstractString="")
+function encumber_transfer(encumberid::Integer, source::Well,destination::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass},configuration::AbstractString="";aseptic::Bool=true,class=nothing)
     execute_db("""
-    INSERT INTO EncumberedTransfers(EncumbranceID,Source,Destination,Quantity,Unit,Configuration) Values(?,?,?,?,?,?)""",
-        (encumberid,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),configuration))
+    INSERT INTO EncumberedTransfers(EncumbranceID,Source,Destination,Quantity,Unit,Configuration,Aseptic,ComponentClass) Values(?,?,?,?,?,?,?,?)""",
+        (encumberid,location_id(source),location_id(destination),ustrip(quant),string(unit(quant)),configuration,Int(aseptic),_class_text(class)))
+    return nothing
+end
+
+function encumber_discard(encumberid::Integer, source::Well,quant::Union{Unitful.Mass,Unitful.Volume,CHESSCore.Biomass};aseptic::Bool=true,class=nothing)
+    execute_db("""
+    INSERT INTO EncumberedDiscards(EncumbranceID,Source,Quantity,Unit,Aseptic,ComponentClass) Values(?,?,?,?,?,?)""",
+        (encumberid,location_id(source),ustrip(quant),string(unit(quant)),Int(aseptic),_class_text(class)))
     return nothing
 end
 
@@ -183,8 +197,8 @@ end
 
 
 function encumber_movement(encumberid::Integer,parent::Location,child::Location,lock::Bool=false)
-    execute_db("""INSERT INTO EncumberedMovements(EncumbranceID,Parent,Child) Values(?,?,?)""",
-        (encumberid,location_id(parent),location_id(child)))
+    execute_db("""INSERT INTO EncumberedMovements(EncumbranceID,Parent,Child,Slot,AnchorRow,AnchorCol,Rotation,StackEnd) Values(?,?,?,?,?,?,?,?)""",
+        (encumberid,location_id(parent),location_id(child),_placement_values(child)...))
     if lock
         encumber_lock(encumberid,child) # only needed if the lock flag is true. This means that the lock state has changed (you had to be unlocked to move in the first place)
     end
@@ -227,8 +241,8 @@ end
 
 function encumber_cache_contents(encumberid::Integer,loc::Well)
     stock_id=cache(stock(loc))
-    execute_db("INSERT INTO EncumberedCachedContents(EncumbranceID,LocationID,StockID) Values(?,?,?)",
-        (encumberid,location_id(loc),stock_id))
+    execute_db("INSERT INTO EncumberedCachedContents(EncumbranceID,LocationID,StockID,IsSterile) Values(?,?,?,?)",
+        (encumberid,location_id(loc),stock_id,Int(loc.sterile)))
     return nothing
 end
 
@@ -241,7 +255,7 @@ end
 
 
 function encumber_cache_children(encumberid::Integer,loc::Location)
-    child_set_id=cache_children_helper(children(loc))
+    child_set_id=cache_children_helper(_cached_children(loc))
 
     execute_db("INSERT INTO EncumberedCachedDescendants(EncumbranceID,LocationID,ChildSetID) Values(?,?,?)",
         (encumberid,location_id(loc),child_set_id))
@@ -270,13 +284,28 @@ function get_all_encumbrances(protocol_id::Integer)
 end 
 
 
+# SQL condition on a completion row `c`: its operation's slot is not void at `time`. A completion names one
+# revision of a slot, so every revision of a voided slot is excluded; replacing the void restores it.
+function _completion_not_void(time::DateTime)
+    slots = voided_slots(time)
+    return "c.LedgerID NOT IN (SELECT ID FROM Ledger WHERE SequenceID IN ($(isempty(slots) ? "-1" : join(slots,","))))"
+end
+
+# SQL condition on an encumbrance ID `id`: no operation has completed it as of the sequence point `through` at
+# `time`, so reconstructions with planned operations still apply it. Once the real operation is on the ledger it
+# stands for the planned one. A completion counts from the slot of its operation, and not while that slot is void.
+function _encumbrance_pending(id::AbstractString,through::Integer,time::DateTime)
+    return """NOT EXISTS (SELECT 1 FROM EncumbranceCompletion c INNER JOIN Ledger cl ON cl.ID = c.LedgerID
+        WHERE c.EncumbranceID = $id AND cl.SequenceID <= $through AND cl.Time <= $(db_time(time)) AND $(_completion_not_void(time)))"""
+end
+
 function get_encumbrance_completion(encumbrance_ids::Vector{<:Integer},sequence_id::Integer=get_last_sequence_id(),time::DateTime=Dates.now())
     ledger_time=db_time(time)
     entry =query_join_vector(encumbrance_ids) 
     out=query_db("""
         WITH y (EncumbranceID, LedgerID) 
         AS(
-        SELECT Max(EncumbranceID),LedgerID FROM EncumbranceCompletion e  WHERE EncumbranceID in $entry Group BY EncumbranceID) 
+        SELECT Max(EncumbranceID),LedgerID FROM EncumbranceCompletion c  WHERE EncumbranceID in $entry AND $(_completion_not_void(time)) Group BY EncumbranceID) 
 
         SELECT * FROM y 
         """
@@ -293,6 +322,10 @@ function get_encumbrance_completion(encumbrance_ids::Vector{<:Integer},sequence_
             push!(complete,true)
         end 
     end 
+    pending = planned_read_matches(Vector{Int}(encumbrance_ids[.!complete]),sequence_id,time) # planned reads that a real read completes by order
+    for (i,e) in enumerate(encumbrance_ids)
+        haskey(pending,e) && (out_ledger[i]=pending[e]; complete[i]=true)
+    end
     return DataFrame(EncumbranceID=encumbrance_ids,LedgerID=out_ledger,IsComplete=complete)
 end 
 
@@ -336,11 +369,13 @@ function get_protocol_status(protocol_ids::Vector{<:Integer},sequence_id::Intege
     out=query_db("""
     
     With Complete(ProtocolID,Complete,Total) AS( 
-    SELECT e.ProtocolID, Count(c.LedgerID<=$ledger_id),Count(e.ID) FROM Encumbrances e LEFT JOIN EncumbranceCompletion c ON c.EncumbranceID = e.ID  GROUP BY e.ProtocolID
+    SELECT e.ProtocolID, Count(c.LedgerID<=$ledger_id),Count(e.ID) FROM Encumbrances e LEFT JOIN EncumbranceCompletion c ON c.EncumbranceID = e.ID AND $(_completion_not_void(time)) GROUP BY e.ProtocolID
     )
     SELECT * FROM Complete WHERE ProtocolID in $entry
     """
     )
+    pending=_planned_read_progress(Vector{Int}(out.ProtocolID),sequence_id,time) # completed planned reads not yet recorded
+    out.Complete = [c + get(pending,p,0) for (c,p) in zip(out.Complete,out.ProtocolID)]
     return out 
 end 
 
@@ -350,6 +385,11 @@ function get_encumbered_transfer(encumbrance_id::Integer)
     x="SELECT * FROM EncumberedTransfers WHERE EncumbranceID = $encumbrance_id"
     return query_db(x)
 end 
+
+function get_encumbered_discard(encumbrance_id::Integer)
+    x="SELECT * FROM EncumberedDiscards WHERE EncumbranceID = $encumbrance_id"
+    return query_db(x)
+end
 
 function get_encumbered_movement(encumbrance_id::Integer)
     x="SELECT * FROM EncumberedMovements WHERE EncumbranceID = $encumbrance_id"
@@ -374,6 +414,8 @@ end
 function get_encumbrance_operation(encumbrance_id::Integer)
     if isa_encumbered_transfer(encumbrance_id)
         return get_encumbered_transfer
+    elseif isa_encumbered_discard(encumbrance_id)
+        return get_encumbered_discard
     elseif isa_encumbered_movement(encumbrance_id)
         return get_encumbered_movement
     elseif isa_encumbered_environment_attribute(encumbrance_id)
@@ -384,6 +426,8 @@ function get_encumbrance_operation(encumbrance_id::Integer)
         return get_encumbered_activity
     elseif isa_encumbered_observation(encumbrance_id)
         return get_encumbered_observation
+    elseif isa_encumbered_read(encumbrance_id)
+        return get_encumbered_read
     else
         error("encumbrance operation not supported")
     end 
@@ -405,6 +449,11 @@ function isa_encumbered_transfer(encumbrance_id::Integer)
         return false
     end
 end 
+
+
+function isa_encumbered_discard(encumbrance_id::Integer)
+    return nrow(query_db("SELECT 1 FROM EncumberedDiscards WHERE EncumbranceID = ?",(encumbrance_id,))) > 0
+end
 
 
 function isa_encumbered_movement(encumbrance_id::Integer)
@@ -451,11 +500,13 @@ end
 
 const encumbrance_operation_names=Dict(
     get_encumbered_transfer => "Transfer",
+    get_encumbered_discard => "Discard",
     get_encumbered_movement => "Movement",
     get_encumbered_environment_attribute => "Environment Attribute",
     get_encumbered_lock => "Lock",
     get_encumbered_activity => "Activity",
     get_encumbered_observation => "Observation",
+    get_encumbered_read => "Read",
 )
 
 
@@ -463,6 +514,13 @@ const encumbrance_operation_names=Dict(
 
 
 
+"""
+    get_encumbrance_status(protocol_id, sequence_id=get_last_sequence_id(), time=Dates.now()) -> DataFrame
+
+One row per encumbrance of protocol `protocol_id`: its `EncumbranceID`, the name of its `Operation` (such as
+`"Movement"`, `"Read"`, `Lock` or `Activity`), the `LedgerID` of the operation that completed it and `IsComplete`,
+as of the given ledger position. An encumbrance counts as complete while the operation that completes it is not void.
+"""
 function get_encumbrance_status(protocol_id::Integer,sequence_id=get_last_sequence_id(),time::DateTime=Dates.now())
     encumbrances=get_all_encumbrances(protocol_id) 
     operations = get_encumbrance_operation.(encumbrances)

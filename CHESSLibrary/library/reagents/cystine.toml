@@ -1,0 +1,14 @@
+display_name = "L-cystine"
+phase = "solid"
+
+[composition]
+formula = "C6H12N2O4S2"
+pubchemid = 67678
+
+# cystine (cysteine's disulfide dimer, symmetric, no thiol) -- approximate macroscopic pKa's,
+# lower-confidence than the values above (the true microscopic picture is more complex due to the
+# molecule's symmetry), same treatment as shikimic_acid/alpha_ketoglutaric_acid.
+
+[acid_base]
+species = ["CystineDication", "CystineCation", "@identity", "CystineAnion", "CystineDianion"]
+pka = [1, 2.1, 7.9, 9.9]

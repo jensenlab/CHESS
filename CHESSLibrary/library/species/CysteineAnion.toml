@@ -1,0 +1,6 @@
+# PubChem has only the stereo-specific record: L-cysteinate(1-)
+
+display_name = "Cysteine(anion)"
+charge = -1
+formula = "C3H6NO2S"
+pubchemid = 5460974

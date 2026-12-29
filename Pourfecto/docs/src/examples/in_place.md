@@ -4,16 +4,13 @@ EditURL = "../../../examples/in_place/in_place.jl"
 
 # In-Place Transfers: Adjusting an Already-Seeded Plate
 
-So far every example has filled empty target wells from scratch. Often
-the target plate may already have reagents
-in every well, and the next step is to add something to each well --
-adjusting pH, dosing a stimulant -- without discarding what's already
-there. Pourfecto calls this an **in-place transfer**: the source and
-target are the same physical wells.
+A target plate may already hold reagents in every well, and the next step is to
+add something to each well, such as a pH adjustment or a stimulant, without
+discarding the existing contents. Pourfecto calls this an **in-place
+transfer**: the source and target are the same physical wells.
 
-This example adds sodium hydroxide to every well
-of an already-filled plate to neutralize pH, keeping the
-existing water and buffer intact.
+This example adds sodium hydroxide to every well of a filled plate to
+neutralize pH, keeping the existing water and buffer.
 
 ```julia
 using Pourfecto, CHESSCore, Unitful
@@ -22,46 +19,43 @@ using Pourfecto, CHESSCore, Unitful
 ## Reagents and labware
 
 `existing_plate` represents the plate's current contents. `target_plate`
-represents what each well should contain afterward -- the same water
-and buffer, plus the NaOH addition. Because `Well.stock` is a single
-mutable field, "current state" and "desired state" for the same physical
-plate have to be two separate `Labware` objects; Pourfecto recognizes them
-as the same plate by matching labware name and well name, not object
-identity, so both are built with the same name.
+represents what each well should contain afterward: the same water and buffer,
+plus the NaOH addition. Because `Well.stock` is a single mutable field, the
+current and desired states of one physical plate are two `Labware` objects.
+Pourfecto matches them as the same plate by labware name and well name, so both
+are built with the same name.
 
 ```julia
 water = string_to_component("water", Liquid)
 buffer = string_to_component("buffer", Liquid)
 naoh = string_to_component("naoh", Liquid)
 
-existing_plate = build_location(location_kinds[:WP96], "assay_plate")
-for w in vec(children(existing_plate))
+existing_plate = build_location(loc"WP96", "assay_plate")
+for w in vec(wells(existing_plate))
     w.stock = 150u"µL" * water + 50u"µL" * buffer
 end
 
-target_plate = build_location(location_kinds[:WP96], "assay_plate")
-for w in vec(children(target_plate))
+target_plate = build_location(loc"WP96", "assay_plate")
+for w in vec(wells(target_plate))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 5u"µL" * naoh
 end
 
-naoh_reservoir = build_location(location_kinds[:DeepReservoir])
-children(naoh_reservoir)[1].stock = 100u"mL" * naoh
+naoh_reservoir = build_location(loc"DeepReservoir")
+wells(naoh_reservoir)[1].stock = 100u"mL" * naoh
 
-configs = ["single_channel", "eight_channel_horizontal", "plate_master"]
+configs = ["single_channel_default", "eight_channel_horizontal_default", "plate_master_default"]
 ```
 
-Each well already holds 200 µL against a 400 µL physical capacity
-(`CHESSCore.wellcapacity`), so there's comfortable headroom for the 5 µL
-addition -- capacity isn't the constraint in this example, but it's the
-real bound Pourfecto checks for in-place wells, not the declared target
+Each well holds 200 µL against a 400 µL capacity
+(`CHESSCore.wellcapacity`), so there is room for the 5 µL addition. For
+in-place wells Pourfecto checks the well capacity, not the declared target
 total.
 
 ## A first attempt: forgetting to opt in
 
-`existing_plate` and `target_plate` share the name `"assay_plate"`.
-Pourfecto treats a source/target name collision as a likely mistake by
-default -- reusing a name changes the physical meaning of the transfer --
-so it's rejected unless you explicitly opt in:
+`existing_plate` and `target_plate` share the name `"assay_plate"`. Pourfecto
+treats a source/target name collision as a likely mistake and rejects it unless
+the call opts in:
 
 ```julia
 try
@@ -73,11 +67,11 @@ end
 
 ## Setting up the in-place transfer
 
-`allow_in_place=true` opts in to matching same-named labware. Once
-matched, Pourfecto pins each existing well's content -- it's forced to
-transfer at its full existing quantity into itself -- so nothing is lost,
-and no other well can draw from it. NaOH gets priority `0` (must land
-exactly, no slack) since it's the only thing actually being dosed here.
+`allow_in_place=true` matches same-named labware. Pourfecto then pins each
+existing well's content: it is forced to transfer its full existing quantity
+into itself, so nothing is lost and no other well can draw from it. NaOH gets
+priority `0` (must land exactly, no slack) because it is the only reagent being
+dosed.
 
 ```julia
 priority = PriorityDict("naoh" => UInt64(0))
@@ -86,41 +80,37 @@ pc = pourfecto([naoh_reservoir, existing_plate], [target_plate], configs;
     allow_in_place=true, priority=priority)
 ```
 
-`transfers(pc)` is the source-by-target volume matrix; rows follow the
-order sources were passed in: `[naoh_reservoir, existing_plate]`. For any
-well, the existing-plate row should show its full 200 µL carried forward,
-and the naoh_reservoir row should show exactly 5 µL.
+`transfers(pc)` is the source-by-target volume matrix; rows follow the order
+sources were passed in: `[naoh_reservoir, existing_plate]`. For any well, the
+existing-plate row shows its full 200 µL carried forward, and the
+naoh_reservoir row shows 5 µL.
 
 ## Incomplete target declaration
 
-Suppose the existing plate also has a trace of a preservative that was omitted
-in the target -- it's not something the plan is trying to
-change, just an oversight:
+Suppose the existing plate also holds a trace of a preservative that the target
+omits by oversight:
 
 ```julia
 preservative = string_to_component("preservative", Liquid)
 
-existing_plate_2 = build_location(location_kinds[:WP96], "assay_plate_2")
-for w in vec(children(existing_plate_2))
+existing_plate_2 = build_location(loc"WP96", "assay_plate_2")
+for w in vec(wells(existing_plate_2))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 2u"µL" * preservative
 end
 
-target_plate_2 = build_location(location_kinds[:WP96], "assay_plate_2")
-for w in vec(children(target_plate_2))
+target_plate_2 = build_location(loc"WP96", "assay_plate_2")
+for w in vec(wells(target_plate_2))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 5u"µL" * naoh  # preservative omitted
 end
 ```
 
-This isn't a naming mistake -- `allow_in_place=true` is set correctly --
-but it's still infeasible, for the same underlying reason explored in the
-[priority example](priority.md): a reagent that's never declared in any
-target defaults to priority `0` (blocked), which means its delivered
-amount must equal its target exactly -- zero. The pin says the
-preservative's existing 2 µL must carry forward; priority 0 says it must
-be zero. Unlike the priority example, there's no alternate source to fall
-back on here, so this isn't a silent shortfall -- it's a hard
-infeasibility, and Pourfecto's own diagnostics recognize this exact
-combination:
+`allow_in_place=true` is set correctly, but the problem is infeasible for the
+reason described in the [priority example](priority.md): a reagent that no
+target declares defaults to priority `0` (blocked), so its delivered amount
+must equal its target amount, zero. The pin says the preservative's existing
+2 µL must carry forward, and priority 0 says it must be zero. No alternate
+source exists, so there is no silent shortfall, only a hard infeasibility that
+Pourfecto's diagnostics recognize:
 
 ```julia
 try
@@ -131,12 +121,11 @@ catch e
 end
 ```
 
-The fix is simple: restate the full existing composition in the target,
-not just the part you're changing.
+To fix this, restate the full existing composition in the target.
 
 ```julia
-target_plate_2_fixed = build_location(location_kinds[:WP96], "assay_plate_2")
-for w in vec(children(target_plate_2_fixed))
+target_plate_2_fixed = build_location(loc"WP96", "assay_plate_2")
+for w in vec(wells(target_plate_2_fixed))
     w.stock = 150u"µL" * water + 50u"µL" * buffer + 2u"µL" * preservative + 5u"µL" * naoh
 end
 
@@ -146,16 +135,12 @@ pc2 = pourfecto([naoh_reservoir, existing_plate_2], [target_plate_2_fixed], conf
 
 ## The general lesson
 
-An in-place well's *entire* existing composition needs to be restated in
-its target -- not just the part you're adding or changing -- or given
-explicit nonzero priority if you genuinely want it to be able to drift.
-Leaving something out doesn't mean "don't care" here any more than it did
-in the priority example; it means "blocked." The difference is that a
-fresh, empty target well often has another source it can fall back on when
-a reagent is blocked, so the result can be a silent inaccuracy. An
-in-place well is pinned to its own existing content with no alternative
-route, so the same mistake surfaces immediately as a hard infeasibility
-instead.
+The target of an in-place well must restate its entire existing composition,
+or give the omitted reagents an explicit nonzero priority if they may change.
+Leaving a reagent out means "blocked", not "don't care". An empty target well
+often has another source to fall back on when a reagent is blocked, which
+produces a silent inaccuracy. An in-place well is pinned to its own content
+with no alternative route, so the same mistake is a hard infeasibility.
 
 ---
 

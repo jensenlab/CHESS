@@ -1,0 +1,7 @@
+display_name = "Agrobacterium fabrum ATCC33970"
+taxon = "Agrobacterium_fabrum"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "33970"

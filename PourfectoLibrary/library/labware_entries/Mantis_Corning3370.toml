@@ -1,0 +1,12 @@
+description = "Corning3370 on the Mantis"
+model = "Mantis"
+labware = "Corning3370"
+
+[dispense]
+archetype = "sliding_window"
+v_spacing = 1
+h_spacing = 1
+
+[source]
+kind = "estimate"
+origin = "converted from the former geometry rule of the Mantis (channel pitch and well pitch); not reviewed against the instrument"

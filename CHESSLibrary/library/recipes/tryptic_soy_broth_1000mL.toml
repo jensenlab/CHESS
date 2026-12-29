@@ -1,0 +1,9 @@
+description = "Tryptic Soy Broth (ATCC 18)."
+
+[final_volume]
+diluent = "water"
+volume = "1000 mL"
+
+[[ingredient]]
+reagent = "tryptic_soy_broth"
+amount = "30 g"

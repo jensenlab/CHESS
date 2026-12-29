@@ -1,0 +1,15 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-T15"
+product_name = "15 mL conical tube"
+family = "tube"
+interfaces = ["P3Bore15"]
+
+[family_args]
+document = "Fixture specification sheet"
+revision = "1"
+diameter = "17 mm"
+length = "120 mm"
+tip_height = "20 mm"
+tip_diameter = "4 mm"
+capacity = "15 mL"
+material = "polypropylene"

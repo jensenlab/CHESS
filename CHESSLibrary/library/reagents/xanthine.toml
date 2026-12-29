@@ -1,0 +1,16 @@
+display_name = "xanthine"
+phase = "solid"
+
+[composition]
+formula = "C5H4N4O2"
+pubchemid = 1188
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "X0626"
+product_name = "XANTHINE"
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAA1107714"
+notes = "Manufacturer: Thermo Scientific"

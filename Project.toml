@@ -4,36 +4,55 @@ version = "0.1.0"
 authors = ["Ben David <66976120+bmdavid2@users.noreply.github.com>"]
 
 [workspace]
-projects = ["CHESSCore", "CHESSDatabase", "CHESSLabConstants", "Pourfecto", "CHESSParsers", "CHESSExperiments", "RunMaps", "PlateMaps", "CHESSProcessing", "LabwarePlotting", "docs"]
+projects = ["CHESSAuthoring", "CHESSCore", "CHESSDatabase", "CHESSLibrary", "Pourfecto", "PourfectoCore", "PourfectoLibrary", "CHESSParsers", "CHESSExperiments", "CHESSProtocols", "RunMaps", "PlateMaps", "CHESSProcessing", "CHESSRendering", "docs"]
 
 [deps]
 CHESSCore = "69a75495-4bbf-4cc1-abd0-11bfacf319d1"
 CHESSDatabase = "a378c3a1-3085-4ba8-9ece-5d836f51da24"
 CHESSExperiments = "9a6e6b5e-3b8b-4f1a-9c1a-7a6a2c1d4e2f"
-CHESSLabConstants = "51347251-55e0-4e7d-9685-600600911616"
+CHESSLibrary = "51347251-55e0-4e7d-9685-600600911616"
 CHESSParsers = "c41996af-383d-4049-9b52-09a73c86e265"
+CHESSProtocols = "700b4ddf-ba2f-4463-b010-cbad5ce7d1b2"
 CHESSProcessing = "05176080-c56e-465b-921b-14207d558f03"
-LabwarePlotting = "20bf2cea-ffa4-4b33-86bd-147c747af559"
-PlateMaps = "959c7cfa-264f-46b3-a453-ad157d8748d9"
-Pourfecto = "82aece00-2e0a-4aa7-b3de-eea0746b1d2e"
+CHESSRendering = "20bf2cea-ffa4-4b33-86bd-147c747af559"
 Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
-RunMaps = "4727e467-4cb1-465a-9422-666f2dae70b6"
-Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [sources]
 CHESSCore = {path = "CHESSCore"}
 CHESSDatabase = {path = "CHESSDatabase"}
 CHESSExperiments = {path = "CHESSExperiments"}
-CHESSLabConstants = {path = "CHESSLabConstants"}
+CHESSLibrary = {path = "CHESSLibrary"}
 CHESSParsers = {path = "CHESSParsers"}
+CHESSProtocols = {path = "CHESSProtocols"}
 CHESSProcessing = {path = "CHESSProcessing"}
-LabwarePlotting = {path = "LabwarePlotting"}
+CHESSRendering = {path = "CHESSRendering"}
 PlateMaps = {path = "PlateMaps"}
 Pourfecto = {path = "Pourfecto"}
+PourfectoCore = {path = "PourfectoCore"}
+PourfectoLibrary = {path = "PourfectoLibrary"}
 RunMaps = {path = "RunMaps"}
 
 [compat]
+CHESSCore = "0.1.0"
+CHESSDatabase = "0.1.0"
+CHESSExperiments = "0.1.0"
+CHESSLibrary = "0.1.0"
+CHESSParsers = "0.1.0"
+CHESSProcessing = "0.1.0"
+CHESSProtocols = "0.1.0"
+CHESSRendering = "0.1.0"
 Reexport = "1.2.2"
 Unitful = "1.27.0"
 julia = "1.12.4"
+
+[extras]
+PlateMaps = "959c7cfa-264f-46b3-a453-ad157d8748d9"
+Pourfecto = "82aece00-2e0a-4aa7-b3de-eea0746b1d2e"
+PourfectoCore = "6035a71c-d403-45a7-b9a8-7e13ecdcd0af"
+PourfectoLibrary = "44497c92-0845-409b-9b62-34fb46bf74ab"
+RunMaps = "4727e467-4cb1-465a-9422-666f2dae70b6"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["PlateMaps", "Pourfecto", "PourfectoCore", "PourfectoLibrary", "RunMaps", "Test"]

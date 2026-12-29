@@ -9,7 +9,7 @@ different question: where a resolved value ends up.
 `destination` values in use:
 - `:reagent` (`ContinuousFactor` only) -- feeds `Stock`-building (see [`resolve_stock`](@ref)).
 - `:organism` -- like `:reagent`, but for organisms: the *column name* identifies the organism/strain
-  (resolved structurally via `orgparse`, mirroring how a reagent column is recognized), and the *cell
+  (resolved structurally via `find_strain`, by strain name or alias, mirroring how a reagent column is recognized), and the *cell
   value* is a `Biomass` quantity (paired with a per-column unit) fed into `resolve_stock`, promoting
   the row's `Stock` to a `Culture`. Also recorded per-well (`:well_conditions`) as a technician-facing
   readout independent of scheduling. Not a `CategoricalFactor`/`ContinuousFactor` destination -- like
@@ -49,7 +49,7 @@ const RESERVED_DESIGN_COLUMNS = (:control_role, :duplicates, :_block_key)
 
 - `levels`: a stored zero-argument closure returning the currently-valid set of values -- e.g.
   `() -> (:aerobic, :anaerobic)` for a closed, static vocabulary, or `() -> keys(some_registry)` for
-  an open, growing one (organism, backed by `CHESSLabConstants`). One field/type serves both cases;
+  an open, growing one (organism, backed by `CHESSLibrary`). One field/type serves both cases;
   the difference is entirely in what the closure captures.
 """
 struct CategoricalFactor <: Factor

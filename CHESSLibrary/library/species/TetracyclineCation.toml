@@ -1,0 +1,8 @@
+# Tetracycline family (free-base MW anchors, not the reagents' own stored HCl-salt MW): tetracycline
+# and doxycycline share the same molecular formula (444.43 g/mol free base); chlortetracycline is
+# 478.89 (its own chlorine substituent, separate from the HCl salt's counter-ion); minocycline is
+# 457.48. Each gets its own 4-state cation/zwitterion/anion/dianion chain.
+
+display_name = "Tetracycline(cation)"
+charge = 1
+formula = "C22H25N2O8"

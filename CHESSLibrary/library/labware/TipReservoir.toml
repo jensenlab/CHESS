@@ -1,0 +1,35 @@
+# A USA Scientific 200 uL pipette tip used as a sample reservoir on the Mantis LC3: the tip is loaded with
+# sample, stands open end up in an LC3 position, and goes straight into the chip instead of tubing to a
+# 15 mL conical (Ben, 2026-11-27). The product number is not confirmed (USA Scientific TipOne 200 uL
+# bevelled tip, 1111-1000, is the likely part); no dimensions were found on vendor pages, so the body is a
+# generic 200 uL tip. The 200 uL capacity is the nominal volume of the tip, not a measured inner volume, so
+# the well has no shape.
+vendor = "USA Scientific"
+catalog_number = "200 ul tip"
+product_name = "200 uL pipette tip, as a sample reservoir"
+notes = "Catalog field of the former registry reads '200 ul tip'. The likely part is the TipOne 200 uL bevelled tip, 1111-1000; unconfirmed."
+interfaces = ["TipReservoirSeat"]
+[body]
+[body.shape]
+kind = "frustum"
+bottom_diameter = "1 mm"
+top_diameter = "7 mm"
+height = "51 mm"
+[body.source]
+kind = "measured"
+by = "Ben David"
+date = 2026-12-08
+[layout]
+[[layout.slots]]
+name = "A1"
+x = "3.5 mm"
+y = "3.5 mm"
+fused = true
+[layout.source]
+kind = "estimate"
+origin = "one well on the axis of the tip, open end up"
+[well]
+capacity = "200 µL"
+[well.source]
+kind = "estimate"
+origin = "nominal volume of a 200 uL tip, which is a pipetting range and not a measured inner volume; the sample is loaded to at most this volume"

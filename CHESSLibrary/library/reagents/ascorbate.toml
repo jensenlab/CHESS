@@ -1,0 +1,22 @@
+display_name = "L-Ascorbic Acid"
+phase = "solid"
+
+[composition]
+formula = "C6H8O6"
+pubchemid = 54670067
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A92902"
+product_name = "L-ASCORBIC ACID, 99%"
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AC352680050"
+notes = "Manufacturer: Thermo Scientific"
+
+# ascorbate is the plain free acid (identity = neutral, matches dissolution()'s default):
+
+[acid_base]
+species = ["@identity", "AscorbateAnion", "AscorbateDianion"]
+pka = [4.1, 11.6]

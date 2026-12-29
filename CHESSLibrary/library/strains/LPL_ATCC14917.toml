@@ -1,0 +1,8 @@
+display_name = "Lactiplantibacillus plantarum ATCC14917"
+taxon = "Lactiplantibacillus_plantarum"
+source = "ATCC"
+notes = "Obtained through Shannon Sirk."
+
+[[alias]]
+kind = "ATCC"
+value = "14917"

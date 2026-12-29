@@ -46,7 +46,7 @@ end
 be unique within a slotting).
 """
 function build_labware(tag::AbstractString, n::Int)
-    sources = Labware[build_location(location_kinds[:Conical50], "$(tag)_reagent$i") for i in 1:n]
-    targets = Labware[build_location(location_kinds[:DeepWP96], "$(tag)_plate")]
+    sources = Labware[build_location(loc"Conical50", "$(tag)_reagent$i") for i in 1:n]
+    targets = Labware[build_location(loc"DeepWP96", "$(tag)_plate")]
     return sources, targets
 end

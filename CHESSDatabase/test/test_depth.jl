@@ -2,10 +2,10 @@
 # of its level and the levels below it, and the value of a field is the one of the full reconstruction.
 # Every location is new (prefixed `dp_`) and runs against the shared database set up in build_test_database.jl.
 
-dp_room = generate_location(Room,"dp room")
-dp_lab = generate_location(Lab,"dp lab")
+dp_room = generate_location("dp room")
+dp_lab = generate_location("dp lab")
 upload(move_into!,dp_lab,dp_room)
-upload(move_into!,dp_lab,generate_location(Room,"dp room 2"))
+upload(move_into!,dp_lab,generate_location("dp room 2"))
 dp_plate = generate_location(WP96,"dp plate")
 upload(move_into!,dp_room,dp_plate)
 upload(set_attribute!,dp_room,Temperature(21u"°C"))
@@ -34,7 +34,7 @@ dp_chain(l) = (ids = Int[]; p = CHESSCore.parent(l); while !isnothing(p); push!(
         full = reconstruct_location(id)
         for d in 0:5
             r = reconstruct_location(id;depth=d)
-            @test typeof(r) == typeof(full) && name(r) == name(full) && r.kind == full.kind
+            @test typeof(r) == typeof(full) && name(r) == name(full) && CHESSCore.location_type_name(r) == CHESSCore.location_type_name(full)
             if d >= 1
                 @test dp_parent_id(r) == dp_parent_id(full)
                 @test is_active(r) == is_active(full)
@@ -85,7 +85,7 @@ end
     @test x isa Well                                       # no tuple without report=true
     @test reconstruct_location!(reconstruct_location(dp_id(dp_well);depth=0),get_last_sequence_id(),Dates.now()) === nothing
     @test reconstruct_locations([dp_id(dp_well),dp_id(dp_plate)]) isa Vector{Location}
-    loc = CHESSCore.Well(dp_id(dp_well),name(dp_well),dp_well.kind)
+    loc = CHESSCore.Well(dp_id(dp_well),name(dp_well),wellcapacity(dp_well))
     reconstruct_location!(loc)
     @test stock(loc) == stock(x) && reads(loc) == reads(x)
 end

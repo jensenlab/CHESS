@@ -1,0 +1,11 @@
+display_name = "pyridoxamine dihydrochloride"
+phase = "solid"
+
+[composition]
+formula = "C8H14Cl2N2O2"
+pubchemid = 10664
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "P9380"
+product_name = "PYRIDOXAMINE DIHYDROCHLORIDE"

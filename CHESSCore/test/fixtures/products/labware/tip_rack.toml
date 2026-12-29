@@ -1,0 +1,14 @@
+vendor = "Fixture Vendor"
+catalog_number = "FV-TIPS"
+product_name = "Tip rack fixture"
+interfaces = ["SBSFootprint"]
+
+[body]
+[body.shape]
+kind = "box"
+length = "127.76 mm"
+width = "85.48 mm"
+height = "60 mm"
+[body.source]
+kind = "estimate"
+origin = "fixture"

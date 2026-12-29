@@ -1,21 +1,21 @@
 # [Configurations](@id pourfecto_configurations)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
-Pourfecto uses **configurations** to describe the liquid-handling instruments available to a scheduling problem. A [`Configuration`](@ref) defines the physical and operational constraints of an instrument, including:
+A [`Configuration`](@ref) describes a liquid-handling instrument available to a scheduling problem. It defines the physical and operational constraints of the instrument:
 
-- how liquid can be aspirated and dispensed by the instrument at once,
+- how liquid can be aspirated and dispensed at once,
 - how much liquid each channel can carry,
 - which pistons are connected to which channels,
 - which labware can be placed on the deck,
 - which deck positions can aspirate or dispense,
-- and any additional instrument-specific settings.
+- instrument-specific settings.
 
-Configurations are supplied to Pourfecto when solving for a [`Pourcast`](@ref). They tell the algorithm what operations are physically possible.
+Configurations are supplied to Pourfecto when solving for a [`Pourcast`](@ref) and tell the algorithm which operations are physically possible.
 
-A `Configuration` is not the same as a capability-bearing instrument location in CHESSCore (see [Reads & Instrument Measurements](https://jensenlab.github.io/CHESS/dev/manual/reads/)). In CHESSCore, an instrument's capabilities control which operations can be recorded against a physical device in the ledger. A `Configuration` describes a device for scheduling only. The two are not linked: compiling a `Pourcast` writes protocol files and does not call `upload(...; instrument=...)`.
+A `Configuration` is not the same as a capability-bearing instrument location in CHESSCore (see [Reads & Instrument Measurements](@extref CHESSCore :doc:`manual/reads`)). In CHESSCore, an instrument's capabilities control which operations can be recorded against a physical device in the ledger. A `Configuration` describes a device for scheduling only. The two are not linked: compiling a `Pourcast` writes protocol files and does not call `upload(...; instrument=...)`.
 
 !!! note
     Most users need only [Using pre-defined Configurations](@ref) below. The rest of this page
@@ -24,13 +24,49 @@ A `Configuration` is not the same as a capability-bearing instrument location in
 
 ## Using pre-defined Configurations 
 
-The [`configurations`](@ref) dictionary holds pre-defined instrument configurations. They are the defaults commonly used on the Jensen Lab's liquid handling platform.
+The [`configurations`](@ref) dictionary holds the instrument configurations of the lab libraries. Pourfecto
+builds each one when it loads, from three pieces of lab data:
+
+- the CHESS instrument configuration, whose instrument product gives the deck slots and whose mounted head
+  gives the head,
+- the [`LiquidHandling`](@ref) facet of that head product, which holds the pistons, channels and plumbing,
+- a [`PourfectoDeck`](@ref) entry, which maps the slots to Pourfecto's deck positions and names the fixtures
+  a deck reserves (such as the Nimbus waste conical),
+- a [`PourfectoSettings`](@ref) entry, which names a deck layout and holds the run settings and, through a
+  [`PlateNames`](@ref) entry, the plate names of the machine.
+
+The package `PourfectoLibrary` holds the liquid-handler heads and instruments, the manufacturer-fixed deck
+layouts, the labware entries of every instrument model, and a default set of configurations, run settings and
+placeholder plate names. Every name of a default configuration, deck, run setting and plate-name entry ends in
+`_default` (`nimbus_default`, `cobra_default`). A new lab loads `PourfectoLibrary` (or `using Pourfecto`, which
+loads it) and plans a run at once. A lab that arranges its own decks defines the same configurations in its own
+library under its own names and plate names, and does not need `PourfectoLibrary` for the configurations.
+`PourfectoCore` alone loads no library. It builds configurations from the libraries that the session loaded.
 
 ```julia 
 configurations 
 ``` 
+
+An 8-channel pipette has one head product. The orientation of an `_horizontal` or `_vertical` configuration
+is the mount rotation of its CHESS configuration. A lab adds an instrument by adding a head product with a
+`[liquid_handling]` table, a `pourfecto_decks/` entry and a `pourfecto_settings/` entry to its library, then calling
+[`register_lab_configurations!`](@ref) if its module registers after Pourfecto loads. The mask rules, the
+algorithms, slotting, batching and the file writers of an instrument model stay in code.
+
+```@docs
+LiquidHandling
+LabwareEntry
+suggest_labware_entry
+suggest_labware_entries
+labware_entry_toml
+PourfectoDeck
+PlateNames
+PourfectoSettings
+register_lab_configurations!
+```
+
 !!! warning 
-    Pre-defined configurations may need changes for other labs or workflows. For example, the ARI Cobra configuration contains Jensen Lab file paths in its settings.
+    Pre-defined configurations may need changes for other labs or workflows. For example, the plate names of a Cobra are the names in the plate library installed on that machine.
 
 ## Creating New Configurations 
 
@@ -70,8 +106,6 @@ A [`Head`](@ref) describes the liquid-handling apparatus of an instrument. A hea
 - an array of pistons,
 - an array of channels,
 - a mask defining which pistons are connected to which channels.
-
-The head defines a Configuration's ability to move liquid and how it interacts with labware. 
 
 ### Pistons
 
@@ -116,7 +150,7 @@ Pourfecto currently defines two abstract actuator styles:
 - [`ContinuousActuator`](@ref)
 - [`DiscreteActuator`](@ref)
 
-A continuous actuator represents a mechanism that can move liquid as a continuous flow. A discrete actuator represents a mechanism that dispenses in discrete shots. The mechanism type is passed to the scheduling algorithm as a constraint.
+A continuous actuator moves liquid as a continuous flow. A discrete actuator dispenses in discrete shots. The mechanism type is passed to the scheduling algorithm as a constraint.
 
 #### Repeater styles
 
@@ -127,36 +161,36 @@ Pourfecto defines two repeater styles:
 - [`SingleRepeater`](@ref)
 - [`MultiRepeater`](@ref)
 
-A `SingleRepeater` must dispense its aspirated volume in a single shot. A `MultiRepeater` can dispense a single aspiration across multiple shots. The Repeater style is useful for creating objectives that minimize the number of individual aspirations and dispenses in a liquid handling plan. For example, a `MultiRepeater` can execute multiple dispenses per aspiration, and may thus be faster than a `SingleRepeater`. 
+A `SingleRepeater` must dispense its aspirated volume in a single shot. A `MultiRepeater` can dispense a single aspiration across multiple shots, so it can be faster than a `SingleRepeater`. The repeater style lets the objective minimize the number of aspirations and dispenses in a plan.
 
 ### Channels
 
-A [`Channel`](@ref) describes how much liquid an instrument channel can carry.
+A [`PipetteChannel`](@ref) describes how much liquid an instrument channel can carry.
 
 ```julia
-channel = Channel(220u"µL")
+channel = PipetteChannel(220u"µL")
 ```
 
 The capacity must be positive:
 
 ```julia
-Channel(0u"µL")      # errors
-Channel(-10u"µL")    # errors
+PipetteChannel(0u"µL")      # errors
+PipetteChannel(-10u"µL")    # errors
 ```
 
-Channels are independent of pistons. This allows an instrument to have a piston with one volume range and a channel with a separate carrying capacity.
+Channels are independent of pistons, so a piston and a channel can have different volume ranges.
 
 ### Head Masks 
 
-The `Head` definition contains arrays of `Piston` and `Channel` definitions along with a binary mask, `H`, that indicates how the pistons and channels are connected. The mask should be of size `P × C`, where `P` is the number of pistons, and `C` is the number of channels. The mask is true for element [`p`,`c`] if piston `p` is connected to channel `c`, and false otherwise. 
+A `Head` has arrays of `Piston` and `PipetteChannel` definitions and a binary mask, `H`, that indicates how they are connected. The mask has size `P × C`, where `P` is the number of pistons and `C` is the number of channels. Element [`p`,`c`] is true if piston `p` is connected to channel `c`.
 
-For example, a single-piston, single-channel head uses a `1 × 1` mask to indicate that the single piston is connected to the single channel: 
+A single-piston, single-channel head uses a `1 × 1` mask:
 
 ```julia
 H = trues(1, 1)
 ```
 
-The full Head definition becomes
+The full `Head` definition is
 
 ```julia
 head = Head{SingleChannelPipette}(
@@ -166,7 +200,7 @@ head = Head{SingleChannelPipette}(
 )
 ```
 
-Other instruments may have different mask shapes. For example, an eight channel pipette has the following head definition 
+An eight-channel pipette has this head definition:
 
 ```julia
 head = Head{EightChannelPipette}(
@@ -180,7 +214,7 @@ All eight channels are connected to a single piston, and the head mask is `1 × 
 
 ## Decks
 
-A [`Deck`](@ref) represents the physical platform that the [`Head`](@ref) can reach. The head is assumed to be able to visit every deck position. A deck is an array of deck positions.
+A [`Deck`](@ref) is an array of deck positions that the [`Head`](@ref) can reach. The head is assumed to visit every deck position.
 
 ### Deck positions
 
@@ -210,12 +244,12 @@ Empty positions:
 ```julia
 can_aspirate(pos)   # false
 can_dispense(pos)   # false
-slots(pos)          # (0, 0)
+slot_grid(pos)       # (0, 0)
 ```
 
 ### Unconstrained positions
 
-An [`UnconstrainedPosition`](@ref) represents a deck position that can hold any labware
+An [`UnconstrainedPosition`](@ref) represents a deck position that can hold any labware:
 
 ```julia
 pos = UnconstrainedPosition(
@@ -235,13 +269,13 @@ The fields are:
 | `dispense` | Whether dispense is allowed into this position |
 | `plotting_shape` | Shape used for plotting/visualization |
 
-By default, `slots(pos)` for an unconstrained position returns:
+By default, `slot_grid(pos)` for an unconstrained position returns:
 
 ```julia
 (4, 6)
 ```
 
-which provides a practical cap of 24 labware slots.
+which caps the position at 24 labware slots.
 
 ### Constrained positions
 
@@ -263,7 +297,7 @@ The fields are:
 | Field | Meaning |
 |---|---|
 | `name` | Position name |
-| `labware` | `Set{Symbol}` of allowed `LocationKind` names |
+| `labware` | `Set{Symbol}` of allowed labware product names |
 | `slots` | Number of labware slots available |
 | `aspirate` | Whether aspiration is allowed |
 | `dispense` | Whether dispensing is allowed |
@@ -284,7 +318,7 @@ plate_position = ConstrainedPosition(
 
 ### Creating Decks from multiple positions 
 
-As mentioned, a [`Deck`](@ref) is an array of deck positions.
+A [`Deck`](@ref) is an array of deck positions.
 
 ```julia
 deck = [
@@ -316,7 +350,7 @@ deck = [
 Dict{String, Any}
 ```
 
-It stores additional configuration values that do not belong directly in the head or deck definitions.
+It stores configuration values that are not part of the head or deck definitions.
 
 For example:
 
@@ -329,11 +363,11 @@ settings = InstrumentSettings(
 )
 ```
 
-Settings are typically used by instrument-specific compiling functions to pass important parameters to different liquid handler control software. 
+Instrument-specific compiling functions use settings to pass parameters to the control software of a liquid handler.
 
 ## Example: Creating a new configuration 
 
-A complete configuration combines an instrument type, head, deck, and settings.
+A configuration combines an instrument type, head, deck, and settings.
 
 ```julia
 using Unitful
@@ -347,7 +381,7 @@ piston = Piston{ContinuousActuator, SingleRepeater}(
     1.0,
 )
 
-channel = Channel(220u"µL")
+channel = PipetteChannel(220u"µL")
 
 head = Head{ExamplePipette}(
     [piston],
@@ -371,9 +405,9 @@ config = Configuration{ExamplePipette}(
 )
 ```
 
-This configuration describes a simple single-channel pipette that can aspirate from one deck position and dispense into another.
+This configuration is a single-channel pipette that aspirates from one deck position and dispenses into another.
 
-`config` cannot yet be scheduled or tested. It still needs a `Mask` method, registration in the `configurations` registry, and, for a custom protocol file format, a compiler hook. [Defining a New Instrument](@ref pourfecto_new_instrument) describes masks, compiling, registration, and testing, including how to do all of this from an external package without modifying Pourfecto.
+`config` cannot yet be scheduled or tested. It needs a `Mask` method, registration in the `configurations` registry, and, for a custom protocol file format, a compiler hook. [Defining a New Instrument](@ref pourfecto_new_instrument) describes masks, compiling, registration, and testing, and how to do them from an external package.
 
 ## JSON Serialization
 
@@ -400,7 +434,7 @@ When defining configurations:
 
 - Use an `InstrumentModel` subtype for each distinct instrument class.
 - Set realistic aspiration and dispense limits on each `Piston`.
-- Keep `Channel` capacity consistent with physical hardware.
+- Keep `PipetteChannel` capacity consistent with physical hardware.
 - Use the head mask to represent real piston-channel connectivity.
 - Use `ConstrainedPosition`s when only certain labware types are valid.
 - Use `can_aspirate` and `can_dispense` behavior to separate source and target positions.

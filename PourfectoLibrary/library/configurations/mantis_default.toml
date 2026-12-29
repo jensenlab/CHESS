@@ -1,0 +1,6 @@
+description = "Jensen lab Mantis with the 50 mL conical holder. The wash tube fixture is nested in the holder and is not represented."
+instrument = "Mantis"
+
+[[installed]]
+slot = "conical_holder"
+labware = "MantisConicalHolder"

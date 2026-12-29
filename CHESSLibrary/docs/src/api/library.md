@@ -1,0 +1,21 @@
+# CHESSLibrary API Reference
+
+`CHESSLibrary` is mostly data: species, reagents, organism taxa, labware, instruments, heads, and stock
+recipes, defined as data files (see
+[Library Data Files](../manual/library-data.md)). The
+[Library Catalog](catalog.md) lists every registered entry.
+
+## Hand-written functions
+
+These functions help write and check the data files. `draft_reagent` and `draft_species` return the
+text of a data file, to be saved in the library. They register nothing and write no file.
+
+```@docs
+draft_reagent
+draft_species
+get_mw_density
+get_molecular_formula
+audit_pubchem
+fetch_pubchem_records
+CHESSLibrary.chemical_cache_path
+```

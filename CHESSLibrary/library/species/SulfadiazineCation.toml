@@ -1,0 +1,12 @@
+# Tier-1: antibiotics. Sulfonamides/fluoroquinolones/most penicillins reuse the identity trick
+# (neutral zwitterion or free acid, matches stored MW) exactly like the amino acids/organic acids
+# above. The tetracycline family is the exception: their stored molecular_weight is the *HCl salt*
+# mass (confirmed by exact arithmetic, e.g. tetracycline free base 444.43 + HCl 36.46 = 480.89 ≈
+# stored 480.9 -- true even for chlortetracycline/doxycycline, whose display names don't say
+# "hydrochloride" but whose masses confirm it), so none of their chain states reuse the reagent's own
+# identity at all -- see their Dissolution registration in electrolytes.jl and the fresh
+# free-base-derived Species below.
+
+display_name = "Sulfadiazine(cation)"
+charge = 1
+formula = "C10H11N4O2S"

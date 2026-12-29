@@ -1,0 +1,37 @@
+# to be this anhydrous salt, but S28625 isn't a real Sigma catalog number -- checked against the
+# lab's actual stocklist (Reagent_StockList.xlsx), which lists the same item (same price, same
+# size) under catalog S8625-500G with formula CH3COONa.3H2O, i.e. sodium_acetate_trihydrate below.
+# Digit-transposition typo in the original purchase log, not a registry error -- no code change
+# needed since both reagents already existed; flagged so future stock-building uses the right one.
+
+display_name = "sodium acetate trihydrate"
+phase = "solid"
+density = "1.528 g/mL"
+
+[composition]
+species = [
+  { name = "Na⁺", coefficient = 1 },
+  { name = "OAc⁻", coefficient = 1 },
+  { name = "H2O", coefficient = 3 },
+]
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAA1623036"
+product_name = "Sodium acetate trihydrate, 99%"
+manufacturer_number = "Thermo A1623036"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "S8625"
+product_name = "Sodium acetate trihydrate, 99%"
+notes = "Listed as S28625-500 G in the stocklist, a typo of S8625"
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "32318"
+product_name = "SODIUM ACETATE TRIHYDRATE"
+
+[acid_base]
+species = ["@identity:acetic_acid", "OAc⁻"]
+pka = [4.76]

@@ -18,7 +18,7 @@ jobs:
       matrix:
         # 'min' is the lowest version each project's [compat] julia allows; '1' is the latest release
         julia-version: ['min', '1']
-        project: [CHESSCore, CHESSDatabase, CHESSLabConstants, Pourfecto, CHESSParsers, RunMaps, PlateMaps, LabwarePlotting, CHESSExperiments, CHESSProcessing, .]
+        project: [CHESSAuthoring, CHESSCore, CHESSDatabase, CHESSLibrary, Pourfecto, PourfectoCore, PourfectoLibrary, CHESSParsers, RunMaps, PlateMaps, CHESSRendering, CHESSExperiments, CHESSProtocols, CHESSProcessing, .]
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2

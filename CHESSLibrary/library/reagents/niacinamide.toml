@@ -1,0 +1,16 @@
+# density (0.98) -- corrected to neomycin (CID 8378). The formula is the free base. The salt form of the
+# product bought was not checked, so a sulfate would need a Dissolution.
+
+display_name = "niacinamide (nicotinamide)"
+phase = "solid"
+density = "1.4 g/mL"
+
+[composition]
+formula = "C6H6N2O"
+pubchemid = 936
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "N0636"
+product_name = "NICOTINAMIDE SUITABLE FOR CELL CULTURE"
+notes = "Product name is cut off in the stocklist"

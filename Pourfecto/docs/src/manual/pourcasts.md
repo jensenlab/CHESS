@@ -1,16 +1,16 @@
 # [Pourcasts](@id pourfecto_pourcasts)
 
 ```@meta
-CurrentModule = Pourfecto
+CurrentModule = PourfectoCore
 ```
 
-A [`Pourcast`](@ref) is the result of a `pourfecto` run. It stores the inputs, results, and metadata of the run. [`pourfecto`](@ref) creates it. In the examples on this page, `sources` and `targets` are vectors of CHESSCore `Stock`s, `source_labware` and `target_labware` are vectors of CHESSCore `Labware`, and `configs` is a vector of [`Configuration`](@ref)s, as in the [Quick Start](@ref pourfecto_quickstart):
+A [`Pourcast`](@ref) is the result of a [`pourfecto`](@ref) run. It stores the inputs, results, and metadata of the run. In the examples on this page, `sources` and `targets` are vectors of CHESSCore `Stock`s, `source_labware` and `target_labware` are vectors of CHESSCore `Labware`, and `configs` is a vector of [`Configuration`](@ref)s, as in the [Quick Start](@ref pourfecto_quickstart):
 
 ```julia
 pc = pourfecto(source_labware, target_labware, configs)
 ```
 
-The returned `pc` holds the planned transfers, scheduled flows, target errors, instrument configurations, and run parameters.
+`pc` holds the planned transfers, scheduled flows, target errors, instrument configurations, and run parameters.
 
 ## Stored features
 
@@ -51,7 +51,7 @@ It has no instrument-level flow variables, because no configurations were suppli
 
 ### Accessing Pourcast fields
 
-Each field of a `Pourcast` has an accessor function:
+Each field has an accessor function:
 
 ```julia
 source_stocks(pc)
@@ -69,7 +69,7 @@ S = source_stocks(pc)
 T = target_stocks(pc)
 ```
 
-The source stocks are the materials that Pourfecto could use. The target stocks are the outputs that it tried to create.
+The source stocks are the materials that Pourfecto could use, and the target stocks are the outputs that it tried to create.
 
 ### Source and target labware
 
@@ -86,8 +86,6 @@ Not all `Pourcast`s have labware. Planning-only runs created directly from stock
 source_labware(pc) == Labware[]
 target_labware(pc) == Labware[]
 ```
-
-Labware is stored separately from stocks because planning works with or without labware.
 
 ### Configurations
 
@@ -107,7 +105,7 @@ Use [`params`](@ref) to inspect the `ParameterDict` associated with a run.
 p = params(pc)
 ```
 
-The dictionary holds the keyword arguments, defaults, metadata, and run information. Common entries include:
+The dictionary holds the keyword arguments, defaults, metadata, and run information. Common entries are:
 
 ```julia
 params(pc)[:objective]
@@ -125,19 +123,19 @@ params(pc)[:solver_elapsed]
 
 ### Raw model solution
 
-Use [`model_solution`](@ref) to access the raw solution dictionary extracted from the JuMP model.
+Use [`model_solution`](@ref) to access the raw solution dictionary of the JuMP model.
 
 ```julia
 m = model_solution(pc)
 ```
 
-The keys are symbols corresponding to model variables:
+The keys are symbols of model variables:
 
 ```julia
 keys(model_solution(pc))
 ```
 
-Important entries include:
+The main entries are:
 
 | Key | Meaning |
 |---|---|
@@ -145,7 +143,7 @@ Important entries include:
 | `:Q` | Scheduled flow volumes |
 | `:slacks` | Target-composition error variables |
 
-Most users should use the convenience accessors [`transfers`](@ref), [`flows`](@ref), and [`slacks`](@ref) instead of reading `model_solution(pc)` directly.
+The accessors [`transfers`](@ref), [`flows`](@ref), and [`slacks`](@ref) are easier to use than `model_solution(pc)`.
 
 ### Objective value
 
@@ -155,7 +153,7 @@ Use [`scheduling_objective_value`](@ref) to inspect the final objective value.
 scheduling_objective_value(pc)
 ```
 
-The meaning of this value depends on the objective of the run. For `"min_cost_flow"`, it is the final optimized cost.
+The meaning of this value depends on the objective of the run. For `"min_cost_flow"`, it is the optimized cost.
 
 ## Computed features
 
@@ -229,7 +227,7 @@ A small slack means that the planned stock closely matches the target. A large s
 
 `pourfecto(directory, source_labware, target_labware, configs; kwargs...)` checks solution quality before compiling. It compares [`slacks`](@ref) with `params(pc)[:solution_tolerance]`, which is `1e-2` by default. A slack whose magnitude exceeds the tolerance fails the check. [Adjust solution-quality tolerance](@ref pourfecto_method) describes how to change the tolerance.
 
-If any slack fails, `pourfecto` writes `solution_quality_report.csv` and `pourcast.json` to `directory` and raises an error. No protocol files are written. The check cannot be turned into a warning or skipped.
+If any slack fails, `pourfecto` writes `solution_quality_report.csv` and `pourcast.json` to `directory` and raises an error. No protocol files are written, and the check cannot be turned into a warning or skipped.
 
 ### Reading the quality report
 
@@ -251,11 +249,11 @@ report = CSV.read(joinpath(directory, "solution_quality_report.csv"), DataFrame)
 
 ### Checking quality manually
 
-The same check can be run on a solved `Pourcast` before compiling. `solution_quality` and `solution_quality_report` are not exported, so they are called with the module name:
+The same check runs on a solved `Pourcast` before compiling. `solution_quality` and `solution_quality_report` are not exported, so call them with the module name:
 
 ```julia
-flags = Pourfecto.solution_quality(pc)         # BitMatrix, true where a slack fails tolerance
-report = Pourfecto.solution_quality_report(pc) # DataFrame of just the failures
+flags = PourfectoCore.solution_quality(pc)         # BitMatrix, true where a slack fails tolerance
+report = PourfectoCore.solution_quality_report(pc) # DataFrame of just the failures
 ```
 
 ### Comparing planned and target stocks
@@ -266,14 +264,38 @@ Use [`planned_stocks`](@ref) to reconstruct the stocks implied by the planned tr
 planned = planned_stocks(pc)
 ```
 
-Comparing `planned_stocks(pc)` with `target_stocks(pc)` is the simplest check that the plan produced the intended outputs.
+Compare `planned_stocks(pc)` with `target_stocks(pc)` to check that the plan produced the intended outputs.
+
+## Dispense precision
+
+[`precision_report`](@ref) estimates how precisely a plan delivers its volumes, from the reported dispense precision of each instrument's piston. The precision of a piston is an optional [`Precision`](@ref) attached to it: the coefficient of variation (CV) of one dispense at a few volumes, interpolated linearly between the points and held at the end values outside them. A piston without a `Precision` has none, and its rows report `missing`, never zero.
+
+```julia
+precision_report(pc)                         # one row per source well, target well and instrument
+precision_report(pc; by = :well)             # the interval of the total delivered into each target well
+precision_report(pc; by = :instrument)       # a summary per instrument, to compare instruments on one plan
+precision_report(pc; z = 2.576)              # a 99% interval; the default z = 1.96 is 95%
+```
+
+A planned operation larger than the instrument's effective capacity is dispensed as several equal dispenses, and the errors of separate dispenses are taken as independent, so their variances add. The interval assumes normally distributed errors and covers random error only: it does not include systematic bias (accuracy). A dispense below the piston's minimum volume has no CV and is flagged in `below_minimum`.
+
+The values bundled with the instruments are published figures, not measurements of this laboratory's instruments:
+
+| Instrument | CV used | Source |
+|---|---|---|
+| Mantis | 1.4% at 0.1 µL, 0.5% at 0.5 µL, 0.8% at 1 µL, 1.1% at 5 µL and above | Formulatrix chip specification table; at 1 µL the larger of the low-volume and high-volume chip values |
+| Tempest | 5% at every volume | Formulatrix specification limit (below 5% at 0.2 µL) |
+| Nimbus, NimbusFourChannel | 2% at every volume | A 2011 average over the volume range, not a specification |
+
+The Cobra, PlateMaster and the manual pipettes have no precision data yet. Attach measured values to a piston with `Piston{...}(asp, disp, deadPad, Precision(volumes_ul, cvs, "source"))`.
 
 ## Visualizing scheduled flows
 
-`plot_flows` plots the flows of a scheduled `Pourcast`:
+`flow_scenes` draws the flows of a scheduled `Pourcast` as a vector of scenes, one per flow. Write one with `CHESSRendering.write_svg`:
 
 ```julia
-plot_flows(pc)
+scenes = flow_scenes(pc)
+CHESSRendering.write_svg("flow_1.svg", scenes[1])
 ```
 
 ## Serializing Pourcasts
@@ -295,9 +317,13 @@ json = read("pourcast.json", String)
 pc2 = json_to_pourcast(json)
 ```
 
+The file records the reagents of the stocks (an unregistered reagent keeps its molar mass and density) and the lot and attributes of each labware. Libraries that define the reagents and instrument models the run used must be loaded before the file is read.
+
 This archives results, helps debug failed runs, and passes a `Pourcast` to downstream compilation tools. [Compiling Protocols](@ref pourfecto_compiling) describes turning a solved `Pourcast` into protocol files for an instrument.
 
 ## Common inspection workflow
+
+A `Pourcast` displays as a short summary: the number of stocks, labware and configurations, and the objective value. `pourcast_details(pc)` prints everything it holds, which for a real schedule is tens of thousands of characters.
 
 A typical inspection workflow after a run:
 
@@ -321,18 +347,18 @@ flows(pc)
 planned_stocks(pc)
 
 # 6. Visualize scheduled flows
-plot_flows(pc)
+flow_scenes(pc)
 ```
 
 ## Troubleshooting
 
 ### `flows(pc)` is unavailable
 
-If `flows(pc)` fails or the `:Q` variable is missing, the `Pourcast` was probably created in planning-only mode. Call `pourfecto(source_labware, target_labware, configs)`, which schedules, and not `pourfecto(sources, targets)`, which only plans.
+If `flows(pc)` fails or the `:Q` variable is missing, the `Pourcast` was created in planning-only mode. Call `pourfecto(source_labware, target_labware, configs)`, which schedules, and not `pourfecto(sources, targets)`, which only plans.
 
 ### Large slack values
 
-Large slack values mean that the requested targets could not be matched exactly. Possible causes:
+Large slack values mean that the requested targets could not be matched exactly. Possible causes are:
 
 - missing reagents in the source stocks,
 - insufficient source volume,

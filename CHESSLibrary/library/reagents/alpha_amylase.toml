@@ -1,0 +1,12 @@
+# Sold by enzyme activity (1 MU pack), not by mass. An enzyme preparation, so registered
+
+display_name = "alpha-Amylase from porcine pancreas (Type VI-B)"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Sigma-Aldrich"
+catalog_number = "A3176"
+product_name = "alpha-Amylase from porcine pancreas Type VI-B"

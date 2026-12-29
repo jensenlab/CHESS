@@ -3,7 +3,7 @@
 # operations: component observations inside `reconstruct_contents`, and the others through
 # the `*_events` unions in reconstruction_utils.jl.
 
-const observation_tables = ("ObservedComponents","ObservedAttributes","ObservedParents","ObservedLocks","ObservedActivity","ObservedLots")
+const observation_tables = ("ObservedComponents","ObservedAttributes","ObservedParents","ObservedLocks","ObservedActivity","ObservedSterility","ObservedLots")
 
 _optional_db_time(t) = isnothing(t) ? nothing : db_time(t)
 
@@ -55,9 +55,10 @@ function upload_observation(loc::Location,attr::Attribute,inherited::Bool;ledger
         (location_id(loc),string(attribute_kind(attr).name),val,string(attribute_unit(attr)),Int(inherited));ledger_id=ledger_id,kwargs...)
 end
 
-function upload_observation(child::Location,newparent::Union{Location,Nothing};ledger_id::Integer=append_ledger(),kwargs...)
+function upload_observation(child::Location,newparent::Union{Location,Nothing};ledger_id::Integer=append_ledger(),slot=nothing,placement=nothing,kwargs...)
     parent_id=isnothing(newparent) ? missing : location_id(newparent)
-    _insert_observation("ObservedParents",["Parent","Child"],(parent_id,location_id(child));ledger_id=ledger_id,kwargs...)
+    _insert_observation("ObservedParents",["Parent","Child","Slot","AnchorRow","AnchorCol","Rotation","StackEnd"],
+        (parent_id,location_id(child),_placement_values(child)...);ledger_id=ledger_id,kwargs...)
 end
 
 function upload_observation(loc::Location,facet::Symbol,value;ledger_id::Integer=append_ledger(),kwargs...)
@@ -65,10 +66,19 @@ function upload_observation(loc::Location,facet::Symbol,value;ledger_id::Integer
         _insert_observation("ObservedLocks",["LocationID","IsLocked"],(location_id(loc),Int(value));ledger_id=ledger_id,kwargs...)
     elseif facet === :active
         _insert_observation("ObservedActivity",["LocationID","IsActive"],(location_id(loc),Int(value));ledger_id=ledger_id,kwargs...)
+    elseif facet === :sterile
+        # one row for each well: a labware is observed sterile by observing every well it holds
+        for w in _sterility_targets(loc)
+            _insert_observation("ObservedSterility",["LocationID","IsSterile"],(location_id(w),Int(value));ledger_id=ledger_id,kwargs...)
+        end
     else
-        throw(ArgumentError("unknown observable facet :$facet; expected :locked or :active"))
+        throw(ArgumentError("unknown observable facet :$facet; expected :locked, :active or :sterile"))
     end
 end
+
+_sterility_targets(w::Well)=Location[w]
+_sterility_targets(l::Labware)=Location[get_all_within(l,Well)...]
+_sterility_targets(loc::Location)=throw(ArgumentError("only a Well or a Labware can be observed sterile, and $(CHESSCore.name(loc)) is a $(nameof(typeof(loc)))"))
 
 # true when `loc` has no value of its own for `attr`'s kind just before `ledger_id`, and the value it
 # inherits from its parents there equals `attr`
@@ -178,6 +188,7 @@ function _full_facets(n::Location,predicted_stock::Stock,predicted_attrs::Attrib
         push!(facets,(n,:locked,is_locked(n)))
     end
     push!(facets,(n,:active,is_active(n)))
+    n isa Well && push!(facets,(n,:sterile,is_sterile(n)))
     isnothing(CHESSCore.lot(n)) || push!(facets,(n,CHESSCore.lot(n)))
     return facets
 end
@@ -201,6 +212,7 @@ function _genesis_facets(n::Location)
     end
     !(n isa Well) && is_locked(n) && push!(facets,(n,:locked,true))
     is_active(n) || push!(facets,(n,:active,false))
+    n isa Well && n.sterile && push!(facets,(n,:sterile,true))
     isnothing(CHESSCore.lot(n)) || push!(facets,(n,CHESSCore.lot(n)))
     return facets
 end
@@ -221,7 +233,8 @@ function _observation_participants(sequence_id::Integer)
     return Dict(tbl => query_db("SELECT * FROM $tbl WHERE LedgerID IN $entry") for tbl in observation_tables)
 end
 
-_content_participants(p) = Vector{Int}(unique(skipmissing(p["ObservedComponents"].LocationID)))
+# the wells whose stock or sterile flag an observation states: both are replayed by `reconstruct_contents`
+_content_participants(p) = Vector{Int}(unique(skipmissing(vcat(p["ObservedComponents"].LocationID,p["ObservedSterility"].LocationID))))
 
 function validate_observation(ledger_id::Integer;encumbrances=false)
     seq_id=get_sequence_id(ledger_id)
@@ -243,6 +256,8 @@ function validate_observation(ledger_id::Integer;encumbrances=false)
     for loc_id in unique(p["ObservedActivity"].LocationID)
         reconstruct_activity(loc_id,last_seq,Dates.now(),seq_id;encumbrances=encumbrances)
     end
+    sterile=Vector{Int}(unique(p["ObservedSterility"].LocationID))
+    isempty(sterile) || reconstruct_contents(sterile,last_seq,Dates.now(),seq_id;encumbrances=encumbrances)
     return nothing
 end
 
@@ -271,7 +286,7 @@ end
 
 Compare every observation of `location_ids` up to `sequence_id` with what history predicted just
 before it, and return the ones that differ as a `DataFrame` with columns `LedgerID`, `SequenceID`,
-`LocationID`, `Facet` (`"component"`, `"attribute"`, `"parent"`, `"locked"` or `"active"`),
+`LocationID`, `Facet` (`"component"`, `"attribute"`, `"parent"`, `"locked"`, `"active"` or `"sterile"`),
 `Key` (the component or attribute, else `missing`), `Predicted` and `Observed`.
 
 Attributes are compared with the location's effective environment, so a value it inherits counts.
@@ -312,6 +327,12 @@ function observation_discrepancies(location_ids::Vector{<:Integer};sequence_id::
     for row in eachrow(rows("ObservedActivity"))
         predicted=is_active(reconstruct_activity(row.LocationID,row.SequenceID-1))
         predicted == Bool(row.IsActive) || report!(row,row.LocationID,"active",missing,predicted,Bool(row.IsActive))
+    end
+    for row in eachrow(rows("ObservedSterility"))
+        # the flag the history predicts, not the effective one: organisms hide the flag on read, and an observation
+        # of the flag is compared with the flag
+        predicted=reconstruct_contents(row.LocationID,row.SequenceID-1).sterile
+        predicted == Bool(row.IsSterile) || report!(row,row.LocationID,"sterile",missing,predicted,Bool(row.IsSterile))
     end
     sort!(out,:SequenceID)
     return out

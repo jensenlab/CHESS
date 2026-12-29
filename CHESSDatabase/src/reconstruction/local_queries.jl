@@ -49,12 +49,12 @@ end
 
 function get_parent_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_parent_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedAncestors","ParentID",location_id,starting,ending,time)
+    return _local_cache_rows("CachedAncestors","ParentID",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_child_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_child_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedDescendants","ChildSetID",location_id,starting,ending,time)
+    return _local_cache_rows("CachedDescendants","ChildSetID",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_content_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
@@ -65,17 +65,17 @@ end
 
 function get_attribute_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_attribute_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedEnvironments","AttributeSetID",location_id,starting,ending,time)
+    return _local_cache_rows("CachedEnvironments","AttributeSetID",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_lock_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_lock_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedLockActivity","IsLocked",location_id,starting,ending,time)
+    return _local_cache_rows("CachedLockActivity","IsLocked",location_id,starting,ending,time;cache_time=true)
 end
 
 function get_activity_caches(location_id::Integer,starting::Integer=0,ending::Integer=get_last_sequence_id(),time=Dates.now();encumbrances=false)
     _use_global(encumbrances) && return _get_activity_caches_global(location_id,starting,ending,time;encumbrances=encumbrances)
-    return _local_cache_rows("CachedLockActivity","IsActive",location_id,starting,ending,time)
+    return _local_cache_rows("CachedLockActivity","IsActive",location_id,starting,ending,time;cache_time=true)
 end
 
 # ------------------------------------------------------------------------------- last write wins per key
@@ -103,12 +103,17 @@ const _ACTIVITY_TABLES = ("Activity","ObservedActivity")
 _event_value(tables,column,keycolumn) = (source,key,ledger_id) ->
     query_db("SELECT $column FROM $(tables[source]) WHERE $keycolumn = ? AND LedgerID = ? ORDER BY ID LIMIT 1",(key,ledger_id))[1,1]
 
-_movement_frame() = DataFrame(LedgerID=Int[],SequenceID=Int[],EncumbranceID=Int[],Parent=Union{Missing,Int}[],Child=Int[])
+_movement_frame() = DataFrame(LedgerID=Int[],SequenceID=Int[],EncumbranceID=Int[],Parent=Union{Missing,Int}[],Child=Int[],
+    Slot=Union{Missing,String}[],AnchorRow=Union{Missing,Int}[],AnchorCol=Union{Missing,Int}[],Rotation=Union{Missing,Int}[],StackEnd=Union{Missing,String}[])
+
+# the parent and the recorded slot and placement of the movement of `child` in ledger row `ledger_id`
+_movement_value(source,child,ledger_id) =
+    Tuple(query_db("SELECT Parent,Slot,AnchorRow,AnchorCol,Rotation,StackEnd FROM $(_MOVEMENT_TABLES[source]) WHERE Child = ? AND LedgerID = ? ORDER BY ID LIMIT 1",(child,ledger_id))[1,:])
+_movement_row(child,ev,v) = (ev.ledger_id,ev.slot,0,v[1],child,v[2],v[3],v[4],v[5],v[6])
 
 function get_last_movement_as_child(locs::Vector{<:Integer},starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
     _use_global(encumbrances,locs;kind=:movements) && return _get_last_movement_as_child_global(locs,starting,ending,time;encumbrances=encumbrances)
-    return _latest_rows(_movement_frame(),unique(locs),_movement_sources,_event_value(_MOVEMENT_TABLES,"Parent","Child"),
-        (child,ev,parent)->(ev.ledger_id,ev.slot,0,parent,child),starting,ending,time)
+    return _latest_rows(_movement_frame(),unique(locs),_movement_sources,_movement_value,_movement_row,starting,ending,time)
 end
 
 function get_last_movements_as_parent(locs::Vector{<:Integer},starting::Integer=0,ending::Integer=get_last_sequence_id(),time::DateTime=Dates.now();encumbrances=false)
@@ -120,8 +125,7 @@ function get_last_movements_as_parent(locs::Vector{<:Integer},starting::Integer=
         marks = "(" * join(fill("?",length(chunk)),",") * ")"
         append!(candidates,query_db("SELECT DISTINCT Child FROM $table WHERE Parent IN $marks",Tuple(chunk)).Child)
     end
-    out = _latest_rows(_movement_frame(),sort!(unique(candidates)),_movement_sources,_event_value(_MOVEMENT_TABLES,"Parent","Child"),
-        (child,ev,parent)->(ev.ledger_id,ev.slot,0,parent,child),starting,ending,time)
+    out = _latest_rows(_movement_frame(),sort!(unique(candidates)),_movement_sources,_movement_value,_movement_row,starting,ending,time)
     return out[[!ismissing(p) && p in wanted for p in out.Parent],:]
 end
 

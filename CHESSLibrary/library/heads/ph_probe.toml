@@ -1,0 +1,9 @@
+vendor = "Generic"
+catalog_number = "n/a"
+product_name = "pH probe"
+[capabilities]
+performable_operations = ["record_read!"]
+readable_types = ["pH"]
+[capabilities.source]
+kind = "estimate"
+origin = "capability sets of the former CHESSLibrary registry (instruments.jl)"

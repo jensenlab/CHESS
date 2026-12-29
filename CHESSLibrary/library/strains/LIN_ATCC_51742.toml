@@ -1,0 +1,7 @@
+display_name = "Listeria innocua ATCC 51742"
+taxon = "Listeria_innocua"
+source = "ATCC"
+
+[[alias]]
+kind = "ATCC"
+value = "51742"

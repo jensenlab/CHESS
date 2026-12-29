@@ -1,0 +1,11 @@
+display_name = "Tryptic Soy Broth"
+phase = "solid"
+
+[composition]
+opaque = true
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "DF0370-17-3"
+product_name = "BD Bacto™ Tryptic Soy Broth (Soybean-Casein Digest Medium)"
+manufacturer_number = "BD 211825"

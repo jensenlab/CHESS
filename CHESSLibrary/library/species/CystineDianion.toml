@@ -1,0 +1,6 @@
+# PubChem has only the stereo-specific record: L-cystine anion
+
+display_name = "Cystine(dianion)"
+charge = -2
+formula = "C6H10N2O4S2"
+pubchemid = 56927735

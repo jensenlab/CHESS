@@ -1,0 +1,393 @@
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv8 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=0.02s plan=0.0s sched=0.0s gap=NaN routes=16 shots=44
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv8 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=0.03s plan=0.01s sched=0.78s gap=0.0 routes=16 shots=44
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv8 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=0.02s plan=0.01s sched=0.3s gap=0.0 routes=16 shots=44
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv8 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=0.02s plan=0.0s sched=0.09s gap=NaN routes=16 shots=44
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv8 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=0.02s plan=0.01s sched=0.0s gap=0.0 routes=16 shots=44
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv50 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=0.08s plan=0.01s sched=0.0s gap=NaN routes=102 shots=274
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv50 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=0.07s plan=0.02s sched=0.02s gap=0.0 routes=100 shots=272
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv50 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=0.07s plan=0.01s sched=0.03s gap=0.0 routes=101 shots=273
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv50 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=0.08s plan=0.01s sched=0.0s gap=NaN routes=102 shots=274
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv50 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=0.07s plan=0.02s sched=0.03s gap=0.0 routes=113 shots=285
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv200 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=0.33s plan=0.06s sched=0.02s gap=NaN routes=411 shots=1110
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv200 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=0.31s plan=0.07s sched=0.44s gap=0.0 routes=400 shots=1100
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv200 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=0.31s plan=0.07s sched=5.04s gap=0.0 routes=412 shots=1110
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv200 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=0.31s plan=0.06s sched=0.02s gap=NaN routes=411 shots=1110
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+lv200 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=0.31s plan=0.07s sched=1.07s gap=0.0 routes=434 shots=1134
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm96 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=8.56s plan=0.32s sched=0.16s gap=NaN routes=2016 shots=2016
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm96 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=6.74s plan=0.36s sched=1.02s gap=0.0 routes=2016 shots=2016
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm96 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=6.67s plan=0.36s sched=0.85s gap=0.0 routes=2016 shots=2016
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm96 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=7.32s plan=0.25s sched=0.24s gap=NaN routes=2016 shots=2016
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm96 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=6.86s plan=0.35s sched=0.23s gap=0.0 routes=2016 shots=2016
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm384 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=7.7s plan=0.39s sched=0.19s gap=NaN routes=8064 shots=8064
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm384 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=7.87s plan=0.4s sched=1.08s gap=0.0 routes=8064 shots=8064
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm384 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=7.44s plan=0.44s sched=1.3s gap=0.0 routes=8064 shots=8064
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm384 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=6.63s plan=0.3s sched=0.18s gap=NaN routes=8064 shots=8064
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm384 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=6.47s plan=0.38s sched=0.2s gap=0.0 routes=8064 shots=8064
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm1000 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=22.84s plan=1.18s sched=0.41s gap=NaN routes=21000 shots=21000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm1000 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=20.02s plan=1.32s sched=3.68s gap=0.0 routes=21000 shots=21000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm1000 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=19.05s plan=1.31s sched=3.45s gap=0.0 routes=21000 shots=21000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm1000 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=18.48s plan=0.91s sched=0.38s gap=NaN routes=21000 shots=21000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm1000 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=18.8s plan=1.34s sched=0.5s gap=0.0 routes=21000 shots=21000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 Gurobi min_cost_flow: OPTIMAL plan=OPTIMAL build=75.34s plan=5.76s sched=4.12s gap=NaN routes=84000 shots=84000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 Gurobi min_active_flow: OPTIMAL plan=OPTIMAL build=74.28s plan=6.94s sched=24.38s gap=0.0 routes=84000 shots=84000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 Gurobi min_aspirations: OPTIMAL plan=OPTIMAL build=82.89s plan=6.6s sched=28.44s gap=0.0 routes=84000 shots=84000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 Gurobi probe_weighted: OPTIMAL plan=OPTIMAL build=73.76s plan=5.98s sched=1.74s gap=NaN routes=84000 shots=84000
+Set parameter Username
+Set parameter LicenseID to value 2753089
+Academic license - for non-commercial use only - expires 2026-12-11
+Optimal Solution Found For Level 1
+Optimal Solution Found For Level scheduling
+tm4000 Gurobi probe_int_shots: OPTIMAL plan=OPTIMAL build=73.51s plan=13.72s sched=3.33s gap=0.0 routes=84000 shots=84000
+┌ Warning: reagent dyeA not registered. parsing dyeA assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent dyeB not registered. parsing dyeB assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R1 not registered. parsing R1 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R2 not registered. parsing R2 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R3 not registered. parsing R3 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R4 not registered. parsing R4 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R5 not registered. parsing R5 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R6 not registered. parsing R6 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R7 not registered. parsing R7 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R8 not registered. parsing R8 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R9 not registered. parsing R9 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R10 not registered. parsing R10 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R11 not registered. parsing R11 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R12 not registered. parsing R12 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R13 not registered. parsing R13 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R14 not registered. parsing R14 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R15 not registered. parsing R15 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R16 not registered. parsing R16 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R17 not registered. parsing R17 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R18 not registered. parsing R18 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R19 not registered. parsing R19 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R20 not registered. parsing R20 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R1 not registered. parsing R1 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R2 not registered. parsing R2 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R3 not registered. parsing R3 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R4 not registered. parsing R4 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R5 not registered. parsing R5 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R6 not registered. parsing R6 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R7 not registered. parsing R7 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R8 not registered. parsing R8 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R9 not registered. parsing R9 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R10 not registered. parsing R10 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R11 not registered. parsing R11 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R12 not registered. parsing R12 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R13 not registered. parsing R13 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R14 not registered. parsing R14 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R15 not registered. parsing R15 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R16 not registered. parsing R16 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R17 not registered. parsing R17 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R18 not registered. parsing R18 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R19 not registered. parsing R19 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R20 not registered. parsing R20 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R1 not registered. parsing R1 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R2 not registered. parsing R2 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R3 not registered. parsing R3 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R4 not registered. parsing R4 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R5 not registered. parsing R5 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R6 not registered. parsing R6 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R7 not registered. parsing R7 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R8 not registered. parsing R8 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R9 not registered. parsing R9 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R10 not registered. parsing R10 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R11 not registered. parsing R11 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R12 not registered. parsing R12 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R13 not registered. parsing R13 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R14 not registered. parsing R14 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R15 not registered. parsing R15 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R16 not registered. parsing R16 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R17 not registered. parsing R17 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R18 not registered. parsing R18 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R19 not registered. parsing R19 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R20 not registered. parsing R20 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R1 not registered. parsing R1 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R2 not registered. parsing R2 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R3 not registered. parsing R3 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R4 not registered. parsing R4 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R5 not registered. parsing R5 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R6 not registered. parsing R6 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R7 not registered. parsing R7 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R8 not registered. parsing R8 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R9 not registered. parsing R9 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R10 not registered. parsing R10 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R11 not registered. parsing R11 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R12 not registered. parsing R12 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R13 not registered. parsing R13 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R14 not registered. parsing R14 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R15 not registered. parsing R15 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R16 not registered. parsing R16 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R17 not registered. parsing R17 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R18 not registered. parsing R18 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R19 not registered. parsing R19 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent R20 not registered. parsing R20 assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+┌ Warning: reagent water not registered. parsing water assuming it is a chemical. No chemical properties known.
+└ @ CHESSCore ~/Documents/GitHub/CHESS/.claude/worktrees/exciting-golick-718f53/CHESSCore/src/interop/stock_utils.jl:122
+wrote Pourfecto/benchmarks/shot_count_scale/results/scale_results_Gurobi.csv

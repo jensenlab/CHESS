@@ -22,7 +22,7 @@
 # reconstructing a location out of a ledger that has genuinely accumulated that many prior
 # operations -- matching how CHESSDatabase is actually used.
 
-using CHESSCore, CHESSDatabase, CHESSLabConstants, Random, CSV, DataFrames, Dates
+using CHESSCore, CHESSDatabase, CHESSLibrary, Random, CSV, DataFrames, Dates
 
 include(joinpath(@__DIR__, "..", "common", "lab_simulator.jl"))
 

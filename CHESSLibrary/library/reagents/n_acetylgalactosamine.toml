@@ -1,0 +1,11 @@
+display_name = "N-Acetyl-D-Galactosamine"
+phase = "solid"
+
+[composition]
+formula = "C8H15NO6"
+pubchemid = 35717
+
+[[product]]
+supplier = "Fisher Scientific"
+catalog_number = "AAJ6609506"
+notes = "Manufacturer: Thermo Scientific"

@@ -23,6 +23,7 @@ const _TICK_TABLES = (
     ("Movements",             :movement,    true,  nothing),
     ("Locks",                 :lock,        true,  nothing),
     ("Activity",              :activity,    true,  nothing),
+    ("Names",                 :rename,      false, "'name '||LocationID"),
     ("EnvironmentAttributes", :attribute,   false, "'attribute '||LocationID||' '||Attribute"),
     ("Reads",                 :read,        false, nothing),
     ("InstrumentSettings",    :setting,     false, "'setting '||InstrumentID||' '||Setting"),
@@ -31,11 +32,12 @@ const _TICK_TABLES = (
     ("ObservedParents",       :observation, false, "'parent of '||Child"),
     ("ObservedLocks",         :observation, false, "'lock '||LocationID"),
     ("ObservedActivity",      :observation, false, "'activity '||LocationID"),
+    ("ObservedSterility",     :observation, false, "'sterile '||LocationID"),
     ("ObservedLots",          :observation, false, "'lot '||LocationID"),
 )
 
 # order of the classes when an entry holds several: the order validation and repair run in
-const _CLASS_ORDER = (:transfer,:discard,:movement,:attribute,:lock,:activity,:observation,:read,:setting)
+const _CLASS_ORDER = (:transfer,:discard,:movement,:attribute,:lock,:activity,:rename,:observation,:read,:setting)
 
 """
     tick_rule_enforced
@@ -145,7 +147,7 @@ end
     operation_classes(ledger_id::Integer) -> Vector{Symbol}
 
 The kinds of operation recorded under ledger entry `ledger_id`, from `:transfer`, `:discard`, `:movement`,
-`:attribute`, `:lock`, `:activity`, `:observation`, `:read` and `:setting`, in the order validation and cache
+`:attribute`, `:lock`, `:activity`, `:rename`, `:observation`, `:read` and `:setting`, in the order validation and cache
 repair handle them.
 """
 function operation_classes(ledger_id::Integer)
@@ -155,13 +157,15 @@ end
 
 # ---------------------------------------------------------------------------------------- writing a tick
 
-# one operation of a tick: a tuple `(fun, args...)`
+# one operation of a tick: a tuple `(fun, args...)`, optionally ending in a `NamedTuple` of keywords for the operation
 function _run_tick_operations!(ops,ledger_id::Integer,time::DateTime,instrument,instrument_id,instrument_time)
     for op in ops
         fun = first(op)
         args = Base.tail(op)
-        fun(args...;instrument=instrument)
-        upload_operation(fun)(args...;ledger_id=ledger_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time)
+        kw = !isempty(args) && last(args) isa NamedTuple ? last(args) : NamedTuple() # (transfer!, a, b, q, (aseptic=false,))
+        isempty(kw) || (args = args[1:end-1])
+        fun(args...;instrument=instrument,kw...)
+        upload_operation(fun)(args...;ledger_id=ledger_id,time=time,instrument_id=instrument_id,instrument_time=instrument_time,kw...)
     end
 end
 
@@ -170,7 +174,7 @@ function _check_tick_operations(ops)
     for op in ops
         (op isa Tuple && !isempty(op) && first(op) isa Function) ||
             throw(ArgumentError("each operation of a tick is a tuple (operation, arguments...), for example (transfer!, a, b, 1u\"mL\"); got $(repr(op))"))
-        CHESSCore.assert_all_committed(Base.tail(op)...)
+        CHESSCore.assert_all_committed(filter(!(a -> a isa NamedTuple),Base.tail(op))...)
     end
 end
 
@@ -236,7 +240,7 @@ end
 function _refuse_multi_operation_slot(slot::Integer)
     current = visible_ledger_id(slot)
     ismissing(current) && return nothing
-    n = nrow(tick_operations(current))
+    n = nrow(tick_operations(_operation_ledger_id(current))) # a voided slot is restored with the operations it held
     n > 1 && throw(ArgumentError("slot $slot holds $n operations (ledger entry $current); a replacement of one operation would drop the others. Use update_tick to replace the complete set"))
     return nothing
 end

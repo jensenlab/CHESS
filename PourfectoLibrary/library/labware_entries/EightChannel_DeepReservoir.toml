@@ -1,0 +1,13 @@
+description = "DeepReservoir on the EightChannel"
+model = "EightChannel"
+labware = "DeepReservoir"
+
+[aspirate]
+archetype = "blanket"
+
+[dispense]
+archetype = "blanket"
+
+[source]
+kind = "estimate"
+origin = "the former Pourfecto name list for the EightChannel, converted without change; not reviewed against the instrument"
